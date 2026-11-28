@@ -164,7 +164,7 @@ export class MockStorageAdapter implements StorageAdapter {
     const dateStr = now.toISOString().replace(/[:.]/g, '-');
     const fileName = `backup-${dateStr}.json`;
     const content = JSON.stringify(doc, null, 2);
-    const backupId = `mock-backup-${Date.now()}`;
+    const backupId = `mock-backup-${crypto.randomUUID()}`;
 
     const meta: BackupMetadata = {
       id: backupId,

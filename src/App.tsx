@@ -19,16 +19,11 @@ import {
   type DateRangePeriodSummary,
 } from '@/engine/v1/engineBridge';
 import {
-  googleAuth,
-  GoogleDriveAdapter,
-  IndexedDBAdapter,
   createDefaultPayload,
   migrateLegacyPayload,
   seedSampleData,
   removeSampleData,
   SAMPLE_SEED_ID,
-  type AuthState,
-  type BackupMetadata,
   type TokoSakalaPayload,
   type PurchaseRecord,
   type ExpenseRecord,
@@ -345,38 +340,13 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
     previousPayload?: TokoSakalaPayload;
   } | null>(null);
 
-  // IndexedDB hanya untuk kompatibilitas baca/ekspor data lama.
-  // Transaksi online akan disimpan melalui Cloudflare Worker API ke Neon.
-  const [localIndexedDB] = useState(() => new IndexedDBAdapter());
+  // Status jaringan saja; tidak ada database lokal atau antrean transaksi offline.
   const [syncStatus, setSyncStatus] = useState({
     isOnline: typeof navigator !== 'undefined' ? navigator.onLine : false,
-    isSyncing: false,
-    pendingCount: 0,
-    lastSyncedAt: null as string | null,
-    lastError: null as string | null,
+    isSyncing: false, pendingCount: 0, lastSyncedAt: null as string | null, lastError: null as string | null,
   });
 
-  const [driveAdapter] = useState(() => new GoogleDriveAdapter({
-    getAccessToken: () => googleAuth.getValidAccessToken(),
-    userEmail: googleAuth.getUserInfo()?.email || '',
-  }));
-
-  const [authState, setAuthState] = useState<AuthState>(googleAuth.getAuthState());
-  const [authError, setAuthError] = useState<string | null>(googleAuth.getErrorMessage());
-  const [userInfo, setUserInfo] = useState(googleAuth.getUserInfo());
-  const [dataVersion, setDataVersion] = useState<number>(0);
-  const [checksumStatus, setChecksumStatus] = useState<'VALID' | 'CORRUPT' | 'UNCHECKED'>('UNCHECKED');
-  const [lastBackupTime, setLastBackupTime] = useState<string>('Belum ada cadangan');
-  const [backups, setBackups] = useState<BackupMetadata[]>([]);
-  const [isBackingUp, setIsBackingUp] = useState<boolean>(false);
-  const [isCheckingConnection, setIsCheckingConnection] = useState<boolean>(false);
-  const [showRestoreModal, setShowRestoreModal] = useState<boolean>(false);
-  const [showConfigModal, setShowConfigModal] = useState<boolean>(false);
-  const [clientIdInput, setClientIdInput] = useState<string>(googleAuth.getClientId() || '');
-  const [storageQuota, setStorageQuota] = useState<{ usageBytes: number; limitBytes?: number } | null>(null);
-
-
-  // Device ID stabil untuk mencegah duplikasi mutasi antar-perangkat
+  // Device ID stabil untuk identifikasi perangkat pada permintaan server.
   const [deviceId] = useState<string>(() => {
     if (typeof localStorage !== 'undefined') {
       let id = localStorage.getItem('toko_sakala_device_id');
@@ -389,14 +359,6 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
     return 'device-primary';
   });
 
-  // Data browser lama dimuat hanya untuk kompatibilitas ekspor.
-  useEffect(() => {
-    localIndexedDB.loadData().then(doc => {
-      setDocPayload(migrateLegacyPayload(doc.payload));
-      setDataVersion(doc.dataVersion);
-      setChecksumStatus('VALID');
-    }).catch(() => {});
-  }, [localIndexedDB]);
 
   useEffect(() => {
     const updateNetwork = () => setSyncStatus(status => ({
@@ -412,146 +374,6 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
     };
   }, []);
 
-  // Subscribe ke status otentikasi Google Identity Services
-  useEffect(() => {
-    const unsubscribe = googleAuth.subscribe((state, err) => {
-      setAuthState(state);
-      setAuthError(err || null);
-      const user = googleAuth.getUserInfo();
-      if (user) {
-        setUserInfo(user);
-      }
-    });
-
-    // Jika Google Drive terhubung, sinkronkan daftar cadangan dan status kuota
-    if (googleAuth.getAuthState() === 'CONNECTED') {
-      driveAdapter.loadData().then(doc => {
-        // Jika data Drive lebih mutakhir daripada lokal, sinkronkan
-        if (doc.dataVersion > dataVersion) {
-          const migrated = migrateLegacyPayload(doc.payload);
-          setDocPayload(migrated);
-          setDataVersion(doc.dataVersion);
-          setChecksumStatus('VALID');
-        }
-      }).catch(err => {
-        console.warn('Gagal memuat dokumen Google Drive:', err);
-      });
-
-      driveAdapter.testConnection().then(conn => {
-        if (conn.ok && conn.storageQuota) {
-          setStorageQuota(conn.storageQuota);
-        }
-      }).catch(() => {});
-
-      driveAdapter.listBackups().then(b => {
-        if (b.length > 0) {
-          setBackups(b);
-          setLastBackupTime(new Date(b[0].createdAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB');
-        }
-      }).catch(() => {});
-    }
-
-    return () => unsubscribe();
-  }, [driveAdapter, dataVersion]);
-
-  const handleConnectGoogle = async () => {
-    if (authState === 'UNCONFIGURED') {
-      setShowConfigModal(true);
-      return;
-    }
-    try {
-      showToast('Membuka jendela otorisasi Google...');
-      await googleAuth.requestAccessToken(false);
-      showToast('Otorisasi Google Drive berhasil!');
-      
-      try {
-        const doc = await driveAdapter.loadData();
-        setDocPayload(doc.payload);
-        setDataVersion(doc.dataVersion);
-        setChecksumStatus('VALID');
-      } catch (loadErr) {
-        console.warn('Gagal memuat data setelah otorisasi:', loadErr);
-      }
-
-      const conn = await driveAdapter.testConnection();
-      if (conn.ok && conn.storageQuota) {
-        setStorageQuota(conn.storageQuota);
-      }
-      const driveBackups = await driveAdapter.listBackups();
-      if (driveBackups.length > 0) {
-        setBackups(driveBackups);
-        setLastBackupTime(new Date(driveBackups[0].createdAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB');
-      }
-    } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'Otorisasi Google gagal.');
-    }
-  };
-
-  const handleDisconnectGoogle = async () => {
-    await googleAuth.disconnect();
-    await driveAdapter.disconnect();
-    setStorageQuota(null);
-    showToast('Sesi Google Drive telah diputuskan.');
-  };
-
-  const handleTestConnection = async () => {
-    setIsCheckingConnection(true);
-    try {
-      const conn = await driveAdapter.testConnection();
-      if (conn.ok) {
-        const usageMb = conn.storageQuota ? (conn.storageQuota.usageBytes / (1024 * 1024)).toFixed(2) : '0';
-        setStorageQuota(conn.storageQuota ?? null);
-        showToast(`Koneksi aktif! (${conn.email} • Terpakai: ${usageMb} MB)`);
-      } else {
-        showToast(`Koneksi gagal: ${conn.error}`);
-      }
-    } catch (err) {
-      showToast(`Kesalahan: ${err instanceof Error ? err.message : 'Koneksi gagal'}`);
-    } finally {
-      setIsCheckingConnection(false);
-    }
-  };
-
-  const handleExportJson = async () => {
-    try {
-      const jsonStr = await localIndexedDB.exportAsJson();
-      const blob = new Blob([jsonStr], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `toko-sakala-data-v${dataVersion}-${new Date().toISOString().split('T')[0]}.json`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      showToast('Cadangan file JSON berhasil diunduh!');
-    } catch (err) {
-      showToast(`Gagal mengekspor file: ${err instanceof Error ? err.message : 'Error'}`);
-    }
-  };
-
-  const handleImportJsonFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    try {
-      showToast('Membaca file cadangan JSON...');
-      const text = await file.text();
-      const res = await localIndexedDB.importFromJson(text);
-      if (res.success) {
-        const freshDoc = await localIndexedDB.loadData();
-        setDocPayload(freshDoc.payload);
-        setDataVersion(freshDoc.dataVersion);
-        setChecksumStatus('VALID');
-        showToast(`Data berhasil dipulihkan dari file JSON (v${freshDoc.dataVersion})!`);
-      } else {
-        showToast(`Impor gagal: ${res.error}`);
-      }
-    } catch (err) {
-      showToast(`Gagal membaca file: ${err instanceof Error ? err.message : 'Error'}`);
-    } finally {
-      e.target.value = '';
-    }
-  };
 
   const executeSaveTransaction = async (
     _nextPayload: TokoSakalaPayload,
@@ -1209,62 +1031,6 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
     }
   };
 
-  const handleManualBackup = async () => {
-    if (authState !== 'CONNECTED') {
-      showToast('Hubungkan akun Google Drive terlebih dahulu.');
-      return;
-    }
-    setIsBackingUp(true);
-    try {
-      const meta = await driveAdapter.createBackup('Cadangan Manual Pengguna');
-      setBackups(prev => [meta, ...prev]);
-      setLastBackupTime(new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB');
-      showToast(`Cadangan Google Drive tersimpan: ${meta.fileName}`);
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Gagal membuat cadangan ke Google Drive.');
-    } finally {
-      setIsBackingUp(false);
-    }
-  };
-
-  const handleRestoreBackup = async (backupId: string) => {
-    try {
-      showToast('Memulihkan cadangan & mengamankan snapshot...');
-      const res = await driveAdapter.restoreBackup(backupId);
-      if (res.success) {
-        // Finding 8: Muat ulang dokumen ke seluruh state aplikasi
-        const freshDoc = await driveAdapter.loadData();
-        setDocPayload(freshDoc.payload);
-        setDataVersion(freshDoc.dataVersion);
-        setChecksumStatus('VALID');
-        setShowRestoreModal(false);
-        showToast(`Data berhasil dipulihkan ke versi v${freshDoc.dataVersion}! Seluruh state aplikasi telah dimuat ulang.`);
-      } else {
-        showToast(`Pemulihan gagal: ${res.error}`);
-      }
-    } catch (err) {
-      showToast(`Gagal: ${err instanceof Error ? err.message : 'Kesalahan pemulihan'}`);
-    }
-  };
-
-  const handleSaveClientId = () => {
-    const val = clientIdInput.trim();
-    if (!val) {
-      showToast('Client ID tidak boleh kosong.');
-      return;
-    }
-    googleAuth.setClientId(val);
-    setShowConfigModal(false);
-    showToast('OAuth Client ID tersimpan di sesi peramban.');
-  };
-
-  const handleResetClientId = () => {
-    googleAuth.clearRuntimeClientId();
-    setClientIdInput('');
-    setShowConfigModal(false);
-    showToast('Client ID di-reset ke nilai bawaan.');
-  };
-
   const showToast = (msg: string) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 3500);
@@ -1833,7 +1599,6 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
             </span>
           </div>
           <span style={{ fontSize: '10px', color: 'var(--muted)', display: 'block', marginTop: '4px' }}>
-            Versi Data: {dataVersion === 0 ? '—' : `v${dataVersion}`} • SHA-256 {checksumStatus === 'VALID' ? 'Valid' : 'Belum Diperiksa'}
           </span>
           <span style={{ fontSize: '9px', color: 'var(--muted)', display: 'block', marginTop: '2px' }}>
             ID: {deviceId.substring(0, 16)}
@@ -5249,189 +5014,12 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
               </div>
             </div>
 
-            {/* SEKSI 2: CADANGAN & SINKRONISASI */}
+            {/* SEKSI 2: STATUS PENYIMPANAN SERVER */}
             <div>
-              <div className="settings-section-label">
-                <span>Cadangan & Sinkronisasi</span>
-                <span style={{ fontSize: '10px', fontWeight: 700, textTransform: 'none', letterSpacing: 0 }}>
-                  {syncStatus.isOnline ? 'Online' : 'Offline'}
-                </span>
-              </div>
+              <div className="settings-section-label"><span>Penyimpanan Data</span><span style={{ fontSize: '10px', fontWeight: 700, textTransform: 'none', letterSpacing: 0 }}>{syncStatus.isOnline ? 'Online' : 'Offline'}</span></div>
               <div className="menu-inset-group" style={{ marginBottom: 0 }}>
-                {/* Sub-blok A: Penyimpanan Perangkat */}
-                <div className="settings-row-item">
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0, flex: 1 }}>
-                    <div className="menu-inset-icon orange">
-                      <Database size={18} />
-                    </div>
-                    <div className="menu-inset-text">
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <span className="settings-status-dot ok" />
-                        <span className="menu-inset-title">Penyimpanan Perangkat</span>
-                      </div>
-                      <span className="menu-inset-meta">
-                        {checksumStatus === 'VALID' ? 'Data terverifikasi' : 'Tersimpan lokal'}
-                        {dataVersion > 0 ? ` · v${dataVersion}` : ''}
-                        {syncStatus.pendingCount > 0 ? ` · ${syncStatus.pendingCount} tertunda` : ''}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-                <div className="settings-action-strip">
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    onClick={handleExportJson}
-                    style={{ flex: 1, minHeight: '44px', fontSize: '12px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
-                  >
-                    <Download size={15} />
-                    <span>Unduh JSON</span>
-                  </button>
-                  <label
-                    className="btn btn-paper"
-                    style={{
-                      flex: 1,
-                      minHeight: '44px',
-                      fontSize: '12px',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      cursor: 'pointer',
-                      gap: '6px'
-                    }}
-                  >
-                    <Upload size={15} />
-                    <span>Pulihkan JSON</span>
-                    <input
-                      type="file"
-                      accept=".json,application/json"
-                      onChange={handleImportJsonFile}
-                      style={{ display: 'none' }}
-                    />
-                  </label>
-                </div>
-
-                {/* Sub-blok C: Google Drive */}
-                <div className="settings-row-item">
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0, flex: 1 }}>
-                    <div className="menu-inset-icon orange">
-                      <Cloud size={18} />
-                    </div>
-                    <div className="menu-inset-text">
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <span className={`settings-status-dot ${
-                          authState === 'CONNECTED'
-                            ? 'ok'
-                            : authState === 'ERROR'
-                            ? 'err'
-                            : (authState === 'UNCONFIGURED' || authState === 'EXPIRED')
-                            ? 'warn'
-                            : 'idle'
-                        }`} />
-                        <span className="menu-inset-title">Google Drive</span>
-                      </div>
-                      <span className="menu-inset-meta">
-                        {userInfo?.email
-                          ? userInfo.email
-                          : authState === 'CONNECTED'
-                          ? 'Terhubung'
-                          : authState === 'UNCONFIGURED'
-                          ? 'Perlu Client ID'
-                          : authState === 'EXPIRED'
-                          ? 'Sesi kedaluwarsa'
-                          : 'Belum terhubung'}
-                        {lastBackupTime && lastBackupTime !== 'Belum pernah' ? ` · ${lastBackupTime}` : ''}
-                        {storageQuota ? ` · ${(storageQuota.usageBytes / (1024 * 1024)).toFixed(1)} MB` : ''}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-                {authState === 'ERROR' && authError && (
-                  <div style={{ padding: '8px 16px', background: '#ffebe6', color: '#900', fontSize: '11px', display: 'flex', alignItems: 'center', gap: '6px', borderBottom: '1px solid rgba(32, 33, 31, 0.08)' }}>
-                    <XCircle size={14} style={{ flexShrink: 0 }} />
-                    <span><strong>Gagal Otorisasi:</strong> {authError}</span>
-                  </div>
-                )}
-                {authState === 'EXPIRED' && (
-                  <div style={{ padding: '8px 16px', background: 'var(--amber-pale)', color: 'var(--ink)', fontSize: '11px', borderBottom: '1px solid rgba(32, 33, 31, 0.08)' }}>
-                    Sesi Google kedaluwarsa. Hubungkan ulang untuk melanjutkan cadangan Drive.
-                  </div>
-                )}
-                <div className="settings-action-strip">
-                  {authState === 'CONNECTED' ? (
-                    <>
-                      <button
-                        type="button"
-                        className="btn btn-primary"
-                        onClick={handleManualBackup}
-                        disabled={isBackingUp}
-                        style={{ flex: '1 1 100%', minHeight: '44px', fontSize: '12px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
-                      >
-                        <HardDrive size={15} />
-                        <span>{isBackingUp ? 'Membuat Cadangan...' : 'Cadangkan ke Drive'}</span>
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-paper"
-                        onClick={() => setShowRestoreModal(true)}
-                        style={{ flex: 1, minHeight: '44px', fontSize: '12px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '5px' }}
-                      >
-                        <History size={15} />
-                        <span>Pulihkan ({backups.length})</span>
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-paper"
-                        onClick={handleTestConnection}
-                        disabled={isCheckingConnection}
-                        style={{ flex: 1, minHeight: '44px', fontSize: '12px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '5px' }}
-                      >
-                        <RefreshCw size={15} className={isCheckingConnection ? 'spin' : ''} />
-                        <span>{isCheckingConnection ? 'Menguji...' : 'Tes Sambungan'}</span>
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-paper"
-                        onClick={handleDisconnectGoogle}
-                        style={{ flex: '1 1 100%', minHeight: '44px', fontSize: '12px', color: 'var(--red)', borderColor: '#ffd0c4' }}
-                      >
-                        Putuskan Sesi Google Drive
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        className="btn btn-primary"
-                        onClick={handleConnectGoogle}
-                        disabled={authState === 'CONNECTING'}
-                        style={{ flex: 1, minHeight: '44px', fontSize: '12px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
-                      >
-                        <Cloud size={15} />
-                        <span>
-                          {authState === 'CONNECTING'
-                            ? 'Membuka...'
-                            : authState === 'UNCONFIGURED'
-                            ? 'Konfigurasi Google Client ID'
-                            : authState === 'EXPIRED'
-                            ? 'Otorisasi Ulang Akun'
-                            : 'Hubungkan Google Drive'}
-                        </span>
-                      </button>
-                      {authState !== 'UNCONFIGURED' && (
-                        <button
-                          type="button"
-                          className="btn btn-paper"
-                          onClick={() => setShowConfigModal(true)}
-                          style={{ minHeight: '44px', fontSize: '12px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '5px', padding: '0 12px' }}
-                        >
-                          <KeyRound size={14} />
-                          <span>Ubah Client ID</span>
-                        </button>
-                      )}
-                    </>
-                  )}
-                </div>
+                <div className="settings-row-item"><div className="menu-inset-icon orange"><Server size={18} /></div><div className="menu-inset-text"><span className="menu-inset-title">Neon melalui Cloudflare Worker</span><span className="menu-inset-meta">Belum aktif · transaksi belum disimpan ke server</span></div></div>
+                <div style={{ padding: '12px 16px', fontSize: '11px', lineHeight: 1.5, color: 'var(--muted)' }}>Penyimpanan browser dan integrasi Drive dinonaktifkan. Data yang tampil di layar belum menjadi data tersimpan. Simpan transaksi akan diaktifkan setelah API server siap.</div>
               </div>
             </div>
 
@@ -5495,182 +5083,9 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
 
             <div className="pro-hint-bar" style={{ justifyContent: 'center', padding: '2px 8px 4px' }}>
               <ShieldCheck size={14} color="var(--orange)" />
-              <span>Data tersimpan lokal di perangkat · Asisten AI nonaktif default</span>
+              <span>Penyimpanan server belum aktif · Asisten AI nonaktif default</span>
             </div>
 
-            {/* Modal Dialog Pulihkan Cadangan (Restore) */}
-            {showRestoreModal && (
-              <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="restore-title" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', display: 'grid', placeItems: 'center', zIndex: 9999, padding: '16px' }}>
-                <div className="form-card" style={{ maxWidth: '420px', width: '100%', maxHeight: '90vh', overflowY: 'auto' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                    <h3 id="restore-title" className="form-card-title" style={{ margin: 0 }}>Daftar Cadangan Google Drive</h3>
-                    <button
-                      type="button"
-                      onClick={() => setShowRestoreModal(false)}
-                      style={{ padding: '6px 10px', minHeight: '44px', minWidth: '44px', fontWeight: 900 }}
-                      aria-label="Tutup dialog"
-                    >
-                      ✕
-                    </button>
-                  </div>
-
-                  <div style={{ padding: '10px', background: 'var(--blue-pale)', borderRadius: '8px', border: '1px solid var(--blue)', fontSize: '11px', color: 'var(--ink)', marginBottom: '14px' }}>
-                    <strong>Proteksi Pemulihan Otomatis:</strong>
-                    <p style={{ marginTop: '2px' }}>
-                      Sebelum data ditimpa, sistem akan secara otomatis menyimpan snapshot pengaman data saat ini.
-                    </p>
-                  </div>
-
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '16px' }}>
-                    {backups.map(b => (
-                      <div
-                        key={b.id}
-                        style={{
-                          padding: '10px',
-                          border: '1.5px solid var(--line)',
-                          borderRadius: '8px',
-                          background: 'var(--paper)',
-                        }}
-                      >
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                          <div>
-                            <strong style={{ fontSize: '12px', display: 'block' }}>{b.fileName}</strong>
-                            <span style={{ fontSize: '11px', color: 'var(--muted)' }}>
-                              Versi {b.dataVersion} • {b.byteSize} bytes • {b.label ?? 'Cadangan'}
-                            </span>
-                          </div>
-                          <button
-                            type="button"
-                            className="btn btn-paper"
-                            onClick={() => handleRestoreBackup(b.id)}
-                            style={{ minHeight: '44px', padding: '6px 12px', fontSize: '11px' }}
-                          >
-                            Pulihkan
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-
-                  <button
-                    type="button"
-                    className="btn btn-paper"
-                    onClick={() => setShowRestoreModal(false)}
-                    style={{ minHeight: '44px', width: '100%' }}
-                  >
-                    Tutup
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* Modal Dialog Konfigurasi OAuth Client ID & Origins */}
-            {showConfigModal && (
-              <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="oauth-config-title" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', display: 'grid', placeItems: 'center', zIndex: 9999, padding: '16px' }}>
-                <div className="form-card" style={{ maxWidth: '440px', width: '100%', maxHeight: '90vh', overflowY: 'auto' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <KeyRound size={20} color="var(--orange)" />
-                      <h3 id="oauth-config-title" className="form-card-title" style={{ margin: 0 }}>Konfigurasi Google OAuth 2.0</h3>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setShowConfigModal(false)}
-                      style={{ padding: '6px 10px', minHeight: '44px', minWidth: '44px', fontWeight: 900 }}
-                      aria-label="Tutup dialog konfigurasi"
-                    >
-                      ✕
-                    </button>
-                  </div>
-
-                  <p style={{ fontSize: '12px', color: 'var(--muted)', marginBottom: '14px', lineHeight: '1.4' }}>
-                    Aplikasi ini menggunakan Google Identity Services (GIS) sisi peramban untuk mengakses Google Drive tanpa server perantara berbayar (Anggaran <strong>Rp0</strong>).
-                  </p>
-
-                  {/* Authorized JavaScript Origin Card */}
-                  <div style={{ padding: '10px 12px', background: 'var(--paper)', border: '1.5px solid var(--line)', borderRadius: '8px', marginBottom: '14px' }}>
-                    <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--ink)', display: 'block' }}>
-                      1. Authorized JavaScript Origin Anda:
-                    </span>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '6px' }}>
-                      <code style={{ fontSize: '11px', background: 'var(--cream)', padding: '6px 8px', borderRadius: '4px', flex: 1, overflowX: 'auto', border: '1px solid var(--line)' }}>
-                        {typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000'}
-                      </code>
-                      <button
-                        type="button"
-                        className="btn btn-paper"
-                        onClick={() => {
-                          if (typeof navigator !== 'undefined' && navigator.clipboard) {
-                            navigator.clipboard.writeText(window.location.origin);
-                            showToast('Origin disalin ke clipboard!');
-                          }
-                        }}
-                        style={{ minHeight: '36px', padding: '0 10px', fontSize: '11px', whiteSpace: 'nowrap' }}
-                      >
-                        Salin
-                      </button>
-                    </div>
-                    <span style={{ fontSize: '10px', color: 'var(--muted)', display: 'block', marginTop: '4px' }}>
-                      Tempelkan URL ini di Google Cloud Console pada kolom <em>Authorized JavaScript origins</em>.
-                    </span>
-                  </div>
-
-                  {/* Input Client ID */}
-                  <div style={{ marginBottom: '14px' }}>
-                    <label htmlFor="cfg-client-id" style={{ display: 'block', fontSize: '11px', fontWeight: 800, marginBottom: '4px' }}>
-                      2. OAuth 2.0 Web Client ID:
-                    </label>
-                    <input
-                      id="cfg-client-id"
-                      type="text"
-                      className="field-input"
-                      placeholder="Contoh: 123456789-xxx.apps.googleusercontent.com"
-                      value={clientIdInput}
-                      onChange={(e) => setClientIdInput(e.target.value)}
-                      style={{ fontSize: '12px', width: '100%', boxSizing: 'border-box' }}
-                    />
-                    <span style={{ fontSize: '10px', color: 'var(--muted)', display: 'block', marginTop: '4px' }}>
-                      Client ID bersifat publik dan aman disimpan di frontend. Jangan pernah membagikan atau memasukkan Client Secret.
-                    </span>
-                  </div>
-
-                  {/* Info Scope */}
-                  <div style={{ padding: '8px 10px', background: 'var(--blue-pale)', border: '1px solid var(--blue)', borderRadius: '6px', fontSize: '10px', color: 'var(--ink)', marginBottom: '16px' }}>
-                    <strong>Scope Minimum:</strong> <code>https://www.googleapis.com/auth/drive.file</code> (Aplikasi hanya membaca dan menulis file data miliknya sendiri).
-                  </div>
-
-                  {/* Modal Action Buttons */}
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                    <button
-                      type="button"
-                      className="btn btn-primary"
-                      onClick={handleSaveClientId}
-                      style={{ minHeight: '44px', width: '100%' }}
-                    >
-                      Simpan Client ID
-                    </button>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-                      <button
-                        type="button"
-                        className="btn btn-paper"
-                        onClick={handleResetClientId}
-                        style={{ minHeight: '40px', fontSize: '11px' }}
-                      >
-                        Hapus / Reset
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-paper"
-                        onClick={() => setShowConfigModal(false)}
-                        style={{ minHeight: '40px', fontSize: '11px' }}
-                      >
-                        Batal
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
 
           </div>
         )}
