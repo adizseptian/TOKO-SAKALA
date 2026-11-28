@@ -7,6 +7,7 @@ export interface ApiEvent {
   recorded_at: string;
   payload: Record<string, unknown>;
   supersedes_event_id: string | null;
+  idempotency_key: string;
 }
 export interface ApiEventPage {
   events: ApiEvent[];
@@ -65,4 +66,18 @@ export async function appendEvent(input: {
   supersedesEventId?: string | null;
 }): Promise<{event:ApiEvent;duplicate?:boolean}> {
   return request("/api/v1/events", { method: "POST", body: JSON.stringify(input) });
+}
+
+/** Converts PostgreSQL/Worker snake_case event rows to the mapper's domain shape. */
+export function toLedgerEvent(event: ApiEvent) {
+  return {
+    id: event.id,
+    seq: event.seq,
+    kind: event.kind,
+    occurredAt: event.occurred_at,
+    recordedAt: event.recorded_at,
+    payload: event.payload,
+    idempotencyKey: event.idempotency_key,
+    supersedesEventId: event.supersedes_event_id,
+  };
 }
