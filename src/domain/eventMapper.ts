@@ -18,7 +18,7 @@ export const LedgerEventSchema = z.object({
   seq: z.number().int().positive().safe(),
   kind: z.enum(EVENT_KINDS),
   occurredAt: z.string().datetime({ offset: true }).nullable(),
-  occurredPrecision: z.enum(["INSTANT", "DATE_ONLY", "KNOWN_INTERVAL", "NOT_APPLICABLE"]).optional().default("INSTANT"),
+  occurredPrecision: z.enum(["INSTANT", "DATE_ONLY", "KNOWN_INTERVAL", "NOT_APPLICABLE"]).optional(),
   recordedAt: z.string().datetime({ offset: true }).optional(),
   payload: z.record(z.string(), z.unknown()),
   idempotencyKey: z.string().min(8).max(128),
