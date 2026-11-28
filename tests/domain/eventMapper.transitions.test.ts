@@ -25,6 +25,8 @@ describe("append-only event identity transitions", () => {
     const changedEvents = payloadToEvents(changed, original);
     const changedOut = prepareEventsForAppend(changedEvents, first);
     expect(changedOut.some(event => event.kind === "product_upsert")).toBe(true);
+    expect(changedOut.find(event => event.kind === "product_upsert")?.supersedesEventId)
+      .toBe(first.find(event => event.kind === "product_upsert")?.id);
 
     const second = [...first, ...withSeq(changedOut, first.length + 1)];
     const restoreEvents = payloadToEvents(original, changed);
@@ -60,6 +62,19 @@ describe("append-only event identity transitions", () => {
     const finalEvents = [...second, ...withSeq(restoreOut, second.length + 1)];
     expect(eventsToPayload(finalEvents).purchaseRecords).toHaveLength(1);
     expect(eventsToPayload(finalEvents).purchaseRecords[0].id).toBe("purchase-1");
+  });
+
+  it("rejects removal of a closed-period snapshot", () => {
+    const closed = TokoSakalaPayloadSchema.parse({
+      closedPeriods: [{
+        id: "close-immutable", periodStart: "2026-11-23T00:00:00.000Z",
+        periodEnd: "2026-11-29T23:59:59.999Z", closedAt: "2026-11-30T00:00:00.000Z",
+        totalSales: 100000, totalExpenses: 10000, totalDeposits: 90000,
+        finalCashBalance: 0, isLocked: true,
+      }],
+    });
+    const opened = TokoSakalaPayloadSchema.parse({ ...closed, closedPeriods: [] });
+    expect(() => payloadToEvents(opened, closed)).toThrow("CLOSED_PERIOD_IMMUTABLE");
   });
 
   it("does not append an event when the exact candidate is already current", () => {
