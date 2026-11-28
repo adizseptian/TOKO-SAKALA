@@ -10,7 +10,7 @@ describe("event mapper invariants", () => {
   });
   it("preserves unknown product cost as null, never coerces it to zero", () => {
     const p = createDefaultPayload();
-    p.products = [{ id:"unknown-cost", name:"Barang", category:"Lainnya", unit:"pcs", packSize:1, costPerPack:null, sellingPricePerUnit:1000, icon:"📦" }];
+    p.products = [{ id:"unknown-cost", name:"Barang", category:"Lainnya", unit:"pcs", packSize:1, active:true, costPerPack:null, sellingPricePerUnit:1000, icon:"📦" }];
     const restored = eventsToPayload(payloadToEvents(p));
     expect(restored.products[0].costPerPack).toBeNull();
   });
