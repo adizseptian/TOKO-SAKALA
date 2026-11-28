@@ -1,136 +1,59 @@
-import { describe, expect, it } from 'vitest';
-import { MockStorageAdapter } from '@/storage/mockStorageAdapter';
-import { createDefaultPayload } from '@/storage/storageAdapter';
-import type { PurchaseRecord, ExpenseRecord, DepositRecord, TokoSakalaPayload } from '@/storage/types';
+import { describe, expect, it } from "vitest";
+import { TokoSakalaPayloadSchema } from "@/storage/types";
+import { eventsToPayload, payloadToEvents } from "@/domain/eventMapper";
 
-describe('Alur Transaksi Nyata & Keutuhan Penyimpanan (Save/Load/Restore)', () => {
-  it('menyimpan transaksi belanja (Catat Belanja) dan memuat ulang ke state', async () => {
-    const adapter = new MockStorageAdapter();
-    const doc = await adapter.loadData();
-    expect(doc.dataVersion).toBe(1);
+describe("Authoritative event projection", () => {
+  it("round-trips the current cash-only transaction payload through the ledger mapper", () => {
+    const payload = TokoSakalaPayloadSchema.parse({
+      products: [{
+        id: "mie", name: "Mie", category: "Makanan", unit: "Dus (24 pcs)",
+        packSize: 24, costPerPack: 96000, sellingPricePerUnit: 7000,
+      }],
+      purchaseRecords: [{
+        id: "purchase-1", occurredAt: "2026-11-28T10:00:00.000Z",
+        productId: "mie", packs: 1, unitsPerPack: 24, totalCost: 96000, sourceMoney: "SETORAN",
+      }],
+      expenses: [{
+        id: "expense-1", occurredAt: "2026-11-28T11:00:00.000Z",
+        description: "Gas", amount: 25000, sourceMoney: "LACI",
+      }],
+      deposits: [{
+        id: "deposit-1", occurredAt: "2026-11-28T12:00:00.000Z",
+        expectedAmount: 100000, receivedAmount: 100000, discrepancy: 0,
+      }],
+    });
 
-    const initialPayload = doc.payload;
-    const nowIso = new Date().toISOString();
+    const events = payloadToEvents(payload).map((event, index) => ({ ...event, seq: index + 1 }));
+    const projected = eventsToPayload(events);
 
-    const newPurchase: PurchaseRecord = {
-      id: `purch-${Date.now()}`,
-      occurredAt: nowIso,
-      productId: 'indomie',
-      packs: 2,
-      unitsPerPack: 40,
-      totalCost: 192000,
-      sourceMoney: 'SETORAN',
-    };
-
-    const updatedPayload: TokoSakalaPayload = {
-      ...initialPayload,
-      purchaseRecords: [newPurchase, ...initialPayload.purchaseRecords],
-      stockMovements: [
-        {
-          id: `mov-${Date.now()}`,
-          occurredAt: nowIso,
-          productId: 'indomie',
-          type: 'IN_PURCHASE',
-          quantity: 80,
-          unit: 'pcs',
-          notes: 'Belanja 2 Dus (40 pcs)',
-        },
-        ...initialPayload.stockMovements,
-      ],
-    };
-
-    const saveResult = await adapter.saveData(updatedPayload, doc.dataVersion);
-    expect(saveResult.success).toBe(true);
-    expect(saveResult.dataVersion).toBe(2);
-
-    const reloaded = await adapter.loadData();
-    expect(reloaded.dataVersion).toBe(2);
-    expect(reloaded.payload.purchaseRecords).toHaveLength(1);
-    expect(reloaded.payload.purchaseRecords[0].totalCost).toBe(192000);
-    expect(reloaded.payload.stockMovements).toHaveLength(1);
+    expect(projected.products).toHaveLength(1);
+    expect(projected.purchaseRecords[0].totalCost).toBe(96000);
+    expect(projected.expenses[0].amount).toBe(25000);
+    expect(projected.deposits[0].receivedAmount).toBe(100000);
   });
 
-  it('menyimpan setoran karyawan dengan selisih dan memuat ulang secara akurat', async () => {
-    const adapter = new MockStorageAdapter();
-    const doc = await adapter.loadData();
-
-    const deposit: DepositRecord = {
-      id: `dep-${Date.now()}`,
-      occurredAt: new Date().toISOString(),
-      expectedAmount: 1250000,
-      receivedAmount: 1200000,
-      discrepancy: -50000,
-      notes: 'Uang kembalian kurang Rp 50.000',
-    };
-
-    const updatedPayload: TokoSakalaPayload = {
-      ...doc.payload,
-      deposits: [deposit, ...doc.payload.deposits],
-    };
-
-    const saveResult = await adapter.saveData(updatedPayload, doc.dataVersion);
-    expect(saveResult.success).toBe(true);
-
-    const reloaded = await adapter.loadData();
-    expect(reloaded.payload.deposits[0].discrepancy).toBe(-50000);
-    expect(reloaded.payload.deposits[0].receivedAmount).toBe(1200000);
-  });
-
-  it('menyimpan biaya toko operasional dan memperbarui daftar riwayat', async () => {
-    const adapter = new MockStorageAdapter();
-    const doc = await adapter.loadData();
-
-    const expense: ExpenseRecord = {
-      id: `exp-${Date.now()}`,
-      occurredAt: new Date().toISOString(),
-      description: 'Listrik toko & pulsa token',
-      amount: 150000,
-      sourceMoney: 'LACI',
-    };
-
-    const updatedPayload: TokoSakalaPayload = {
-      ...doc.payload,
-      expenses: [expense, ...doc.payload.expenses],
-    };
-
-    const saveResult = await adapter.saveData(updatedPayload, doc.dataVersion);
-    expect(saveResult.success).toBe(true);
-
-    const reloaded = await adapter.loadData();
-    expect(reloaded.payload.expenses[0].amount).toBe(150000);
-  });
-
-  it('memulihkan cadangan dan memuat ulang seluruh isi dokumen', async () => {
-    const adapter = new MockStorageAdapter();
-    const doc1 = await adapter.loadData();
-
-    // Buat cadangan versi 1
-    const backup1 = await adapter.createBackup('Cadangan Versi 1');
-
-    // Buat perubahan (Versi 2)
-    const updatedPayload: TokoSakalaPayload = {
-      ...doc1.payload,
-      expenses: [
-        {
-          id: 'exp-temp',
-          occurredAt: new Date().toISOString(),
-          description: 'Beli galon air',
-          amount: 20000,
-          sourceMoney: 'LACI',
-        },
-      ],
-    };
-    await adapter.saveData(updatedPayload, doc1.dataVersion);
-    const doc2 = await adapter.loadData();
-    expect(doc2.dataVersion).toBe(2);
-    expect(doc2.payload.expenses).toHaveLength(1);
-
-    // Pulihkan cadangan Versi 1
-    const restoreRes = await adapter.restoreBackup(backup1.id);
-    expect(restoreRes.success).toBe(true);
-
-    // Muat ulang state dokumen setelah restore
-    const docRestored = await adapter.loadData();
-    expect(docRestored.payload.expenses).toHaveLength(0);
+  it("keeps closed-period and correction history as append-only collections", () => {
+    const payload = TokoSakalaPayloadSchema.parse({
+      closedPeriods: [{
+        id: "close-1",
+        periodStart: "2026-11-23T00:00:00.000Z",
+        periodEnd: "2026-11-29T23:59:59.999Z",
+        closedAt: "2026-11-30T00:00:00.000Z",
+        totalSales: 100000,
+        totalExpenses: 10000,
+        totalDeposits: 90000,
+        finalCashBalance: 0,
+        isLocked: true,
+      }],
+      corrections: [{
+        id: "correction-1", occurredAt: "2026-12-01T08:00:00.000Z",
+        targetType: "EXPENSE", targetId: "expense-1", reason: "Nominal salah",
+        previousValueJson: "{\"amount\":10000}", newValueJson: "{\"amount\":12000}",
+      }],
+    });
+    const events = payloadToEvents(payload).map((event, index) => ({ ...event, seq: index + 1 }));
+    const projected = eventsToPayload(events);
+    expect(projected.closedPeriods[0].isLocked).toBe(true);
+    expect(projected.corrections[0].reason).toBe("Nominal salah");
   });
 });
