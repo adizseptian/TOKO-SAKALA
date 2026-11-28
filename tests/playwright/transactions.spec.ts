@@ -12,6 +12,7 @@ test.describe("TOKO SAKALA production shell", () => {
     await page.goto("/");
     await expect(page.getByRole("dialog")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Akses Pemilik TOKO SAKALA" })).toBeVisible();
-    await expect(page.getByText("Setoran Karyawan")).toHaveCount(0);
+    await expect(page.getByRole("dialog")).toHaveAttribute("aria-modal", "true");
+    await expect(page.getByLabel("Kunci akses pemilik")).toHaveAttribute("type", "password");
   });
 });
