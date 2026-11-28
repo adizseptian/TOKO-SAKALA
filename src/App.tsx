@@ -11,6 +11,7 @@ import {
 import { readEvents, appendEventsBatch, toLedgerEvent, checkApiReady, checkOwnerSession, createOwnerSession, endOwnerSession, ApiError } from '@/api/client';
 import { payloadToEvents, eventsToPayload, prepareEventsForAppend } from '@/domain/eventMapper';
 import { ModalForm } from '@/components/ModalForm';
+import { PeriodManagementPanel } from '@/components/PeriodManagementPanel';
 import { calculatePurchasePreview } from '@/engine/v1/purchase-preview';
 import {
   runStoreFinancialEngine,
@@ -4150,6 +4151,11 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
         {currentScreen === 'laporan' && (() => {
           return (
             <div className="screen-reveal" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <PeriodManagementPanel
+                payload={docPayload}
+                catalog={catalogList}
+                onSave={executeSaveTransaction}
+              />
               {/* Periode Analisis: Hari / Minggu / Bulan / Tahun */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
