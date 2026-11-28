@@ -14,6 +14,9 @@ test.describe("TOKO SAKALA production shell", () => {
     await expect(page.getByRole("heading", { name: "Akses Pemilik TOKO SAKALA" })).toBeVisible();
     await expect(page.getByRole("dialog")).toHaveAttribute("aria-modal", "true");
     await expect(page.getByLabel("Kunci akses pemilik")).toHaveAttribute("type", "password");
+    await expect(page.getByRole("navigation", { name: "Navigasi Bawah" })).toHaveCount(0);
+    await expect(page.getByText("Halo, Juragan")).toHaveCount(0);
+    await expect(page.getByText("Aktivitas Kasir Terbaru")).toHaveCount(0);
   });
 
   test("owner access screen stays within all required responsive widths", async ({ page }, testInfo) => {
