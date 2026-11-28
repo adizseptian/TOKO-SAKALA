@@ -82,3 +82,13 @@ export function toLedgerEvent(event: ApiEvent) {
     supersedesEventId: event.supersedes_event_id,
   });
 }
+
+
+export async function checkApiHealth(): Promise<boolean> {
+  try { const result = await request<{ok:boolean}>("/api/health"); return result.ok; }
+  catch { return false; }
+}
+export async function checkApiReady(): Promise<boolean> {
+  try { const result = await request<{ok:boolean}>("/api/ready"); return result.ok; }
+  catch { return false; }
+}
