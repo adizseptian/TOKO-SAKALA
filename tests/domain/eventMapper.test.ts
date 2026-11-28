@@ -6,7 +6,7 @@ import { TokoSakalaPayloadSchema } from "@/storage/types";
 describe("event mapper invariants", () => {
   it("round-trips the complete payload through the canonical schema", () => {
     const payload = TokoSakalaPayloadSchema.parse(createDefaultPayload());
-    expect(TokoSakalaPayloadSchema.safeParse(eventsToPayload(payload)).success).toBe(true);
+    expect(TokoSakalaPayloadSchema.safeParse(eventsToPayload(payloadToEvents(payload))).success).toBe(true);
   });
   it("preserves unknown product cost as null, never coerces it to zero", () => {
     const p = createDefaultPayload();
