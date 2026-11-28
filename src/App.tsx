@@ -9,7 +9,7 @@ import {
   LayoutDashboard, Boxes, ArrowLeftRight, TrendingUp, TrendingDown, ArrowUpRight, ArrowDownRight
 } from 'lucide-react';
 import { readEvents, appendEventsBatch, toLedgerEvent, checkApiReady, checkOwnerSession, createOwnerSession, endOwnerSession, ApiError } from '@/api/client';
-import { payloadToEvents, eventsToPayload } from '@/domain/eventMapper';
+import { payloadToEvents, eventsToPayload, prepareEventsForAppend } from '@/domain/eventMapper';
 import { ModalForm } from '@/components/ModalForm';
 import { calculatePurchasePreview } from '@/engine/v1/purchase-preview';
 import {
@@ -504,8 +504,10 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
         return false;
       }
       const previous = docPayload;
-      const existingIds = new Set(remote.map(event => event.id));
-      const outgoing = payloadToEvents(nextPayload, previous).filter(event => !existingIds.has(event.id));
+      const outgoing = prepareEventsForAppend(
+        payloadToEvents(nextPayload, previous),
+        remote.map(toLedgerEvent)
+      );
       if (outgoing.length > 0) {
         await appendEventsBatch(lastLoadedSeq, outgoing.map(event => ({
           id: event.id,
@@ -3647,13 +3649,16 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
 
                           setDetailModal({
                             title: 'Setoran Seharusnya',
-                            formula: 'Penjualan riil − Biaya dari laci',
+                            formula: 'Maksimum Rp 0 dari (Penjualan − Diskon) + Pemasukan lain − Pengeluaran laci',
                             rows: [
-                              { label: 'Penjualan riil', value: `+Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.grossSales.min)}` },
-                              { label: 'Biaya laci toko', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.expensesLaci)}`, isNegative: true },
+                              { label: 'Penjualan sebelum diskon', value: `+Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.grossSales.min)}` },
+                              { label: 'Potongan diskon (batas atas)', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.discountTotal.max)}`, isNegative: true },
+                              { label: 'Penjualan setelah diskon', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.untungKotor.min)}` },
+                              { label: 'Pemasukan lain', value: `+Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.otherIncomeTotal)}` },
+                              { label: 'Pengeluaran dari laci', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.expensesLaci)}`, isNegative: true },
                               { label: 'Setoran seharusnya', value: `Rp ${new Intl.NumberFormat('id-ID').format(expectedAmount)}`, isHighlight: true },
                             ],
-                            note: 'Biaya dari laci kasir mengurangi uang yang wajib diserahkan karyawan.',
+                            note: 'Rincian mengikuti hasil mesin hitung: penjualan setelah diskon ditambah pemasukan lain, lalu dikurangi pengeluaran dari laci. Hasil setoran tidak ditampilkan negatif.'
                             showItemsLink: breakdown.length > 0,
                             itemsBreakdown: breakdown,
                           });
