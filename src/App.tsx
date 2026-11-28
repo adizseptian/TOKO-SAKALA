@@ -410,19 +410,21 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
       try {
         const authenticated = await checkOwnerSession();
         if (cancelled) return;
-        setOwnerAuthenticated(authenticated);
         if (authenticated) {
           const snapshot = await fetchAuthoritativeSnapshot();
           if (cancelled) return;
           setDocPayload(snapshot.payload);
           setLastLoadedSeq(snapshot.lastSeq);
           setServerDataLoaded(true);
+          setOwnerAuthenticated(true);
           setSyncStatus(s => ({ ...s, isSyncing: false, lastSyncedAt: new Date().toISOString(), lastError: null }));
         } else {
+          setOwnerAuthenticated(false);
           setSyncStatus(s => ({ ...s, isSyncing: false, lastError: null }));
         }
       } catch (error) {
         if (!cancelled) {
+          setOwnerAuthenticated(false);
           const message = error instanceof Error ? error.message : 'Gagal memuat data server';
           setSyncStatus(s => ({ ...s, isSyncing: false, lastError: message }));
           showToast(`Koneksi data gagal: ${message}`);
