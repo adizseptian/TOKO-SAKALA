@@ -89,6 +89,7 @@ export default function App() {
   const [ownerKeyInput, setOwnerKeyInput] = useState('');
   const [ownerAuthBusy, setOwnerAuthBusy] = useState(false);
   const [ownerAuthError, setOwnerAuthError] = useState<string | null>(null);
+  const [lastLoadedSeq, setLastLoadedSeq] = useState(0);
 
   // Dynamic Catalog: Merges default catalog and user-added custom products from docPayload
   const catalogList = useMemo<ProductItem[]>(() => {
@@ -392,10 +393,13 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
     }
   }, [catalogList, damageProductId]);
 
-  const fetchAuthoritativePayload = async (): Promise<TokoSakalaPayload> => {
+  const fetchAuthoritativeSnapshot = async (): Promise<{ payload: TokoSakalaPayload; lastSeq: number }> => {
     if (!(await checkApiReady())) throw new Error('API atau koneksi Neon belum siap');
     const remote = await readEvents();
-    return eventsToPayload(remote.map(toLedgerEvent));
+    return {
+      payload: eventsToPayload(remote.map(toLedgerEvent)),
+      lastSeq: remote.reduce((max, event) => Math.max(max, Number(event.seq)), 0),
+    };
   };
 
   // Verify the owner session before reading any business data from Neon.
@@ -408,9 +412,10 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
         if (cancelled) return;
         setOwnerAuthenticated(authenticated);
         if (authenticated) {
-          const payload = await fetchAuthoritativePayload();
+          const snapshot = await fetchAuthoritativeSnapshot();
           if (cancelled) return;
-          setDocPayload(payload);
+          setDocPayload(snapshot.payload);
+          setLastLoadedSeq(snapshot.lastSeq);
           setServerDataLoaded(true);
           setSyncStatus(s => ({ ...s, isSyncing: false, lastSyncedAt: new Date().toISOString(), lastError: null }));
         } else {
@@ -436,8 +441,9 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
     setOwnerAuthError(null);
     try {
       await createOwnerSession(ownerKeyInput.trim());
-      const payload = await fetchAuthoritativePayload();
-      setDocPayload(payload);
+      const snapshot = await fetchAuthoritativeSnapshot();
+      setDocPayload(snapshot.payload);
+      setLastLoadedSeq(snapshot.lastSeq);
       setServerDataLoaded(true);
       setOwnerAuthenticated(true);
       setOwnerKeyInput('');
@@ -470,12 +476,20 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
     setSyncStatus(s => ({ ...s, isSyncing: true, lastError: null }));
     try {
       const remote = await readEvents();
-      const previous = eventsToPayload(remote.map(toLedgerEvent));
+      const remoteLastSeq = remote.reduce((max, event) => Math.max(max, Number(event.seq)), 0);
+      if (remoteLastSeq !== lastLoadedSeq) {
+        const latestPayload = eventsToPayload(remote.map(toLedgerEvent));
+        setDocPayload(latestPayload);
+        setLastLoadedSeq(remoteLastSeq);
+        setSyncStatus(s => ({ ...s, isSyncing: false, lastSyncedAt: new Date().toISOString(), lastError: 'Data berubah dari perangkat lain' }));
+        showToast('Data berubah dari perangkat lain. Data terbaru dimuat; periksa lalu ulangi tindakan.');
+        return false;
+      }
+      const previous = docPayload;
       const existingIds = new Set(remote.map(event => event.id));
       const outgoing = payloadToEvents(nextPayload, previous).filter(event => !existingIds.has(event.id));
-      const expectedLastSeq = remote.reduce((max, event) => Math.max(max, Number(event.seq)), 0);
       if (outgoing.length > 0) {
-        await appendEventsBatch(expectedLastSeq, outgoing.map(event => ({
+        await appendEventsBatch(lastLoadedSeq, outgoing.map(event => ({
           id: event.id,
           kind: event.kind,
           occurredAt: event.occurredAt,
@@ -487,7 +501,9 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
       }
       const verifiedRemote = await readEvents();
       const verifiedPayload = eventsToPayload(verifiedRemote.map(toLedgerEvent));
+      const verifiedLastSeq = verifiedRemote.reduce((max, event) => Math.max(max, Number(event.seq)), 0);
       setDocPayload(verifiedPayload);
+      setLastLoadedSeq(verifiedLastSeq);
       setSyncStatus(s => ({ ...s, isSyncing: false, lastSyncedAt: new Date().toISOString(), lastError: null }));
       showToast(`${successTitle} tersimpan di server`);
       return true;
@@ -496,6 +512,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
         try {
           const latest = await readEvents();
           setDocPayload(eventsToPayload(latest.map(toLedgerEvent)));
+          setLastLoadedSeq(latest.reduce((max, event) => Math.max(max, Number(event.seq)), 0));
           setSyncStatus(s => ({ ...s, isSyncing: false, lastSyncedAt: new Date().toISOString(), lastError: 'Data berubah dari perangkat lain' }));
           showToast('Data berubah dari perangkat lain. Data terbaru dimuat; periksa lalu ulangi tindakan.');
         } catch {
