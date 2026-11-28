@@ -22,8 +22,8 @@ Last reviewed: 2026-11-29
 | Item | Change on feature branch | Status |
 |---|---|---|
 | P1-01 | Setoran detail shows gross sales, discount, net sales, other income, drawer expenses, cumulative obligation, prior expected deposits, and current due | Implemented; cash-breakdown unit test passes |
-| P1-02 | Reports screen includes immutable period snapshots, overlap protection, correction records, and linked source-record revisions | Implemented; Worker/Neon scenario tests and owner acceptance pending |
-| P1-03 | Replaced stale transaction-flow mock and offline-first Playwright assumptions; added ledger projection tests and CI workflow | 95 unit tests, TypeScript/build, and 2 existing Playwright smoke tests pass; new viewport sweep is running; authenticated Worker/Neon integration suite still required |
+| P1-02 | Reports screen includes immutable period snapshots, overlap protection, and linked corrections; migration 0007 enforces these rules server-side | Positive/negative SQL scenarios pass on isolated Neon test branch; Worker API E2E and owner acceptance pending |
+| P1-03 | Replaced stale transaction-flow mock and offline-first Playwright assumptions; added ledger projection tests, secret scan, contrast gate, and CI workflow | 95 unit tests, TypeScript/build, secret scan, contrast gate, and 3 Playwright tests pass |
 | P1-04 | Toko Mode is the only active visual system; conflicting Deep Teal prompt is archived | Implemented; owner-access viewport sweep at 320/360/390/430/768 px added; full authenticated-screen responsive screenshot and accessibility QA pending |
 | P1-05 | Event append preparation distinguishes current projection from historical IDs and emits superseding revision events; closed-period and correction history are immutable | Implemented; transition tests pass; isolated Neon/Worker integration verification pending |
 
@@ -45,9 +45,9 @@ Last reviewed: 2026-11-29
 
 ## Remaining verification
 
-1. Run authenticated Worker/Neon integration tests against a dedicated test branch (not production).
-2. Test close-period snapshots and each correction type against the test environment.
-3. Capture responsive browser screenshots and perform accessibility/contrast checks.
+1. Run authenticated Worker API integration tests against a dedicated test branch (not production); SQL migration behavior is already verified on `test-atomic-event-append`.
+2. Test the full close-period and each correction type through the UI and Worker API.
+3. Capture screenshots of every authenticated screen and perform keyboard, screen-reader, safe-area, reduced-motion, and physical Android Chrome checks.
 4. Review the PR before merge and deploy only after all required checks pass.
 
 ## Evidence rule
