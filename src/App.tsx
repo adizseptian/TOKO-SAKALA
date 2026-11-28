@@ -4156,11 +4156,6 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
         {currentScreen === 'laporan' && (() => {
           return (
             <div className="screen-reveal" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-              <PeriodManagementPanel
-                payload={docPayload}
-                catalog={catalogList}
-                onSave={executeSaveTransaction}
-              />
               {/* Periode Analisis: Hari / Minggu / Bulan / Tahun */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -4831,6 +4826,11 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   <span className="laporan-row-info-hint" aria-hidden="true"><Info size={12} strokeWidth={2.5} /></span>
                 </div>
               </button>
+              <PeriodManagementPanel
+                payload={docPayload}
+                catalog={catalogList}
+                onSave={executeSaveTransaction}
+              />
             </div>
           );
         })()}
