@@ -8,7 +8,7 @@ import {
   Info, ArrowUpDown, Printer, Pencil, Coins, ReceiptText, Banknote, Scale,
   LayoutDashboard, Boxes, ArrowLeftRight, TrendingUp, TrendingDown, ArrowUpRight, ArrowDownRight
 } from 'lucide-react';
-import { readEvents, appendEventsBatch, toLedgerEvent, checkApiReady, checkOwnerSession, createOwnerSession, ApiError } from '@/api/client';
+import { readEvents, appendEventsBatch, toLedgerEvent, checkApiReady, checkOwnerSession, createOwnerSession, endOwnerSession, ApiError } from '@/api/client';
 import { payloadToEvents, eventsToPayload } from '@/domain/eventMapper';
 import { ModalForm } from '@/components/ModalForm';
 import { calculatePurchasePreview } from '@/engine/v1/purchase-preview';
@@ -460,6 +460,22 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
     } finally {
       setOwnerSessionChecked(true);
       setOwnerAuthBusy(false);
+    }
+  };
+
+  const handleOwnerLogout = async () => {
+    try {
+      await endOwnerSession();
+      setOwnerAuthenticated(false);
+      setServerDataLoaded(false);
+      setDocPayload(createDefaultPayload());
+      setLastLoadedSeq(0);
+      setOwnerKeyInput('');
+      setOwnerAuthError(null);
+      setCurrentScreen('beranda');
+      showToast('Sesi pemilik ditutup');
+    } catch {
+      showToast('Sesi belum dapat ditutup. Periksa koneksi lalu coba lagi.');
     }
   };
 
@@ -5222,7 +5238,25 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
               </div>
             </div>
 
-            {/* SEKSI 3: DATA CONTOH & PRIVASI */}
+            {/* SEKSI 3: KEAMANAN AKSES */}
+            <div>
+              <div className="settings-section-label"><span>Keamanan Akses</span></div>
+              <div className="menu-inset-group" style={{ marginBottom: 0 }}>
+                <div className="settings-row-item">
+                  <div className="menu-inset-icon dark"><ShieldCheck size={18} /></div>
+                  <div className="menu-inset-text">
+                    <span className="menu-inset-title">Sesi pemilik aktif</span>
+                    <span className="menu-inset-meta">Sesi berakhir otomatis setelah masa berlaku keamanan habis</span>
+                  </div>
+                  <button type="button" className="btn btn-paper" onClick={handleOwnerLogout}
+                    style={{ minHeight: '42px', fontSize: '12px', padding: '6px 12px', color: 'var(--red)', borderColor: '#ffd0c4' }}>
+                    Keluar
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* SEKSI 4: DATA CONTOH & PRIVASI */}
             <div>
               <div className="settings-section-label">
                 <span>Data Contoh Simulasi</span>
@@ -5282,7 +5316,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
 
             <div className="pro-hint-bar" style={{ justifyContent: 'center', padding: '2px 8px 4px' }}>
               <ShieldCheck size={14} color="var(--orange)" />
-              <span>Penyimpanan server belum aktif · Asisten AI nonaktif default</span>
+              <span>Sesi pemilik terlindungi · Neon menjadi sumber data utama</span>
             </div>
 
 
