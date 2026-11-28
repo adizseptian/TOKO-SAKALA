@@ -42,6 +42,7 @@ export function PeriodManagementPanel({ payload, catalog, serverDataLoaded, onSa
   const start = localDate(periodStart);
   const end = endOfLocalDate(periodEnd);
   const rangeValid = Number.isFinite(start.getTime()) && Number.isFinite(end.getTime()) && start <= end;
+  const periodComplete = rangeValid && end.getTime() <= Date.now();
   const startIso = rangeValid ? start.toISOString() : "";
   const endIso = rangeValid ? end.toISOString() : "";
 
@@ -103,6 +104,10 @@ export function PeriodManagementPanel({ payload, catalog, serverDataLoaded, onSa
     setFormError(null);
     if (!summary || !endEngine || !rangeValid) {
       setFormError("Rentang tanggal tidak valid.");
+      return;
+    }
+    if (!periodComplete) {
+      setFormError("Periode belum berakhir. Tutup setelah tanggal akhir periode selesai.");
       return;
     }
     if (overlap) {
@@ -275,7 +280,7 @@ export function PeriodManagementPanel({ payload, catalog, serverDataLoaded, onSa
         {!serverDataLoaded && <p role="status" style={{ color: "var(--muted)", fontSize: "12px", marginTop: "8px" }}>Menunggu data server siap dimuat.</p>}
         {overlap && <p role="alert" style={{ color: "var(--red)", fontSize: "12px", marginTop: "8px" }}>Periode bertumpang tindih dengan periode yang sudah ditutup.</p>}
         {endEngine && endEngine.certainty !== "PASTI" && <p role="alert" style={{ color: "var(--amber)", fontSize: "12px", marginTop: "8px" }}>Angka periode belum pasti. Selesaikan pemeriksaan sebelum penutupan.</p>}
-        <button type="button" disabled={!serverDataLoaded || busy || !summary || !endEngine || !rangeValid || overlap || endEngine.certainty !== "PASTI"} onClick={handleClosePeriod}
+        <button type="button" disabled={!serverDataLoaded || busy || !summary || !endEngine || !rangeValid || !periodComplete || overlap || endEngine.certainty !== "PASTI"} onClick={handleClosePeriod}
           style={{ width: "100%", minHeight: "46px", marginTop: "12px", borderRadius: "10px", background: "var(--orange)", color: "#fff", fontWeight: 900, border: "1.5px solid var(--ink)", boxShadow: "0 2px 0 var(--ink)" }}>
           {busy ? "Memproses..." : "Tutup dan kunci periode"}
         </button>
