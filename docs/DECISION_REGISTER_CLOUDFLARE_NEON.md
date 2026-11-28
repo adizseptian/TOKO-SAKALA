@@ -1,11 +1,29 @@
 # Decision Register Addendum — Cloudflare + Neon
-## DR-017 — Platform
-TOKO SAKALA is an online web application with a mobile-first interface. This supersedes the earlier native Android direction.
-## DR-018 — Hosting and database
-Cloudflare Workers serves web assets and backend API. Neon PostgreSQL is the central database. Browser communicates only with the same-origin Worker API. NEON_DATABASE_URL remains a server-side secret.
-## DR-019 — Supabase retirement
-Supabase runtime client, Auth, storage adapter, SyncEngine, package dependency, provider-specific SQL migrations, configuration UI, and provider-specific tests are retired from the active branch.
-## DR-020 — Data access gate
-Only health and readiness endpoints are enabled initially. Business CRUD remains disabled until owner access protection, restricted database role, atomic commands, idempotency, concurrency protection, period snapshots, correction flow, and backup/restore are implemented and verified.
-## Preserved domain rules
-Moving Average; unknown cost is not zero; stock difference is not automatically a sale; purchases are inventory; profit, cash received, shop cash and physical deposits remain separate; closed periods are immutable; corrections are appended and linked; pure domain calculation remains authoritative.
+
+> **Status:** This addendum records the transition to the current production architecture. For the canonical, latest decisions use `docs/DECISION_REGISTER.md` (DR-017 and DR-018). Any earlier statements in this file saying that transaction routes are disabled are historical and superseded.
+
+## Active architecture
+
+- Platform: online mobile-first web application.
+- Frontend: React + Vite + TypeScript.
+- Database: Neon PostgreSQL; the only source of truth for transactions.
+- Database gateway: Cloudflare Worker `toko-sakala`; browser accesses same-origin API only.
+- Auth: owner key exchanged for a secure `HttpOnly; Secure; SameSite=Strict` session cookie.
+- Browser transaction storage: no IndexedDB ledger, offline write queue, or Supabase sync.
+- Payments: cash only.
+
+## Active Worker capabilities
+
+- Public health and readiness checks.
+- Owner session create, inspect, and revoke.
+- Owner-session-protected event read and append.
+- Atomic event batch append with sequence checks and idempotency.
+- Authoritative ledger reload after confirmed write.
+
+## Security boundary
+
+`NEON_DATABASE_URL` and `TOKO_OWNER_API_KEY` are Worker secrets only. Never expose them in frontend bundles, `VITE_*` variables, source code, or Git.
+
+## Test and release boundary
+
+Integration tests must use a dedicated Worker environment and Neon test branch. Production transaction data is never used as a fixture. Changes are reviewed and deployed separately; a passing CI run does not itself authorize production deployment.
