@@ -21,6 +21,20 @@ const dateInput = (date: Date) => {
 };
 const localDate = (value: string) => new Date(`${value}T00:00:00`);
 const endOfLocalDate = (value: string) => new Date(`${value}T23:59:59.999`);
+const correctionValue = (json: string, type: string) => {
+  try {
+    const parsed = JSON.parse(json) as Record<string, unknown>;
+    const record = (parsed.targetRecord && typeof parsed.targetRecord === "object"
+      ? parsed.targetRecord : parsed) as Record<string, unknown>;
+    const field = type === "PURCHASE" ? "totalCost"
+      : type === "EXPENSE" ? "amount"
+      : type === "DEPOSIT" ? "receivedAmount" : "quantity";
+    const value = record[field];
+    return typeof value === "number" ? (type === "STOCK_COUNT" ? `${value} pcs` : money(value)) : String(value ?? "—");
+  } catch {
+    return "—";
+  }
+};
 
 export function PeriodManagementPanel({ payload, catalog, serverDataLoaded, onSave }: Props) {
   const today = new Date();
@@ -339,6 +353,9 @@ export function PeriodManagementPanel({ payload, catalog, serverDataLoaded, onSa
           {payload.corrections.slice().sort((a,b) => Date.parse(b.occurredAt)-Date.parse(a.occurredAt)).map(item => (
             <div key={item.id} style={{ padding: "9px 0", borderBottom: "1px solid var(--line)", fontSize: "11px" }}>
               <strong>{item.targetType} · {item.targetId}</strong>
+              <div style={{ fontSize: "10px", marginTop: "3px" }}>
+                {correctionValue(item.previousValueJson, item.targetType)} <span style={{ color: "var(--muted)" }}>→</span> <strong>{correctionValue(item.newValueJson, item.targetType)}</strong>
+              </div>
               <div style={{ color: "var(--muted)" }}>{item.reason}</div>
             </div>
           ))}
