@@ -133,6 +133,12 @@ export const ClosedPeriodSchema = z.object({
   certainty: z.enum(["PASTI", "PERLU_DIPERIKSA", "BELUM_DIKETAHUI"]).optional(),
   finalCashBalance: z.number().int().safe(),
   isLocked: z.literal(true), // Periode yang ditutup tidak boleh diedit diam-diam
+}).superRefine((period, ctx) => {
+  const start = Date.parse(period.periodStart);
+  const end = Date.parse(period.periodEnd);
+  const closedAt = Date.parse(period.closedAt);
+  if (start >= end) ctx.addIssue({ code: "custom", path: ["periodEnd"], message: "Akhir periode harus setelah awal periode." });
+  if (closedAt < end) ctx.addIssue({ code: "custom", path: ["closedAt"], message: "Periode hanya dapat ditutup setelah tanggal akhirnya." });
 });
 
 export const CorrectionRecordSchema = z.object({
