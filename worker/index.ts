@@ -230,7 +230,33 @@ export default {
                  i.recorded_at, i.payload, i.supersedes_event_id, c.result
           FROM inserted i CROSS JOIN completed c
         `;
-        if (!rows.length) return json({ ok: false, error: "IDEMPOTENCY_CONFLICT_OR_STORE_MISSING" }, 409);
+        if (!rows.length) {
+          // A concurrent request may have committed the same idempotency key
+          // after the preflight lookup but before INSERT ... ON CONFLICT.
+          // Re-read after the conflict and return the committed event if its
+          // immutable payload hash matches. Never silently accept key reuse.
+          const raced = await sql`
+            SELECT e.id, e.seq, e.kind, e.occurred_at, e.occurred_precision,
+                   e.recorded_at, e.payload, e.supersedes_event_id, e.idempotency_key,
+                   r.payload_sha256, r.status
+            FROM toko_sakala.command_receipts r
+            JOIN toko_sakala.stores s ON s.id = r.store_id
+            JOIN toko_sakala.events e ON e.store_id = r.store_id AND e.idempotency_key = r.idempotency_key
+            WHERE s.store_key = ${STORE_KEY} AND r.idempotency_key = ${input.idempotencyKey}
+            LIMIT 1
+          `;
+          if (raced.length) {
+            if (raced[0].payload_sha256 !== payloadHash) {
+              return json({ ok: false, error: "IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD" }, 409);
+            }
+            return json({ ok: true, duplicate: true, event: raced[0] }, 200);
+          }
+          const storeCheck = await sql`
+            SELECT id FROM toko_sakala.stores WHERE store_key = ${STORE_KEY} LIMIT 1
+          `;
+          if (!storeCheck.length) return json({ ok: false, error: "STORE_NOT_INITIALIZED" }, 503);
+          return json({ ok: false, error: "IDEMPOTENCY_IN_PROGRESS_RETRY_SAME_REQUEST" }, 409);
+        }
         return json({ ok: true, event: rows[0] }, 201);
       } catch {
         return json({ ok: false, error: "DATABASE_OPERATION_FAILED" }, 503);
