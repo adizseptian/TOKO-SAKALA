@@ -14,9 +14,10 @@ const EventInputSchema = z.object({
   kind: z.enum([
     "opening_stock", "purchase", "stock_check", "loss", "expense",
     "other_income", "deposit", "cash_adjustment", "price_change",
-    "no_sales_statement", "discount", "non_cash_sale", "correction"
+    "no_sales_statement", "discount", "non_cash_sale", "correction",
+    "product_upsert", "product_removed", "stock_movement", "sale", "owner_withdrawal", "period_closed", "settings_updated"
   ]),
-  occurredAt: z.string().datetime({ offset: true }),
+  occurredAt: z.string().datetime({ offset: true }).nullable(),
   occurredPrecision: z.enum(["INSTANT", "DATE_ONLY", "KNOWN_INTERVAL"]).default("INSTANT"),
   idempotencyKey: z.string().min(8).max(128),
   payload: z.record(z.string(), z.unknown()),
@@ -176,14 +177,17 @@ export default {
 
         const duplicate = await sql`
           SELECT e.id, e.seq, e.kind, e.occurred_at, e.occurred_precision,
-                 e.recorded_at, e.payload, e.supersedes_event_id
+                 e.recorded_at, e.payload, e.supersedes_event_id, r.payload_sha256
           FROM toko_sakala.command_receipts r
           JOIN toko_sakala.stores s ON s.id = r.store_id
           JOIN toko_sakala.events e ON e.store_id = r.store_id AND e.idempotency_key = r.idempotency_key
           WHERE s.store_key = ${STORE_KEY} AND r.idempotency_key = ${input.idempotencyKey}
           LIMIT 1
         `;
-        if (duplicate.length) return json({ ok: true, duplicate: true, event: duplicate[0] });
+        if (duplicate.length) {
+          if (duplicate[0].payload_sha256 !== payloadHash) return json({ ok: false, error: "IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD" }, 409);
+          return json({ ok: true, duplicate: true, event: duplicate[0] });
+        }
 
         const eventId = input.id || crypto.randomUUID();
         const rows = await sql`
