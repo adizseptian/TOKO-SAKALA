@@ -144,7 +144,7 @@ export const ClosedPeriodSchema = z.object({
 export const CorrectionRecordSchema = z.object({
   id: z.string().min(1),
   occurredAt: z.string().datetime({ offset: true }),
-  targetType: z.enum(['PURCHASE', 'EXPENSE', 'DEPOSIT', 'STOCK_COUNT']),
+  targetType: z.enum(['PURCHASE', 'EXPENSE', 'DEPOSIT', 'STOCK_COUNT', 'OTHER_INCOME', 'OWNER_WITHDRAWAL']),
   targetId: z.string().min(1),
   closedPeriodId: z.string().min(1).optional(),
   reason: z.string().trim().min(3).max(300),
