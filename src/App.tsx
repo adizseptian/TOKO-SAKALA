@@ -1657,7 +1657,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                 ? 'Menyinkronkan...'
                 : syncStatus.pendingCount > 0
                 ? 'Menunggu sinkronisasi'
-                : 'Online API belum terhubung'}
+                : serverDataLoaded ? 'Terhubung ke Neon' : serverDataLoaded ? 'Neon terhubung' : 'API belum terhubung'}
             </span>
           </div>
           <span style={{ fontSize: '10px', color: 'var(--muted)', display: 'block', marginTop: '4px' }}>
@@ -5080,8 +5080,26 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
             <div>
               <div className="settings-section-label"><span>Penyimpanan Data</span><span style={{ fontSize: '10px', fontWeight: 700, textTransform: 'none', letterSpacing: 0 }}>{syncStatus.isOnline ? 'Online' : 'Offline'}</span></div>
               <div className="menu-inset-group" style={{ marginBottom: 0 }}>
-                <div className="settings-row-item"><div className="menu-inset-icon orange"><Server size={18} /></div><div className="menu-inset-text"><span className="menu-inset-title">Neon melalui Cloudflare Worker</span><span className="menu-inset-meta">Belum aktif · transaksi belum disimpan ke server</span></div></div>
-                <div style={{ padding: '12px 16px', fontSize: '11px', lineHeight: 1.5, color: 'var(--muted)' }}>Penyimpanan browser dan integrasi Drive dinonaktifkan. Data yang tampil di layar belum menjadi data tersimpan. Simpan transaksi akan diaktifkan setelah API server siap.</div>
+                <div className="settings-row-item">
+                  <div className="menu-inset-icon orange"><Server size={18} /></div>
+                  <div className="menu-inset-text">
+                    <span className="menu-inset-title">Neon melalui Cloudflare Worker</span>
+                    <span className="menu-inset-meta">
+                      {serverDataLoaded
+                        ? 'Terhubung · data dibaca dari server dan transaksi dapat disimpan'
+                        : syncStatus.isSyncing
+                        ? 'Menghubungkan ke API dan Neon...'
+                        : syncStatus.lastError
+                        ? `Gagal terhubung · ${syncStatus.lastError}`
+                        : 'Belum terhubung · transaksi belum dapat disimpan'}
+                    </span>
+                  </div>
+                </div>
+                <div style={{ padding: '12px 16px', fontSize: '11px', lineHeight: 1.5, color: 'var(--muted)' }}>
+                  {serverDataLoaded
+                    ? 'Neon adalah sumber data utama. Transaksi dikirim melalui Cloudflare Worker dan diverifikasi kembali dari server.'
+                    : 'Data belum dinyatakan tersimpan sampai koneksi API dan Neon berhasil. Periksa koneksi, lalu muat ulang aplikasi untuk mencoba kembali.'}
+                </div>
               </div>
             </div>
 
