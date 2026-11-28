@@ -21,11 +21,11 @@ Last reviewed: 2026-11-29
 
 | Item | Change on feature branch | Status |
 |---|---|---|
-| P1-01 | Setoran detail now shows sales before discount, discount, sales after discount, other income, drawer expenses, and engine result | Implemented; CI pending |
-| P1-02 | Reports screen now includes period snapshots, overlap protection, closed-period correction records, and linked source-record revisions | Implemented; full E2E and business acceptance pending |
-| P1-03 | Removed obsolete offline-first/Supabase test assumptions; added ledger projection tests, owner-gate Playwright smoke tests, and a quality workflow | Implemented; CI pending; Worker/Neon integration suite still required |
-| P1-04 | Toko Mode is the only active visual system; conflicting Deep Teal prompt is archived | Implemented; responsive visual QA pending |
-| P1-05 | Event append preparation now distinguishes current projection from historical event IDs and emits superseding revision events | Implemented; transition tests added; CI pending |
+| P1-01 | Setoran detail shows gross sales, discount, net sales, other income, drawer expenses, cumulative obligation, prior expected deposits, and current due | Implemented; cash-breakdown unit test passes |
+| P1-02 | Reports screen includes immutable period snapshots, overlap protection, correction records, and linked source-record revisions | Implemented; Worker/Neon scenario tests and owner acceptance pending |
+| P1-03 | Replaced stale transaction-flow mock and offline-first Playwright assumptions; added ledger projection tests and CI workflow | 93 unit tests, TypeScript/build, and 2 Playwright smoke tests pass; authenticated Worker/Neon integration suite still required |
+| P1-04 | Toko Mode is the only active visual system; conflicting Deep Teal prompt is archived | Implemented; responsive screenshot, viewport and accessibility QA pending |
+| P1-05 | Event append preparation distinguishes current projection from historical IDs and emits superseding revision events; closed-period and correction history are immutable | Implemented; transition tests pass; isolated Neon/Worker integration verification pending |
 
 ## Locked visual direction — TOKO MODE
 
@@ -45,12 +45,10 @@ Last reviewed: 2026-11-29
 
 ## Remaining verification
 
-1. Run CI unit tests and strict production build.
-2. Run Playwright owner-gate smoke tests.
-3. Run authenticated Worker/Neon integration tests against a dedicated test branch (not production).
-4. Test close-period snapshots and each correction type against the test environment.
-5. Capture responsive browser screenshots and perform accessibility/contrast checks.
-6. Review the PR before merge and deploy only after all required checks pass.
+1. Run authenticated Worker/Neon integration tests against a dedicated test branch (not production).
+2. Test close-period snapshots and each correction type against the test environment.
+3. Capture responsive browser screenshots and perform accessibility/contrast checks.
+4. Review the PR before merge and deploy only after all required checks pass.
 
 ## Evidence rule
 
