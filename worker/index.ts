@@ -225,7 +225,7 @@ export default {
             INSERT INTO toko_sakala.audit_log (store_id, action, entity_type, entity_id, details)
             SELECT store_id, 'EVENT_CREATED', 'event', id, jsonb_build_object('seq', seq, 'kind', kind)
             FROM inserted
-            RETURNING id
+            RETURNING 1
           )
           SELECT i.id, i.seq, i.kind, i.occurred_at, i.occurred_precision,
                  i.recorded_at, i.payload, i.supersedes_event_id, c.result
