@@ -171,3 +171,69 @@ export function eventsToPayload(events: readonly LedgerEvent[]): TokoSakalaPaylo
     closedPeriods:[...collections.closedPeriods.values()], corrections:[...collections.corrections.values()], settings,
   });
 }
+
+
+/** Prepare immutable events for append. Historical IDs are skipped only when they
+ * still represent the current projection. If a prior value is being restored after
+ * a later version/removal, emit a new transition event that supersedes the latest
+ * event for that entity. The transition key is deterministic for safe retries.
+ */
+export function prepareEventsForAppend(
+  candidates: readonly LedgerEvent[],
+  remoteEvents: readonly LedgerEvent[]
+): LedgerEvent[] {
+  const entityKey = (event: LedgerEvent): string => {
+    if (event.kind === "record_removed") {
+      return `record:${String(event.payload.targetType)}:${String(event.payload.id)}`;
+    }
+    if (event.kind === "product_removed") return `record:product:${String(event.payload.id)}`;
+    if (event.kind === "settings_updated") return "settings:current";
+    const entityId = event.payload.id;
+    if (typeof entityId === "string") return `record:${event.kind}:${entityId}`;
+    return `event:${event.id}`;
+  };
+  const existingIds = new Set(remoteEvents.map(event => event.id));
+  const latestByEntity = new Map<string, LedgerEvent>();
+  for (const event of [...remoteEvents].sort((a, b) => a.seq - b.seq)) {
+    if (event.kind !== "duplicate_marked") latestByEntity.set(entityKey(event), event);
+  }
+
+  const outgoing: LedgerEvent[] = [];
+  for (const candidate of candidates) {
+    const key = entityKey(candidate);
+    const latest = latestByEntity.get(key);
+    if (!existingIds.has(candidate.id)) {
+      outgoing.push(candidate);
+      latestByEntity.set(key, candidate);
+      continue;
+    }
+
+    if (latest && latest.kind === candidate.kind &&
+      stable(latest.payload) === stable(candidate.payload) &&
+      latest.occurredAt === candidate.occurredAt) {
+      continue;
+    }
+
+    // An old deterministic event ID is present, but it is no longer the current
+    // projection (for example a price was changed and then restored).
+    if (!latest) continue;
+    const transition = stableHash({
+      entity: key,
+      supersedesEventId: latest.id,
+      targetEventId: candidate.id,
+      targetPayload: candidate.payload,
+      occurredAt: candidate.occurredAt,
+    });
+    const revision: LedgerEvent = {
+      ...candidate,
+      id: `${candidate.kind}:revision:${transition}`,
+      idempotencyKey: `ts:revision:${transition}`,
+      supersedesEventId: latest.id,
+    };
+    if (existingIds.has(revision.id)) continue;
+    outgoing.push(revision);
+    existingIds.add(revision.id);
+    latestByEntity.set(key, revision);
+  }
+  return outgoing;
+}
