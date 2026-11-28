@@ -7,7 +7,7 @@ const patterns = [
   { name: 'Google API key', regex: /AIza[0-9A-Za-z_-]{30,}/g },
   { name: 'Private key block', regex: /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/g },
   { name: 'Supabase secret-like key', regex: /sb_secret_[A-Za-z0-9_-]{20,}/g },
-  { name: 'Hard-coded DATABASE_URL password', regex: /postgres(?:ql)?:\/\/[^\s:@]+:[^\s@]{8,}@/gi }
+  { name: 'Hard-coded DATABASE_URL password', regex: /postgres(?:ql)?:\/\/[^\s:@]+:(?!(?:PASSWORD|CHANGE_ME|REPLACE_ME|YOUR_PASSWORD)@)[^\s@]{8,}@/gi }
 ];
 const hits = [];
 function walk(dir) {
