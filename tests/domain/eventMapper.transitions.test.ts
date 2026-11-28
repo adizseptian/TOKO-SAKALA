@@ -77,6 +77,21 @@ describe("append-only event identity transitions", () => {
     expect(() => payloadToEvents(opened, closed)).toThrow("CLOSED_PERIOD_IMMUTABLE");
   });
 
+  it("rejects changes to a previously recorded correction", () => {
+    const original = TokoSakalaPayloadSchema.parse({
+      corrections: [{
+        id: "correction-immutable", occurredAt: "2026-11-30T08:00:00.000Z",
+        targetType: "EXPENSE", targetId: "expense-1", reason: "Nominal salah",
+        previousValueJson: "{\\"amount\\":10000}", newValueJson: "{\\"amount\\":12000}",
+      }],
+    });
+    const changed = TokoSakalaPayloadSchema.parse({
+      ...original,
+      corrections: [{ ...original.corrections[0], reason: "Alasan diubah" }],
+    });
+    expect(() => payloadToEvents(changed, original)).toThrow("CORRECTION_HISTORY_IMMUTABLE");
+  });
+
   it("does not append an event when the exact candidate is already current", () => {
     const payload = TokoSakalaPayloadSchema.parse({ products: [product] });
     const remote = withSeq(payloadToEvents(payload));
