@@ -1695,7 +1695,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                 {ownerAuthError && <p role="alert" style={{ color: 'var(--red)', fontSize: '12px', margin: '10px 0 0' }}>{ownerAuthError}</p>}
                 <button type="submit" disabled={ownerAuthBusy || !ownerKeyInput.trim()} style={{
                   width: '100%', minHeight: '48px', marginTop: '16px', border: '1.5px solid var(--ink)', borderRadius: '10px',
-                  background: 'var(--orange)', color: '#fff', fontWeight: 850, fontSize: '14px',
+                  background: 'var(--orange)', color: '#20211f', fontWeight: 850, fontSize: '14px',
                   boxShadow: '0 2px 0 var(--ink)', opacity: ownerAuthBusy ? .7 : 1
                 }}>{ownerAuthBusy ? 'Memverifikasi...' : 'Masuk ke TOKO SAKALA'}</button>
               </>
@@ -7082,7 +7082,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                 type="button"
                 className="btn btn-primary"
                 onClick={handleSaveAllCartPurchases}
-                style={{ width: '100%', height: '48px', fontSize: '14px', fontWeight: 900, background: 'var(--orange)', color: '#fff' }}
+                style={{ width: '100%', height: '48px', fontSize: '14px', fontWeight: 900, background: 'var(--orange)', color: '#20211f' }}
               >
                 Simpan semua
               </button>
