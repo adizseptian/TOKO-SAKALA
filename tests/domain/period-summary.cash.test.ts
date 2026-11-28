@@ -7,7 +7,7 @@ describe("cash-only period reconciliation", () => {
     const payload = TokoSakalaPayloadSchema.parse({
       stockMovements: [
         { id: "opening-1", occurredAt: "2026-11-23T10:00:00.000Z", productId: "mie", type: "CHECK_ADJUSTMENT", quantity: 24, unit: "pcs" },
-        { id: "check-2", occurredAt: "2026-11-29T10:00:00.000Z", productId: "mie", type: "CHECK_ADJUSTMENT", quantity: 4, unit: "pcs" },
+        { id: "check-2", occurredAt: "2026-11-29T10:00:00.000Z", productId: "mie", type: "CHECK_ADJUSTMENT", quantity: 4, unit: "pcs", discountSoldUnits: 5 },
       ],
       expenses: [
         { id: "drawer-1", occurredAt: "2026-11-29T11:00:00.000Z", description: "Gas", amount: 5000, sourceMoney: "LACI" },
@@ -23,7 +23,7 @@ describe("cash-only period reconciliation", () => {
     const catalog = [{
       id: "mie", name: "Mie", category: "Makanan" as const, unit: "Dus (24 pcs)",
       packSize: 24, costPerPack: 96000, sellingPricePerUnit: 7000, icon: "📦",
-      discountDay: null, discountPerUnit: null,
+      discountDay: "Minggu" as const, discountPerUnit: 1000,
     }];
 
     const summary = calculatePeriodSummary(
@@ -31,13 +31,13 @@ describe("cash-only period reconciliation", () => {
     );
 
     expect(summary.grossSales.min).toBe(140000);
-    expect(summary.discountTotal.max).toBe(0);
-    expect(summary.untungKotor.min).toBe(140000);
+    expect(summary.discountTotal.max).toBe(5000);
+    expect(summary.untungKotor.min).toBe(135000);
     expect(summary.otherIncomeTotal).toBe(3000);
     expect(summary.expensesTotal).toBe(7000);
     expect(summary.expensesLaciTotal).toBe(5000);
-    expect(summary.expectedDeposit).toBe(138000);
+    expect(summary.expectedDeposit).toBe(133000);
     expect(summary.depositsTotal).toBe(10000);
-    expect(summary.depositDiscrepancy).toBe(-128000);
+    expect(summary.depositDiscrepancy).toBe(-123000);
   });
 });
