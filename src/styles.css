@@ -241,7 +241,7 @@ a {
 /* Hero Card (Toko Mode Orange Hero) */
 .hero-card {
   background: var(--orange);
-  color: #fff;
+  color: #20211f;
   border-radius: var(--radius-lg);
   padding: 20px;
   position: relative;
@@ -288,13 +288,13 @@ a {
   font-weight: 900;
   line-height: 1.25;
   margin: 0;
-  color: #fff;
+  color: #20211f;
   letter-spacing: -0.02em;
 }
 
 .hero-card-subtitle {
   font-size: 11px;
-  color: rgba(255, 255, 255, 0.85);
+  color: #20211f;
   margin-top: 6px;
   font-weight: 600;
 }
@@ -311,7 +311,7 @@ a {
   font-weight: 1000;
   letter-spacing: -0.05em;
   font-variant-numeric: tabular-nums;
-  color: #fff;
+  color: #20211f;
 }
 
 .hero-arrow-btn {
@@ -541,7 +541,7 @@ a {
 
 .filter-chip.active {
   background: var(--orange);
-  color: #fff;
+  color: #20211f;
   border-color: var(--ink);
 }
 
@@ -785,7 +785,7 @@ a {
 
 .btn-primary {
   background: var(--orange);
-  color: #fff;
+  color: #20211f;
   width: 100%;
 }
 
