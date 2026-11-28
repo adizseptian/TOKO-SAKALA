@@ -8,6 +8,7 @@ type CorrectionType = "PURCHASE" | "EXPENSE" | "DEPOSIT" | "STOCK_COUNT";
 interface Props {
   payload: TokoSakalaPayload;
   catalog: CatalogProduct[];
+  serverDataLoaded: boolean;
   onSave: (payload: TokoSakalaPayload, successTitle: string) => Promise<boolean>;
 }
 
@@ -21,7 +22,7 @@ const dateInput = (date: Date) => {
 const localDate = (value: string) => new Date(`${value}T00:00:00`);
 const endOfLocalDate = (value: string) => new Date(`${value}T23:59:59.999`);
 
-export function PeriodManagementPanel({ payload, catalog, onSave }: Props) {
+export function PeriodManagementPanel({ payload, catalog, serverDataLoaded, onSave }: Props) {
   const today = new Date();
   const monday = new Date(today);
   monday.setDate(today.getDate() - ((today.getDay() + 6) % 7));
@@ -271,9 +272,10 @@ export function PeriodManagementPanel({ payload, catalog, onSave }: Props) {
           Saldo kas akhir menggunakan proyeksi mesin hitung sampai akhir tanggal periode (kumulatif sejak awal pencatatan), bukan hanya arus kas dalam rentang tersebut.
         </p>
         {!rangeValid && <p role="alert" style={{ color: "var(--red)", fontSize: "12px", marginTop: "8px" }}>Tanggal akhir harus sama atau setelah tanggal mulai.</p>}
+        {!serverDataLoaded && <p role="status" style={{ color: "var(--muted)", fontSize: "12px", marginTop: "8px" }}>Menunggu data server siap dimuat.</p>}
         {overlap && <p role="alert" style={{ color: "var(--red)", fontSize: "12px", marginTop: "8px" }}>Periode bertumpang tindih dengan periode yang sudah ditutup.</p>}
         {endEngine && endEngine.certainty !== "PASTI" && <p role="alert" style={{ color: "var(--amber)", fontSize: "12px", marginTop: "8px" }}>Angka periode belum pasti. Selesaikan pemeriksaan sebelum penutupan.</p>}
-        <button type="button" disabled={busy || !summary || !endEngine || !rangeValid || overlap || endEngine.certainty !== "PASTI"} onClick={handleClosePeriod}
+        <button type="button" disabled={!serverDataLoaded || busy || !summary || !endEngine || !rangeValid || overlap || endEngine.certainty !== "PASTI"} onClick={handleClosePeriod}
           style={{ width: "100%", minHeight: "46px", marginTop: "12px", borderRadius: "10px", background: "var(--orange)", color: "#fff", fontWeight: 900, border: "1.5px solid var(--ink)", boxShadow: "0 2px 0 var(--ink)" }}>
           {busy ? "Memproses..." : "Tutup dan kunci periode"}
         </button>
@@ -322,7 +324,7 @@ export function PeriodManagementPanel({ payload, catalog, onSave }: Props) {
           <label><span style={labelStyle}>Alasan koreksi</span>
             <textarea value={reason} onChange={e => setReason(e.target.value)} minLength={3} maxLength={300} required rows={2} placeholder="Jelaskan alasan koreksi" style={{ ...inputStyle, minHeight: "72px", resize: "vertical" }} />
           </label>
-          <button type="submit" disabled={busy || !selectedPeriod || !targetRecord || !targetInsidePeriod || reason.trim().length < 3 || correctedValue === ""}
+          <button type="submit" disabled={!serverDataLoaded || busy || !selectedPeriod || !targetRecord || !targetInsidePeriod || reason.trim().length < 3 || correctedValue === ""}
             style={{ minHeight: "44px", borderRadius: "10px", background: "var(--blue)", color: "#fff", fontWeight: 900, border: "1.5px solid var(--ink)" }}>
             {busy ? "Menyimpan..." : "Simpan koreksi sebagai event baru"}
           </button>
