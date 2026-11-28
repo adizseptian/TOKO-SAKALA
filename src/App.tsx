@@ -22,8 +22,6 @@ import {
   googleAuth,
   GoogleDriveAdapter,
   IndexedDBAdapter,
-  SupabaseAdapter,
-  SyncEngine,
   createDefaultPayload,
   migrateLegacyPayload,
   seedSampleData,
@@ -38,13 +36,7 @@ import {
   type OwnerWithdrawalRecord,
   type OtherIncomeRecord,
   type StockMovementRecord,
-  type SyncEngineStatus,
 } from '@/storage';
-import {
-  signInOwnerWithOtp,
-  signOutOwner,
-  getCurrentOwnerUser,
-} from '@/auth/supabaseClient';
 
 type PrimaryTab = 'beranda' | 'catat' | 'stok' | 'setoran' | 'lainnya';
 type Screen = PrimaryTab | 'biaya' | 'laporan' | 'riwayat' | 'barang' | 'asisten' | 'pengaturan';
@@ -353,11 +345,16 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
     previousPayload?: TokoSakalaPayload;
   } | null>(null);
 
-  // Storage Adapters: Offline-First (IndexedDB), Cloud Sync (Supabase), dan Cloud Backup (Google Drive)
+  // IndexedDB hanya untuk kompatibilitas baca/ekspor data lama.
+  // Transaksi online akan disimpan melalui Cloudflare Worker API ke Neon.
   const [localIndexedDB] = useState(() => new IndexedDBAdapter());
-  const [supabaseAdapter] = useState(() => new SupabaseAdapter());
-  const [syncEngine] = useState(() => new SyncEngine(localIndexedDB, supabaseAdapter));
-  const [syncStatus, setSyncStatus] = useState<SyncEngineStatus>(() => syncEngine.getStatus());
+  const [syncStatus, setSyncStatus] = useState({
+    isOnline: typeof navigator !== 'undefined' ? navigator.onLine : false,
+    isSyncing: false,
+    pendingCount: 0,
+    lastSyncedAt: null as string | null,
+    lastError: null as string | null,
+  });
 
   const [driveAdapter] = useState(() => new GoogleDriveAdapter({
     getAccessToken: () => googleAuth.getValidAccessToken(),
@@ -375,19 +372,9 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
   const [isCheckingConnection, setIsCheckingConnection] = useState<boolean>(false);
   const [showRestoreModal, setShowRestoreModal] = useState<boolean>(false);
   const [showConfigModal, setShowConfigModal] = useState<boolean>(false);
-  const [showSupabaseModal, setShowSupabaseModal] = useState<boolean>(false);
   const [clientIdInput, setClientIdInput] = useState<string>(googleAuth.getClientId() || '');
-  const [supabaseUrlInput, setSupabaseUrlInput] = useState<string>(() => supabaseAdapter.getCredentials().url || 'https://dvznpniodskujfbdznnv.supabase.co');
-  const [supabaseKeyInput, setSupabaseKeyInput] = useState<string>(() => supabaseAdapter.getCredentials().anonKey || '');
   const [storageQuota, setStorageQuota] = useState<{ usageBytes: number; limitBytes?: number } | null>(null);
-  const [supabaseUser, setSupabaseUser] = useState<{ email?: string } | null>(null);
-  const [isSendingOtp, setIsSendingOtp] = useState<boolean>(false);
 
-  useEffect(() => {
-    getCurrentOwnerUser().then(u => {
-      if (u) setSupabaseUser({ email: u.email });
-    }).catch(() => {});
-  }, []);
 
   // Device ID stabil untuk mencegah duplikasi mutasi antar-perangkat
   const [deviceId] = useState<string>(() => {
@@ -402,29 +389,28 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
     return 'device-primary';
   });
 
-  // Inisialisasi awal dokumen toko secara Offline-First dari IndexedDB
+  // Data browser lama dimuat hanya untuk kompatibilitas ekspor.
   useEffect(() => {
-    localIndexedDB.requestPersistentStorage().catch(() => {});
-
     localIndexedDB.loadData().then(doc => {
-      const migrated = migrateLegacyPayload(doc.payload);
-      setDocPayload(migrated);
+      setDocPayload(migrateLegacyPayload(doc.payload));
       setDataVersion(doc.dataVersion);
       setChecksumStatus('VALID');
-    }).catch(err => {
-      console.warn('Inisialisasi IndexedDB lokal:', err);
-    });
+    }).catch(() => {});
+  }, [localIndexedDB]);
 
-    const unsubSync = syncEngine.subscribe(status => {
-      setSyncStatus(status);
-    });
-    syncEngine.start(30000);
-
+  useEffect(() => {
+    const updateNetwork = () => setSyncStatus(status => ({
+      ...status,
+      isOnline: typeof navigator !== 'undefined' ? navigator.onLine : false,
+    }));
+    window.addEventListener('online', updateNetwork);
+    window.addEventListener('offline', updateNetwork);
+    updateNetwork();
     return () => {
-      unsubSync();
-      syncEngine.stop();
+      window.removeEventListener('online', updateNetwork);
+      window.removeEventListener('offline', updateNetwork);
     };
-  }, [localIndexedDB, syncEngine]);
+  }, []);
 
   // Subscribe ke status otentikasi Google Identity Services
   useEffect(() => {
@@ -526,65 +512,6 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
     }
   };
 
-  const handleSyncCloudNow = async () => {
-    showToast('Menjalankan sinkronisasi dua arah...');
-    const res = await syncEngine.syncNow();
-    if (res.success) {
-      const freshDoc = await localIndexedDB.loadData();
-      setDocPayload(freshDoc.payload);
-      setDataVersion(freshDoc.dataVersion);
-      showToast(`Sinkronisasi selesai! ${res.syncedCount} mutasi dikirim${res.pulledUpdate ? ', pembaruan cloud diterapkan' : ''}.`);
-    } else {
-      showToast(`Status sinkronisasi: ${res.error || 'Gagal tersinkron'}`);
-    }
-  };
-
-  const handleSaveSupabaseConfig = () => {
-    const url = supabaseUrlInput.trim();
-    const key = supabaseKeyInput.trim();
-    if (!url || !key) {
-      showToast('URL dan Anon Key Supabase tidak boleh kosong.');
-      return;
-    }
-    supabaseAdapter.setRuntimeCredentials(url, key);
-    setShowSupabaseModal(false);
-    showToast('Konfigurasi Supabase tersimpan! Mencoba sinkronisasi...');
-    syncEngine.syncNow().catch(() => {});
-  };
-
-  const handleResetSupabaseConfig = () => {
-    supabaseAdapter.clearRuntimeCredentials();
-    setSupabaseUrlInput('');
-    setSupabaseKeyInput('');
-    setSupabaseUser(null);
-    setShowSupabaseModal(false);
-    showToast('Kredensial Supabase telah di-reset.');
-  };
-
-  const handleSendMagicLink = async () => {
-    if (!supabaseAdapter.isConfigured()) {
-      showToast('Konfigurasi URL dan Anon Key Supabase terlebih dahulu.');
-      return;
-    }
-    setIsSendingOtp(true);
-    try {
-      const res = await signInOwnerWithOtp('adizseptian@gmail.com');
-      if (res.success) {
-        showToast('Tautan masuk (Magic Link) berhasil dikirim ke adizseptian@gmail.com! Silakan periksa email Anda.');
-      } else {
-        showToast(`Gagal: ${res.error}`);
-      }
-    } finally {
-      setIsSendingOtp(false);
-    }
-  };
-
-  const handleSignOutSupabase = async () => {
-    await signOutOwner();
-    setSupabaseUser(null);
-    showToast('Telah keluar dari sesi Supabase Auth.');
-  };
-
   const handleExportJson = async () => {
     try {
       const jsonStr = await localIndexedDB.exportAsJson();
@@ -627,49 +554,11 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
   };
 
   const executeSaveTransaction = async (
-    nextPayload: TokoSakalaPayload,
-    successTitle: string
+    _nextPayload: TokoSakalaPayload,
+    _successTitle: string
   ): Promise<boolean> => {
-    try {
-      // 1. Simpan ke IndexedDB lokal (offline-first menjamin persistensi langsung di browser)
-      const idempotencyKey = `tx-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`;
-      const localRes = await localIndexedDB.saveData(nextPayload, dataVersion > 0 ? dataVersion : undefined, {
-        idempotencyKey,
-        deviceId,
-      });
-      if (!localRes.success) {
-        showToast(`Gagal menyimpan ke penyimpanan lokal: ${localRes.error}`);
-        return false;
-      }
-
-      setDocPayload(nextPayload);
-      setDataVersion(localRes.dataVersion);
-      setChecksumStatus('VALID');
-
-      // 2. Jika Supabase dikonfigurasi & perangkat online, sinkronkan otomatis
-      if (supabaseAdapter.isConfigured() && (typeof navigator === 'undefined' || navigator.onLine)) {
-        syncEngine.syncNow().then(syncRes => {
-          if (syncRes.success) {
-            showToast(`${successTitle} tersimpan di IndexedDB & tersinkron ke Supabase (v${localRes.dataVersion})!`);
-          } else {
-            showToast(`${successTitle} tersimpan di IndexedDB lokal (v${localRes.dataVersion}). Menunggu jaringan/sinkronisasi.`);
-          }
-        }).catch(() => {
-          showToast(`${successTitle} tersimpan di IndexedDB lokal (v${localRes.dataVersion})!`);
-        });
-      } else if (authState === 'CONNECTED') {
-        // Jika Google Drive terhubung, kirim juga salinan ke Google Drive
-        driveAdapter.saveData(nextPayload, localRes.dataVersion).catch(() => {});
-        showToast(`${successTitle} tersimpan ke IndexedDB & Google Drive (v${localRes.dataVersion})!`);
-      } else {
-        showToast(`${successTitle} berhasil disimpan ke IndexedDB lokal (v${localRes.dataVersion})!`);
-      }
-
-      return true;
-    } catch (err) {
-      showToast(`Gagal: ${err instanceof Error ? err.message : 'Kesalahan jaringan'}`);
-      return false;
-    }
+    showToast('Penyimpanan transaksi online belum tersedia. Data belum disimpan ke Neon.');
+    return false;
   };
 
   const sampleStats = useMemo(() => {
@@ -1940,9 +1829,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                 ? 'Menyinkronkan...'
                 : syncStatus.pendingCount > 0
                 ? 'Menunggu sinkronisasi'
-                : supabaseAdapter.isConfigured()
-                ? 'Tersinkronisasi'
-                : 'Tersimpan (lokal)'}
+                : 'Online API belum terhubung'}
             </span>
           </div>
           <span style={{ fontSize: '10px', color: 'var(--muted)', display: 'block', marginTop: '4px' }}>
@@ -1983,9 +1870,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                     ? 'Sinkron...'
                     : syncStatus.pendingCount > 0
                     ? 'Menunggu'
-                    : supabaseAdapter.isConfigured()
-                    ? 'Tersinkron'
-                    : 'Lokal'}
+                    : 'API belum terhubung'}
                 </span>
               </div>
             </div>
@@ -5426,54 +5311,6 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   </label>
                 </div>
 
-                {/* Sub-blok B: Cloud Supabase */}
-                <div className="settings-row-item">
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0, flex: 1 }}>
-                    <div className="menu-inset-icon blue">
-                      <Server size={18} />
-                    </div>
-                    <div className="menu-inset-text">
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <span className={`settings-status-dot ${supabaseAdapter.isConfigured() ? (syncStatus.lastError ? 'err' : 'ok') : 'idle'}`} />
-                        <span className="menu-inset-title">Cloud Supabase</span>
-                      </div>
-                      <span className="menu-inset-meta">
-                        {supabaseAdapter.isConfigured()
-                          ? (syncStatus.lastSyncedAt
-                              ? `Tersinkron ${new Date(syncStatus.lastSyncedAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })} WIB`
-                              : 'Terkonfigurasi · Siap sinkron')
-                          : 'Belum dikonfigurasi'}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-                {syncStatus.lastError && (
-                  <div style={{ padding: '8px 16px', background: '#ffebe6', color: '#900', fontSize: '11px', borderBottom: '1px solid rgba(32, 33, 31, 0.08)' }}>
-                    <strong>Catatan Sinkronisasi:</strong> {syncStatus.lastError}
-                  </div>
-                )}
-                <div className="settings-action-strip">
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    onClick={handleSyncCloudNow}
-                    disabled={syncStatus.isSyncing}
-                    style={{ flex: 1, minHeight: '44px', fontSize: '12px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
-                  >
-                    <RefreshCw size={15} className={syncStatus.isSyncing ? 'spin' : ''} />
-                    <span>{syncStatus.isSyncing ? 'Menyinkronkan...' : 'Sinkronkan Sekarang'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-paper"
-                    onClick={() => setShowSupabaseModal(true)}
-                    style={{ flex: 1, minHeight: '44px', fontSize: '12px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
-                  >
-                    <KeyRound size={15} />
-                    <span>Kredensial Cloud</span>
-                  </button>
-                </div>
-
                 {/* Sub-blok C: Google Drive */}
                 <div className="settings-row-item">
                   <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0, flex: 1 }}>
@@ -5835,341 +5672,6 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
               </div>
             )}
 
-            {/* Modal Dialog: Konfigurasi Supabase Cloud */}
-            {showSupabaseModal && (
-              <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="supabase-modal-title" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', display: 'grid', placeItems: 'center', zIndex: 9999, padding: '16px' }}>
-                <div className="form-card" style={{ maxWidth: '440px', width: '100%', maxHeight: '90vh', overflowY: 'auto' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <Server size={20} color="var(--blue)" />
-                      <h3 id="supabase-modal-title" className="form-card-title" style={{ margin: 0 }}>Konfigurasi Supabase Cloud</h3>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setShowSupabaseModal(false)}
-                      style={{ padding: '6px 10px', minHeight: '44px', minWidth: '44px', fontWeight: 900 }}
-                      aria-label="Tutup dialog Supabase"
-                    >
-                      ✕
-                    </button>
-                  </div>
-
-                  <p style={{ fontSize: '12px', color: 'var(--muted)', marginBottom: '14px', lineHeight: '1.4' }}>
-                    Gunakan tier gratis Supabase (PostgreSQL Rp0) untuk sinkronisasi data antar-perangkat secara otomatis. Data tetap tersimpan secara aman di browser (Offline-First) dan diselaraskan ke basis data cloud Anda.
-                  </p>
-
-                  <div style={{ marginBottom: '12px' }}>
-                    <label htmlFor="cfg-sb-url" style={{ display: 'block', fontSize: '11px', fontWeight: 800, marginBottom: '4px' }}>
-                      1. Project URL Supabase:
-                    </label>
-                    <input
-                      id="cfg-sb-url"
-                      type="url"
-                      className="field-input"
-                      placeholder="https://xyzcompany.supabase.co"
-                      value={supabaseUrlInput}
-                      onChange={(e) => setSupabaseUrlInput(e.target.value)}
-                      style={{ fontSize: '12px', width: '100%', boxSizing: 'border-box' }}
-                    />
-                  </div>
-
-                  <div style={{ marginBottom: '14px' }}>
-                    <label htmlFor="cfg-sb-key" style={{ display: 'block', fontSize: '11px', fontWeight: 800, marginBottom: '4px' }}>
-                      2. Public Anon Key:
-                    </label>
-                    <input
-                      id="cfg-sb-key"
-                      type="text"
-                      className="field-input"
-                      placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-                      value={supabaseKeyInput}
-                      onChange={(e) => setSupabaseKeyInput(e.target.value)}
-                      style={{ fontSize: '12px', width: '100%', boxSizing: 'border-box' }}
-                    />
-                    <span style={{ fontSize: '10px', color: 'var(--muted)', display: 'block', marginTop: '4px' }}>
-                      Kunci publik anon aman digunakan di sisi peramban dengan Row Level Security.
-                    </span>
-                  </div>
-
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                    <button
-                      type="button"
-                      className="btn btn-primary"
-                      onClick={handleSaveSupabaseConfig}
-                      style={{ minHeight: '44px', width: '100%' }}
-                    >
-                      Simpan Kredensial Supabase
-                    </button>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-                      <button
-                        type="button"
-                        className="btn btn-paper"
-                        onClick={handleResetSupabaseConfig}
-                        style={{ minHeight: '40px', fontSize: '11px' }}
-                      >
-                        Hapus / Reset
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-paper"
-                        onClick={() => setShowSupabaseModal(false)}
-                        style={{ minHeight: '40px', fontSize: '11px' }}
-                      >
-                        Batal
-                      </button>
-                    </div>
-                  </div>
-
-                  <div style={{ marginTop: '14px', padding: '10px 12px', background: 'var(--paper)', borderRadius: '8px', border: '1px solid var(--line)' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                      <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--ink)' }}>
-                        Otorisasi Pemilik (Supabase Auth):
-                      </span>
-                      {supabaseUser ? (
-                        <span style={{ fontSize: '10px', background: '#eafbe7', color: '#1a7f37', padding: '2px 6px', borderRadius: '4px', fontWeight: 700 }}>
-                          ✓ Aktif
-                        </span>
-                      ) : (
-                        <span style={{ fontSize: '10px', color: 'var(--muted)' }}>
-                          Sesi Kunci Anon
-                        </span>
-                      )}
-                    </div>
-                    {supabaseUser ? (
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <span style={{ fontSize: '11px', color: 'var(--ink)', fontWeight: 700 }}>{supabaseUser.email}</span>
-                        <button
-                          type="button"
-                          className="btn btn-paper"
-                          onClick={handleSignOutSupabase}
-                          style={{ minHeight: '32px', fontSize: '10px', padding: '2px 8px' }}
-                        >
-                          Keluar
-                        </button>
-                      </div>
-                    ) : (
-                      <div>
-                        <p style={{ fontSize: '10px', color: 'var(--muted)', margin: '0 0 8px 0', lineHeight: '1.4' }}>
-                          Kirim tautan masuk Magic Link (tanpa sandi) ke akun <strong>adizseptian@gmail.com</strong> untuk sinkronisasi terotorisasi RLS.
-                        </p>
-                        <button
-                          type="button"
-                          className="btn btn-paper"
-                          disabled={isSendingOtp}
-                          onClick={handleSendMagicLink}
-                          style={{ minHeight: '36px', fontSize: '11px', width: '100%', padding: '4px 8px' }}
-                        >
-                          {isSendingOtp ? 'Mengirim...' : '✉️ Kirim Magic Link Masuk ke adizseptian@gmail.com'}
-                        </button>
-                      </div>
-                    )}
-                  </div>
-
-                  <div style={{ marginTop: '16px', paddingTop: '12px', borderTop: '1px dashed var(--line)' }}>
-                    <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--ink)', display: 'block', marginBottom: '6px' }}>
-                      Skrip SQL Migrasi Database Supabase:
-                    </span>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px', marginBottom: '6px' }}>
-                      <button
-                        type="button"
-                        className="btn btn-paper"
-                        onClick={() => {
-                          const sql001 = `-- TOKO SAKALA: Skrip Migrasi 001 (Tabel Dokumen & Cadangan)
-CREATE TABLE IF NOT EXISTS public.toko_documents (
-  id text PRIMARY KEY,
-  data_version bigint NOT NULL DEFAULT 1,
-  checksum text NOT NULL,
-  content jsonb NOT NULL,
-  updated_at timestamptz NOT NULL DEFAULT now()
-);
-
-ALTER TABLE public.toko_documents ADD COLUMN IF NOT EXISTS data_version bigint DEFAULT 1;
-ALTER TABLE public.toko_documents ADD COLUMN IF NOT EXISTS version bigint DEFAULT 1;
-
-CREATE TABLE IF NOT EXISTS public.toko_backups (
-  id text PRIMARY KEY,
-  file_name text NOT NULL,
-  data_version bigint NOT NULL DEFAULT 1,
-  version bigint NOT NULL DEFAULT 1,
-  checksum text NOT NULL,
-  content text NOT NULL,
-  label text,
-  created_at timestamptz NOT NULL DEFAULT now()
-);
-
-ALTER TABLE public.toko_backups ADD COLUMN IF NOT EXISTS data_version bigint DEFAULT 1;
-ALTER TABLE public.toko_backups ADD COLUMN IF NOT EXISTS version bigint DEFAULT 1;
-
-ALTER TABLE public.toko_documents ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.toko_backups ENABLE ROW LEVEL SECURITY;
-
-DROP POLICY IF EXISTS "Allow owner read and write toko_documents" ON public.toko_documents;
-CREATE POLICY "Allow owner read and write toko_documents" ON public.toko_documents FOR ALL USING (true) WITH CHECK (true);
-
-DROP POLICY IF EXISTS "Allow owner read and write toko_backups" ON public.toko_backups;
-CREATE POLICY "Allow owner read and write toko_backups" ON public.toko_backups FOR ALL USING (true) WITH CHECK (true);
-
-GRANT ALL ON TABLE public.toko_documents TO anon, authenticated, service_role;
-GRANT ALL ON TABLE public.toko_backups TO anon, authenticated, service_role;
-NOTIFY pgrst, 'reload schema';`;
-                          navigator.clipboard.writeText(sql001);
-                          showToast('Skrip Migrasi 001 (toko_documents) berhasil disalin!');
-                        }}
-                        style={{ minHeight: '36px', fontSize: '10px', padding: '4px 6px' }}
-                      >
-                        📋 Salin SQL 001 (Dokumen)
-                      </button>
-
-                      <button
-                        type="button"
-                        className="btn btn-paper"
-                        onClick={() => {
-                          const sql002 = `-- TOKO SAKALA: Skrip Migrasi 002 (Tabel Domain: Produk, Stok, Belanja, Penjualan, Biaya, Setoran, Sync)
-CREATE TABLE IF NOT EXISTS public.products (
-  product_id text PRIMARY KEY,
-  name text NOT NULL,
-  category text NOT NULL DEFAULT 'Makanan',
-  unit text NOT NULL DEFAULT 'pcs',
-  pack_size integer NOT NULL DEFAULT 1,
-  cost_per_pack numeric NOT NULL DEFAULT 0,
-  selling_price_per_unit numeric NOT NULL DEFAULT 0,
-  icon text DEFAULT '📦',
-  created_at timestamptz NOT NULL DEFAULT now()
-);
-
-CREATE TABLE IF NOT EXISTS public.stock_movements (
-  id text PRIMARY KEY,
-  product_id text REFERENCES public.products(product_id) ON DELETE CASCADE,
-  change integer NOT NULL,
-  unit text NOT NULL DEFAULT 'pcs',
-  movement_type text NOT NULL DEFAULT 'MANUAL',
-  note text,
-  user_id uuid REFERENCES auth.users(id),
-  created_at timestamptz NOT NULL DEFAULT now()
-);
-
-CREATE TABLE IF NOT EXISTS public.purchases (
-  id text PRIMARY KEY,
-  product_id text REFERENCES public.products(product_id) ON DELETE CASCADE,
-  quantity integer NOT NULL,
-  units_per_pack integer NOT NULL DEFAULT 1,
-  total numeric NOT NULL,
-  source_money text NOT NULL DEFAULT 'STORE',
-  user_id uuid REFERENCES auth.users(id),
-  created_at timestamptz NOT NULL DEFAULT now()
-);
-
-CREATE TABLE IF NOT EXISTS public.sales (
-  id text PRIMARY KEY,
-  product_id text REFERENCES public.products(product_id) ON DELETE CASCADE,
-  quantity integer NOT NULL,
-  unit_price numeric NOT NULL,
-  total numeric NOT NULL,
-  source_payment text NOT NULL DEFAULT 'CASH',
-  user_id uuid REFERENCES auth.users(id),
-  created_at timestamptz NOT NULL DEFAULT now()
-);
-
-CREATE TABLE IF NOT EXISTS public.expenses (
-  id text PRIMARY KEY,
-  description text NOT NULL,
-  amount numeric NOT NULL,
-  source_money text NOT NULL DEFAULT 'STORE',
-  user_id uuid REFERENCES auth.users(id),
-  created_at timestamptz NOT NULL DEFAULT now()
-);
-
-CREATE TABLE IF NOT EXISTS public.deposits (
-  id text PRIMARY KEY,
-  expected_amount numeric NOT NULL,
-  received_amount numeric NOT NULL,
-  discrepancy numeric NOT NULL DEFAULT 0,
-  note text,
-  occurred_at timestamptz NOT NULL DEFAULT now(),
-  user_id uuid REFERENCES auth.users(id),
-  created_at timestamptz NOT NULL DEFAULT now()
-);
-
-CREATE TABLE IF NOT EXISTS public.periods (
-  id text PRIMARY KEY,
-  start_date date NOT NULL,
-  end_date date,
-  is_closed boolean NOT NULL DEFAULT false,
-  closed_at timestamptz,
-  notes text,
-  created_at timestamptz NOT NULL DEFAULT now()
-);
-
-CREATE TABLE IF NOT EXISTS public.sync_events (
-  id text PRIMARY KEY,
-  item_type text NOT NULL,
-  item_id text NOT NULL,
-  action text NOT NULL,
-  idempotency_key text UNIQUE,
-  device_id text,
-  synced boolean NOT NULL DEFAULT true,
-  user_id uuid REFERENCES auth.users(id),
-  created_at timestamptz NOT NULL DEFAULT now()
-);
-
-CREATE TABLE IF NOT EXISTS public.backup_registry (
-  id text PRIMARY KEY,
-  file_name text NOT NULL,
-  data_version integer NOT NULL DEFAULT 1,
-  byte_size bigint NOT NULL DEFAULT 0,
-  checksum text NOT NULL,
-  description text,
-  storage_path text,
-  user_id uuid REFERENCES auth.users(id),
-  backup_time timestamptz NOT NULL DEFAULT now()
-);
-
-ALTER TABLE public.products ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.stock_movements ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.purchases ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.sales ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.expenses ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.deposits ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.periods ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.sync_events ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.backup_registry ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY "Products access" ON public.products FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Stock movements access" ON public.stock_movements FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Purchases access" ON public.purchases FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Sales access" ON public.sales FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Expenses access" ON public.expenses FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Deposits access" ON public.deposits FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Periods access" ON public.periods FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Sync events access" ON public.sync_events FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Backup registry access" ON public.backup_registry FOR ALL USING (true) WITH CHECK (true);
-
-GRANT ALL ON TABLE public.products TO anon, authenticated, service_role;
-GRANT ALL ON TABLE public.stock_movements TO anon, authenticated, service_role;
-GRANT ALL ON TABLE public.purchases TO anon, authenticated, service_role;
-GRANT ALL ON TABLE public.sales TO anon, authenticated, service_role;
-GRANT ALL ON TABLE public.expenses TO anon, authenticated, service_role;
-GRANT ALL ON TABLE public.deposits TO anon, authenticated, service_role;
-GRANT ALL ON TABLE public.periods TO anon, authenticated, service_role;
-GRANT ALL ON TABLE public.sync_events TO anon, authenticated, service_role;
-GRANT ALL ON TABLE public.backup_registry TO anon, authenticated, service_role;
-
-NOTIFY pgrst, 'reload schema';`;
-                          navigator.clipboard.writeText(sql002);
-                          showToast('Skrip Migrasi 002 (Domain Tables) berhasil disalin!');
-                        }}
-                        style={{ minHeight: '36px', fontSize: '10px', padding: '4px 6px' }}
-                      >
-                        📋 Salin SQL 002 (Domain)
-                      </button>
-                    </div>
-                    <p style={{ fontSize: '10px', color: 'var(--muted)', margin: 0, lineHeight: '1.4' }}>
-                      Jalankan skrip di atas (klik Run) di menu <strong>SQL Editor</strong> dashboard Supabase Anda (<code>dvznpniodskujfbdznnv.supabase.co</code>) untuk mengaktifkan seluruh tabel dan RLS.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )}
           </div>
         )}
       </main>
