@@ -526,6 +526,16 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
       showToast(`${successTitle} tersimpan di server`);
       return true;
     } catch (error) {
+      if (error instanceof ApiError && error.status === 401 && error.code === 'OWNER_SESSION_REQUIRED') {
+        setOwnerAuthenticated(false);
+        setServerDataLoaded(false);
+        setDocPayload(createDefaultPayload());
+        setLastLoadedSeq(0);
+        setOwnerAuthError('Sesi pemilik berakhir. Masuk kembali untuk melanjutkan.');
+        setSyncStatus(s => ({ ...s, isSyncing: false, lastError: 'Sesi pemilik berakhir' }));
+        showToast('Sesi pemilik berakhir. Silakan masuk kembali.');
+        return false;
+      }
       if (error instanceof ApiError && error.status === 409 && error.code === 'SEQUENCE_CONFLICT') {
         try {
           const latest = await readEvents();
