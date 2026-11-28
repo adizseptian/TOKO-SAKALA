@@ -4546,7 +4546,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   className="laporan-row-btn"
                   onClick={() => setDetailModal({
                     title: 'Setoran Seharusnya',
-                    formula: 'Untung Kotor + pemasukan lain − pengeluaran uang laci',
+                    formula: 'Kewajiban setoran kumulatif − setoran seharusnya sebelumnya',
                     rows: [
                       { label: 'Penjualan sebelum diskon', value: `+Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.grossSales.min)}` },
                       { label: 'Potongan diskon (batas atas)', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.discountTotal.max)}`, isNegative: true },
@@ -4560,6 +4560,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                         ? [{ label: 'Setoran seharusnya saat ini', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.expectedDeposit)}`, isHighlight: true }]
                         : [{ label: 'Acuan setoran terakhir (tidak ada kewajiban baru)', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.lastDepositExpectedAmount)}`, isHighlight: true }]),
                     ],
+                    note: 'Setoran periode berjalan adalah kewajiban kumulatif setelah dikurangi nilai seharusnya pada setoran sebelumnya. Jika tidak ada kewajiban baru, nominal setoran terakhir hanya menjadi acuan.',
                   })}
                 >
                   <span className="laporan-row-name">Setoran Seharusnya</span>
