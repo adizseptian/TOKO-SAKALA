@@ -174,91 +174,41 @@ export default {
           supersedesEventId: input.supersedesEventId ?? null
         }));
 
-        const duplicate = await sql`
-          SELECT e.id, e.seq, e.kind, e.occurred_at, e.occurred_precision,
-                 e.recorded_at, e.payload, e.supersedes_event_id, r.payload_sha256
-          FROM toko_sakala.command_receipts r
-          JOIN toko_sakala.stores s ON s.id = r.store_id
-          JOIN toko_sakala.events e ON e.store_id = r.store_id AND e.idempotency_key = r.idempotency_key
-          WHERE s.store_key = ${STORE_KEY} AND r.idempotency_key = ${input.idempotencyKey}
-          LIMIT 1
-        `;
-        if (duplicate.length) {
-          if (duplicate[0].payload_sha256 !== payloadHash) return json({ ok: false, error: "IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD" }, 409);
-          return json({ ok: true, duplicate: true, event: duplicate[0] });
-        }
-
         const eventId = input.id || crypto.randomUUID();
-        const rows = await sql`
-          WITH receipt AS (
-            INSERT INTO toko_sakala.command_receipts (store_id, idempotency_key, command_type, payload_sha256, status)
-            SELECT id, ${input.idempotencyKey}, ${input.kind}, ${payloadHash}, 'RECEIVED'
-            FROM toko_sakala.stores WHERE store_key = ${STORE_KEY}
-            ON CONFLICT (store_id, idempotency_key) DO NOTHING
-            RETURNING store_id, idempotency_key
-          ),
-          next_seq AS (
-            UPDATE toko_sakala.stores
-            SET last_seq = last_seq + 1
-            WHERE id = (SELECT store_id FROM receipt)
-            RETURNING id, last_seq
-          ),
-          inserted AS (
-            INSERT INTO toko_sakala.events
-              (id, store_id, seq, kind, occurred_at, occurred_precision, idempotency_key, payload, supersedes_event_id)
-            SELECT ${eventId}, n.id, n.last_seq, ${input.kind}, ${input.occurredAt}::timestamptz,
-                   ${input.occurredPrecision}, ${input.idempotencyKey}, ${payloadJson}::jsonb, ${input.supersedesEventId ?? null}
-            FROM next_seq n
-            RETURNING id, store_id, seq, kind, occurred_at, occurred_precision, recorded_at, payload, supersedes_event_id, idempotency_key
-          ),
-          completed AS (
-            UPDATE toko_sakala.command_receipts r
-            SET status = 'COMMITTED',
-                result = jsonb_build_object('eventId', i.id, 'seq', i.seq),
-                completed_at = now()
-            FROM inserted i
-            WHERE r.store_id = i.store_id AND r.idempotency_key = i.idempotency_key
-            RETURNING r.result
-          ),
-          audited AS (
-            INSERT INTO toko_sakala.audit_log (store_id, action, entity_type, entity_id, details)
-            SELECT store_id, 'EVENT_CREATED', 'event', id, jsonb_build_object('seq', seq, 'kind', kind)
-            FROM inserted
-            RETURNING 1
-          )
-          SELECT i.id, i.seq, i.kind, i.occurred_at, i.occurred_precision,
-                 i.recorded_at, i.payload, i.supersedes_event_id, c.result
-          FROM inserted i CROSS JOIN completed c
+        const appended = await sql`
+          SELECT toko_sakala.append_event(
+            ${STORE_KEY},
+            ${eventId},
+            ${input.kind},
+            ${input.occurredAt}::timestamptz,
+            ${input.occurredPrecision},
+            ${input.idempotencyKey},
+            ${payloadJson}::jsonb,
+            ${payloadHash},
+            ${input.supersedesEventId ?? null}
+          ) AS result
         `;
-        if (!rows.length) {
-          // A concurrent request may have committed the same idempotency key
-          // after the preflight lookup but before INSERT ... ON CONFLICT.
-          // Re-read after the conflict and return the committed event if its
-          // immutable payload hash matches. Never silently accept key reuse.
-          const raced = await sql`
-            SELECT e.id, e.seq, e.kind, e.occurred_at, e.occurred_precision,
-                   e.recorded_at, e.payload, e.supersedes_event_id, e.idempotency_key,
-                   r.payload_sha256, r.status
-            FROM toko_sakala.command_receipts r
-            JOIN toko_sakala.stores s ON s.id = r.store_id
-            JOIN toko_sakala.events e ON e.store_id = r.store_id AND e.idempotency_key = r.idempotency_key
-            WHERE s.store_key = ${STORE_KEY} AND r.idempotency_key = ${input.idempotencyKey}
-            LIMIT 1
-          `;
-          if (raced.length) {
-            if (raced[0].payload_sha256 !== payloadHash) {
-              return json({ ok: false, error: "IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD" }, 409);
-            }
-            return json({ ok: true, duplicate: true, event: raced[0] }, 200);
-          }
-          const storeCheck = await sql`
-            SELECT id FROM toko_sakala.stores WHERE store_key = ${STORE_KEY} LIMIT 1
-          `;
-          if (!storeCheck.length) return json({ ok: false, error: "STORE_NOT_INITIALIZED" }, 503);
-          return json({ ok: false, error: "IDEMPOTENCY_IN_PROGRESS_RETRY_SAME_REQUEST" }, 409);
+        const result = appended[0]?.result as {
+          ok?: boolean;
+          duplicate?: boolean;
+          event?: Record<string, unknown>;
+        } | undefined;
+        if (!result?.ok || !result.event) {
+          return json({ ok: false, error: "INVALID_DATABASE_APPEND_RESULT" }, 503);
         }
-        return json({ ok: true, event: rows[0] }, 201);
-      } catch {
+        return json({
+          ok: true,
+          duplicate: Boolean(result.duplicate),
+          event: result.event
+        }, result.duplicate ? 200 : 201);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        if (message.includes("TS_IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD")) {
+          return json({ ok: false, error: "IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD" }, 409);
+        }
+        if (message.includes("TS_STORE_NOT_INITIALIZED")) {
+          return json({ ok: false, error: "STORE_NOT_INITIALIZED" }, 503);
+        }
         return json({ ok: false, error: "DATABASE_OPERATION_FAILED" }, 503);
       }
     }
