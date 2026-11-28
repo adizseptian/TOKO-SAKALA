@@ -1782,7 +1782,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
         </nav>
 
         <div className="rail-footer">
-          <strong>Penyimpanan Offline-First</strong>
+          <strong>Penyimpanan Server Neon</strong>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '4px' }}>
             <span style={{
               display: 'inline-block',
