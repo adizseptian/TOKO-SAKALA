@@ -1,0 +1,61 @@
+import { readFileSync } from "node:fs";
+
+const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
+const blocks = [
+  { name: "light", selector: ":root", pairs: [
+    ["ink on paper", "--ink", "--paper"],
+    ["muted on canvas", "--muted", "--canvas"],
+    ["ink on orange action", "#20211f", "--orange"],
+    ["ink on lime", "#20211f", "--lime"],
+    ["white on blue", "#fffdf6", "--blue"],
+    ["success on success surface", "--green", "--green-pale"],
+    ["warning on warning surface", "--amber", "--amber-pale"],
+    ["danger on danger surface", "--red", "--red-pale"],
+  ]},
+  { name: "dark", selector: '[data-theme="dark"]', pairs: [
+    ["ink on paper", "--ink", "--paper"],
+    ["muted on canvas", "--muted", "--canvas"],
+    ["fixed ink on orange action", "#20211f", "--orange"],
+    ["fixed ink on lime", "#20211f", "--lime"],
+    ["white on blue", "#fffdf6", "--blue"],
+    ["success on success surface", "--green", "--green-pale"],
+    ["warning on warning surface", "--amber", "--amber-pale"],
+    ["danger on danger surface", "--red", "--red-pale"],
+  ]},
+];
+
+function readBlock(selector) {
+  const start = css.indexOf(selector);
+  if (start < 0) throw new Error(`Missing theme selector: ${selector}`);
+  const open = css.indexOf("{", start);
+  const close = css.indexOf("}", open);
+  return css.slice(open + 1, close);
+}
+function token(block, name) {
+  const match = block.match(new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*:\\s*(#[0-9a-fA-F]{6})"));
+  if (!match) throw new Error(`Missing token ${name}`);
+  return match[1];
+}
+function luminance(hex) {
+  const channels = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const linear = channels.map(c => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+}
+function contrast(a, b) {
+  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (light + 0.05) / (dark + 0.05);
+}
+
+let failed = false;
+for (const theme of blocks) {
+  const block = readBlock(theme.selector);
+  for (const [label, foreground, background] of theme.pairs) {
+    const fg = foreground.startsWith("#") ? foreground : token(block, foreground);
+    const bg = background.startsWith("#") ? background : token(block, background);
+    const ratio = contrast(fg, bg);
+    const ok = ratio >= 4.5;
+    process.stdout.write(`${ok ? "PASS" : "FAIL"} ${theme.name}: ${label} — ${ratio.toFixed(2)}:1\\n`);
+    if (!ok) failed = true;
+  }
+}
+if (failed) process.exitCode = 1;
