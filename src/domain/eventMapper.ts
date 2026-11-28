@@ -32,11 +32,24 @@ function stable(value: unknown): string {
   }
   return JSON.stringify(value);
 }
-function eventId(kind: string, id: string) { return `${kind}:${id}`; }
-function make(kind: LedgerEvent["kind"], id: string, payload: unknown, occurredAt: string | null): LedgerEvent {
+function stableHash(value: unknown): string {
+  const input = stable(value);
+  // Identity fingerprint only; the Worker computes the authoritative SHA-256.
+  let a = 0x811c9dc5, b = 0x9e3779b9;
+  for (let i = 0; i < input.length; i++) {
+    const code = input.charCodeAt(i);
+    a = Math.imul(a ^ code, 0x01000193) >>> 0;
+    b = Math.imul(b ^ (code + i), 0x85ebca6b) >>> 0;
+  }
+  return a.toString(16).padStart(8, "0") + b.toString(16).padStart(8, "0");
+}
+function make(kind: LedgerEvent["kind"], entityId: string, payload: unknown, occurredAt: string | null): LedgerEvent {
+  const fingerprint = stableHash({ kind, entityId, payload, occurredAt });
+  // Entity identity is retained in payload.id; each immutable version gets a distinct event ID.
+  const id = `${kind}:${entityId}:${fingerprint}`;
   return LedgerEventSchema.parse({
-    id: eventId(kind, id), seq: 1, kind, occurredAt,
-    idempotencyKey: `ts:${kind}:${id}`.slice(0, 128), payload,
+    id, seq: 1, kind, occurredAt,
+    idempotencyKey: `ts:${fingerprint}`, payload,
   });
 }
 
