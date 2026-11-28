@@ -1,6 +1,13 @@
 name: Refresh Bun lockfile
 
 on:
+  push:
+    branches:
+      - mode-b/trd-v2-final
+    paths:
+      - .github/workflows/refresh-bun-lock.yml
+      - package.json
+      - bun.lock
   workflow_dispatch:
 
 permissions:
