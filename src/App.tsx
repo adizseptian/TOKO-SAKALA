@@ -493,7 +493,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
           id: event.id,
           kind: event.kind,
           occurredAt: event.occurredAt,
-          occurredPrecision: event.occurredPrecision,
+          occurredPrecision: event.occurredPrecision ?? (event.occurredAt === null ? 'NOT_APPLICABLE' : 'INSTANT'),
           idempotencyKey: event.idempotencyKey,
           payload: event.payload,
           supersedesEventId: event.supersedesEventId ?? null,
