@@ -54,7 +54,7 @@ for (const theme of blocks) {
     const bg = background.startsWith("#") ? background : token(block, background);
     const ratio = contrast(fg, bg);
     const ok = ratio >= 4.5;
-    process.stdout.write(`${ok ? "PASS" : "FAIL"} ${theme.name}: ${label} — ${ratio.toFixed(2)}:1\\n`);
+    process.stdout.write(`${ok ? "PASS" : "FAIL"} ${theme.name}: ${label} — ${ratio.toFixed(2)}:1\n`);
     if (!ok) failed = true;
   }
 }
