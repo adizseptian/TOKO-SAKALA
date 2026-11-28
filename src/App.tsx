@@ -1702,8 +1702,8 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
             )}
           </form>
         </div>
-      ) : null}
-
+      ) : (
+        <>
       {/* Accessibility skip link */}
       <a href="#main" className="skip">Lewati ke konten utama</a>
 
@@ -7421,6 +7421,8 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
           </button>
         </div>
       </nav>
+        </>
+      )}
     </div>
   );
 }
