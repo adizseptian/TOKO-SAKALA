@@ -43,16 +43,23 @@ export async function readEvents(afterSeq = 0): Promise<ApiEvent[]> {
   let cursor = afterSeq;
   for (;;) {
     const page = await request<ApiEventPage>(`/api/v1/events?afterSeq=${cursor}&limit=500`);
-    if (!Array.isArray(page.events) || !Number.isSafeInteger(page.nextAfterSeq)) {
-      throw new ApiError(502, "INVALID_EVENT_PAGE");
+    if (!Array.isArray(page.events)) throw new ApiError(502, "INVALID_EVENT_PAGE");
+    const events = page.events.map(event => {
+      const seq = Number(event.seq);
+      if (!Number.isSafeInteger(seq) || seq < 1) throw new ApiError(502, "INVALID_EVENT_SEQUENCE");
+      return { ...event, seq };
+    });
+    const nextAfterSeq = Number(page.nextAfterSeq);
+    if (!Number.isSafeInteger(nextAfterSeq) || nextAfterSeq < cursor) {
+      throw new ApiError(502, "INVALID_EVENT_CURSOR");
     }
-    if (page.events.length) {
-      const lastSeq = page.events[page.events.length - 1].seq;
-      if (!Number.isSafeInteger(lastSeq) || lastSeq <= cursor || page.nextAfterSeq < lastSeq) {
+    if (events.length) {
+      const lastSeq = events[events.length - 1].seq;
+      if (lastSeq <= cursor || nextAfterSeq < lastSeq) {
         throw new ApiError(502, "EVENT_CURSOR_DID_NOT_ADVANCE");
       }
-      all.push(...page.events);
-      cursor = page.nextAfterSeq;
+      all.push(...events);
+      cursor = nextAfterSeq;
     }
     if (page.events.length < 500) return all;
   }
