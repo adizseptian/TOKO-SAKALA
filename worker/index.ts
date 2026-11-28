@@ -10,19 +10,23 @@ export interface Env {
 
 const STORE_KEY = "toko-sakala-main";
 const EventInputSchema = z.object({
-  id: z.string().min(1).max(128).optional(),
+  id: z.string().min(1).max(128),
   kind: z.enum([
     "opening_stock", "purchase", "stock_check", "loss", "expense",
     "other_income", "deposit", "cash_adjustment", "price_change",
     "no_sales_statement", "discount", "non_cash_sale", "correction",
-    "product_upsert", "product_removed", "record_removed", "stock_movement", "sale", "owner_withdrawal", "period_closed", "settings_updated"
+    "product_upsert", "product_removed", "record_removed", "stock_movement", "sale", "owner_withdrawal", "period_closed", "settings_updated", "duplicate_marked"
   ]),
   occurredAt: z.string().datetime({ offset: true }).nullable(),
-  occurredPrecision: z.enum(["INSTANT", "DATE_ONLY", "KNOWN_INTERVAL"]).default("INSTANT"),
+  occurredPrecision: z.enum(["INSTANT", "DATE_ONLY", "KNOWN_INTERVAL", "NOT_APPLICABLE"]),
   idempotencyKey: z.string().min(8).max(128),
   payload: z.record(z.string(), z.unknown()),
   supersedesEventId: z.string().max(128).nullable().optional()
+}).superRefine((event, ctx) => {
+  if (event.occurredAt === null && event.occurredPrecision !== "NOT_APPLICABLE") ctx.addIssue({ code: "custom", path: ["occurredPrecision"], message: "Null occurredAt requires NOT_APPLICABLE" });
+  if (event.occurredAt !== null && event.occurredPrecision === "NOT_APPLICABLE") ctx.addIssue({ code: "custom", path: ["occurredPrecision"], message: "NOT_APPLICABLE requires null occurredAt" });
 });
+const BatchInputSchema = z.object({ expectedLastSeq: z.number().int().nonnegative().safe(), events: z.array(EventInputSchema).min(1).max(200) });
 
 function json(payload: unknown, status = 200): Response {
   return new Response(JSON.stringify(payload), { status, headers: {
@@ -136,9 +140,51 @@ export default {
       return json({ ok: false, error: "METHOD_NOT_ALLOWED" }, 405);
     }
 
+    if (url.pathname === "/api/v1/events/batch") {
+      if (request.method !== "POST") return json({ ok: false, error: "METHOD_NOT_ALLOWED" }, 405);
+      if (request.headers.get("origin") && request.headers.get("origin") !== url.origin) return json({ ok: false, error: "ORIGIN_NOT_ALLOWED" }, 403);
+      if (!(await isOwner(request, env))) return json({ ok: false, error: "OWNER_SESSION_REQUIRED" }, 401);
+      if (!env.NEON_DATABASE_URL) return json({ ok: false, error: "DATABASE_NOT_CONFIGURED" }, 503);
+      try {
+        const raw = await request.text();
+        if (raw.length > 512_000) return json({ ok: false, error: "PAYLOAD_TOO_LARGE" }, 413);
+        let parsed: unknown;
+        try { parsed = JSON.parse(raw); } catch { return json({ ok: false, error: "INVALID_JSON" }, 400); }
+        const checked = BatchInputSchema.safeParse(parsed);
+        if (!checked.success) return json({ ok: false, error: "VALIDATION_FAILED", details: checked.error.flatten() }, 422);
+        const input = checked.data;
+        const keys = input.events.map(event => event.idempotencyKey);
+        const ids = input.events.map(event => event.id);
+        if (new Set(keys).size !== keys.length) return json({ ok: false, error: "DUPLICATE_IDEMPOTENCY_KEY_IN_BATCH" }, 422);
+        if (new Set(ids).size !== ids.length) return json({ ok: false, error: "DUPLICATE_EVENT_ID_IN_BATCH" }, 422);
+        const events = await Promise.all(input.events.map(async event => ({
+          id: event.id || crypto.randomUUID(), kind: event.kind, occurredAt: event.occurredAt,
+          occurredPrecision: event.occurredPrecision, idempotencyKey: event.idempotencyKey,
+          payload: event.payload,
+          payloadSha256: await sha256(JSON.stringify({ kind: event.kind, occurredAt: event.occurredAt,
+            occurredPrecision: event.occurredPrecision, payload: event.payload, supersedesEventId: event.supersedesEventId ?? null })),
+          supersedesEventId: event.supersedesEventId ?? null
+        })));
+        const sql = neon(env.NEON_DATABASE_URL);
+        const rows = await sql`
+          SELECT toko_sakala.append_events_batch(${STORE_KEY}, ${input.expectedLastSeq}, ${JSON.stringify(events)}::jsonb) AS result
+        `;
+        const result = rows[0]?.result as { ok?: boolean; events?: unknown[]; duplicate?: boolean; lastSeq?: number } | undefined;
+        if (!result?.ok || !Array.isArray(result.events)) return json({ ok: false, error: "INVALID_DATABASE_BATCH_RESULT" }, 503);
+        return json({ ok: true, ...result }, result.duplicate ? 200 : 201);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        if (message.includes("TS_SEQUENCE_CONFLICT")) return json({ ok: false, error: "SEQUENCE_CONFLICT" }, 409);
+        if (message.includes("TS_IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD")) return json({ ok: false, error: "IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD" }, 409);
+        if (message.includes("TS_STORE_NOT_INITIALIZED")) return json({ ok: false, error: "STORE_NOT_INITIALIZED" }, 503);
+        return json({ ok: false, error: "DATABASE_OPERATION_FAILED" }, 503);
+      }
+    }
+
     if (url.pathname === "/api/v1/events") {
       if (request.method !== "GET" && request.method !== "POST") return json({ ok: false, error: "METHOD_NOT_ALLOWED" }, 405);
       if (request.headers.get("origin") && request.headers.get("origin") !== url.origin) return json({ ok: false, error: "ORIGIN_NOT_ALLOWED" }, 403);
+      if (!(await isOwner(request, env))) return json({ ok: false, error: "OWNER_SESSION_REQUIRED" }, 401);
       if (!env.NEON_DATABASE_URL) return json({ ok: false, error: "DATABASE_NOT_CONFIGURED" }, 503);
 
       try {
@@ -148,7 +194,8 @@ export default {
           const limit = Math.min(500, Math.max(1, Number(url.searchParams.get("limit") || 100)));
           if (!Number.isSafeInteger(afterSeq) || !Number.isSafeInteger(limit)) return json({ ok: false, error: "INVALID_PAGINATION" }, 400);
           const rows = await sql`
-            SELECT e.id, e.seq, e.kind, e.occurred_at, e.occurred_precision,
+            SELECT e.id, e.seq, e.kind, e.occurred_at,
+                   CASE WHEN e.occurred_at IS NULL THEN 'NOT_APPLICABLE' ELSE e.occurred_precision END AS occurred_precision,
                    e.recorded_at, e.payload, e.supersedes_event_id, e.idempotency_key
             FROM toko_sakala.events e
             JOIN toko_sakala.stores s ON s.id = e.store_id
