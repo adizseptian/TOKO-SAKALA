@@ -3,7 +3,7 @@ import { calculatePeriodSummary, runStoreFinancialEngine, type CatalogProduct } 
 import type { TokoSakalaPayload } from "@/storage/types";
 
 type ClosedPeriod = TokoSakalaPayload["closedPeriods"][number];
-type CorrectionType = "PURCHASE" | "EXPENSE" | "DEPOSIT" | "STOCK_COUNT";
+type CorrectionType = "PURCHASE" | "EXPENSE" | "DEPOSIT" | "STOCK_COUNT" | "OTHER_INCOME" | "OWNER_WITHDRAWAL";
 
 interface Props {
   payload: TokoSakalaPayload;
@@ -27,8 +27,9 @@ const correctionValue = (json: string, type: string) => {
     const record = (parsed.targetRecord && typeof parsed.targetRecord === "object"
       ? parsed.targetRecord : parsed) as Record<string, unknown>;
     const field = type === "PURCHASE" ? "totalCost"
-      : type === "EXPENSE" ? "amount"
-      : type === "DEPOSIT" ? "receivedAmount" : "quantity";
+      : type === "EXPENSE" || type === "OWNER_WITHDRAWAL" ? "amount"
+      : type === "DEPOSIT" ? "receivedAmount"
+      : type === "OTHER_INCOME" ? "totalAmount" : "quantity";
     const value = record[field];
     return typeof value === "number" ? (type === "STOCK_COUNT" ? `${value} pcs` : money(value)) : String(value ?? "—");
   } catch {
@@ -89,6 +90,12 @@ export function PeriodManagementPanel({ payload, catalog, serverDataLoaded, onSa
     if (correctionType === "DEPOSIT") return payload.deposits.filter(item => inPeriod(item.occurredAt)).map(item => ({
       id: item.id, label: `Setoran · ${money(item.receivedAmount)} · ${new Date(item.occurredAt).toLocaleDateString("id-ID")}`,
     }));
+    if (correctionType === "OTHER_INCOME") return payload.otherIncomes.filter(item => inPeriod(item.occurredAt)).map(item => ({
+      id: item.id, label: `${item.name} · ${money(item.totalAmount)} · ${new Date(item.occurredAt).toLocaleDateString("id-ID")}`,
+    }));
+    if (correctionType === "OWNER_WITHDRAWAL") return payload.ownerWithdrawals.filter(item => inPeriod(item.occurredAt)).map(item => ({
+      id: item.id, label: `Pengambilan pemilik · ${money(item.amount)} · ${new Date(item.occurredAt).toLocaleDateString("id-ID")}`,
+    }));
     return payload.stockMovements.filter(item => item.type === "CHECK_ADJUSTMENT" && inPeriod(item.occurredAt)).map(item => ({
       id: item.id, label: `Cek stok · ${item.productId} · ${item.quantity} pcs · ${new Date(item.occurredAt).toLocaleDateString("id-ID")}`,
     }));
@@ -99,12 +106,15 @@ export function PeriodManagementPanel({ payload, catalog, serverDataLoaded, onSa
     if (correctionType === "PURCHASE") return (payload.purchaseRecords || []).find(item => item.id === targetId) as unknown as Record<string, unknown> || null;
     if (correctionType === "EXPENSE") return (payload.expenses || []).find(item => item.id === targetId) as unknown as Record<string, unknown> || null;
     if (correctionType === "DEPOSIT") return (payload.deposits || []).find(item => item.id === targetId) as unknown as Record<string, unknown> || null;
+    if (correctionType === "OTHER_INCOME") return (payload.otherIncomes || []).find(item => item.id === targetId) as unknown as Record<string, unknown> || null;
+    if (correctionType === "OWNER_WITHDRAWAL") return (payload.ownerWithdrawals || []).find(item => item.id === targetId) as unknown as Record<string, unknown> || null;
     return (payload.stockMovements || []).find(item => item.id === targetId && item.type === "CHECK_ADJUSTMENT") as unknown as Record<string, unknown> || null;
   }, [payload, correctionType, targetId]);
 
   const fieldName = correctionType === "PURCHASE" ? "totalCost"
-    : correctionType === "EXPENSE" ? "amount"
-    : correctionType === "DEPOSIT" ? "receivedAmount" : "quantity";
+    : correctionType === "EXPENSE" || correctionType === "OWNER_WITHDRAWAL" ? "amount"
+    : correctionType === "DEPOSIT" ? "receivedAmount"
+    : correctionType === "OTHER_INCOME" ? "nominal" : "quantity";
   const targetDate = typeof targetRecord?.occurredAt === "string" ? Date.parse(targetRecord.occurredAt) : NaN;
   const targetInsidePeriod = Boolean(selectedPeriod && Number.isFinite(targetDate) &&
     targetDate >= Date.parse(selectedPeriod.periodStart) && targetDate <= Date.parse(selectedPeriod.periodEnd));
@@ -170,7 +180,7 @@ export function PeriodManagementPanel({ payload, catalog, serverDataLoaded, onSa
     }
     const value = Number(correctedValue);
     if (!Number.isFinite(value) || value < 0 || !Number.isSafeInteger(value) ||
-      ((correctionType === "PURCHASE" || correctionType === "EXPENSE") && value <= 0)) {
+      (["PURCHASE", "EXPENSE", "OTHER_INCOME", "OWNER_WITHDRAWAL"].includes(correctionType) && value <= 0)) {
       setFormError("Nilai koreksi harus berupa bilangan bulat yang valid untuk jenis catatan.");
       return;
     }
@@ -182,6 +192,9 @@ export function PeriodManagementPanel({ payload, catalog, serverDataLoaded, onSa
     const updatedRecord: Record<string, unknown> = { ...targetRecord, [fieldName]: value };
     if (correctionType === "DEPOSIT") {
       updatedRecord.discrepancy = value - Number(targetRecord.expectedAmount || 0);
+    }
+    if (correctionType === "OTHER_INCOME") {
+      updatedRecord.totalAmount = value * Number(targetRecord.quantity || 1);
     }
     const now = new Date().toISOString();
     const relatedSale = correctionType === "STOCK_COUNT"
@@ -222,6 +235,10 @@ export function PeriodManagementPanel({ payload, catalog, serverDataLoaded, onSa
       nextPayload = { ...nextPayload, expenses: payload.expenses.map(item => item.id === targetId ? updatedRecord as unknown as typeof item : item) };
     } else if (correctionType === "DEPOSIT") {
       nextPayload = { ...nextPayload, deposits: payload.deposits.map(item => item.id === targetId ? updatedRecord as unknown as typeof item : item) };
+    } else if (correctionType === "OTHER_INCOME") {
+      nextPayload = { ...nextPayload, otherIncomes: payload.otherIncomes.map(item => item.id === targetId ? updatedRecord as unknown as typeof item : item) };
+    } else if (correctionType === "OWNER_WITHDRAWAL") {
+      nextPayload = { ...nextPayload, ownerWithdrawals: payload.ownerWithdrawals.map(item => item.id === targetId ? updatedRecord as unknown as typeof item : item) };
     } else {
       nextPayload = {
         ...nextPayload,
@@ -324,7 +341,8 @@ export function PeriodManagementPanel({ payload, catalog, serverDataLoaded, onSa
           <label><span style={labelStyle}>Jenis catatan</span>
             <select value={correctionType} onChange={e => { setCorrectionType(e.target.value as CorrectionType); setTargetId(""); }} style={inputStyle}>
               <option value="EXPENSE">Pengeluaran</option><option value="PURCHASE">Belanja barang</option>
-              <option value="DEPOSIT">Setoran karyawan</option><option value="STOCK_COUNT">Cek sisa stok</option>
+              <option value="DEPOSIT">Setoran karyawan</option><option value="OTHER_INCOME">Pemasukan lain</option>
+              <option value="OWNER_WITHDRAWAL">Pengambilan pemilik</option><option value="STOCK_COUNT">Cek sisa stok</option>
             </select>
           </label>
           <label><span style={labelStyle}>ID catatan sumber</span>
@@ -337,7 +355,7 @@ export function PeriodManagementPanel({ payload, catalog, serverDataLoaded, onSa
             <strong>Nilai saat ini: {String(currentValue)}</strong>
             {targetInsidePeriod ? <span style={{ color: "var(--green)", marginLeft: "6px" }}>Dalam periode</span> : <span style={{ color: "var(--red)", marginLeft: "6px" }}>Di luar periode</span>}
           </div>}
-          <label><span style={labelStyle}>{correctionType === "STOCK_COUNT" ? "Sisa fisik baru (pcs)" : "Nominal baru (Rupiah)"}</span>
+          <label><span style={labelStyle}>{correctionType === "STOCK_COUNT" ? "Sisa fisik baru (pcs)" : correctionType === "OTHER_INCOME" ? "Nominal per satuan baru (Rupiah)" : "Nominal baru (Rupiah)"}</span>
             <input inputMode="numeric" value={correctedValue} onChange={e => setCorrectedValue(e.target.value.replace(/[^0-9]/g, ""))} placeholder="Masukkan nilai koreksi" required style={inputStyle} />
           </label>
           <label><span style={labelStyle}>Alasan koreksi</span>
