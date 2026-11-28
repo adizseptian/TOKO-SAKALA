@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { RupiahSchema, QuantitySchema } from '@/domain/event';
 
 /**
- * TOKO SAKALA — Storage & Google Drive Data Contract v1.0
+ * TOKO SAKALA — Neon Event Projection Data Contract v1.1
  * 
  * Prinsip:
  * 1. Integer Rupiah only (non-negative).
