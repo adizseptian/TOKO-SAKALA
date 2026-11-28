@@ -585,7 +585,10 @@ export interface DateRangePeriodSummary {
   depositsCount: number;
   depositsTotal: number;
   expensesTotal: number;
+  expensesLaciTotal: number;
   otherIncomeTotal: number;
+  expectedDeposit: number;
+  depositDiscrepancy: number;
   untungBersih: { min: number; max: number };
 }
 
@@ -615,6 +618,9 @@ export function calculatePeriodSummary(
     return t >= startMs && t <= endMs;
   });
   const expensesTotal = exps.reduce((sum, e) => sum + e.amount, 0);
+  const expensesLaciTotal = exps
+    .filter(e => e.sourceMoney === "LACI" || (e.sourceMoney as any) === "STORE")
+    .reduce((sum, e) => sum + e.amount, 0);
 
   // 3. Pemasukan lain dalam rentang
   const incs = (payload.otherIncomes || []).filter((i) => {
@@ -738,6 +744,8 @@ export function calculatePeriodSummary(
     min: untungKotor.min - expensesTotal + otherIncomeTotal,
     max: untungKotor.max - expensesTotal + otherIncomeTotal,
   };
+  const expectedDeposit = Math.max(0, untungKotor.min + otherIncomeTotal - expensesLaciTotal);
+  const depositDiscrepancy = depositsTotal - expectedDeposit;
 
   return {
     grossSales,
@@ -746,7 +754,10 @@ export function calculatePeriodSummary(
     depositsCount,
     depositsTotal,
     expensesTotal,
+    expensesLaciTotal,
     otherIncomeTotal,
+    expectedDeposit,
+    depositDiscrepancy,
     untungBersih,
   };
 }
