@@ -8,6 +8,28 @@ const catalog: CatalogProduct[] = [{
 }];
 
 describe("setoran breakdown after prior deposits", () => {
+  it("uses the last deposit only as a reference when no new obligation exists", () => {
+    const payload = {
+      ...createDefaultPayload(),
+      purchaseRecords: [{
+        id: "purchase-1", occurredAt: "2026-11-28T08:00:00.000Z",
+        productId: "mie", packs: 1, unitsPerPack: 24, totalCost: 96000, sourceMoney: "PRIBADI" as const,
+      }],
+      stockMovements: [
+        { id: "check-1", occurredAt: "2026-11-28T10:00:00.000Z", productId: "mie", type: "CHECK_ADJUSTMENT" as const, quantity: 4, unit: "pcs" },
+      ],
+      deposits: [{
+        id: "deposit-1", occurredAt: "2026-11-28T12:00:00.000Z",
+        expectedAmount: 140000, receivedAmount: 140000, discrepancy: 0,
+      }],
+    };
+    const summary = runStoreFinancialEngine(payload, catalog, "2026-11-29T23:59:59.999Z");
+    expect(summary.runningExpectedDeposit).toBe(0);
+    expect(summary.hasNewDepositDue).toBe(false);
+    expect(summary.expectedDeposit).toBe(140000);
+    expect(summary.lastDepositExpectedAmount).toBe(140000);
+  });
+
   it("shows only the new cash obligation after subtracting prior expected deposits", () => {
     const payload = {
       ...createDefaultPayload(),
