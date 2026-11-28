@@ -269,7 +269,7 @@ export interface BackupMetadata {
 /**
  * Status Adapter Penyimpanan
  */
-export type StorageBackendType = 'google_drive' | 'in_memory' | 'offline_local' | 'indexeddb' | 'supabase';
+export type StorageBackendType = 'google_drive' | 'in_memory' | 'offline_local' | 'indexeddb';
 
 export interface StorageStatus {
   backend: StorageBackendType;
