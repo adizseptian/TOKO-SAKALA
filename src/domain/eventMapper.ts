@@ -11,13 +11,14 @@ import { z } from "zod";
 export const EVENT_KINDS = [
   "product_upsert", "product_removed", "record_removed", "stock_movement", "purchase", "sale",
   "expense", "deposit", "owner_withdrawal", "other_income", "period_closed",
-  "correction", "settings_updated",
+  "correction", "settings_updated", "duplicate_marked",
 ] as const;
 export const LedgerEventSchema = z.object({
   id: z.string().min(1).max(128),
   seq: z.number().int().positive().safe(),
   kind: z.enum(EVENT_KINDS),
   occurredAt: z.string().datetime({ offset: true }).nullable(),
+  occurredPrecision: z.enum(["INSTANT", "DATE_ONLY", "KNOWN_INTERVAL", "NOT_APPLICABLE"]).optional().default("INSTANT"),
   recordedAt: z.string().datetime({ offset: true }).optional(),
   payload: z.record(z.string(), z.unknown()),
   idempotencyKey: z.string().min(8).max(128),
@@ -49,6 +50,7 @@ function make(kind: LedgerEvent["kind"], entityId: string, payload: unknown, occ
   const id = `${kind}:${entityId}:${fingerprint}`;
   return LedgerEventSchema.parse({
     id, seq: 1, kind, occurredAt,
+    occurredPrecision: occurredAt === null ? "NOT_APPLICABLE" : "INSTANT",
     idempotencyKey: `ts:${fingerprint}`, payload,
   });
 }
@@ -109,7 +111,10 @@ export function eventsToPayload(events: readonly LedgerEvent[]): TokoSakalaPaylo
   const checked = events.map(e => LedgerEventSchema.parse(e)).sort((a,b) => a.seq - b.seq);
   const seenIds = new Map<string, string>();
   const seenSeq = new Set<number>();
-  const latest = new Map<string, LedgerEvent>();
+  const duplicateEventIds = new Set(
+    checked.filter(e => e.kind === "duplicate_marked")
+      .map(e => String(e.payload.duplicateEventId || "")).filter(Boolean)
+  );
   const collections: Record<string, Map<string, unknown>> = {
     products: new Map(), stockMovements: new Map(), purchaseRecords: new Map(),
     salesRecords: new Map(), expenses: new Map(), deposits: new Map(),
@@ -122,6 +127,7 @@ export function eventsToPayload(events: readonly LedgerEvent[]): TokoSakalaPaylo
     if (prior) { if (prior !== fingerprint) throw new Error(e.kind === "period_closed" ? `CLOSED_PERIOD_IMMUTABLE:${e.id}` : `EVENT_ID_COLLISION:${e.id}`); continue; }
     if (seenSeq.has(e.seq)) throw new Error(`EVENT_SEQUENCE_COLLISION:${e.seq}`);
     seenIds.set(e.id, fingerprint); seenSeq.add(e.seq);
+    if (e.kind === "duplicate_marked" || duplicateEventIds.has(e.id)) continue;
     const bucket = ({
       product_upsert:"products", stock_movement:"stockMovements", purchase:"purchaseRecords",
       sale:"salesRecords", expense:"expenses", deposit:"deposits", owner_withdrawal:"ownerWithdrawals",
@@ -156,7 +162,6 @@ export function eventsToPayload(events: readonly LedgerEvent[]): TokoSakalaPaylo
       }
       collections[bucket].set(key, value);
     }
-    latest.set(e.id,e);
   }
   return TokoSakalaPayloadSchema.parse({
     products:[...collections.products.values()], stockMovements:[...collections.stockMovements.values()],

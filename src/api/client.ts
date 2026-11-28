@@ -4,7 +4,7 @@ export interface ApiEvent {
   seq: number;
   kind: string;
   occurred_at: string | null;
-  occurred_precision: "INSTANT" | "DATE_ONLY" | "KNOWN_INTERVAL";
+  occurred_precision: "INSTANT" | "DATE_ONLY" | "KNOWN_INTERVAL" | "NOT_APPLICABLE";
   recorded_at: string;
   payload: Record<string, unknown>;
   supersedes_event_id: string | null;
@@ -64,15 +64,22 @@ export async function readEvents(afterSeq = 0): Promise<ApiEvent[]> {
     if (page.events.length < 500) return all;
   }
 }
-export async function appendEvent(input: {
-  id?: string;
+export interface BatchEventInput {
+  id: string;
   kind: string;
   occurredAt: string | null;
-  occurredPrecision?: "INSTANT"|"DATE_ONLY"|"KNOWN_INTERVAL";
+  occurredPrecision: "INSTANT"|"DATE_ONLY"|"KNOWN_INTERVAL"|"NOT_APPLICABLE";
   idempotencyKey: string;
   payload: Record<string, unknown>;
   supersedesEventId?: string | null;
-}): Promise<{event:ApiEvent;duplicate?:boolean}> {
+}
+export async function appendEventsBatch(expectedLastSeq: number, events: BatchEventInput[]): Promise<{events:ApiEvent[];duplicate:boolean;lastSeq:number}> {
+  return request("/api/v1/events/batch", {
+    method: "POST",
+    body: JSON.stringify({ expectedLastSeq, events }),
+  });
+}
+export async function appendEvent(input: BatchEventInput): Promise<{event:ApiEvent;duplicate?:boolean}> {
   return request("/api/v1/events", { method: "POST", body: JSON.stringify(input) });
 }
 
@@ -83,6 +90,7 @@ export function toLedgerEvent(event: ApiEvent) {
     seq: event.seq,
     kind: event.kind,
     occurredAt: event.occurred_at,
+    occurredPrecision: event.occurred_precision,
     recordedAt: event.recorded_at,
     payload: event.payload,
     idempotencyKey: event.idempotency_key,

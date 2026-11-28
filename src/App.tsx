@@ -8,7 +8,7 @@ import {
   Info, ArrowUpDown, Printer, Pencil, Coins, ReceiptText, Banknote, Scale,
   LayoutDashboard, Boxes, ArrowLeftRight, TrendingUp, TrendingDown, ArrowUpRight, ArrowDownRight
 } from 'lucide-react';
-import { readEvents, appendEvent, toLedgerEvent, checkApiReady } from '@/api/client';
+import { readEvents, appendEventsBatch, toLedgerEvent, checkApiReady, checkOwnerSession, createOwnerSession, ApiError } from '@/api/client';
 import { payloadToEvents, eventsToPayload } from '@/domain/eventMapper';
 import { ModalForm } from '@/components/ModalForm';
 import { calculatePurchasePreview } from '@/engine/v1/purchase-preview';
@@ -84,6 +84,11 @@ export default function App() {
   // Single validated business data payload from schema
   const [docPayload, setDocPayload] = useState<TokoSakalaPayload>(() => createDefaultPayload());
   const [serverDataLoaded, setServerDataLoaded] = useState(false);
+  const [ownerSessionChecked, setOwnerSessionChecked] = useState(false);
+  const [ownerAuthenticated, setOwnerAuthenticated] = useState(false);
+  const [ownerKeyInput, setOwnerKeyInput] = useState('');
+  const [ownerAuthBusy, setOwnerAuthBusy] = useState(false);
+  const [ownerAuthError, setOwnerAuthError] = useState<string | null>(null);
 
   // Dynamic Catalog: Merges default catalog and user-added custom products from docPayload
   const catalogList = useMemo<ProductItem[]>(() => {
@@ -101,9 +106,7 @@ export default function App() {
       discountPerUnit: p.discountPerUnit ?? null,
       isSample: p.isSample ?? false,
     }));
-    const customIds = new Set(custom.map(c => c.id));
-    const defaults = INITIAL_CATALOG.filter(d => !customIds.has(d.id));
-    return [...defaults, ...custom];
+    return custom;
   }, [docPayload.products]);
 
   // Pure Financial Engine: Menghitung modal bergerak, laba kotor, kas siap setor, dan sisa stok
@@ -377,19 +380,41 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
     };
   }, []);
 
-  // Neon is the sole source of truth. The browser only holds the active view in memory.
+  useEffect(() => {
+    if (catalogList.length > 0 && !catalogList.some(product => product.id === selectedProduct.id)) {
+      setSelectedProduct(catalogList[0]);
+    }
+  }, [catalogList, selectedProduct.id]);
+
+  useEffect(() => {
+    if (catalogList.length > 0 && !catalogList.some(product => product.id === damageProductId)) {
+      setDamageProductId(catalogList[0].id);
+    }
+  }, [catalogList, damageProductId]);
+
+  const fetchAuthoritativePayload = async (): Promise<TokoSakalaPayload> => {
+    if (!(await checkApiReady())) throw new Error('API atau koneksi Neon belum siap');
+    const remote = await readEvents();
+    return eventsToPayload(remote.map(toLedgerEvent));
+  };
+
+  // Verify the owner session before reading any business data from Neon.
   useEffect(() => {
     let cancelled = false;
     (async () => {
       setSyncStatus(s => ({ ...s, isSyncing: true, lastError: null }));
       try {
-        if (!(await checkApiReady())) throw new Error('API atau koneksi Neon belum siap');
-        const remote = await readEvents();
-        const payload = eventsToPayload(remote.map(toLedgerEvent));
-        if (!cancelled) {
+        const authenticated = await checkOwnerSession();
+        if (cancelled) return;
+        setOwnerAuthenticated(authenticated);
+        if (authenticated) {
+          const payload = await fetchAuthoritativePayload();
+          if (cancelled) return;
           setDocPayload(payload);
           setServerDataLoaded(true);
           setSyncStatus(s => ({ ...s, isSyncing: false, lastSyncedAt: new Date().toISOString(), lastError: null }));
+        } else {
+          setSyncStatus(s => ({ ...s, isSyncing: false, lastError: null }));
         }
       } catch (error) {
         if (!cancelled) {
@@ -397,10 +422,38 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
           setSyncStatus(s => ({ ...s, isSyncing: false, lastError: message }));
           showToast(`Koneksi data gagal: ${message}`);
         }
+      } finally {
+        if (!cancelled) setOwnerSessionChecked(true);
       }
     })();
     return () => { cancelled = true; };
   }, []);
+
+  const handleOwnerLogin = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!ownerKeyInput.trim() || ownerAuthBusy) return;
+    setOwnerAuthBusy(true);
+    setOwnerAuthError(null);
+    try {
+      await createOwnerSession(ownerKeyInput.trim());
+      const payload = await fetchAuthoritativePayload();
+      setDocPayload(payload);
+      setServerDataLoaded(true);
+      setOwnerAuthenticated(true);
+      setOwnerKeyInput('');
+      setSyncStatus(s => ({ ...s, isSyncing: false, lastSyncedAt: new Date().toISOString(), lastError: null }));
+    } catch (error) {
+      const message = error instanceof ApiError
+        ? error.code === 'INVALID_OWNER_CREDENTIALS' ? 'Kunci pemilik tidak valid.' : error.code
+        : error instanceof Error ? error.message : 'Autentikasi gagal.';
+      setOwnerAuthError(message);
+      setOwnerAuthenticated(false);
+      setSyncStatus(s => ({ ...s, isSyncing: false, lastError: message }));
+    } finally {
+      setOwnerSessionChecked(true);
+      setOwnerAuthBusy(false);
+    }
+  };
 
   const executeSaveTransaction = async (
     nextPayload: TokoSakalaPayload,
@@ -419,17 +472,18 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
       const remote = await readEvents();
       const previous = eventsToPayload(remote.map(toLedgerEvent));
       const existingIds = new Set(remote.map(event => event.id));
-      const outgoing = payloadToEvents(nextPayload, previous);
-      for (const event of outgoing) {
-        if (existingIds.has(event.id)) continue;
-        await appendEvent({
+      const outgoing = payloadToEvents(nextPayload, previous).filter(event => !existingIds.has(event.id));
+      const expectedLastSeq = remote.reduce((max, event) => Math.max(max, Number(event.seq)), 0);
+      if (outgoing.length > 0) {
+        await appendEventsBatch(expectedLastSeq, outgoing.map(event => ({
           id: event.id,
           kind: event.kind,
           occurredAt: event.occurredAt,
+          occurredPrecision: event.occurredPrecision,
           idempotencyKey: event.idempotencyKey,
           payload: event.payload,
           supersedesEventId: event.supersedesEventId ?? null,
-        });
+        })));
       }
       const verifiedRemote = await readEvents();
       const verifiedPayload = eventsToPayload(verifiedRemote.map(toLedgerEvent));
@@ -438,6 +492,18 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
       showToast(`${successTitle} tersimpan di server`);
       return true;
     } catch (error) {
+      if (error instanceof ApiError && error.status === 409 && error.code === 'SEQUENCE_CONFLICT') {
+        try {
+          const latest = await readEvents();
+          setDocPayload(eventsToPayload(latest.map(toLedgerEvent)));
+          setSyncStatus(s => ({ ...s, isSyncing: false, lastSyncedAt: new Date().toISOString(), lastError: 'Data berubah dari perangkat lain' }));
+          showToast('Data berubah dari perangkat lain. Data terbaru dimuat; periksa lalu ulangi tindakan.');
+        } catch {
+          setSyncStatus(s => ({ ...s, isSyncing: false, lastError: 'Konflik data dan gagal memuat ulang' }));
+          showToast('Terjadi konflik data. Muat ulang aplikasi sebelum mencoba lagi.');
+        }
+        return false;
+      }
       const message = error instanceof Error ? error.message : 'Gagal menyimpan transaksi';
       setSyncStatus(s => ({ ...s, isSyncing: false, lastError: message }));
       showToast(`Gagal menyimpan: ${message}`);
@@ -1554,6 +1620,40 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
 
   return (
     <div className="shell" data-theme={theme}>
+      {!ownerSessionChecked || !ownerAuthenticated ? (
+        <div role="dialog" aria-modal="true" aria-labelledby="owner-auth-title" style={{
+          position: 'fixed', inset: 0, zIndex: 20000, display: 'grid', placeItems: 'center',
+          padding: '24px', background: 'rgba(15, 23, 42, 0.88)', backdropFilter: 'blur(12px)'
+        }}>
+          <form onSubmit={handleOwnerLogin} style={{
+            width: '100%', maxWidth: '380px', padding: '26px', borderRadius: '20px',
+            background: '#fff', color: '#172033', boxShadow: '0 24px 80px rgba(0,0,0,.28)'
+          }}>
+            <div style={{ width: '48px', height: '48px', borderRadius: '14px', background: '#fff1e8', color: '#ea580c', display: 'grid', placeItems: 'center', marginBottom: '18px' }}>
+              <KeyRound size={23} />
+            </div>
+            <h1 id="owner-auth-title" style={{ margin: '0 0 8px', fontSize: '21px', fontWeight: 900 }}>Akses Pemilik TOKO SAKALA</h1>
+            {!ownerSessionChecked ? (
+              <p style={{ margin: 0, color: '#64748b', fontSize: '13px' }}>Memeriksa sesi keamanan...</p>
+            ) : (
+              <>
+                <p style={{ margin: '0 0 18px', color: '#64748b', fontSize: '13px', lineHeight: 1.5 }}>Masukkan kunci pemilik untuk membuka data toko. Kunci tidak disimpan di perangkat.</p>
+                <label htmlFor="owner-api-key" style={{ display: 'block', marginBottom: '7px', fontSize: '12px', fontWeight: 800 }}>Kunci akses pemilik</label>
+                <input id="owner-api-key" type="password" autoComplete="current-password" value={ownerKeyInput}
+                  onChange={e => setOwnerKeyInput(e.target.value)} required
+                  style={{ width: '100%', minHeight: '48px', boxSizing: 'border-box', border: '1px solid #cbd5e1', borderRadius: '10px', padding: '0 12px', fontSize: '15px' }}
+                  placeholder="Masukkan kunci akses" />
+                {ownerAuthError && <p role="alert" style={{ color: '#b91c1c', fontSize: '12px', margin: '10px 0 0' }}>{ownerAuthError}</p>}
+                <button type="submit" disabled={ownerAuthBusy || !ownerKeyInput.trim()} style={{
+                  width: '100%', minHeight: '48px', marginTop: '16px', border: 0, borderRadius: '10px',
+                  background: '#ea580c', color: '#fff', fontWeight: 850, fontSize: '14px', opacity: ownerAuthBusy ? .7 : 1
+                }}>{ownerAuthBusy ? 'Memverifikasi...' : 'Masuk ke TOKO SAKALA'}</button>
+              </>
+            )}
+          </form>
+        </div>
+      ) : null}
+
       {/* Accessibility skip link */}
       <a href="#main" className="skip">Lewati ke konten utama</a>
 
