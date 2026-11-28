@@ -30,3 +30,11 @@ jobs:
         run: bunx playwright install --with-deps chromium
       - name: Browser smoke tests
         run: bun run test:e2e
+      - name: Upload browser QA evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: toko-sakala-browser-qa
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 14
