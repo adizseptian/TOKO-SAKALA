@@ -172,6 +172,10 @@ export function PeriodManagementPanel({ payload, catalog, onSave }: Props) {
       const beforeCheck = new Date(Date.parse(String(targetRecord.occurredAt)) - 1).toISOString();
       const availableBeforeCheck = runStoreFinancialEngine(payload, catalog, beforeCheck).stockByProduct.get(String(targetRecord.productId))?.availableUnits ?? 0;
       const correctedSoldUnits = Math.max(0, availableBeforeCheck - value);
+      const priorDiscountUnits = updatedRecord.discountSoldUnits;
+      if (priorDiscountUnits !== null && priorDiscountUnits !== undefined && correctedSoldUnits < Number(priorDiscountUnits)) {
+        updatedRecord.discountSoldUnits = null;
+      }
       updatedSale = {
         ...relatedSale,
         soldUnits: correctedSoldUnits,
@@ -287,7 +291,7 @@ export function PeriodManagementPanel({ payload, catalog, onSave }: Props) {
       <div style={panelStyle}>
         <h2 style={{ fontSize: "15px", fontWeight: 900 }}>Koreksi dari Periode Sebelumnya</h2>
         <p style={{ fontSize: "11px", color: "var(--muted)", margin: "4px 0 12px" }}>
-          Koreksi membuat event baru dan menyimpan nilai lama serta nilai baru. Snapshot penutupan tidak diubah.
+          Koreksi membuat event baru dan menyimpan nilai lama serta nilai baru. Snapshot penutupan tidak diubah. Jika koreksi stok membuat jumlah diskon lama tidak lagi valid, sistem menandainya belum diketahui agar perlu diperiksa.
         </p>
         <form onSubmit={handleCorrection} style={{ display: "grid", gap: "9px" }}>
           <label><span style={labelStyle}>Periode yang dikoreksi</span>
