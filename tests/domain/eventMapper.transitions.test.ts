@@ -82,7 +82,7 @@ describe("append-only event identity transitions", () => {
       corrections: [{
         id: "correction-immutable", occurredAt: "2026-11-30T08:00:00.000Z",
         targetType: "EXPENSE", targetId: "expense-1", reason: "Nominal salah",
-        previousValueJson: "{\\"amount\\":10000}", newValueJson: "{\\"amount\\":12000}",
+        previousValueJson: JSON.stringify({ amount: 10000 }), newValueJson: JSON.stringify({ amount: 12000 }),
       }],
     });
     const changed = TokoSakalaPayloadSchema.parse({
