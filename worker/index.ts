@@ -166,9 +166,9 @@ export default {
           supersedesEventId: event.supersedesEventId ?? null
         })));
         const sql = neon(env.NEON_DATABASE_URL);
-        const rows = await sql\`
+        const rows = await sql`
           SELECT toko_sakala.append_events_batch(${STORE_KEY}, ${input.expectedLastSeq}, ${JSON.stringify(events)}::jsonb) AS result
-        \`;
+        `;
         const result = rows[0]?.result as { ok?: boolean; events?: unknown[]; duplicate?: boolean; lastSeq?: number } | undefined;
         if (!result?.ok || !Array.isArray(result.events)) return json({ ok: false, error: "INVALID_DATABASE_BATCH_RESULT" }, 503);
         return json({ ok: true, ...result }, result.duplicate ? 200 : 201);
