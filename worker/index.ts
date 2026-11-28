@@ -14,7 +14,7 @@ const EventInputSchema = z.object({
   kind: z.enum([
     "opening_stock", "purchase", "stock_check", "loss", "expense",
     "other_income", "deposit", "cash_adjustment", "price_change",
-    "no_sales_statement", "discount", "non_cash_sale", "correction",
+    "no_sales_statement", "discount", "correction",
     "product_upsert", "product_removed", "record_removed", "stock_movement", "sale", "owner_withdrawal", "period_closed", "settings_updated", "duplicate_marked"
   ]),
   occurredAt: z.string().datetime({ offset: true }).nullable(),
