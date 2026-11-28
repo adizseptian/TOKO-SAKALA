@@ -71,6 +71,12 @@ export function payloadToEvents(input: TokoSakalaPayload, previous?: TokoSakalaP
   for (const x of p.otherIncomes) out.push(make("other_income", x.id, OtherIncomeRecordSchema.parse(x), x.occurredAt));
   for (const x of p.closedPeriods) out.push(make("period_closed", x.id, ClosedPeriodSchema.parse(x), x.closedAt));
   for (const x of p.corrections) out.push(make("correction", x.id, CorrectionRecordSchema.parse(x), x.occurredAt));
+  const closedPeriodsSorted = [...p.closedPeriods].sort((a, b) => Date.parse(a.periodStart) - Date.parse(b.periodStart));
+  for (let i = 1; i < closedPeriodsSorted.length; i++) {
+    if (Date.parse(closedPeriodsSorted[i].periodStart) <= Date.parse(closedPeriodsSorted[i - 1].periodEnd)) {
+      throw new Error("CLOSED_PERIOD_OVERLAP: closed periods cannot overlap");
+    }
+  }
   if (previous) {
     const groups = [
       ["product", previous.products, p.products],
