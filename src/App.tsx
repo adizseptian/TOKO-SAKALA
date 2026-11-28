@@ -4829,6 +4829,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
               <PeriodManagementPanel
                 payload={docPayload}
                 catalog={catalogList}
+                serverDataLoaded={serverDataLoaded}
                 onSave={executeSaveTransaction}
               />
             </div>
