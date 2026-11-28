@@ -30,6 +30,8 @@ Do not import production Worker secrets into this Preview. The migrated legacy P
 
 ## Preview activation sequence
 
+Cloudflare Workers Builds Preview auto-build is enabled for this pull-request branch only.
+
 1. From this branch, run `bunx wrangler preview --name fix-p1-ui-transaction-integrity` to create the isolated Preview.
 2. Run `bunx wrangler preview secret put NEON_DATABASE_URL --name fix-p1-ui-transaction-integrity` and provide the connection string for the dedicated Neon test branch.
 3. Generate a new Preview-only owner key, then run `bunx wrangler preview secret put TOKO_OWNER_API_KEY --name fix-p1-ui-transaction-integrity` and provide that key.
