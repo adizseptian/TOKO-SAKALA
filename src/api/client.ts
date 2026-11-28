@@ -1,7 +1,16 @@
 export interface ApiEvent {
-  id: string; seq: number; kind: string; occurred_at: string | null;
-  occurred_precision: string; recorded_at: string; payload: Record<string, unknown>;
+  id: string;
+  seq: number;
+  kind: string;
+  occurred_at: string | null;
+  occurred_precision: "INSTANT" | "DATE_ONLY" | "KNOWN_INTERVAL";
+  recorded_at: string;
+  payload: Record<string, unknown>;
   supersedes_event_id: string | null;
+}
+export interface ApiEventPage {
+  events: ApiEvent[];
+  nextAfterSeq: number;
 }
 export class ApiError extends Error {
   constructor(public readonly status: number, public readonly code: string) { super(code); }
@@ -26,13 +35,34 @@ export async function checkOwnerSession(): Promise<boolean> {
 export async function endOwnerSession(): Promise<void> {
   await request("/api/auth/session", { method: "DELETE" });
 }
+/** Reads every page. Stops only when the server returns a short page. */
 export async function readEvents(afterSeq = 0): Promise<ApiEvent[]> {
-  const result = await request<{events:ApiEvent[];nextAfterSeq:number}>(`/api/v1/events?afterSeq=${afterSeq}&limit=500`);
-  return result.events;
+  const all: ApiEvent[] = [];
+  let cursor = afterSeq;
+  for (;;) {
+    const page = await request<ApiEventPage>(`/api/v1/events?afterSeq=${cursor}&limit=500`);
+    if (!Array.isArray(page.events) || !Number.isSafeInteger(page.nextAfterSeq)) {
+      throw new ApiError(502, "INVALID_EVENT_PAGE");
+    }
+    if (page.events.length) {
+      const lastSeq = page.events[page.events.length - 1].seq;
+      if (!Number.isSafeInteger(lastSeq) || lastSeq <= cursor || page.nextAfterSeq < lastSeq) {
+        throw new ApiError(502, "EVENT_CURSOR_DID_NOT_ADVANCE");
+      }
+      all.push(...page.events);
+      cursor = page.nextAfterSeq;
+    }
+    if (page.events.length < 500) return all;
+  }
 }
 export async function appendEvent(input: {
-  id?: string; kind: string; occurredAt: string; occurredPrecision?: "INSTANT"|"DATE_ONLY"|"KNOWN_INTERVAL";
-  idempotencyKey: string; payload: Record<string, unknown>; supersedesEventId?: string | null;
+  id?: string;
+  kind: string;
+  occurredAt: string | null;
+  occurredPrecision?: "INSTANT"|"DATE_ONLY"|"KNOWN_INTERVAL";
+  idempotencyKey: string;
+  payload: Record<string, unknown>;
+  supersedesEventId?: string | null;
 }): Promise<{event:ApiEvent;duplicate?:boolean}> {
   return request("/api/v1/events", { method: "POST", body: JSON.stringify(input) });
 }
