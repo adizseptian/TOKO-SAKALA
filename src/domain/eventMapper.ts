@@ -57,7 +57,7 @@ export function payloadToEvents(input: TokoSakalaPayload): LedgerEvent[] {
   for (const x of p.closedPeriods) out.push(make("period_closed", x.id, ClosedPeriodSchema.parse(x), x.closedAt));
   for (const x of p.corrections) out.push(make("correction", x.id, CorrectionRecordSchema.parse(x), x.occurredAt));
   out.push(make("settings_updated", "current", AppSettingsSchema.parse(p.settings), null));
-  return out;
+  return out.map((event, index) => ({ ...event, seq: index + 1 }));
 }
 
 /** Rebuilds the complete app payload. Duplicate IDs with identical content collapse;
