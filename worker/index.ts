@@ -15,7 +15,7 @@ const EventInputSchema = z.object({
     "opening_stock", "purchase", "stock_check", "loss", "expense",
     "other_income", "deposit", "cash_adjustment", "price_change",
     "no_sales_statement", "discount", "non_cash_sale", "correction",
-    "product_upsert", "product_removed", "stock_movement", "sale", "owner_withdrawal", "period_closed", "settings_updated"
+    "product_upsert", "product_removed", "record_removed", "stock_movement", "sale", "owner_withdrawal", "period_closed", "settings_updated"
   ]),
   occurredAt: z.string().datetime({ offset: true }).nullable(),
   occurredPrecision: z.enum(["INSTANT", "DATE_ONLY", "KNOWN_INTERVAL"]).default("INSTANT"),
@@ -138,7 +138,6 @@ export default {
 
     if (url.pathname === "/api/v1/events") {
       if (request.method !== "GET" && request.method !== "POST") return json({ ok: false, error: "METHOD_NOT_ALLOWED" }, 405);
-      if (!(await isOwner(request, env))) return json({ ok: false, error: "OWNER_ACCESS_REQUIRED" }, 401);
       if (request.headers.get("origin") && request.headers.get("origin") !== url.origin) return json({ ok: false, error: "ORIGIN_NOT_ALLOWED" }, 403);
       if (!env.NEON_DATABASE_URL) return json({ ok: false, error: "DATABASE_NOT_CONFIGURED" }, 503);
 
