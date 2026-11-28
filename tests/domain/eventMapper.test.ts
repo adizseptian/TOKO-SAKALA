@@ -30,8 +30,8 @@ describe("event mapper invariants", () => {
     const p = createDefaultPayload();
     const base = payloadToEvents(p);
     const snapshot = {id:"closed-1",periodStart:"2026-01-01T00:00:00.000Z",periodEnd:"2026-01-08T00:00:00.000Z",closedAt:"2026-01-08T00:00:00.000Z",totalSales:100,totalExpenses:0,totalDeposits:100,finalCashBalance:0,isLocked:true as const};
-    const first = {...base, {id:"period_closed:closed-1",seq:1,kind:"period_closed" as const,occurredAt:snapshot.closedAt,idempotencyKey:"ts:period:closed-1",payload:snapshot}};
-    const second = {...first, seq:2, payload:{...snapshot,totalSales:200}};
-    expect(() => eventsToPayload([...first,...second])).toThrow(/CLOSED_PERIOD_IMMUTABLE/);
+    const first = {id:"period_closed:closed-1",seq:base.length+1,kind:"period_closed" as const,occurredAt:snapshot.closedAt,idempotencyKey:"ts:period:closed-1",payload:snapshot};
+    const second = {...first, seq:base.length+2, payload:{...snapshot,totalSales:200}};
+    expect(() => eventsToPayload([...base,first,second])).toThrow(/CLOSED_PERIOD_IMMUTABLE/);
   });
 });
