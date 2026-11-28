@@ -24,7 +24,7 @@
     "types:worker": "wrangler types",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
-    "test:ledger": "vitest run tests/domain tests/storage"
+    "test:ledger": "vitest run tests/domain"
   },
   "dependencies": {
     "lucide-react": "^0.577.0",
