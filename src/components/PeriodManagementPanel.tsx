@@ -103,7 +103,7 @@ export function PeriodManagementPanel({ payload, catalog, onSave }: Props) {
         totalSales: summary.grossSales.min,
         totalExpenses: summary.expensesTotal,
         totalDeposits: summary.depositsTotal,
-        finalCashBalance: endEngine.engineOutput.totals.storeCashAfterDeposits.min,
+        finalCashBalance: endEngine.engineOutput.totals.storeCashAfterDeposits.min - endEngine.discountTotal.max,
         isLocked: true,
       };
       await onSave({ ...payload, closedPeriods: [...closedPeriods, snapshot] }, "Periode berhasil ditutup");
@@ -122,8 +122,9 @@ export function PeriodManagementPanel({ payload, catalog, onSave }: Props) {
       return;
     }
     const value = Number(correctedValue);
-    if (!Number.isFinite(value) || value < 0 || !Number.isSafeInteger(value)) {
-      setFormError("Nilai koreksi harus berupa bilangan bulat tidak negatif.");
+    if (!Number.isFinite(value) || value < 0 || !Number.isSafeInteger(value) ||
+      ((correctionType === "PURCHASE" || correctionType === "EXPENSE") && value <= 0)) {
+      setFormError("Nilai koreksi harus berupa bilangan bulat yang valid untuk jenis catatan.");
       return;
     }
     if (value === currentValue) {
@@ -156,7 +157,13 @@ export function PeriodManagementPanel({ payload, catalog, onSave }: Props) {
     } else if (correctionType === "DEPOSIT") {
       nextPayload = { ...nextPayload, deposits: payload.deposits.map(item => item.id === targetId ? updatedRecord as unknown as typeof item : item) };
     } else {
-      nextPayload = { ...nextPayload, stockMovements: payload.stockMovements.map(item => item.id === targetId ? updatedRecord as unknown as typeof item : item) };
+      nextPayload = {
+        ...nextPayload,
+        stockMovements: payload.stockMovements.map(item => item.id === targetId ? updatedRecord as unknown as typeof item : item),
+        salesRecords: updatedSale
+          ? payload.salesRecords.map(item => item.id === updatedSale?.id ? updatedSale : item)
+          : payload.salesRecords,
+      };
     }
 
     setBusy(true);
@@ -205,7 +212,7 @@ export function PeriodManagementPanel({ payload, catalog, onSave }: Props) {
             <div><span style={labelStyle}>Penjualan</span><strong>{money(summary.grossSales.min)}</strong></div>
             <div><span style={labelStyle}>Pengeluaran</span><strong>{money(summary.expensesTotal)}</strong></div>
             <div><span style={labelStyle}>Setoran diterima</span><strong>{money(summary.depositsTotal)}</strong></div>
-            <div><span style={labelStyle}>Saldo kas akhir kumulatif</span><strong>{money(endEngine.engineOutput.totals.storeCashAfterDeposits.min)}</strong></div>
+            <div><span style={labelStyle}>Saldo kas akhir kumulatif</span><strong>{money(endEngine.engineOutput.totals.storeCashAfterDeposits.min - endEngine.discountTotal.max)}</strong></div>
           </div>
         )}
         <p style={{ fontSize: "10px", color: "var(--muted)", marginTop: "9px", lineHeight: 1.45 }}>
