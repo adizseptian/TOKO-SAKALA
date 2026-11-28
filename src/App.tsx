@@ -1671,30 +1671,32 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
       {!ownerSessionChecked || !ownerAuthenticated ? (
         <div role="dialog" aria-modal="true" aria-labelledby="owner-auth-title" style={{
           position: 'fixed', inset: 0, zIndex: 20000, display: 'grid', placeItems: 'center',
-          padding: '24px', background: 'rgba(15, 23, 42, 0.88)', backdropFilter: 'blur(12px)'
+          padding: '16px', background: 'rgba(32, 33, 31, 0.84)'
         }}>
           <form onSubmit={handleOwnerLogin} style={{
-            width: '100%', maxWidth: '380px', padding: '26px', borderRadius: '20px',
-            background: '#fff', color: '#172033', boxShadow: '0 24px 80px rgba(0,0,0,.28)'
+            width: '100%', maxWidth: '380px', boxSizing: 'border-box', padding: '24px',
+            border: '1.5px solid var(--ink)', borderRadius: '18px',
+            background: 'var(--paper)', color: 'var(--ink)', boxShadow: '0 2px 0 var(--ink)'
           }}>
-            <div style={{ width: '48px', height: '48px', borderRadius: '14px', background: '#fff1e8', color: '#ea580c', display: 'grid', placeItems: 'center', marginBottom: '18px' }}>
+            <div style={{ width: '48px', height: '48px', borderRadius: '12px', background: 'var(--canvas)', color: 'var(--orange)', display: 'grid', placeItems: 'center', marginBottom: '18px' }}>
               <KeyRound size={23} />
             </div>
-            <h1 id="owner-auth-title" style={{ margin: '0 0 8px', fontSize: '21px', fontWeight: 900 }}>Akses Pemilik TOKO SAKALA</h1>
+            <h1 id="owner-auth-title" style={{ margin: '0 0 8px', fontSize: '21px', fontWeight: 900, color: 'var(--ink)' }}>Akses Pemilik TOKO SAKALA</h1>
             {!ownerSessionChecked ? (
-              <p style={{ margin: 0, color: '#64748b', fontSize: '13px' }}>Memeriksa sesi keamanan...</p>
+              <p style={{ margin: 0, color: 'var(--muted)', fontSize: '13px' }}>Memeriksa sesi keamanan...</p>
             ) : (
               <>
-                <p style={{ margin: '0 0 18px', color: '#64748b', fontSize: '13px', lineHeight: 1.5 }}>Masukkan kunci pemilik untuk membuka data toko. Kunci tidak disimpan di perangkat.</p>
-                <label htmlFor="owner-api-key" style={{ display: 'block', marginBottom: '7px', fontSize: '12px', fontWeight: 800 }}>Kunci akses pemilik</label>
+                <p style={{ margin: '0 0 18px', color: 'var(--muted)', fontSize: '13px', lineHeight: 1.5 }}>Masukkan kunci pemilik untuk membuka data toko. Kunci tidak disimpan di perangkat.</p>
+                <label htmlFor="owner-api-key" style={{ display: 'block', marginBottom: '7px', fontSize: '12px', fontWeight: 800, color: 'var(--ink)' }}>Kunci akses pemilik</label>
                 <input id="owner-api-key" type="password" autoComplete="current-password" value={ownerKeyInput}
                   onChange={e => setOwnerKeyInput(e.target.value)} required
-                  style={{ width: '100%', minHeight: '48px', boxSizing: 'border-box', border: '1px solid #cbd5e1', borderRadius: '10px', padding: '0 12px', fontSize: '15px' }}
+                  style={{ width: '100%', minHeight: '48px', boxSizing: 'border-box', border: '1.5px solid var(--line)', borderRadius: '10px', padding: '0 12px', fontSize: '15px', background: 'var(--paper)', color: 'var(--ink)' }}
                   placeholder="Masukkan kunci akses" />
-                {ownerAuthError && <p role="alert" style={{ color: '#b91c1c', fontSize: '12px', margin: '10px 0 0' }}>{ownerAuthError}</p>}
+                {ownerAuthError && <p role="alert" style={{ color: 'var(--red)', fontSize: '12px', margin: '10px 0 0' }}>{ownerAuthError}</p>}
                 <button type="submit" disabled={ownerAuthBusy || !ownerKeyInput.trim()} style={{
-                  width: '100%', minHeight: '48px', marginTop: '16px', border: 0, borderRadius: '10px',
-                  background: '#ea580c', color: '#fff', fontWeight: 850, fontSize: '14px', opacity: ownerAuthBusy ? .7 : 1
+                  width: '100%', minHeight: '48px', marginTop: '16px', border: '1.5px solid var(--ink)', borderRadius: '10px',
+                  background: 'var(--orange)', color: '#fff', fontWeight: 850, fontSize: '14px',
+                  boxShadow: '0 2px 0 var(--ink)', opacity: ownerAuthBusy ? .7 : 1
                 }}>{ownerAuthBusy ? 'Memverifikasi...' : 'Masuk ke TOKO SAKALA'}</button>
               </>
             )}
