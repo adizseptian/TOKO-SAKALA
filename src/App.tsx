@@ -1011,6 +1011,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
     }
   };
 
+  const showToast = (msg: string) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 3500);
   };
