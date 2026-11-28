@@ -71,8 +71,18 @@ export interface StoreFinancialSummary {
   /** Untung Bersih = Untung Kotor − semua pengeluaran toko + pemasukan lain */
   untungBersih: { min: number; max: number } | null;
   netProfit: { min: number; max: number } | null;
-  /** Setoran kas yang seharusnya diserahkan (Untung Kotor + pemasukan lain − pengeluaran uang laci) */
+  /** Setoran yang harus diserahkan pada periode berjalan; jika tidak ada kewajiban baru, nilai terakhir dipakai sebagai acuan. */
   expectedDeposit: number;
+  /** Kewajiban setoran kumulatif sebelum dikurangi setoran periode sebelumnya. */
+  cumulativeExpectedDeposit: number;
+  /** Akumulasi expectedAmount dari setoran yang sudah tercatat. */
+  previousExpectedTotal: number;
+  /** Kewajiban setoran baru setelah dikurangi expectedAmount periode sebelumnya. */
+  runningExpectedDeposit: number;
+  /** Nilai expectedAmount pada setoran terakhir, untuk acuan saat tidak ada kewajiban baru. */
+  lastDepositExpectedAmount: number;
+  /** True jika ada kewajiban setoran baru sejak setoran sebelumnya. */
+  hasNewDepositDue: boolean;
   /** Total setoran yang sudah diterima dari karyawan */
   totalDeposits: number;
   /** Sisa disetor (Setoran seharusnya - Setoran diterima sebelumnya) */
@@ -405,21 +415,23 @@ export function runStoreFinancialEngine(
   const totalDeposits = engineOutput.totals.totalDeposits;
 
   // Setoran seharusnya periode berjalan (sejak setoran terakhir disimpan)
+  const previousExpectedTotal = previousDeposits.reduce((sum, d) => sum + (d.expectedAmount ?? 0), 0);
+  const runningExpectedDeposit = Math.max(0, cumulativeExpectedDeposit - previousExpectedTotal);
+  const lastDepositExpectedAmount = previousDeposits.length
+    ? previousDeposits[previousDeposits.length - 1].expectedAmount
+    : 0;
+  const hasNewDepositDue = runningExpectedDeposit > 0;
   let expectedDeposit = cumulativeExpectedDeposit;
   let remainingDeposit = Math.max(0, cumulativeExpectedDeposit - totalDeposits);
 
   if (previousDeposits.length > 0) {
-    const previousExpectedTotal = previousDeposits.reduce((sum, d) => sum + (d.expectedAmount ?? 0), 0);
-    const runningExpected = Math.max(0, cumulativeExpectedDeposit - previousExpectedTotal);
-
-    if (runningExpected > 0) {
-      // Ada transaksi baru di periode berjalan (misal: Minggu setelah setoran Sabtu)
-      expectedDeposit = runningExpected;
-      remainingDeposit = runningExpected;
+    if (hasNewDepositDue) {
+      // Ada transaksi baru sejak setoran terakhir.
+      expectedDeposit = runningExpectedDeposit;
+      remainingDeposit = runningExpectedDeposit;
     } else {
-      // Tidak ada sisa yang belum disetor di periode berjalan
-      const lastDep = previousDeposits[previousDeposits.length - 1];
-      expectedDeposit = lastDep.expectedAmount;
+      // Tidak ada kewajiban baru; nilai setoran terakhir hanya menjadi acuan.
+      expectedDeposit = lastDepositExpectedAmount;
       remainingDeposit = 0;
     }
   }
@@ -527,6 +539,11 @@ export function runStoreFinancialEngine(
     untungBersih,
     netProfit,
     expectedDeposit,
+    cumulativeExpectedDeposit,
+    previousExpectedTotal,
+    runningExpectedDeposit,
+    lastDepositExpectedAmount,
+    hasNewDepositDue,
     totalDeposits,
     remainingDeposit,
     depositDiscrepancy,
