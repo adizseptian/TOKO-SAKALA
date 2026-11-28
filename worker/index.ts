@@ -10,7 +10,7 @@ export interface Env {
 
 const STORE_KEY = "toko-sakala-main";
 const EventInputSchema = z.object({
-  id: z.string().min(1).max(128).optional(),
+  id: z.string().min(1).max(128),
   kind: z.enum([
     "opening_stock", "purchase", "stock_check", "loss", "expense",
     "other_income", "deposit", "cash_adjustment", "price_change",
@@ -26,7 +26,7 @@ const EventInputSchema = z.object({
   if (event.occurredAt === null && event.occurredPrecision !== "NOT_APPLICABLE") ctx.addIssue({ code: "custom", path: ["occurredPrecision"], message: "Null occurredAt requires NOT_APPLICABLE" });
   if (event.occurredAt !== null && event.occurredPrecision === "NOT_APPLICABLE") ctx.addIssue({ code: "custom", path: ["occurredPrecision"], message: "NOT_APPLICABLE requires null occurredAt" });
 });
-const BatchInputSchema = z.object({ expectedLastSeq: z.number().int().nonnegative().safe(), events: z.array(EventInputSchema).min(1).max(50) });
+const BatchInputSchema = z.object({ expectedLastSeq: z.number().int().nonnegative().safe(), events: z.array(EventInputSchema).min(1).max(200) });
 
 function json(payload: unknown, status = 200): Response {
   return new Response(JSON.stringify(payload), { status, headers: {
@@ -194,7 +194,8 @@ export default {
           const limit = Math.min(500, Math.max(1, Number(url.searchParams.get("limit") || 100)));
           if (!Number.isSafeInteger(afterSeq) || !Number.isSafeInteger(limit)) return json({ ok: false, error: "INVALID_PAGINATION" }, 400);
           const rows = await sql`
-            SELECT e.id, e.seq, e.kind, e.occurred_at, e.occurred_precision,
+            SELECT e.id, e.seq, e.kind, e.occurred_at,
+                   CASE WHEN e.occurred_at IS NULL THEN 'NOT_APPLICABLE' ELSE e.occurred_precision END AS occurred_precision,
                    e.recorded_at, e.payload, e.supersedes_event_id, e.idempotency_key
             FROM toko_sakala.events e
             JOIN toko_sakala.stores s ON s.id = e.store_id
