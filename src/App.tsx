@@ -1657,7 +1657,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                 ? 'Menyinkronkan...'
                 : syncStatus.pendingCount > 0
                 ? 'Menunggu sinkronisasi'
-                : serverDataLoaded ? 'Terhubung ke Neon' : serverDataLoaded ? 'Neon terhubung' : 'API belum terhubung'}
+                : serverDataLoaded ? 'Terhubung ke Neon' : 'API belum terhubung'}
             </span>
           </div>
           <span style={{ fontSize: '10px', color: 'var(--muted)', display: 'block', marginTop: '4px' }}>
@@ -1697,7 +1697,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                     ? 'Sinkron...'
                     : syncStatus.pendingCount > 0
                     ? 'Menunggu'
-                    : 'API belum terhubung'}
+                    : serverDataLoaded ? 'Terhubung' : 'API belum terhubung'}
                 </span>
               </div>
             </div>
@@ -5091,14 +5091,14 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                         ? 'Menghubungkan ke API dan Neon...'
                         : syncStatus.lastError
                         ? `Gagal terhubung · ${syncStatus.lastError}`
-                        : 'Belum terhubung · transaksi belum dapat disimpan'}
+                        : 'Belum terverifikasi · periksa koneksi API'}
                     </span>
                   </div>
                 </div>
                 <div style={{ padding: '12px 16px', fontSize: '11px', lineHeight: 1.5, color: 'var(--muted)' }}>
                   {serverDataLoaded
                     ? 'Neon adalah sumber data utama. Transaksi dikirim melalui Cloudflare Worker dan diverifikasi kembali dari server.'
-                    : 'Data belum dinyatakan tersimpan sampai koneksi API dan Neon berhasil. Periksa koneksi, lalu muat ulang aplikasi untuk mencoba kembali.'}
+                    : 'Status server belum terverifikasi. Aplikasi akan menampilkan status aktif setelah berhasil membaca data melalui Cloudflare Worker.'}
                 </div>
               </div>
             </div>
