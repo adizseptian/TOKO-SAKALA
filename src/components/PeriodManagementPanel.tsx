@@ -103,6 +103,13 @@ export function PeriodManagementPanel({ payload, catalog, onSave }: Props) {
         totalSales: summary.grossSales.min,
         totalExpenses: summary.expensesTotal,
         totalDeposits: summary.depositsTotal,
+        discountTotal: summary.discountTotal.max,
+        salesAfterDiscount: summary.untungKotor.min,
+        otherIncomeTotal: summary.otherIncomeTotal,
+        expensesLaciTotal: summary.expensesLaciTotal,
+        expectedDeposit: summary.expectedDeposit,
+        depositDiscrepancy: summary.depositDiscrepancy,
+        certainty: endEngine.certainty,
         finalCashBalance: endEngine.engineOutput.totals.storeCashAfterDeposits.min - endEngine.discountTotal.max,
         isLocked: true,
       };
@@ -224,8 +231,12 @@ export function PeriodManagementPanel({ payload, catalog, onSave }: Props) {
         {summary && endEngine && (
           <div style={{ marginTop: "12px", borderTop: "1px solid var(--line)", paddingTop: "10px", display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
             <div><span style={labelStyle}>Penjualan</span><strong>{money(summary.grossSales.min)}</strong></div>
-            <div><span style={labelStyle}>Pengeluaran</span><strong>{money(summary.expensesTotal)}</strong></div>
+            <div><span style={labelStyle}>Diskon</span><strong>-{money(summary.discountTotal.max)}</strong></div>
+            <div><span style={labelStyle}>Pemasukan lain</span><strong>{money(summary.otherIncomeTotal)}</strong></div>
+            <div><span style={labelStyle}>Pengeluaran laci</span><strong>-{money(summary.expensesLaciTotal)}</strong></div>
+            <div><span style={labelStyle}>Setoran seharusnya</span><strong>{money(summary.expectedDeposit)}</strong></div>
             <div><span style={labelStyle}>Setoran diterima</span><strong>{money(summary.depositsTotal)}</strong></div>
+            <div><span style={labelStyle}>Selisih setoran</span><strong>{money(summary.depositDiscrepancy)}</strong></div>
             <div><span style={labelStyle}>Saldo kas akhir kumulatif</span><strong>{money(endEngine.engineOutput.totals.storeCashAfterDeposits.min - endEngine.discountTotal.max)}</strong></div>
           </div>
         )}
