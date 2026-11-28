@@ -7357,7 +7357,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
               fontSize: '13px',
               fontWeight: 900,
               background: 'var(--orange)',
-              color: '#fff',
+              color: '#20211f',
               borderRadius: '10px',
             }}
           >
