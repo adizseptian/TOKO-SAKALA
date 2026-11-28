@@ -8,6 +8,8 @@ import {
   Info, ArrowUpDown, Printer, Pencil, Coins, ReceiptText, Banknote, Scale,
   LayoutDashboard, Boxes, ArrowLeftRight, TrendingUp, TrendingDown, ArrowUpRight, ArrowDownRight
 } from 'lucide-react';
+import { readEvents, appendEvent, toLedgerEvent, checkApiReady } from '@/api/client';
+import { payloadToEvents, eventsToPayload } from '@/domain/eventMapper';
 import { ModalForm } from '@/components/ModalForm';
 import { calculatePurchasePreview } from '@/engine/v1/purchase-preview';
 import {
@@ -81,6 +83,7 @@ export default function App() {
 
   // Single validated business data payload from schema
   const [docPayload, setDocPayload] = useState<TokoSakalaPayload>(() => createDefaultPayload());
+  const [serverDataLoaded, setServerDataLoaded] = useState(false);
 
   // Dynamic Catalog: Merges default catalog and user-added custom products from docPayload
   const catalogList = useMemo<ProductItem[]>(() => {
@@ -374,13 +377,72 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
     };
   }, []);
 
+  // Neon is the sole source of truth. The browser only holds the active view in memory.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      setSyncStatus(s => ({ ...s, isSyncing: true, lastError: null }));
+      try {
+        if (!(await checkApiReady())) throw new Error('API atau koneksi Neon belum siap');
+        const remote = await readEvents();
+        const payload = eventsToPayload(remote.map(toLedgerEvent));
+        if (!cancelled) {
+          setDocPayload(payload);
+          setServerDataLoaded(true);
+          setSyncStatus(s => ({ ...s, isSyncing: false, lastSyncedAt: new Date().toISOString(), lastError: null }));
+        }
+      } catch (error) {
+        if (!cancelled) {
+          const message = error instanceof Error ? error.message : 'Gagal memuat data server';
+          setSyncStatus(s => ({ ...s, isSyncing: false, lastError: message }));
+          showToast(`Koneksi data gagal: ${message}`);
+        }
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
 
   const executeSaveTransaction = async (
-    _nextPayload: TokoSakalaPayload,
-    _successTitle: string
+    nextPayload: TokoSakalaPayload,
+    successTitle: string
   ): Promise<boolean> => {
-    showToast('Penyimpanan transaksi online belum tersedia. Data belum disimpan ke Neon.');
-    return false;
+    if (!navigator.onLine) {
+      showToast('Tidak ada koneksi internet. Transaksi belum disimpan.');
+      return false;
+    }
+    if (!serverDataLoaded) {
+      showToast('Data server belum berhasil dimuat. Coba muat ulang aplikasi.');
+      return false;
+    }
+    setSyncStatus(s => ({ ...s, isSyncing: true, lastError: null }));
+    try {
+      const remote = await readEvents();
+      const previous = eventsToPayload(remote.map(toLedgerEvent));
+      const existingIds = new Set(remote.map(event => event.id));
+      const outgoing = payloadToEvents(nextPayload, previous);
+      for (const event of outgoing) {
+        if (existingIds.has(event.id)) continue;
+        await appendEvent({
+          id: event.id,
+          kind: event.kind,
+          occurredAt: event.occurredAt,
+          idempotencyKey: event.idempotencyKey,
+          payload: event.payload,
+          supersedesEventId: event.supersedesEventId ?? null,
+        });
+      }
+      const verifiedRemote = await readEvents();
+      const verifiedPayload = eventsToPayload(verifiedRemote.map(toLedgerEvent));
+      setDocPayload(verifiedPayload);
+      setSyncStatus(s => ({ ...s, isSyncing: false, lastSyncedAt: new Date().toISOString(), lastError: null }));
+      showToast(`${successTitle} tersimpan di server`);
+      return true;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Gagal menyimpan transaksi';
+      setSyncStatus(s => ({ ...s, isSyncing: false, lastError: message }));
+      showToast(`Gagal menyimpan: ${message}`);
+      return false;
+    }
   };
 
   const sampleStats = useMemo(() => {
@@ -1595,7 +1657,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                 ? 'Menyinkronkan...'
                 : syncStatus.pendingCount > 0
                 ? 'Menunggu sinkronisasi'
-                : 'Online API belum terhubung'}
+                : serverDataLoaded ? 'Terhubung ke Neon' : 'API belum terhubung'}
             </span>
           </div>
           <span style={{ fontSize: '10px', color: 'var(--muted)', display: 'block', marginTop: '4px' }}>
@@ -1635,7 +1697,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                     ? 'Sinkron...'
                     : syncStatus.pendingCount > 0
                     ? 'Menunggu'
-                    : 'API belum terhubung'}
+                    : serverDataLoaded ? 'Terhubung' : 'API belum terhubung'}
                 </span>
               </div>
             </div>
@@ -5018,8 +5080,26 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
             <div>
               <div className="settings-section-label"><span>Penyimpanan Data</span><span style={{ fontSize: '10px', fontWeight: 700, textTransform: 'none', letterSpacing: 0 }}>{syncStatus.isOnline ? 'Online' : 'Offline'}</span></div>
               <div className="menu-inset-group" style={{ marginBottom: 0 }}>
-                <div className="settings-row-item"><div className="menu-inset-icon orange"><Server size={18} /></div><div className="menu-inset-text"><span className="menu-inset-title">Neon melalui Cloudflare Worker</span><span className="menu-inset-meta">Belum aktif · transaksi belum disimpan ke server</span></div></div>
-                <div style={{ padding: '12px 16px', fontSize: '11px', lineHeight: 1.5, color: 'var(--muted)' }}>Penyimpanan browser dan integrasi Drive dinonaktifkan. Data yang tampil di layar belum menjadi data tersimpan. Simpan transaksi akan diaktifkan setelah API server siap.</div>
+                <div className="settings-row-item">
+                  <div className="menu-inset-icon orange"><Server size={18} /></div>
+                  <div className="menu-inset-text">
+                    <span className="menu-inset-title">Neon melalui Cloudflare Worker</span>
+                    <span className="menu-inset-meta">
+                      {serverDataLoaded
+                        ? 'Terhubung · data dibaca dari server dan transaksi dapat disimpan'
+                        : syncStatus.isSyncing
+                        ? 'Menghubungkan ke API dan Neon...'
+                        : syncStatus.lastError
+                        ? `Gagal terhubung · ${syncStatus.lastError}`
+                        : 'Belum terverifikasi · periksa koneksi API'}
+                    </span>
+                  </div>
+                </div>
+                <div style={{ padding: '12px 16px', fontSize: '11px', lineHeight: 1.5, color: 'var(--muted)' }}>
+                  {serverDataLoaded
+                    ? 'Neon adalah sumber data utama. Transaksi dikirim melalui Cloudflare Worker dan diverifikasi kembali dari server.'
+                    : 'Status server belum terverifikasi. Aplikasi akan menampilkan status aktif setelah berhasil membaca data melalui Cloudflare Worker.'}
+                </div>
               </div>
             </div>
 

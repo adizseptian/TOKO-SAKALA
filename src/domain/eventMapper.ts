@@ -9,7 +9,7 @@ import {
 import { z } from "zod";
 
 export const EVENT_KINDS = [
-  "product_upsert", "product_removed", "stock_movement", "purchase", "sale",
+  "product_upsert", "product_removed", "record_removed", "stock_movement", "purchase", "sale",
   "expense", "deposit", "owner_withdrawal", "other_income", "period_closed",
   "correction", "settings_updated",
 ] as const;
@@ -32,18 +32,31 @@ function stable(value: unknown): string {
   }
   return JSON.stringify(value);
 }
-function eventId(kind: string, id: string) { return `${kind}:${id}`; }
-function make(kind: LedgerEvent["kind"], id: string, payload: unknown, occurredAt: string | null): LedgerEvent {
+function stableHash(value: unknown): string {
+  const input = stable(value);
+  // Identity fingerprint only; the Worker computes the authoritative SHA-256.
+  let a = 0x811c9dc5, b = 0x9e3779b9;
+  for (let i = 0; i < input.length; i++) {
+    const code = input.charCodeAt(i);
+    a = Math.imul(a ^ code, 0x01000193) >>> 0;
+    b = Math.imul(b ^ (code + i), 0x85ebca6b) >>> 0;
+  }
+  return a.toString(16).padStart(8, "0") + b.toString(16).padStart(8, "0");
+}
+function make(kind: LedgerEvent["kind"], entityId: string, payload: unknown, occurredAt: string | null): LedgerEvent {
+  const fingerprint = stableHash({ kind, entityId, payload, occurredAt });
+  // Entity identity is retained in payload.id; each immutable version gets a distinct event ID.
+  const id = `${kind}:${entityId}:${fingerprint}`;
   return LedgerEventSchema.parse({
-    id: eventId(kind, id), seq: 1, kind, occurredAt,
-    idempotencyKey: `ts:${kind}:${id}`.slice(0, 128), payload,
+    id, seq: 1, kind, occurredAt,
+    idempotencyKey: `ts:${fingerprint}`, payload,
   });
 }
 
 /** Converts all 11 payload groups to append-only ledger events.
  * Product/settings records have no source timestamp in the legacy schema; occurredAt stays null.
  */
-export function payloadToEvents(input: TokoSakalaPayload): LedgerEvent[] {
+export function payloadToEvents(input: TokoSakalaPayload, previous?: TokoSakalaPayload): LedgerEvent[] {
   const p = TokoSakalaPayloadSchema.parse(input);
   const out: LedgerEvent[] = [];
   for (const x of p.products) out.push(make("product_upsert", x.id, StorageProductSchema.parse(x), null));
@@ -56,6 +69,35 @@ export function payloadToEvents(input: TokoSakalaPayload): LedgerEvent[] {
   for (const x of p.otherIncomes) out.push(make("other_income", x.id, OtherIncomeRecordSchema.parse(x), x.occurredAt));
   for (const x of p.closedPeriods) out.push(make("period_closed", x.id, ClosedPeriodSchema.parse(x), x.closedAt));
   for (const x of p.corrections) out.push(make("correction", x.id, CorrectionRecordSchema.parse(x), x.occurredAt));
+  if (previous) {
+    const groups = [
+      ["product", previous.products, p.products],
+      ["stockMovement", previous.stockMovements, p.stockMovements],
+      ["purchase", previous.purchaseRecords, p.purchaseRecords],
+      ["sale", previous.salesRecords, p.salesRecords],
+      ["expense", previous.expenses, p.expenses],
+      ["deposit", previous.deposits, p.deposits],
+      ["ownerWithdrawal", previous.ownerWithdrawals, p.ownerWithdrawals],
+      ["otherIncome", previous.otherIncomes, p.otherIncomes],
+    ] as const;
+    for (const [targetType, before, after] of groups) {
+      const currentIds = new Set(after.map(x => x.id));
+      for (const item of before) {
+        if (!currentIds.has(item.id)) {
+          const occurredAt = new Date().toISOString();
+          out.push(make("record_removed", `${targetType}:${item.id}`, { targetType, id: item.id }, occurredAt));
+        }
+      }
+    }
+    const currentClosed = new Set(p.closedPeriods.map(x => x.id));
+    if (previous.closedPeriods.some(x => !currentClosed.has(x.id))) {
+      throw new Error("CLOSED_PERIOD_IMMUTABLE: closed periods cannot be removed");
+    }
+    const currentCorrections = new Set(p.corrections.map(x => x.id));
+    if (previous.corrections.some(x => !currentCorrections.has(x.id))) {
+      throw new Error("CORRECTION_HISTORY_IMMUTABLE: corrections cannot be removed");
+    }
+  }
   out.push(make("settings_updated", "current", AppSettingsSchema.parse(p.settings), null));
   return out.map((event, index) => ({ ...event, seq: index + 1 }));
 }
@@ -86,6 +128,18 @@ export function eventsToPayload(events: readonly LedgerEvent[]): TokoSakalaPaylo
       other_income:"otherIncomes", period_closed:"closedPeriods", correction:"corrections",
     } as Record<string,string>)[e.kind];
     if (e.kind === "product_removed") { collections.products.delete(String(e.payload.id)); continue; }
+    if (e.kind === "record_removed") {
+      const targetType = String(e.payload.targetType);
+      const id = String(e.payload.id);
+      const targetMap = ({
+        product: "products", stockMovement: "stockMovements", purchase: "purchaseRecords",
+        sale: "salesRecords", expense: "expenses", deposit: "deposits",
+        ownerWithdrawal: "ownerWithdrawals", otherIncome: "otherIncomes",
+      } as Record<string,string>)[targetType];
+      if (!targetMap || !collections[targetMap]) throw new Error(`INVALID_RECORD_REMOVAL_TARGET:${targetType}`);
+      collections[targetMap].delete(id);
+      continue;
+    }
     if (e.kind === "settings_updated") { settings = AppSettingsSchema.parse(e.payload); continue; }
     if (bucket) {
       const schemas: Record<string,z.ZodTypeAny> = {
