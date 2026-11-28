@@ -355,6 +355,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
   }, []);
 
 
+  const executeSaveTransaction = async (
     _nextPayload: TokoSakalaPayload,
     _successTitle: string
   ): Promise<boolean> => {
