@@ -150,7 +150,7 @@ export default {
           if (!Number.isSafeInteger(afterSeq) || !Number.isSafeInteger(limit)) return json({ ok: false, error: "INVALID_PAGINATION" }, 400);
           const rows = await sql`
             SELECT e.id, e.seq, e.kind, e.occurred_at, e.occurred_precision,
-                   e.recorded_at, e.payload, e.supersedes_event_id
+                   e.recorded_at, e.payload, e.supersedes_event_id, e.idempotency_key
             FROM toko_sakala.events e
             JOIN toko_sakala.stores s ON s.id = e.store_id
             WHERE s.store_key = ${STORE_KEY} AND e.seq > ${afterSeq}
