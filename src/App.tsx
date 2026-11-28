@@ -81,6 +81,7 @@ export default function App() {
 
   // Single validated business data payload from schema
   const [docPayload, setDocPayload] = useState<TokoSakalaPayload>(() => createDefaultPayload());
+  const [serverDataLoaded, setServerDataLoaded] = useState(false);
 
   // Dynamic Catalog: Merges default catalog and user-added custom products from docPayload
   const catalogList = useMemo<ProductItem[]>(() => {
@@ -374,13 +375,72 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
     };
   }, []);
 
+  // Neon is the sole source of truth. The browser only holds the active view in memory.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      setSyncStatus(s => ({ ...s, isSyncing: true, lastError: null }));
+      try {
+        if (!(await checkApiReady())) throw new Error('API atau koneksi Neon belum siap');
+        const remote = await readEvents();
+        const payload = eventsToPayload(remote.map(toLedgerEvent));
+        if (!cancelled) {
+          setDocPayload(payload);
+          setServerDataLoaded(true);
+          setSyncStatus(s => ({ ...s, isSyncing: false, lastSyncedAt: new Date().toISOString(), lastError: null }));
+        }
+      } catch (error) {
+        if (!cancelled) {
+          const message = error instanceof Error ? error.message : 'Gagal memuat data server';
+          setSyncStatus(s => ({ ...s, isSyncing: false, lastError: message }));
+          showToast(`Koneksi data gagal: ${message}`);
+        }
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
 
   const executeSaveTransaction = async (
-    _nextPayload: TokoSakalaPayload,
-    _successTitle: string
+    nextPayload: TokoSakalaPayload,
+    successTitle: string
   ): Promise<boolean> => {
-    showToast('Penyimpanan transaksi online belum tersedia. Data belum disimpan ke Neon.');
-    return false;
+    if (!navigator.onLine) {
+      showToast('Tidak ada koneksi internet. Transaksi belum disimpan.');
+      return false;
+    }
+    if (!serverDataLoaded) {
+      showToast('Data server belum berhasil dimuat. Coba muat ulang aplikasi.');
+      return false;
+    }
+    setSyncStatus(s => ({ ...s, isSyncing: true, lastError: null }));
+    try {
+      const remote = await readEvents();
+      const previous = eventsToPayload(remote.map(toLedgerEvent));
+      const existingIds = new Set(remote.map(event => event.id));
+      const outgoing = payloadToEvents(nextPayload, previous);
+      for (const event of outgoing) {
+        if (existingIds.has(event.id)) continue;
+        await appendEvent({
+          id: event.id,
+          kind: event.kind,
+          occurredAt: event.occurredAt,
+          idempotencyKey: event.idempotencyKey,
+          payload: event.payload,
+          supersedesEventId: event.supersedesEventId ?? null,
+        });
+      }
+      const verifiedRemote = await readEvents();
+      const verifiedPayload = eventsToPayload(verifiedRemote.map(toLedgerEvent));
+      setDocPayload(verifiedPayload);
+      setSyncStatus(s => ({ ...s, isSyncing: false, lastSyncedAt: new Date().toISOString(), lastError: null }));
+      showToast(`${successTitle} tersimpan di server`);
+      return true;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Gagal menyimpan transaksi';
+      setSyncStatus(s => ({ ...s, isSyncing: false, lastError: message }));
+      showToast(`Gagal menyimpan: ${message}`);
+      return false;
+    }
   };
 
   const sampleStats = useMemo(() => {
