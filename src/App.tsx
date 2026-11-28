@@ -3650,7 +3650,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
 
                           setDetailModal({
                             title: 'Setoran Seharusnya',
-                            formula: 'Maksimum Rp 0 dari (Penjualan − Diskon) + Pemasukan lain − Pengeluaran laci',
+                            formula: 'max(0, Penjualan setelah diskon + Pemasukan lain − Pengeluaran laci)',
                             rows: [
                               { label: 'Penjualan sebelum diskon', value: `+Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.grossSales.min)}` },
                               { label: 'Potongan diskon (batas atas)', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.discountTotal.max)}`, isNegative: true },
