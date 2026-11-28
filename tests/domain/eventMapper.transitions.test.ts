@@ -78,6 +78,26 @@ describe("append-only event identity transitions", () => {
     expect(() => payloadToEvents(opened, closed)).toThrow("CLOSED_PERIOD_IMMUTABLE");
   });
 
+  it("rejects overlapping closed-period snapshots", () => {
+    const overlapping = TokoSakalaPayloadSchema.parse({
+      closedPeriods: [
+        {
+          id: "close-a", periodStart: "2026-11-23T00:00:00.000Z",
+          periodEnd: "2026-11-29T23:59:59.999Z", closedAt: "2026-11-30T00:00:00.000Z",
+          totalSales: 100000, totalExpenses: 10000, totalDeposits: 90000,
+          finalCashBalance: 0, isLocked: true,
+        },
+        {
+          id: "close-b", periodStart: "2026-11-29T00:00:00.000Z",
+          periodEnd: "2026-12-06T23:59:59.999Z", closedAt: "2026-12-07T00:00:00.000Z",
+          totalSales: 100000, totalExpenses: 10000, totalDeposits: 90000,
+          finalCashBalance: 0, isLocked: true,
+        },
+      ],
+    });
+    expect(() => payloadToEvents(overlapping)).toThrow("CLOSED_PERIOD_OVERLAP");
+  });
+
   it("rejects changes to a previously recorded correction", () => {
     const original = TokoSakalaPayloadSchema.parse({
       corrections: [{
