@@ -191,6 +191,7 @@ export function PeriodManagementPanel({ payload, catalog, onSave }: Props) {
     };
 
     let nextPayload: TokoSakalaPayload = { ...payload, corrections: [...(payload.corrections || []), correction] };
+    const saleToSave = updatedSale;
     if (correctionType === "PURCHASE") {
       nextPayload = { ...nextPayload, purchaseRecords: payload.purchaseRecords.map(item => item.id === targetId ? updatedRecord as unknown as typeof item : item) };
     } else if (correctionType === "EXPENSE") {
@@ -201,8 +202,8 @@ export function PeriodManagementPanel({ payload, catalog, onSave }: Props) {
       nextPayload = {
         ...nextPayload,
         stockMovements: payload.stockMovements.map(item => item.id === targetId ? updatedRecord as unknown as typeof item : item),
-        salesRecords: updatedSale
-          ? payload.salesRecords.map(item => item.id === updatedSale?.id ? updatedSale : item)
+        salesRecords: saleToSave
+          ? payload.salesRecords.map(item => item.id === saleToSave.id ? saleToSave : item)
           : payload.salesRecords,
       };
     }
