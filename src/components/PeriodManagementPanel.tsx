@@ -137,6 +137,20 @@ export function PeriodManagementPanel({ payload, catalog, onSave }: Props) {
       updatedRecord.discrepancy = value - Number(targetRecord.expectedAmount || 0);
     }
     const now = new Date().toISOString();
+    const relatedSale = correctionType === "STOCK_COUNT"
+      ? payload.salesRecords.find(item => item.productId === String(targetRecord.productId) && item.occurredAt === String(targetRecord.occurredAt)) || null
+      : null;
+    let updatedSale = relatedSale;
+    if (correctionType === "STOCK_COUNT" && relatedSale) {
+      const beforeCheck = new Date(Date.parse(String(targetRecord.occurredAt)) - 1).toISOString();
+      const availableBeforeCheck = runStoreFinancialEngine(payload, catalog, beforeCheck).stockByProduct.get(String(targetRecord.productId))?.availableUnits ?? 0;
+      const correctedSoldUnits = Math.max(0, availableBeforeCheck - value);
+      updatedSale = {
+        ...relatedSale,
+        soldUnits: correctedSoldUnits,
+        totalSalesValue: correctedSoldUnits * relatedSale.unitSellingPrice,
+      };
+    }
     const correction = {
       id: `correction-${crypto.randomUUID()}`,
       occurredAt: now,
@@ -144,8 +158,8 @@ export function PeriodManagementPanel({ payload, catalog, onSave }: Props) {
       targetId,
       closedPeriodId: selectedPeriod.id,
       reason: reason.trim(),
-      previousValueJson: JSON.stringify(targetRecord),
-      newValueJson: JSON.stringify(updatedRecord),
+      previousValueJson: JSON.stringify({ targetRecord, relatedSale }),
+      newValueJson: JSON.stringify({ targetRecord: updatedRecord, relatedSale: updatedSale }),
       authorizedBy: "owner",
     };
 
