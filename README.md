@@ -3,22 +3,22 @@ Active architecture: React + Vite + TypeScript, Cloudflare Workers, Neon Postgre
 
 ## Run locally
 ```bash
-npm install
-npm run dev
+bun install
+bun run dev
 ```
 
 ## Run Worker with built frontend
 ```bash
 cp .dev.vars.example .dev.vars
 # Set NEON_DATABASE_URL in .dev.vars (local only).
-npm run build
-npm run dev:worker
+bun run build
+bun run dev:worker
 ```
 
 For deployment:
 ```bash
 npx wrangler secret put NEON_DATABASE_URL
-npm run deploy:worker
+bun run deploy:worker
 ```
 Never put database credentials in VITE_* variables, browser code, or Git.
 
