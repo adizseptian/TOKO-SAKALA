@@ -16,8 +16,8 @@ test.describe("TOKO SAKALA production shell", () => {
     await expect(page.getByLabel("Kunci akses pemilik")).toHaveAttribute("type", "password");
   });
 
-  test("owner access screen stays within common mobile and tablet widths", async ({ page }, testInfo) => {
-    for (const width of [320, 360, 390, 430, 768]) {
+  test("owner access screen stays within all required responsive widths", async ({ page }, testInfo) => {
+    for (const width of [320, 360, 390, 430, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 844 });
       await page.goto("/");
       const dialog = page.getByRole("dialog");
@@ -32,6 +32,10 @@ test.describe("TOKO SAKALA production shell", () => {
       expect(bounds, `dialog missing at ${width}px`).not.toBeNull();
       expect(bounds!.x, `dialog left edge outside viewport at ${width}px`).toBeGreaterThanOrEqual(0);
       expect(bounds!.x + bounds!.width, `dialog right edge outside viewport at ${width}px`).toBeLessThanOrEqual(width + 1);
+      const input = await page.getByLabel("Kunci akses pemilik").boundingBox();
+      const submit = await page.getByRole("button", { name: "Masuk ke TOKO SAKALA" }).boundingBox();
+      expect(input?.height ?? 0, "password input touch target").toBeGreaterThanOrEqual(44);
+      expect(submit?.height ?? 0, "login button touch target").toBeGreaterThanOrEqual(44);
       await page.screenshot({ path: testInfo.outputPath(`owner-access-${width}.png`), fullPage: true });
     }
   });
