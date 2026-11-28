@@ -1,3 +1,4 @@
+import { LedgerEventSchema } from "@/domain/eventMapper";
 export interface ApiEvent {
   id: string;
   seq: number;
@@ -70,7 +71,7 @@ export async function appendEvent(input: {
 
 /** Converts PostgreSQL/Worker snake_case event rows to the mapper's domain shape. */
 export function toLedgerEvent(event: ApiEvent) {
-  return {
+  return LedgerEventSchema.parse({
     id: event.id,
     seq: event.seq,
     kind: event.kind,
@@ -79,5 +80,5 @@ export function toLedgerEvent(event: ApiEvent) {
     payload: event.payload,
     idempotencyKey: event.idempotency_key,
     supersedesEventId: event.supersedes_event_id,
-  };
+  });
 }
