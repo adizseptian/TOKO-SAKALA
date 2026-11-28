@@ -1,3 +1,23 @@
+import { useState, useMemo, useEffect } from 'react';
+import {
+  Bell, ChevronRight, Calendar, AlertCircle, ShoppingCart,
+  Package, Wallet, FileText, ArrowLeft, Search, SlidersHorizontal, Plus,
+  Minus, Check, ArrowRight, CornerDownLeft, Sparkles, RefreshCw, Moon, Sun,
+  Cloud, Database, ShieldCheck, History, HardDrive, KeyRound, ExternalLink,
+  CheckCircle2, XCircle, Download, Upload, Server, RotateCcw, HelpCircle, Undo2,
+  Info, ArrowUpDown, Printer, Pencil, Coins, ReceiptText, Banknote, Scale,
+  LayoutDashboard, Boxes, ArrowLeftRight, TrendingUp, TrendingDown, ArrowUpRight, ArrowDownRight
+} from 'lucide-react';
+import { ModalForm } from '@/components/ModalForm';
+import { calculatePurchasePreview } from '@/engine/v1/purchase-preview';
+import {
+  runStoreFinancialEngine,
+  calculatePeriodSummary,
+  getProductLatestUnitCost,
+  hasDayInInterval,
+  type StoreFinancialSummary,
+  type DateRangePeriodSummary,
+} from '@/engine/v1/engineBridge';
 import {
   createDefaultPayload,
   migrateLegacyPayload,
