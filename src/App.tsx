@@ -3659,7 +3659,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                               { label: 'Pengeluaran dari laci', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.expensesLaci)}`, isNegative: true },
                               { label: 'Setoran seharusnya', value: `Rp ${new Intl.NumberFormat('id-ID').format(expectedAmount)}`, isHighlight: true },
                             ],
-                            note: 'Rincian mengikuti hasil mesin hitung: penjualan setelah diskon ditambah pemasukan lain, lalu dikurangi pengeluaran dari laci. Hasil setoran tidak ditampilkan negatif.'
+                            note: 'Rincian mengikuti hasil mesin hitung: penjualan setelah diskon ditambah pemasukan lain, lalu dikurangi pengeluaran dari laci. Hasil setoran tidak ditampilkan negatif.',
                             showItemsLink: breakdown.length > 0,
                             itemsBreakdown: breakdown,
                           });
