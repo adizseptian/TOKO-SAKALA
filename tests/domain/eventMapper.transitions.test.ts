@@ -39,6 +39,7 @@ describe("append-only event identity transitions", () => {
 
     const finalEvents = [...second, ...withSeq(restoreOut, second.length + 1)];
     expect(eventsToPayload(finalEvents).products[0].sellingPricePerUnit).toBe(7000);
+    expect(prepareEventsForAppend(restoreEvents, finalEvents)).toHaveLength(0);
   });
 
   it("restores a removed record without reusing its historical event ID", () => {
