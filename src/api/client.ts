@@ -1,5 +1,5 @@
 export interface ApiEvent {
-  id: string; seq: number; kind: string; occurred_at: string;
+  id: string; seq: number; kind: string; occurred_at: string | null;
   occurred_precision: string; recorded_at: string; payload: Record<string, unknown>;
   supersedes_event_id: string | null;
 }
