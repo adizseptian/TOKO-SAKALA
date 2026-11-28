@@ -519,3 +519,19 @@ Aplikasi TOKO SAKALA telah siap digunakan secara penuh di peramban secara offlin
 
 ---
 Catatan: Dokumen ini merupakan buku rekam jejak audit resmi yang dicatat secara permanen di root repositori TOKO SAKALA.
+
+#### [AUD-20261129-01] — 29 November 2026 · Remediasi P1 dan Konsistensi Arsitektur Produksi
+- **Cakupan**: lima tindak lanjut audit produksi pada branch `fix/p1-ui-transaction-integrity`, PR #5. Tidak ada transaksi produksi yang dibuat, diubah, atau dihapus.
+- **Keputusan yang dikunci**:
+  - Pembayaran hanya tunai; fitur dan event non-tunai tidak termasuk lingkup.
+  - Neon PostgreSQL menjadi satu-satunya sumber data; Cloudflare Worker menjadi satu-satunya gateway database; browser tidak menjadi database transaksi alternatif.
+  - TOKO MODE menjadi satu-satunya visual direction aktif.
+- **Perubahan**:
+  1. Rincian setoran dihubungkan ke formula engine agar penjualan, diskon, pemasukan lain, biaya laci, kewajiban setoran, setoran diterima, dan selisih dapat ditelusuri.
+  2. Layar laporan mendapat alur snapshot penutupan periode, pencegahan overlap, dan koreksi terhubung ke periode/catatan sumber dengan nilai sebelum dan sesudah.
+  3. Test dan workflow lama yang berasumsi offline-first/IndexedDB/Supabase diganti untuk arsitektur Worker/Neon; smoke test owner gate dan pemeriksaan viewport 320/360/390/430/768 px ditambahkan.
+  4. Dokumen desain Deep Teal diarsipkan; keputusan arsitektur offline-first dan Supabase ditandai superseded oleh DR-017; DR-018 mengunci tunai saja.
+  5. Event mapper mengeluarkan event revisi baru saat nilai historis dipulihkan, dan mencegah perubahan/penghapusan snapshot periode serta catatan koreksi.
+- **Verifikasi CI sebelum viewport sweep**: 95 unit tests, TypeScript check, production build, dan 2 Playwright smoke tests berhasil. Workflow tambahan untuk viewport sweep sedang berjalan pada saat catatan ini ditulis; hasilnya belum dinyatakan lulus.
+- **Belum diverifikasi**: integrasi terautentikasi Worker/Neon dengan test branch khusus; seluruh layar setelah login pada viewport 320–1440 px; touch target, keyboard, safe area, contrast WCAG AA, screen reader, dan reduced-motion audit.
+- **Status**: IMPLEMENTED ON FEATURE BRANCH; REVIEW / INTEGRATION QA PENDING; NOT MERGED; NOT DEPLOYED.
