@@ -112,7 +112,7 @@ export interface StoreFinancialSummary {
 }
 
 /**
- * Mengubah data dokumen persistensi TOKO SAKALA (IndexedDB/Supabase)
+ * Mengubah payload hasil proyeksi event ledger Neon TOKO SAKALA
  * menjadi urutan kejadian domain (AppEvent[]) yang valid dan memanggil mesin hitung calculate().
  */
 export function buildEngineInputFromPayload(
