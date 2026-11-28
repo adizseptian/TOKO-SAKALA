@@ -3675,6 +3675,11 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                     <div className="slip-target-amount tabular-nums">
                       Rp {new Intl.NumberFormat('id-ID').format(expectedAmount)}
                     </div>
+                    {!storeSummary.hasNewDepositDue && storeSummary.previousExpectedTotal > 0 && (
+                      <p style={{ fontSize: '10px', color: 'var(--muted)', marginTop: '4px' }}>
+                        Tidak ada kewajiban baru. Nilai terakhir hanya sebagai acuan.
+                      </p>
+                    )}
                   </div>
 
                   {/* Column 2: Uang Fisik Diterima with Direct Tactile Input */}
