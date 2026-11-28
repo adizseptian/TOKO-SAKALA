@@ -58,6 +58,25 @@ export function PeriodManagementPanel({ payload, catalog, onSave }: Props) {
 
   const closedPeriods = payload.closedPeriods || [];
   const selectedPeriod = closedPeriods.find(period => period.id === correctionPeriodId);
+  const availableTargets = useMemo(() => {
+    if (!selectedPeriod) return [];
+    const inPeriod = (value: string) => {
+      const time = Date.parse(value);
+      return time >= Date.parse(selectedPeriod.periodStart) && time <= Date.parse(selectedPeriod.periodEnd);
+    };
+    if (correctionType === "PURCHASE") return payload.purchaseRecords.filter(item => inPeriod(item.occurredAt)).map(item => ({
+      id: item.id, label: `Belanja · ${item.productId} · ${money(item.totalCost)} · ${new Date(item.occurredAt).toLocaleDateString("id-ID")}`,
+    }));
+    if (correctionType === "EXPENSE") return payload.expenses.filter(item => inPeriod(item.occurredAt)).map(item => ({
+      id: item.id, label: `${item.description} · ${money(item.amount)} · ${new Date(item.occurredAt).toLocaleDateString("id-ID")}`,
+    }));
+    if (correctionType === "DEPOSIT") return payload.deposits.filter(item => inPeriod(item.occurredAt)).map(item => ({
+      id: item.id, label: `Setoran · ${money(item.receivedAmount)} · ${new Date(item.occurredAt).toLocaleDateString("id-ID")}`,
+    }));
+    return payload.stockMovements.filter(item => item.type === "CHECK_ADJUSTMENT" && inPeriod(item.occurredAt)).map(item => ({
+      id: item.id, label: `Cek stok · ${item.productId} · ${item.quantity} pcs · ${new Date(item.occurredAt).toLocaleDateString("id-ID")}`,
+    }));
+  }, [payload, selectedPeriod, correctionType]);
 
   const targetRecord = useMemo((): Record<string, unknown> | null => {
     if (!targetId.trim()) return null;
@@ -113,7 +132,8 @@ export function PeriodManagementPanel({ payload, catalog, onSave }: Props) {
         finalCashBalance: endEngine.engineOutput.totals.storeCashAfterDeposits.min - endEngine.discountTotal.max,
         isLocked: true,
       };
-      await onSave({ ...payload, closedPeriods: [...closedPeriods, snapshot] }, "Periode berhasil ditutup");
+      const saved = await onSave({ ...payload, closedPeriods: [...closedPeriods, snapshot] }, "Periode berhasil ditutup");
+      if (!saved) setFormError("Periode belum tersimpan. Periksa koneksi dan coba lagi.");
     } catch (error) {
       setFormError(error instanceof Error ? error.message : "Periode gagal ditutup.");
     } finally {
@@ -194,6 +214,8 @@ export function PeriodManagementPanel({ payload, catalog, onSave }: Props) {
         setTargetId("");
         setReason("");
         setCorrectedValue("");
+      } else {
+        setFormError("Koreksi belum tersimpan. Periksa koneksi dan coba lagi.");
       }
     } catch (error) {
       setFormError(error instanceof Error ? error.message : "Koreksi gagal disimpan.");
@@ -243,6 +265,7 @@ export function PeriodManagementPanel({ payload, catalog, onSave }: Props) {
         <p style={{ fontSize: "10px", color: "var(--muted)", marginTop: "9px", lineHeight: 1.45 }}>
           Saldo kas akhir menggunakan proyeksi mesin hitung sampai akhir tanggal periode (kumulatif sejak awal pencatatan), bukan hanya arus kas dalam rentang tersebut.
         </p>
+        {!rangeValid && <p role="alert" style={{ color: "var(--red)", fontSize: "12px", marginTop: "8px" }}>Tanggal akhir harus sama atau setelah tanggal mulai.</p>}
         {overlap && <p role="alert" style={{ color: "var(--red)", fontSize: "12px", marginTop: "8px" }}>Periode bertumpang tindih dengan periode yang sudah ditutup.</p>}
         {endEngine && endEngine.certainty !== "PASTI" && <p role="alert" style={{ color: "var(--amber)", fontSize: "12px", marginTop: "8px" }}>Angka periode belum pasti. Selesaikan pemeriksaan sebelum penutupan.</p>}
         <button type="button" disabled={busy || !summary || !endEngine || !rangeValid || overlap || endEngine.certainty !== "PASTI"} onClick={handleClosePeriod}
@@ -279,13 +302,16 @@ export function PeriodManagementPanel({ payload, catalog, onSave }: Props) {
             </select>
           </label>
           <label><span style={labelStyle}>ID catatan sumber</span>
-            <input value={targetId} onChange={e => setTargetId(e.target.value.trim())} placeholder="Masukkan ID catatan dari riwayat" required style={inputStyle} />
+            <select value={targetId} onChange={e => setTargetId(e.target.value)} required style={inputStyle}>
+              <option value="">Pilih catatan pada periode ini</option>
+              {availableTargets.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+            </select>
           </label>
           {targetRecord && <div style={{ padding: "9px", background: "var(--canvas)", borderRadius: "9px", fontSize: "11px" }}>
             <strong>Nilai saat ini: {String(currentValue)}</strong>
             {targetInsidePeriod ? <span style={{ color: "var(--green)", marginLeft: "6px" }}>Dalam periode</span> : <span style={{ color: "var(--red)", marginLeft: "6px" }}>Di luar periode</span>}
           </div>}
-          <label><span style={labelStyle}>Nilai yang benar</span>
+          <label><span style={labelStyle}>{correctionType === "STOCK_COUNT" ? "Sisa fisik baru (pcs)" : "Nominal baru (Rupiah)"}</span>
             <input inputMode="numeric" value={correctedValue} onChange={e => setCorrectedValue(e.target.value.replace(/[^0-9]/g, ""))} placeholder="Masukkan nilai koreksi" required style={inputStyle} />
           </label>
           <label><span style={labelStyle}>Alasan koreksi</span>
