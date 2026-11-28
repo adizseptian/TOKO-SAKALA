@@ -1,0 +1,280 @@
+import { useEffect, useMemo, useState } from "react";
+import { calculatePeriodSummary, runStoreFinancialEngine, type CatalogProduct } from "@/engine/v1/engineBridge";
+import type { TokoSakalaPayload } from "@/storage/types";
+
+type ClosedPeriod = TokoSakalaPayload["closedPeriods"][number];
+type CorrectionType = "PURCHASE" | "EXPENSE" | "DEPOSIT" | "STOCK_COUNT";
+
+interface Props {
+  payload: TokoSakalaPayload;
+  catalog: CatalogProduct[];
+  onSave: (payload: TokoSakalaPayload, successTitle: string) => Promise<boolean>;
+}
+
+const money = (value: number) => `Rp ${new Intl.NumberFormat("id-ID").format(value)}`;
+const dateInput = (date: Date) => {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+};
+const localDate = (value: string) => new Date(`${value}T00:00:00`);
+const endOfLocalDate = (value: string) => new Date(`${value}T23:59:59.999`);
+
+export function PeriodManagementPanel({ payload, catalog, onSave }: Props) {
+  const today = new Date();
+  const monday = new Date(today);
+  monday.setDate(today.getDate() - ((today.getDay() + 6) % 7));
+  const sunday = new Date(monday);
+  sunday.setDate(monday.getDate() + 6);
+
+  const [periodStart, setPeriodStart] = useState(dateInput(monday));
+  const [periodEnd, setPeriodEnd] = useState(dateInput(sunday));
+  const [busy, setBusy] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [correctionPeriodId, setCorrectionPeriodId] = useState("");
+  const [correctionType, setCorrectionType] = useState<CorrectionType>("EXPENSE");
+  const [targetId, setTargetId] = useState("");
+  const [reason, setReason] = useState("");
+  const [correctedValue, setCorrectedValue] = useState("");
+
+  const start = localDate(periodStart);
+  const end = endOfLocalDate(periodEnd);
+  const rangeValid = Number.isFinite(start.getTime()) && Number.isFinite(end.getTime()) && start <= end;
+  const startIso = rangeValid ? start.toISOString() : "";
+  const endIso = rangeValid ? end.toISOString() : "";
+
+  const summary = useMemo(() => rangeValid
+    ? calculatePeriodSummary(payload, catalog, startIso, endIso)
+    : null, [payload, catalog, rangeValid, startIso, endIso]);
+  const endEngine = useMemo(() => rangeValid
+    ? runStoreFinancialEngine(payload, catalog, endIso)
+    : null, [payload, catalog, rangeValid, endIso]);
+
+  const overlap = useMemo(() => payload.closedPeriods.some(period => {
+    const a = Date.parse(period.periodStart), b = Date.parse(period.periodEnd);
+    return start.getTime() <= b && end.getTime() >= a;
+  }), [payload.closedPeriods, periodStart, periodEnd, rangeValid]);
+
+  const closedPeriods = payload.closedPeriods || [];
+  const selectedPeriod = closedPeriods.find(period => period.id === correctionPeriodId);
+
+  const targetRecord = useMemo((): Record<string, unknown> | null => {
+    if (!targetId.trim()) return null;
+    if (correctionType === "PURCHASE") return (payload.purchaseRecords || []).find(item => item.id === targetId) as unknown as Record<string, unknown> || null;
+    if (correctionType === "EXPENSE") return (payload.expenses || []).find(item => item.id === targetId) as unknown as Record<string, unknown> || null;
+    if (correctionType === "DEPOSIT") return (payload.deposits || []).find(item => item.id === targetId) as unknown as Record<string, unknown> || null;
+    return (payload.stockMovements || []).find(item => item.id === targetId && item.type === "CHECK_ADJUSTMENT") as unknown as Record<string, unknown> || null;
+  }, [payload, correctionType, targetId]);
+
+  const fieldName = correctionType === "PURCHASE" ? "totalCost"
+    : correctionType === "EXPENSE" ? "amount"
+    : correctionType === "DEPOSIT" ? "receivedAmount" : "quantity";
+  const targetDate = typeof targetRecord?.occurredAt === "string" ? Date.parse(targetRecord.occurredAt) : NaN;
+  const targetInsidePeriod = Boolean(selectedPeriod && Number.isFinite(targetDate) &&
+    targetDate >= Date.parse(selectedPeriod.periodStart) && targetDate <= Date.parse(selectedPeriod.periodEnd));
+  const currentValue = targetRecord?.[fieldName];
+
+  useEffect(() => {
+    setCorrectedValue(currentValue === undefined ? "" : String(currentValue));
+  }, [targetId, correctionType, currentValue]);
+
+  const handleClosePeriod = async () => {
+    setFormError(null);
+    if (!summary || !endEngine || !rangeValid) {
+      setFormError("Rentang tanggal tidak valid.");
+      return;
+    }
+    if (overlap) {
+      setFormError("Rentang ini bertumpang tindih dengan periode yang sudah ditutup.");
+      return;
+    }
+    if (endEngine.certainty !== "PASTI") {
+      setFormError("Periode belum dapat ditutup karena masih ada angka yang perlu diperiksa atau belum diketahui.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const snapshot: ClosedPeriod = {
+        id: `close-${crypto.randomUUID()}`,
+        periodStart: start.toISOString(),
+        periodEnd: end.toISOString(),
+        closedAt: new Date().toISOString(),
+        totalSales: summary.grossSales.min,
+        totalExpenses: summary.expensesTotal,
+        totalDeposits: summary.depositsTotal,
+        finalCashBalance: endEngine.engineOutput.totals.storeCashAfterDeposits.min,
+        isLocked: true,
+      };
+      await onSave({ ...payload, closedPeriods: [...closedPeriods, snapshot] }, "Periode berhasil ditutup");
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : "Periode gagal ditutup.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleCorrection = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setFormError(null);
+    if (!selectedPeriod || !targetRecord || !targetInsidePeriod) {
+      setFormError("Pilih periode dan catatan yang benar-benar berada di dalam periode tersebut.");
+      return;
+    }
+    const value = Number(correctedValue);
+    if (!Number.isFinite(value) || value < 0 || !Number.isSafeInteger(value)) {
+      setFormError("Nilai koreksi harus berupa bilangan bulat tidak negatif.");
+      return;
+    }
+    if (value === currentValue) {
+      setFormError("Nilai baru sama dengan nilai sebelumnya. Tidak ada koreksi yang perlu dicatat.");
+      return;
+    }
+
+    const updatedRecord: Record<string, unknown> = { ...targetRecord, [fieldName]: value };
+    if (correctionType === "DEPOSIT") {
+      updatedRecord.discrepancy = value - Number(targetRecord.expectedAmount || 0);
+    }
+    const now = new Date().toISOString();
+    const correction = {
+      id: `correction-${crypto.randomUUID()}`,
+      occurredAt: now,
+      targetType: correctionType,
+      targetId,
+      closedPeriodId: selectedPeriod.id,
+      reason: reason.trim(),
+      previousValueJson: JSON.stringify(targetRecord),
+      newValueJson: JSON.stringify(updatedRecord),
+      authorizedBy: "owner",
+    };
+
+    let nextPayload: TokoSakalaPayload = { ...payload, corrections: [...(payload.corrections || []), correction] };
+    if (correctionType === "PURCHASE") {
+      nextPayload = { ...nextPayload, purchaseRecords: payload.purchaseRecords.map(item => item.id === targetId ? updatedRecord as unknown as typeof item : item) };
+    } else if (correctionType === "EXPENSE") {
+      nextPayload = { ...nextPayload, expenses: payload.expenses.map(item => item.id === targetId ? updatedRecord as unknown as typeof item : item) };
+    } else if (correctionType === "DEPOSIT") {
+      nextPayload = { ...nextPayload, deposits: payload.deposits.map(item => item.id === targetId ? updatedRecord as unknown as typeof item : item) };
+    } else {
+      nextPayload = { ...nextPayload, stockMovements: payload.stockMovements.map(item => item.id === targetId ? updatedRecord as unknown as typeof item : item) };
+    }
+
+    setBusy(true);
+    try {
+      const saved = await onSave(nextPayload, "Koreksi periode berhasil dicatat");
+      if (saved) {
+        setTargetId("");
+        setReason("");
+        setCorrectedValue("");
+      }
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : "Koreksi gagal disimpan.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const panelStyle: React.CSSProperties = {
+    background: "var(--paper)", border: "1.5px solid var(--ink)", borderRadius: "16px",
+    padding: "14px", boxShadow: "0 2px 0 var(--ink)", color: "var(--ink)",
+  };
+  const labelStyle: React.CSSProperties = {
+    display: "block", fontSize: "11px", fontWeight: 850, marginBottom: "5px", color: "var(--muted)",
+  };
+  const inputStyle: React.CSSProperties = {
+    width: "100%", minHeight: "44px", border: "1.5px solid var(--line)", borderRadius: "10px",
+    padding: "8px 10px", background: "var(--paper)", color: "var(--ink)", font: "inherit",
+  };
+
+  return (
+    <section aria-labelledby="period-management-title" style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+      <div style={panelStyle}>
+        <div style={{ display: "flex", justifyContent: "space-between", gap: "12px", alignItems: "center", marginBottom: "10px" }}>
+          <div>
+            <h2 id="period-management-title" style={{ fontSize: "16px", fontWeight: 900 }}>Penutupan Periode</h2>
+            <p style={{ fontSize: "11px", color: "var(--muted)", marginTop: "3px" }}>Snapshot periode dikunci dan tidak berubah setelah disimpan.</p>
+          </div>
+          <span style={{ fontSize: "10px", fontWeight: 900, background: "var(--lime)", color: "var(--ink)", padding: "5px 8px", borderRadius: "8px" }}>TUNAI</span>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "8px" }}>
+          <label><span style={labelStyle}>Mulai periode</span><input aria-label="Mulai periode" type="date" value={periodStart} onChange={e => setPeriodStart(e.target.value)} style={inputStyle} /></label>
+          <label><span style={labelStyle}>Akhir periode</span><input aria-label="Akhir periode" type="date" value={periodEnd} onChange={e => setPeriodEnd(e.target.value)} style={inputStyle} /></label>
+        </div>
+        {summary && endEngine && (
+          <div style={{ marginTop: "12px", borderTop: "1px solid var(--line)", paddingTop: "10px", display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
+            <div><span style={labelStyle}>Penjualan</span><strong>{money(summary.grossSales.min)}</strong></div>
+            <div><span style={labelStyle}>Pengeluaran</span><strong>{money(summary.expensesTotal)}</strong></div>
+            <div><span style={labelStyle}>Setoran diterima</span><strong>{money(summary.depositsTotal)}</strong></div>
+            <div><span style={labelStyle}>Saldo kas akhir kumulatif</span><strong>{money(endEngine.engineOutput.totals.storeCashAfterDeposits.min)}</strong></div>
+          </div>
+        )}
+        <p style={{ fontSize: "10px", color: "var(--muted)", marginTop: "9px", lineHeight: 1.45 }}>
+          Saldo kas akhir menggunakan proyeksi mesin hitung sampai akhir tanggal periode (kumulatif sejak awal pencatatan), bukan hanya arus kas dalam rentang tersebut.
+        </p>
+        {overlap && <p role="alert" style={{ color: "var(--red)", fontSize: "12px", marginTop: "8px" }}>Periode bertumpang tindih dengan periode yang sudah ditutup.</p>}
+        {endEngine && endEngine.certainty !== "PASTI" && <p role="alert" style={{ color: "var(--amber)", fontSize: "12px", marginTop: "8px" }}>Angka periode belum pasti. Selesaikan pemeriksaan sebelum penutupan.</p>}
+        <button type="button" disabled={busy || !summary || !endEngine || !rangeValid || overlap || endEngine.certainty !== "PASTI"} onClick={handleClosePeriod}
+          style={{ width: "100%", minHeight: "46px", marginTop: "12px", borderRadius: "10px", background: "var(--orange)", color: "#fff", fontWeight: 900, border: "1.5px solid var(--ink)", boxShadow: "0 2px 0 var(--ink)" }}>
+          {busy ? "Memproses..." : "Tutup dan kunci periode"}
+        </button>
+        {closedPeriods.length > 0 && <div style={{ marginTop: "14px" }}>
+          <strong style={{ fontSize: "12px" }}>Periode yang sudah ditutup</strong>
+          {closedPeriods.slice().sort((a,b) => Date.parse(b.periodStart)-Date.parse(a.periodStart)).map(period => (
+            <div key={period.id} style={{ display: "flex", justifyContent: "space-between", gap: "10px", padding: "9px 0", borderBottom: "1px solid var(--line)", fontSize: "11px" }}>
+              <span>{new Date(period.periodStart).toLocaleDateString("id-ID")} – {new Date(period.periodEnd).toLocaleDateString("id-ID")}</span>
+              <strong>{money(period.totalSales)}</strong>
+            </div>
+          ))}
+        </div>}
+      </div>
+
+      <div style={panelStyle}>
+        <h2 style={{ fontSize: "15px", fontWeight: 900 }}>Koreksi dari Periode Sebelumnya</h2>
+        <p style={{ fontSize: "11px", color: "var(--muted)", margin: "4px 0 12px" }}>
+          Koreksi membuat event baru dan menyimpan nilai lama serta nilai baru. Snapshot penutupan tidak diubah.
+        </p>
+        <form onSubmit={handleCorrection} style={{ display: "grid", gap: "9px" }}>
+          <label><span style={labelStyle}>Periode yang dikoreksi</span>
+            <select value={correctionPeriodId} onChange={e => { setCorrectionPeriodId(e.target.value); setTargetId(""); }} required style={inputStyle}>
+              <option value="">Pilih periode tertutup</option>
+              {closedPeriods.map(period => <option key={period.id} value={period.id}>{new Date(period.periodStart).toLocaleDateString("id-ID")} – {new Date(period.periodEnd).toLocaleDateString("id-ID")}</option>)}
+            </select>
+          </label>
+          <label><span style={labelStyle}>Jenis catatan</span>
+            <select value={correctionType} onChange={e => { setCorrectionType(e.target.value as CorrectionType); setTargetId(""); }} style={inputStyle}>
+              <option value="EXPENSE">Pengeluaran</option><option value="PURCHASE">Belanja barang</option>
+              <option value="DEPOSIT">Setoran karyawan</option><option value="STOCK_COUNT">Cek sisa stok</option>
+            </select>
+          </label>
+          <label><span style={labelStyle}>ID catatan sumber</span>
+            <input value={targetId} onChange={e => setTargetId(e.target.value.trim())} placeholder="Masukkan ID catatan dari riwayat" required style={inputStyle} />
+          </label>
+          {targetRecord && <div style={{ padding: "9px", background: "var(--canvas)", borderRadius: "9px", fontSize: "11px" }}>
+            <strong>Nilai saat ini: {String(currentValue)}</strong>
+            {targetInsidePeriod ? <span style={{ color: "var(--green)", marginLeft: "6px" }}>Dalam periode</span> : <span style={{ color: "var(--red)", marginLeft: "6px" }}>Di luar periode</span>}
+          </div>}
+          <label><span style={labelStyle}>Nilai yang benar</span>
+            <input inputMode="numeric" value={correctedValue} onChange={e => setCorrectedValue(e.target.value.replace(/[^0-9]/g, ""))} placeholder="Masukkan nilai koreksi" required style={inputStyle} />
+          </label>
+          <label><span style={labelStyle}>Alasan koreksi</span>
+            <textarea value={reason} onChange={e => setReason(e.target.value)} minLength={3} maxLength={300} required rows={2} placeholder="Jelaskan alasan koreksi" style={{ ...inputStyle, minHeight: "72px", resize: "vertical" }} />
+          </label>
+          <button type="submit" disabled={busy || !selectedPeriod || !targetRecord || !targetInsidePeriod || reason.trim().length < 3 || correctedValue === ""}
+            style={{ minHeight: "44px", borderRadius: "10px", background: "var(--blue)", color: "#fff", fontWeight: 900, border: "1.5px solid var(--ink)" }}>
+            {busy ? "Menyimpan..." : "Simpan koreksi sebagai event baru"}
+          </button>
+        </form>
+        {payload.corrections.length > 0 && <div style={{ marginTop: "12px" }}>
+          <strong style={{ fontSize: "12px" }}>Riwayat koreksi</strong>
+          {payload.corrections.slice().sort((a,b) => Date.parse(b.occurredAt)-Date.parse(a.occurredAt)).map(item => (
+            <div key={item.id} style={{ padding: "9px 0", borderBottom: "1px solid var(--line)", fontSize: "11px" }}>
+              <strong>{item.targetType} · {item.targetId}</strong>
+              <div style={{ color: "var(--muted)" }}>{item.reason}</div>
+            </div>
+          ))}
+        </div>}
+      </div>
+      {formError && <p role="alert" style={{ color: "var(--red)", fontSize: "12px", fontWeight: 750 }}>{formError}</p>}
+    </section>
+  );
+}
