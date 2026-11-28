@@ -211,8 +211,14 @@ export function prepareEventsForAppend(
     const key = entityKey(candidate);
     const latest = latestByEntity.get(key);
     if (!existingIds.has(candidate.id)) {
-      outgoing.push(candidate);
-      latestByEntity.set(key, candidate);
+      const next = latest && !(latest.kind === candidate.kind &&
+        stable(latest.payload) === stable(candidate.payload) &&
+        latest.occurredAt === candidate.occurredAt)
+        ? { ...candidate, supersedesEventId: latest.id }
+        : candidate;
+      outgoing.push(next);
+      existingIds.add(next.id);
+      latestByEntity.set(key, next);
       continue;
     }
 
