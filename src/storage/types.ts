@@ -124,6 +124,13 @@ export const ClosedPeriodSchema = z.object({
   totalSales: RupiahSchema,
   totalExpenses: RupiahSchema,
   totalDeposits: RupiahSchema,
+  discountTotal: RupiahSchema.optional(),
+  salesAfterDiscount: RupiahSchema.optional(),
+  otherIncomeTotal: RupiahSchema.optional(),
+  expensesLaciTotal: RupiahSchema.optional(),
+  expectedDeposit: RupiahSchema.optional(),
+  depositDiscrepancy: z.number().int().safe().optional(),
+  certainty: z.enum(["PASTI", "PERLU_DIPERIKSA", "BELUM_DIKETAHUI"]).optional(),
   finalCashBalance: z.number().int().safe(),
   isLocked: z.literal(true), // Periode yang ditutup tidak boleh diedit diam-diam
 });
