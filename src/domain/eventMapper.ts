@@ -189,7 +189,15 @@ export function prepareEventsForAppend(
     if (event.kind === "product_removed") return `record:product:${String(event.payload.id)}`;
     if (event.kind === "settings_updated") return "settings:current";
     const entityId = event.payload.id;
-    if (typeof entityId === "string") return `record:${event.kind}:${entityId}`;
+    if (typeof entityId === "string") {
+      const targetType: Record<string, string> = {
+        product_upsert: "product", stock_movement: "stockMovement", purchase: "purchase",
+        sale: "sale", expense: "expense", deposit: "deposit",
+        owner_withdrawal: "ownerWithdrawal", other_income: "otherIncome",
+        period_closed: "closedPeriod", correction: "correction",
+      };
+      return `record:${targetType[event.kind] || event.kind}:${entityId}`;
+    }
     return `event:${event.id}`;
   };
   const existingIds = new Set(remoteEvents.map(event => event.id));
