@@ -312,7 +312,7 @@ export function PeriodManagementPanel({ payload, catalog, serverDataLoaded, onSa
         {overlap && <p role="alert" style={{ color: "var(--red)", fontSize: "12px", marginTop: "8px" }}>Periode bertumpang tindih dengan periode yang sudah ditutup.</p>}
         {endEngine && endEngine.certainty !== "PASTI" && <p role="alert" style={{ color: "var(--amber)", fontSize: "12px", marginTop: "8px" }}>Angka periode belum pasti. Selesaikan pemeriksaan sebelum penutupan.</p>}
         <button type="button" disabled={!serverDataLoaded || busy || !summary || !endEngine || !rangeValid || !periodComplete || overlap || endEngine.certainty !== "PASTI"} onClick={handleClosePeriod}
-          style={{ width: "100%", minHeight: "46px", marginTop: "12px", borderRadius: "10px", background: "var(--orange)", color: "#fff", fontWeight: 900, border: "1.5px solid var(--ink)", boxShadow: "0 2px 0 var(--ink)" }}>
+          style={{ width: "100%", minHeight: "46px", marginTop: "12px", borderRadius: "10px", background: "var(--orange)", color: "#20211f", fontWeight: 900, border: "1.5px solid var(--ink)", boxShadow: "0 2px 0 var(--ink)" }}>
           {busy ? "Memproses..." : "Tutup dan kunci periode"}
         </button>
         {closedPeriods.length > 0 && <div style={{ marginTop: "14px" }}>
