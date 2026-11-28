@@ -38,11 +38,51 @@ async function sha256(value: string): Promise<string> {
   return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
 }
 
-function isOwner(request: Request, env: Env): boolean {
-  const supplied = request.headers.get("authorization") || "";
-  if (!env.TOKO_OWNER_API_KEY || !supplied.startsWith("Bearer ")) return false;
-  const expected = "Bearer " + env.TOKO_OWNER_API_KEY;
-  if (supplied.length !== expected.length) return false;
+const SESSION_COOKIE = "__Host-toko_sakala_session";
+const SESSION_TTL_SECONDS = 12 * 60 * 60;
+function toBase64Url(bytes: Uint8Array): string {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+function fromBase64Url(value: string): Uint8Array {
+  const base64 = value.replace(/-/g, "+").replace(/_/g, "/");
+  return Uint8Array.from(atob(base64 + "=".repeat((4 - base64.length % 4) % 4)), c => c.charCodeAt(0));
+}
+async function sessionSignature(value: string, secret: string): Promise<Uint8Array> {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(value)));
+}
+function cookieValue(request: Request, name: string): string | null {
+  for (const part of (request.headers.get("cookie") || "").split(";")) {
+    const index = part.indexOf("=");
+    if (index >= 0 && part.slice(0, index).trim() === name) return part.slice(index + 1).trim();
+  }
+  return null;
+}
+async function createSession(secret: string): Promise<string> {
+  const payload = toBase64Url(new TextEncoder().encode(JSON.stringify({ sub: "owner", exp: Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS })));
+  return payload + "." + toBase64Url(await sessionSignature(payload, secret));
+}
+async function isOwner(request: Request, env: Env): Promise<boolean> {
+  const secret = env.TOKO_OWNER_API_KEY;
+  const token = cookieValue(request, SESSION_COOKIE);
+  if (!secret || !token) return false;
+  const [payload, signature, extra] = token.split(".");
+  if (!payload || !signature || extra) return false;
+  try {
+    const expected = await sessionSignature(payload, secret);
+    const supplied = fromBase64Url(signature);
+    if (expected.length !== supplied.length) return false;
+    let mismatch = 0;
+    for (let i = 0; i < expected.length; i++) mismatch |= expected[i] ^ supplied[i];
+    if (mismatch) return false;
+    const decoded = JSON.parse(new TextDecoder().decode(fromBase64Url(payload)));
+    return decoded?.sub === "owner" && Number.isSafeInteger(decoded.exp) && decoded.exp > Math.floor(Date.now() / 1000);
+  } catch { return false; }
+}
+function ownerKeyMatches(supplied: unknown, expected: string): boolean {
+  if (typeof supplied !== "string" || supplied.length !== expected.length) return false;
   let mismatch = 0;
   for (let i = 0; i < supplied.length; i++) mismatch |= supplied.charCodeAt(i) ^ expected.charCodeAt(i);
   return mismatch === 0;
@@ -73,9 +113,31 @@ export default {
       }
     }
 
+    if (url.pathname === "/api/auth/session") {
+      if (request.headers.get("origin") && request.headers.get("origin") !== url.origin) return json({ ok: false, error: "ORIGIN_NOT_ALLOWED" }, 403);
+      if (request.method === "POST") {
+        if (!env.TOKO_OWNER_API_KEY) return json({ ok: false, error: "OWNER_AUTH_NOT_CONFIGURED" }, 503);
+        let body: unknown;
+        try { body = await request.json(); } catch { return json({ ok: false, error: "INVALID_JSON" }, 400); }
+        const supplied = (body as { apiKey?: unknown } | null)?.apiKey;
+        if (!ownerKeyMatches(supplied, env.TOKO_OWNER_API_KEY)) return json({ ok: false, error: "INVALID_OWNER_CREDENTIALS" }, 401);
+        const token = await createSession(env.TOKO_OWNER_API_KEY);
+        return new Response(JSON.stringify({ ok: true, expiresIn: SESSION_TTL_SECONDS }), { status: 200, headers: {
+          "content-type": "application/json; charset=utf-8", "cache-control": "no-store",
+          "set-cookie": `${SESSION_COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${SESSION_TTL_SECONDS}`
+        }});
+      }
+      if (request.method === "GET") return json({ ok: await isOwner(request, env) });
+      if (request.method === "DELETE") return new Response(JSON.stringify({ ok: true }), { status: 200, headers: {
+        "content-type": "application/json; charset=utf-8", "cache-control": "no-store",
+        "set-cookie": `${SESSION_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0`
+      }});
+      return json({ ok: false, error: "METHOD_NOT_ALLOWED" }, 405);
+    }
+
     if (url.pathname === "/api/v1/events") {
       if (request.method !== "GET" && request.method !== "POST") return json({ ok: false, error: "METHOD_NOT_ALLOWED" }, 405);
-      if (!isOwner(request, env)) return json({ ok: false, error: "OWNER_ACCESS_REQUIRED" }, 401);
+      if (!(await isOwner(request, env))) return json({ ok: false, error: "OWNER_ACCESS_REQUIRED" }, 401);
       if (request.headers.get("origin") && request.headers.get("origin") !== url.origin) return json({ ok: false, error: "ORIGIN_NOT_ALLOWED" }, 403);
       if (!env.NEON_DATABASE_URL) return json({ ok: false, error: "DATABASE_NOT_CONFIGURED" }, 503);
 
