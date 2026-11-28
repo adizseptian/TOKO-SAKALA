@@ -77,7 +77,7 @@ export function eventsToPayload(events: readonly LedgerEvent[]): TokoSakalaPaylo
   for (const e of checked) {
     const fingerprint = stable({kind:e.kind,payload:e.payload,occurredAt:e.occurredAt,supersedesEventId:e.supersedesEventId ?? null});
     const prior = seenIds.get(e.id);
-    if (prior) { if (prior !== fingerprint) throw new Error(`EVENT_ID_COLLISION:${e.id}`); continue; }
+    if (prior) { if (prior !== fingerprint) throw new Error(e.kind === "period_closed" ? `CLOSED_PERIOD_IMMUTABLE:${e.id}` : `EVENT_ID_COLLISION:${e.id}`); continue; }
     if (seenSeq.has(e.seq)) throw new Error(`EVENT_SEQUENCE_COLLISION:${e.seq}`);
     seenIds.set(e.id, fingerprint); seenSeq.add(e.seq);
     const bucket = ({
