@@ -91,13 +91,19 @@ export function payloadToEvents(input: TokoSakalaPayload, previous?: TokoSakalaP
         }
       }
     }
-    const currentClosed = new Set(p.closedPeriods.map(x => x.id));
-    if (previous.closedPeriods.some(x => !currentClosed.has(x.id))) {
-      throw new Error("CLOSED_PERIOD_IMMUTABLE: closed periods cannot be removed");
+    const currentClosed = new Map(p.closedPeriods.map(x => [x.id, x]));
+    for (const prior of previous.closedPeriods) {
+      const current = currentClosed.get(prior.id);
+      if (!current || stable(current) !== stable(prior)) {
+        throw new Error("CLOSED_PERIOD_IMMUTABLE: closed periods cannot be removed or changed");
+      }
     }
-    const currentCorrections = new Set(p.corrections.map(x => x.id));
-    if (previous.corrections.some(x => !currentCorrections.has(x.id))) {
-      throw new Error("CORRECTION_HISTORY_IMMUTABLE: corrections cannot be removed");
+    const currentCorrections = new Map(p.corrections.map(x => [x.id, x]));
+    for (const prior of previous.corrections) {
+      const current = currentCorrections.get(prior.id);
+      if (!current || stable(current) !== stable(prior)) {
+        throw new Error("CORRECTION_HISTORY_IMMUTABLE: corrections cannot be removed or changed");
+      }
     }
   }
   out.push(make("settings_updated", "current", AppSettingsSchema.parse(p.settings), null));
@@ -158,6 +164,10 @@ export function eventsToPayload(events: readonly LedgerEvent[]): TokoSakalaPaylo
       const key = String((value as {id:string}).id);
       if (bucket === "closedPeriods" && collections.closedPeriods.has(key)) {
         if (stable(collections.closedPeriods.get(key)) !== stable(value)) throw new Error(`CLOSED_PERIOD_IMMUTABLE:${key}`);
+        continue;
+      }
+      if (bucket === "corrections" && collections.corrections.has(key)) {
+        if (stable(collections.corrections.get(key)) !== stable(value)) throw new Error(`CORRECTION_HISTORY_IMMUTABLE:${key}`);
         continue;
       }
       collections[bucket].set(key, value);
