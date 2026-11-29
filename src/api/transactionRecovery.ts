@@ -19,10 +19,15 @@ export interface PersistedTransactionEvent {
 export type TransactionRecoveryStatus = "COMMITTED" | "NOT_COMMITTED" | "PARTIAL_OR_CONFLICT";
 
 function canonical(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
+  if (Array.isArray(value)) {
+    // JSON.stringify serializes undefined array slots as null.
+    return `[${value.map((item) => item === undefined ? "null" : canonical(item)).join(",")}]`;
+  }
   if (value && typeof value === "object") {
     const record = value as Record<string, unknown>;
-    return `{${Object.keys(record).sort().map((key) => `${JSON.stringify(key)}:${canonical(record[key])}`).join(",")}}`;
+    // JSON.stringify omits object properties whose value is undefined.
+    const keys = Object.keys(record).filter((key) => record[key] !== undefined).sort();
+    return `{${keys.map((key) => `${JSON.stringify(key)}:${canonical(record[key])}`).join(",")}}`;
   }
   return JSON.stringify(value);
 }
