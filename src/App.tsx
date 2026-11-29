@@ -2025,6 +2025,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   <button
                     type="button"
                     onClick={() => setRiwayatViewMode('kartu')}
+                    aria-pressed={riwayatViewMode === 'kartu'}
                     style={{
                       padding: '5px 10px',
                       fontSize: '11px',
@@ -2042,6 +2043,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   <button
                     type="button"
                     onClick={() => setRiwayatViewMode('tabel')}
+                    aria-pressed={riwayatViewMode === 'tabel'}
                     style={{
                       padding: '5px 10px',
                       fontSize: '11px',
