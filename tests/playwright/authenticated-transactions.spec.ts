@@ -280,13 +280,32 @@ async function openMoreTool(page: Page, toolName: RegExp) {
 }
 
 async function expectNoHorizontalOverflow(page: Page, width: number, screenName: string) {
-  const geometry = await page.evaluate(() => ({
-    document: document.documentElement.scrollWidth,
-    body: document.body.scrollWidth,
-    viewport: window.innerWidth,
-  }));
+  const geometry = await page.evaluate(() => {
+    const offenders = Array.from(document.querySelectorAll("body *"))
+      .map((element) => {
+        const rect = element.getBoundingClientRect();
+        return {
+          tag: element.tagName.toLowerCase(),
+          id: element.id || "",
+          className: typeof element.className === "string" ? element.className : "",
+          left: Math.round(rect.left * 100) / 100,
+          right: Math.round(rect.right * 100) / 100,
+          width: Math.round(rect.width * 100) / 100,
+          scrollWidth: (element as HTMLElement).scrollWidth,
+        };
+      })
+      .filter((item) => item.right > window.innerWidth + 0.5 || item.left < -0.5)
+      .sort((a, b) => b.right - a.right)
+      .slice(0, 8);
+    return {
+      document: document.documentElement.scrollWidth,
+      body: document.body.scrollWidth,
+      viewport: window.innerWidth,
+      offenders,
+    };
+  });
   expect(geometry.viewport, `${screenName}: viewport width`).toBe(width);
-  expect(geometry.document, `${screenName}: document horizontal overflow`).toBeLessThanOrEqual(width);
+  expect(geometry.document, `${screenName}: document horizontal overflow; offenders=${JSON.stringify(geometry.offenders)}`).toBeLessThanOrEqual(width);
   expect(geometry.body, `${screenName}: body horizontal overflow`).toBeLessThanOrEqual(width);
 }
 
