@@ -226,8 +226,19 @@ test.describe("Authenticated UI transaction flow — mocked Worker contract, not
     await expect(diagnostic.getByText("Tersimpan & terverifikasi")).toBeVisible();
     await expect(diagnostic.getByText("Semua event transaksi cocok dengan ledger server.")).toBeVisible();
     await expect(diagnostic.getByText("Jumlah event")).toBeVisible();
+    await expect(diagnostic.getByRole("status")).toHaveAttribute("aria-live", "polite");
     await expect(diagnostic).not.toContainText("playwright-preview-owner-key");
     await expect(diagnostic).not.toContainText("indomie");
+
+    for (const width of [320, 390, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(diagnostic).toBeVisible();
+      await expectNoHorizontalOverflow(page, width, "Diagnostik transaksi");
+      const columnCount = await diagnostic.locator(".transaction-diagnostic-grid").evaluate(
+        element => getComputedStyle(element).gridTemplateColumns.split(" ").length
+      );
+      expect(columnCount, `diagnostic metric columns at ${width}px`).toBe(width >= 760 ? 3 : 2);
+    }
 
     await page.reload();
     await expect(page.getByRole("heading", { name: /Halo, Juragan/ })).toBeVisible();
