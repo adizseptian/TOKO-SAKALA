@@ -221,6 +221,14 @@ test.describe("Authenticated UI transaction flow — mocked Worker contract, not
     expect(purchase.payload).toMatchObject({ productId: "indomie", packs: 1, unitsPerPack: 40, totalCost: 96000 });
     expect(ledger.committedBatchCount).toBe(1);
 
+    await openMoreTool(page, /Pengaturan & Cadangan/);
+    const diagnostic = page.locator('[aria-labelledby="transaction-diagnostic-title"]');
+    await expect(diagnostic.getByText("Tersimpan & terverifikasi")).toBeVisible();
+    await expect(diagnostic.getByText("Semua event transaksi cocok dengan ledger server.")).toBeVisible();
+    await expect(diagnostic.getByText("Jumlah event")).toBeVisible();
+    await expect(diagnostic).not.toContainText("playwright-preview-owner-key");
+    await expect(diagnostic).not.toContainText("indomie");
+
     await page.reload();
     await expect(page.getByRole("heading", { name: /Halo, Juragan/ })).toBeVisible();
     await page.getByRole("button", { name: "Catat Belanja" }).first().click();
@@ -246,6 +254,14 @@ test.describe("Authenticated UI transaction flow — mocked Worker contract, not
     expect(ledger.committedBatchCount).toBe(1);
     expect(ledger.events.filter((event) => event.kind === "purchase")).toHaveLength(1);
     expect(ledger.events.filter((event) => event.kind === "stock_movement")).toHaveLength(1);
+
+    await openMoreTool(page, /Pengaturan & Cadangan/);
+    const diagnostic = page.locator('[aria-labelledby="transaction-diagnostic-title"]');
+    await expect(diagnostic.getByText("Tersimpan & terverifikasi")).toBeVisible();
+    await expect(diagnostic.getByText("Respons simpan gagal diterima, tetapi seluruh event cocok dengan ledger server.")).toBeVisible();
+    await expect(diagnostic.getByText("DATABASE_OPERATION_FAILED")).toBeVisible();
+    await expect(diagnostic).not.toContainText("playwright-preview-owner-key");
+    await expect(diagnostic).not.toContainText("indomie");
 
     await page.reload();
     await expect(page.getByRole("heading", { name: /Halo, Juragan/ })).toBeVisible();
