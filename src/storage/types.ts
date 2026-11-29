@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { RupiahSchema, QuantitySchema } from '@/domain/event';
+import { RupiahSchema, QuantitySchema } from '../domain/event';
 
 /**
  * TOKO SAKALA — Neon Event Projection Data Contract v1.1
