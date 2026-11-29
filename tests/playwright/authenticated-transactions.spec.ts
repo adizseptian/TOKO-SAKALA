@@ -161,7 +161,8 @@ async function installMockWorker(page: Page, options: { dropNextResponseAfterCom
     });
   });
 
-  await page.route("**/api/v1/events", async (route) => {
+  // readEvents always adds afterSeq/limit query parameters; match the query string too.
+  await page.route(/\/api\/v1\/events(?:\?.*)?$/, async (route) => {
     if (!ledger.session) {
       await route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ ok: false, error: "OWNER_SESSION_REQUIRED" }) });
       return;
