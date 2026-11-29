@@ -206,7 +206,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
   // Screen 4: Setoran Karyawan State — dihitung dinamis dari kas penjualan riil
   const expectedAmount = storeSummary.expectedDeposit;
   const [receivedAmountInput, setReceivedAmountInput] = useState<number | null>(null);
-  const receivedAmount = receivedAmountInput ?? expectedAmount;
+  const receivedAmount = receivedAmountInput ?? 0;
   const [depositNote, setDepositNote] = useState<string>('');
   const [showDepositNoteInput, setShowDepositNoteInput] = useState<boolean>(false);
   const [selectedDateTab, setSelectedDateTab] = useState<'HARI_INI' | 'KEMARIN' | 'PILIH_TANGGAL'>('HARI_INI');
