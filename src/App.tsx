@@ -2862,6 +2862,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
             <div className="product-select-list" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
               {catalogList
                 .filter((p) => {
+                  if (p.active === false) return false;
                   const matchCat = catatCategory === 'Semua' || p.category === catatCategory;
                   const matchQuery = p.name.toLowerCase().includes(catatSearch.toLowerCase());
                   return matchCat && matchQuery;
@@ -4998,6 +4999,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                         deleteAction: item.recordType && item.rawId ? () => handleDeleteRecord(item.recordType, item.rawId) : undefined,
                         deleteLabel: 'Hapus Catatan Ini',
                       })}
+                      onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.currentTarget.click(); } }}
                       role="button"
                       tabIndex={0}
                       style={{
@@ -5093,6 +5095,9 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                               deleteAction: item.recordType && item.rawId ? () => handleDeleteRecord(item.recordType, item.rawId) : undefined,
                               deleteLabel: 'Hapus Catatan Ini',
                             })}
+                            onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.currentTarget.click(); } }}
+                            tabIndex={0}
+                            aria-label={\`Buka rincian \${item.typeLabel}: \${item.summary}\`}
                             style={{ borderBottom: '1px solid var(--line)', cursor: 'pointer' }}
                           >
                             <td style={{ padding: '8px 10px', whiteSpace: 'nowrap', color: 'var(--muted)' }}>
@@ -5278,6 +5283,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                     <div className="product-info-text" style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                         <strong className="product-info-name" style={{ fontSize: '13.5px', fontWeight: 850 }}>{prod.name}</strong>
+                        <span className={\`catalog-active-tag \${prod.active === false ? 'inactive' : 'active'}\`}>{prod.active === false ? 'Nonaktif' : 'Aktif'}</span>
                         {prod.isSample && (
                           <span style={{
                             fontSize: '9.5px',
