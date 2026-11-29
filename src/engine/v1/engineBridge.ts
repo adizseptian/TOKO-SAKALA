@@ -170,7 +170,26 @@ export function buildEngineInputFromPayload(
   );
 
   for (const mov of sortedMovements) {
-    if (mov.type === 'CHECK_ADJUSTMENT') {
+    if (mov.type === 'IN_PURCHASE') {
+      // Normal purchases already have a cost-bearing PurchaseRecord. Only create
+      // an unknown-cost stock receipt when the movement has no matching record.
+      const representedByPurchase = (payload.purchaseRecords || []).some((purchase) =>
+        purchase.productId === mov.productId &&
+        Date.parse(purchase.occurredAt) === Date.parse(mov.occurredAt) &&
+        purchase.packs * purchase.unitsPerPack === mov.quantity
+      );
+      productHasBaseline.add(mov.productId);
+      if (!representedByPurchase && mov.quantity > 0) {
+        events.push({
+          id: mov.id,
+          seq: 0,
+          occurredAt: mov.occurredAt,
+          type: 'stock_in',
+          productId: mov.productId,
+          units: mov.quantity,
+        });
+      }
+    } else if (mov.type === 'CHECK_ADJUSTMENT') {
       const prod = catalog.find((c) => c.id === mov.productId);
       const hasPurchasesBefore = (payload.purchaseRecords || []).some(
         (pr) => pr.productId === mov.productId && Date.parse(pr.occurredAt) <= Date.parse(mov.occurredAt)
@@ -278,11 +297,12 @@ export function buildEngineInputFromPayload(
       switch (type) {
         case 'opening_stock': return 1;
         case 'purchase': return 2;
-        case 'loss': return 3;
-        case 'stock_check': return 4;
-        case 'other_income': return 5;
-        case 'expense': return 5;
-        case 'deposit': return 6;
+        case 'stock_in': return 3;
+        case 'loss': return 4;
+        case 'stock_check': return 5;
+        case 'other_income': return 6;
+        case 'expense': return 6;
+        case 'deposit': return 7;
         default: return 9;
       }
     };
