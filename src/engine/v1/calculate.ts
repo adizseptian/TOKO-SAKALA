@@ -138,12 +138,25 @@ export function calculate(input: EngineInput): EngineOutput {
       ensureSafeInteger(purchasedUnits, "purchaseUnits");
       const unitCost = roundHalfUp(event.totalCost, purchasedUnits);
       pool.latestUnitCost = unitCost;
-      pool.knownUnits += purchasedUnits + pool.unknownUnits;
-      pool.unknownUnits = 0;
+      // A new purchase must not assign its modal to older units whose modal is unknown.
+      pool.knownUnits += purchasedUnits;
       pool.knownValue = pool.knownUnits * pool.latestUnitCost;
       ensureSafeInteger(pool.knownUnits, "knownUnitsAfterPurchase");
       ensureSafeInteger(pool.knownValue, "knownValueAfterPurchase");
       if (event.sourceMoney === "LACI" || event.sourceMoney === "STORE") storeCash = subRangeFromNumber(storeCash, event.totalCost);
+      continue;
+    }
+
+    if (event.type === "stock_in") {
+      const pool = states.get(event.productId);
+      if (!pool) {
+        issues.push({ code: "UNKNOWN_PRODUCT", message: "Stok masuk merujuk barang yang belum terdaftar.", eventId: event.id, productId: event.productId });
+        markGlobalReview();
+        continue;
+      }
+      pool.unknownUnits += event.units;
+      pool.baselineSeen = true;
+      ensureSafeInteger(pool.unknownUnits, "unknownUnitsAfterStockIn");
       continue;
     }
 
