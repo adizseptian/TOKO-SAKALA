@@ -4,7 +4,7 @@ import type { TokoSakalaPayload } from '@/storage/types';
 import { migrateLegacyPayload } from '@/storage/types';
 
 describe('Uji Penerimaan Alur Uang & Aturan Bisnis (Section 5)', () => {
-  it('menghitung skenario golden penerimaan: Penjualan 564.000, Biaya laci 34.000, Belanja 489.000, Modal terjual 451.200', () => {
+  it('menjaga modal stok awal tetap tidak diketahui saat transaksi terjadi sebelum pembelian berikutnya', () => {
     const catalog: CatalogProduct[] = [
       {
         id: 'prod-a',
@@ -19,7 +19,7 @@ describe('Uji Penerimaan Alur Uang & Aturan Bisnis (Section 5)', () => {
     ];
 
     // 100 pcs terjual -> Penjualan = 100 * 5.640 = 564.000
-    // Modal terjual = 100 * 4.512 = 451.200
+    // Stok awal berasal dari hitungan fisik tanpa bukti nota; HPP-nya tidak boleh direkayasa.
     const payload: TokoSakalaPayload = {
       products: [
         {
@@ -109,9 +109,9 @@ describe('Uji Penerimaan Alur Uang & Aturan Bisnis (Section 5)', () => {
 
     // Penjualan = 564.000
     expect(summary.grossSales.min).toBe(564000);
-    // Modal terjual = 451.200
-    expect(summary.cogsKnown).toBe(451200);
-    expect(summary.modalKembali).toBe(451200);
+    // 100 pcs yang terjual berasal dari stok awal tanpa modal; tidak ada HPP yang dapat dibuktikan.
+    expect(summary.cogsKnown).toBe(0);
+    expect(summary.modalKembali).toBe(0);
 
     // Setoran seharusnya = Penjualan (564.000) - Biaya laci (34.000) = 530.000
     expect(summary.expectedDeposit).toBe(530000);
@@ -120,13 +120,13 @@ describe('Uji Penerimaan Alur Uang & Aturan Bisnis (Section 5)', () => {
     expect(summary.totalDeposits).toBe(530000);
     expect(summary.remainingDeposit).toBe(0);
     expect(summary.depositDiscrepancy).toBe(0);
-    expect(summary.certainty).toBe('PASTI');
+    expect(summary.certainty).toBe('BELUM_DIKETAHUI');
 
     // Uang di tangan = Setoran diterima (530.000) - Belanja dari setoran (489.000) - Penarikan pribadi (0) = 41.000
     expect(summary.cashInHand).toBe(41000);
 
-    // Sisa dana belanja = Modal kembali (451.200) - Total belanja (489.000) = -37.800 (diambil dari untung)
-    expect(summary.remainingShoppingBudget).toBe(-37800);
+    // Sisa dana belanja = modal yang sudah terbukti kembali (Rp0) - belanja Rp489.000.
+    expect(summary.remainingShoppingBudget).toBe(-489000);
   });
 
   it('memigrasi data lama STORE -> SETORAN (belanja), STORE -> LACI (biaya), PERSONAL -> PRIBADI', () => {
