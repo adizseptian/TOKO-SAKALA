@@ -104,8 +104,9 @@ describe('UJI OTOMATIS DATA CONTOH 1 MINGGU PENUH (26 OKT – 1 NOV 2026)', () =
     // Setoran diterima = 1.660.500 + 2.067.100 = 3.727.600
     // Setoran seharusnya kumulatif = (P1: 1.660.500) + (P2: 2.072.100) + (Minggu: 20.000 - 10.000 = 10.000)
     // = 3.742.600 (sebelum dikurangi selisih)
-    // Sisa disetor pada periode berjalan adalah 10.000 (dari jasa Minggu 20.000 - biaya laci 10.000)
-    expect(summaryAll.remainingDeposit).toBe(10000);
+    // Sisa disetor = kekurangan P2 5.000 + kewajiban baru Minggu 10.000.
+    // Total kewajiban 3.742.600 dikurangi uang yang benar-benar diterima 3.727.600 = 15.000.
+    expect(summaryAll.remainingDeposit).toBe(15000);
   });
 
   it('5. Minggu Penuh 26 Okt – 1 Nov: Semua Angka Harapan Golden', () => {
