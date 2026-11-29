@@ -4276,3 +4276,114 @@ canvas {
     padding: 8px;
   }
 }
+
+
+/* Final styling pass for the transaction diagnostic panel. */
+.transaction-diagnostic-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin-bottom: 0;
+  padding: 13px;
+  background: var(--paper);
+  border: 1.5px solid var(--line);
+  border-left: 4px solid var(--orange);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+}
+.transaction-diagnostic-head {
+  align-items: center;
+  flex-wrap: wrap;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.transaction-diagnostic-head > div {
+  flex: 1 1 150px;
+}
+.transaction-diagnostic-head strong {
+  font-size: 13px;
+  letter-spacing: -0.015em;
+}
+.transaction-diagnostic-status {
+  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 8px;
+  border-radius: 7px;
+}
+.transaction-diagnostic-summary {
+  margin-top: 10px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.transaction-diagnostic-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  margin-top: 12px;
+  padding: 0;
+  background: transparent;
+}
+.transaction-diagnostic-grid > div {
+  min-height: 54px;
+  justify-content: center;
+  padding: 8px 9px;
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.transaction-diagnostic-grid span {
+  line-height: 1.25;
+}
+.transaction-diagnostic-grid strong {
+  font-size: 12px;
+  line-height: 1.25;
+}
+.transaction-diagnostic-code {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 9px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.transaction-diagnostic-code strong {
+  overflow-wrap: anywhere;
+}
+.transaction-diagnostic-empty {
+  padding: 2px 0 4px;
+  font-size: 12px;
+}
+.transaction-diagnostic-privacy {
+  margin-top: 11px;
+  padding-top: 9px;
+  border-top: 1px solid var(--line);
+  font-size: 10px;
+}
+@media (min-width: 760px) {
+  .transaction-diagnostic-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 380px) {
+  .transaction-diagnostic-card {
+    padding: 10px;
+  }
+  .transaction-diagnostic-head {
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .transaction-diagnostic-head > div {
+    flex-basis: 130px;
+  }
+  .transaction-diagnostic-status {
+    max-width: 100%;
+    font-size: 8px;
+  }
+  .transaction-diagnostic-grid > div {
+    min-height: 50px;
+    padding: 7px;
+  }
+}
