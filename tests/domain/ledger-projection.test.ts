@@ -47,7 +47,7 @@ describe("Authoritative event projection", () => {
       }],
       corrections: [{
         id: "correction-1", occurredAt: "2026-12-01T08:00:00.000Z",
-        targetType: "EXPENSE", targetId: "expense-1", reason: "Nominal salah",
+        targetType: "EXPENSE", targetId: "expense-1", closedPeriodId: "close-1", reason: "Nominal salah",
         previousValueJson: "{\"amount\":10000}", newValueJson: "{\"amount\":12000}",
       }],
     });
