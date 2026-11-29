@@ -2068,6 +2068,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   onClick={() => setShowAddProductModal(true)}
                   style={{
                     minHeight: '38px',
+                    width: 'auto',
                     fontSize: '11.5px',
                     padding: '4px 12px',
                     display: 'inline-flex',
