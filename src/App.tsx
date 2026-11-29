@@ -2119,7 +2119,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                 </div>
               </div>
 
-              {/* Executive Vault Hero Card (Black Metal Luxury) */}
+              {/* Kartu ringkasan setoran — Toko Mode */}
               {storeSummary.remainingDeposit > 0 ? (
                 <div
                   className="executive-card"
@@ -2581,7 +2581,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                     marginBottom: '2px',
                     textTransform: 'uppercase',
                   }}>
-                    ✦ NET YIELD TOKO
+                    HASIL BERSIH TOKO
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                     <strong style={{ fontSize: '14px', fontWeight: 900 }}>Untung Bersih</strong>
@@ -3250,7 +3250,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
               ))}
             </div>
 
-            {/* Pro Merchant Audit Header & Progress Strip (Item 1) */}
+            {/* Status dan progres pemeriksaan stok */}
             {(() => {
               const stockScope = catalogList.filter(product => product.active !== false);
               const checkedCount = stockScope.filter(product => Object.prototype.hasOwnProperty.call(stockCounts, product.id) && stockCounts[product.id] !== null).length;
@@ -3715,7 +3715,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   </button>
                 </div>
 
-                {/* Dual Metric Cards Grid: Target Buku vs Hitung Fisik */}
+                {/* Bandingkan kewajiban setoran dan uang diterima */}
                 <div className="slip-body-grid">
                   {/* Column 1: Setoran Seharusnya */}
                   <div className="slip-metric-card">
@@ -6580,7 +6580,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                     Catat Barang Rusak
                   </h3>
                   <div style={{ fontSize: '9.5px', color: 'var(--muted)', fontWeight: 800, letterSpacing: '0.05em', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '6px', marginTop: '2px' }}>
-                    <span>DOKET PENYESUAIAN STOK</span>
+                    <span>PENYESUAIAN STOK</span>
                     <span style={{ opacity: 0.4 }}>·</span>
                     <span style={{ color: '#dc2626' }}>Nomor dibuat saat disimpan</span>
                   </div>
