@@ -63,7 +63,7 @@ export function classifyTransactionRecovery(
       candidate.idempotency_key === expected.idempotencyKey &&
       sameTimestamp(candidate.occurred_at, expected.occurredAt) &&
       canonical(candidate.payload) === canonical(expected.payload) &&
-      (candidate.superseded_event_id ?? null) === (expected.supersedesEventId ?? null);
+      (candidate.supersedes_event_id ?? null) === (expected.supersedesEventId ?? null);
 
     if (exact && (!sameKey || sameKey.id === expected.id)) {
       exactMatches += 1;
