@@ -351,9 +351,13 @@ test.describe("P1 authenticated screen QA — mocked Worker, no Neon writes", ()
       // 8. Koreksi dan riwayat
       await openMoreTool(page, /Riwayat Catatan/);
       await expect(page.getByRole("heading", { name: "Riwayat Catatan", exact: true })).toBeVisible();
-      await page.getByRole("button", { name: "Tabel", exact: true }).click();
-      await expect(page.locator("main table")).toBeVisible();
-      await page.getByRole("button", { name: "Kartu", exact: true }).click();
+      const tableView = page.getByRole("button", { name: "Tabel", exact: true });
+      await tableView.click();
+      await expect(tableView).toHaveAttribute("aria-pressed", "true");
+      const cardView = page.getByRole("button", { name: "Kartu", exact: true });
+      await cardView.click();
+      await expect(cardView).toHaveAttribute("aria-pressed", "true");
+      await expect(page.getByText("Belum ada catatan")).toBeVisible();
       await expectNoHorizontalOverflow(page, width, "Koreksi dan riwayat");
 
       // 9. Katalog produk
