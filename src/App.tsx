@@ -4275,6 +4275,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                         key={p}
                         type="button"
                         className={`segmented-tab-btn ${ringkasanPeriod === p ? 'active' : ''}`}
+                        aria-pressed={ringkasanPeriod === p}
                         onClick={() => setRingkasanPeriod(p)}
                         style={{ padding: '6px 4px', fontSize: '11.5px', minHeight: '34px' }}
                       >
