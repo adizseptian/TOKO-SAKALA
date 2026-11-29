@@ -73,6 +73,20 @@ describe("ambiguous transaction write recovery", () => {
     expect(classifyTransactionRecovery([pending[0]], persisted)).toBe("PARTIAL_OR_CONFLICT");
   });
 
+  it("treats undefined optional payload properties as absent after JSON transport", () => {
+    const expected = [{
+      ...pending[0],
+      payload: { ...pending[0].payload, receiptRef: undefined },
+    }];
+    const persisted = [{
+      id: "purchase:1:hash1", kind: "purchase", idempotency_key: "ts:hash1",
+      occurred_at: "2026-11-29T08:00:00.000Z",
+      payload: { id: "purchase-1", productId: "p1", totalCost: 24000 },
+      supersedes_event_id: null,
+    }];
+    expect(classifyTransactionRecovery(expected, persisted)).toBe("COMMITTED");
+  });
+
   it("does not confirm the same event ID and key when the payload differs", () => {
     const persisted = [{
       id: "purchase:1:hash1", kind: "purchase", idempotency_key: "ts:hash1",
