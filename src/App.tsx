@@ -5153,7 +5153,8 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   <button type="button" className="btn btn-paper" onClick={() => { setCatalogSearch(''); setCatalogCategory('Semua'); }}>Reset pencarian</button>
                 </div>
               ) : catalogList.filter((product) => product.name.toLowerCase().includes(catalogSearch.trim().toLowerCase()) && (catalogCategory === 'Semua' || product.category === catalogCategory)).map((prod) => {
-                const unitClean = prod.unit.includes('(') ? prod.unit : `${prod.unit} (${prod.packSize} pcs)`;
+                const unitClean = prod.unit;
+                const sellingUnit = prod.unit.match(/\((?:\d+\s*)?([^)]+)\)/)?.[1]?.trim() || prod.unit;
                 return (
                   <div
                     key={prod.id}
@@ -5187,7 +5188,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                       </span>
                       <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px', marginTop: '5px' }}>
                         <span style={{ fontSize: '12px', fontWeight: 850, color: 'var(--ink)', fontVariantNumeric: 'tabular-nums' }}>
-                          Jual Rp {new Intl.NumberFormat('id-ID').format(prod.sellingPricePerUnit)}/pcs
+                          Jual Rp {new Intl.NumberFormat('id-ID').format(prod.sellingPricePerUnit)}/{sellingUnit}
                         </span>
                         {prod.costPerPack !== null && prod.costPerPack !== undefined ? (
                           <span style={{ fontSize: '11px', color: 'var(--muted)', fontVariantNumeric: 'tabular-nums' }}>
