@@ -70,7 +70,7 @@ function removeUnits(pool: Pool, requested: number): { removed: number; knownVal
   pool.unknownUnits -= unknownOut;
   pool.knownUnits -= knownOut;
   pool.knownValue -= valueOut;
-  pool.latestUnitCost = pool.knownUnits > 0 ? pool.knownValue / pool.knownUnits : null;
+  pool.latestUnitCost = pool.knownUnits > 0 ? roundHalfUp(pool.knownValue, pool.knownUnits) : null;
 
   ensureSafeInteger(pool.knownUnits, "knownUnits");
   ensureSafeInteger(pool.unknownUnits, "unknownUnits");
@@ -142,7 +142,7 @@ export function calculate(input: EngineInput): EngineOutput {
       // Unknown opening/legacy stock stays in its own pool and is never re-costed.
       pool.knownUnits += purchasedUnits;
       pool.knownValue += event.totalCost;
-      pool.latestUnitCost = pool.knownUnits > 0 ? pool.knownValue / pool.knownUnits : null;
+      pool.latestUnitCost = pool.knownUnits > 0 ? roundHalfUp(pool.knownValue, pool.knownUnits) : null;
       ensureSafeInteger(pool.knownUnits, "knownUnitsAfterPurchase");
       ensureSafeInteger(pool.knownValue, "knownValueAfterPurchase");
       if (event.sourceMoney === "LACI" || event.sourceMoney === "STORE") storeCash = subRangeFromNumber(storeCash, event.totalCost);
