@@ -9,6 +9,7 @@ import {
   LayoutDashboard, Boxes, ArrowLeftRight, TrendingUp, TrendingDown, ArrowUpRight, ArrowDownRight
 } from 'lucide-react';
 import { readEvents, appendEventsBatch, toLedgerEvent, checkApiReady, checkOwnerSession, createOwnerSession, endOwnerSession, ApiError } from '@/api/client';
+import { classifyTransactionRecovery } from '@/api/transactionRecovery';
 import { payloadToEvents, eventsToPayload, prepareEventsForAppend } from '@/domain/eventMapper';
 import { ModalForm } from '@/components/ModalForm';
 import { PeriodManagementPanel } from '@/components/PeriodManagementPanel';
@@ -494,6 +495,8 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
       return false;
     }
     setSyncStatus(s => ({ ...s, isSyncing: true, lastError: null }));
+    let attemptedEvents: Array<{ id: string; kind: string; idempotencyKey: string }> = [];
+    let appendAttempted = false;
     try {
       const remote = await readEvents();
       const remoteLastSeq = remote.reduce((max, event) => Math.max(max, Number(event.seq)), 0);
@@ -511,6 +514,12 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
         remote.map(toLedgerEvent)
       );
       if (outgoing.length > 0) {
+        attemptedEvents = outgoing.map(event => ({
+          id: event.id,
+          kind: event.kind,
+          idempotencyKey: event.idempotencyKey,
+        }));
+        appendAttempted = true;
         await appendEventsBatch(lastLoadedSeq, outgoing.map(event => ({
           id: event.id,
           kind: event.kind,
@@ -554,6 +563,46 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
         return false;
       }
       const message = error instanceof Error ? error.message : 'Gagal menyimpan transaksi';
+      if (appendAttempted) {
+        try {
+          // The write response may be lost after the database has already committed.
+          // Read the authoritative ledger before allowing another submit.
+          const latest = await readEvents();
+          const recovery = classifyTransactionRecovery(attemptedEvents, latest);
+          const latestPayload = eventsToPayload(latest.map(toLedgerEvent));
+          const latestSeq = latest.reduce((max, event) => Math.max(max, Number(event.seq)), 0);
+          setDocPayload(latestPayload);
+          setLastLoadedSeq(latestSeq);
+          setSyncStatus(s => ({ ...s, isSyncing: false, lastSyncedAt: new Date().toISOString(), lastError: null }));
+
+          if (recovery === 'COMMITTED') {
+            setServerDataLoaded(true);
+            showToast(`${successTitle} tersimpan. Hasil berhasil diverifikasi dari ledger server.`);
+            return true;
+          }
+          if (recovery === 'NOT_COMMITTED') {
+            setServerDataLoaded(true);
+            showToast(`Transaksi belum tercatat di server (${message}). Data terbaru sudah dimuat; periksa lalu coba lagi.`);
+            return false;
+          }
+
+          // A partial or conflicting event set must never be retried automatically.
+          setServerDataLoaded(false);
+          setOwnerAuthenticated(false);
+          setOwnerAuthError('Sebagian hasil transaksi tidak cocok dengan ledger server. Masuk kembali untuk memuat data otoritatif sebelum melanjutkan.');
+          setSyncStatus(s => ({ ...s, isSyncing: false, lastError: 'Hasil transaksi perlu rekonsiliasi' }));
+          showToast('Hasil transaksi belum konsisten. Akses pencatatan dikunci sampai data server dimuat ulang.');
+          return false;
+        } catch {
+          // Do not leave stale client state writable while the commit outcome is unknown.
+          setServerDataLoaded(false);
+          setOwnerAuthenticated(false);
+          setOwnerAuthError('Hasil transaksi belum dapat diverifikasi. Masuk kembali setelah koneksi pulih agar data server dimuat ulang sebelum pencatatan dilanjutkan.');
+          setSyncStatus(s => ({ ...s, isSyncing: false, lastError: 'Hasil transaksi belum dapat diverifikasi' }));
+          showToast('Status transaksi belum dapat dipastikan. Pencatatan dikunci sementara; masuk kembali setelah koneksi pulih.');
+          return false;
+        }
+      }
       setSyncStatus(s => ({ ...s, isSyncing: false, lastError: message }));
       showToast(`Gagal menyimpan: ${message}`);
       return false;
