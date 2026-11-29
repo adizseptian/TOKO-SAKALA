@@ -24,6 +24,43 @@ export interface TransactionDiagnostic {
   summary: string;
 }
 
+const SAFE_ERROR_CODES = new Set([
+  "CLIENT_OFFLINE",
+  "SERVER_DATA_NOT_READY",
+  "STALE_LOCAL_SEQUENCE",
+  "LEDGER_READBACK_MISSING",
+  "LEDGER_READBACK_CONFLICT",
+  "LEDGER_PARTIAL_OR_CONFLICT",
+  "INVALID_EVENT_PAGE",
+  "INVALID_EVENT_SEQUENCE",
+  "INVALID_EVENT_CURSOR",
+  "EVENT_CURSOR_DID_NOT_ADVANCE",
+  "REQUEST_FAILED",
+  "INVALID_SERVER_RESPONSE",
+  "DATABASE_NOT_CONFIGURED",
+  "DATABASE_OPERATION_FAILED",
+  "DATABASE_UNAVAILABLE",
+  "DUPLICATE_EVENT_ID_IN_BATCH",
+  "DUPLICATE_IDEMPOTENCY_KEY_IN_BATCH",
+  "EVENT_ID_ALREADY_EXISTS",
+  "IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD",
+  "INVALID_DATABASE_APPEND_RESULT",
+  "INVALID_DATABASE_BATCH_RESULT",
+  "INVALID_JSON",
+  "INVALID_OWNER_CREDENTIALS",
+  "INVALID_PAGINATION",
+  "METHOD_NOT_ALLOWED",
+  "NOT_FOUND",
+  "ORIGIN_NOT_ALLOWED",
+  "OWNER_AUTH_NOT_CONFIGURED",
+  "OWNER_SESSION_REQUIRED",
+  "PAYLOAD_TOO_LARGE",
+  "PREVIEW_DATABASE_ISOLATION_REQUIRED",
+  "SEQUENCE_CONFLICT",
+  "STORE_NOT_INITIALIZED",
+  "VALIDATION_FAILED",
+]);
+
 export interface SafeTransactionFailure {
   httpStatus: number | null;
   errorCode: string;
@@ -49,10 +86,7 @@ export function sanitizeTransactionFailure(error: unknown): SafeTransactionFailu
 
   const rawCode = candidate.code;
   const errorCode =
-    typeof rawCode === "string" &&
-    rawCode.length > 0 &&
-    rawCode.length <= 64 &&
-    /^[A-Z0-9_]+$/.test(rawCode)
+    typeof rawCode === "string" && SAFE_ERROR_CODES.has(rawCode)
       ? rawCode
       : "UNCLASSIFIED_ERROR";
 
