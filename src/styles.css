@@ -3716,3 +3716,269 @@ a {
     margin-bottom: 12px !important;
   }
 }
+
+
+/* =========================================================
+   P1 UI REFINEMENT — TOKO MODE
+   Replaces legacy luxury/vault ornamentation with the active
+   retail-first design system. No business logic is affected.
+   ========================================================= */
+
+/* Beranda: one clear operational card, no banking-card motif. */
+.executive-card {
+  background: var(--orange) !important;
+  background-image: none !important;
+  color: #20211f !important;
+  border: 1.5px solid var(--ink) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 3px 0 var(--ink) !important;
+}
+.executive-card * {
+  color: #20211f !important;
+  text-shadow: none !important;
+}
+.executive-card-guilloche,
+.executive-card svg[viewBox="0 0 28 22"],
+.executive-card svg[viewBox="0 0 12 14"] {
+  display: none !important;
+}
+.executive-card [style*="repeating-linear-gradient"] {
+  display: none !important;
+}
+.brand-insignia {
+  background: var(--ink) !important;
+  color: var(--lime) !important;
+  border: 1.5px solid var(--ink) !important;
+}
+.jewel-plate.purple {
+  background: var(--blue-pale) !important;
+  color: var(--blue) !important;
+  border-color: var(--line) !important;
+}
+
+/* Stock: visible count controls, plain progress, no decorative audit texture. */
+.audit-status-strip {
+  border-radius: 14px;
+  box-shadow: 0 2px 0 var(--ink);
+}
+.audit-status-strip::before {
+  display: none !important;
+}
+.audit-strip-badge {
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 12px;
+}
+.audit-laser-track {
+  height: 6px;
+  border-radius: 4px;
+  background: var(--line);
+}
+.audit-laser-bar {
+  background: var(--orange);
+  box-shadow: none;
+  transition: width 160ms ease;
+}
+.stock-check-card {
+  border-radius: 14px;
+  box-shadow: 0 2px 0 var(--ink);
+  transition: border-color 120ms ease;
+}
+.product-medallion {
+  background: var(--canvas);
+  box-shadow: none;
+  border-radius: 10px;
+}
+.stock-card-divider {
+  border-bottom: 1px solid var(--line);
+}
+.stock-extended-fab {
+  background: var(--orange) !important;
+  color: #20211f !important;
+  border: 1.5px solid var(--ink) !important;
+  box-shadow: 0 2px 0 var(--ink) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.stock-extended-fab * {
+  color: #20211f !important;
+}
+
+/* Barang rusak: neutral surfaces, clear reason selection, no blurred glass. */
+.modal-backdrop[role="dialog"] {
+  background: rgba(32, 33, 31, 0.56) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.modal-backdrop[role="dialog"] > .form-card {
+  border-radius: 16px !important;
+  box-shadow: 0 3px 0 var(--ink) !important;
+}
+.damage-specimen-box {
+  background: var(--paper) !important;
+  border: 1.5px solid var(--line) !important;
+  box-shadow: none !important;
+}
+.damage-transition-bar {
+  background: var(--canvas);
+  border-color: var(--line);
+}
+.damage-reason-button {
+  min-height: 64px;
+  border-radius: 10px;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+.damage-reason-button.active {
+  border-color: var(--ink);
+  background: var(--lime);
+  color: var(--ink);
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+/* Setoran: emphasize expected vs received, not a decorative financial slip. */
+.master-settlement-slip {
+  background: var(--paper);
+  background-image: none;
+  border-radius: 16px;
+  box-shadow: 0 2px 0 var(--ink);
+}
+.slip-header-bar {
+  background: var(--canvas);
+  border-bottom-color: var(--line);
+}
+.slip-metric-card {
+  background: var(--paper);
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  box-shadow: none;
+}
+.slip-date-trigger {
+  min-height: 40px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  box-shadow: none;
+}
+.slip-utility-deck {
+  background: var(--canvas);
+  border-color: var(--line);
+}
+.slip-reconcile-card {
+  border-radius: 10px;
+  box-shadow: none !important;
+}
+
+/* Expenses, report and period tools share the same simple surface language. */
+.form-card,
+.laporan-hero-card,
+.laporan-group-slab,
+.executive-modal-box {
+  background-image: none !important;
+  box-shadow: 0 2px 0 var(--ink);
+}
+.laporan-hero-card {
+  border-radius: 14px;
+}
+.laporan-group-slab {
+  border-radius: 14px;
+}
+.laporan-hero-ornament {
+  display: none !important;
+}
+.laporan-row-btn {
+  min-height: 48px;
+}
+
+/* History rows and table records must be keyboard-visible and focusable. */
+.ledger-row-luxury {
+  border-radius: 12px;
+  box-shadow: none;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+.ledger-row-luxury[role="button"]:focus-visible,
+tbody tr[tabindex="0"]:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+.ledger-row-luxury[role="button"]:hover {
+  border-color: var(--blue);
+  box-shadow: none;
+}
+tbody tr[tabindex="0"]:hover {
+  background: var(--blue-pale);
+}
+
+/* Katalog: compact search/filter stack and an explicit empty state. */
+.catalog-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.catalog-toolbar .search-wrapper,
+.catalog-toolbar .category-chips-row {
+  margin-bottom: 0;
+}
+.catalog-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+.catalog-empty strong {
+  font-size: 14px;
+}
+.catalog-empty span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* Keep the most constrained phone layout readable. */
+@media (max-width: 380px) {
+  .quick-tiles-grid {
+    gap: 6px;
+  }
+  .quick-tile {
+    min-height: 82px;
+    padding-inline: 4px;
+  }
+  .quick-tile-label {
+    font-size: 10px;
+  }
+  .slip-body-grid {
+    grid-template-columns: 1fr;
+  }
+  .screen-header-row {
+    gap: 8px !important;
+  }
+  .screen-header-title {
+    font-size: 15px !important;
+  }
+}
+
+/* Touch, focus, and motion states. */
+button,
+[role="button"],
+input,
+select,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+button:focus-visible,
+[role="button"]:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid var(--blue) !important;
+  outline-offset: 2px !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .audit-laser-bar,
+  .stock-check-card,
+  .damage-reason-button,
+  .executive-card,
+  .stock-extended-fab {
+    animation: none !important;
+    transition: none !important;
+  }
+}
