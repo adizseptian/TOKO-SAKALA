@@ -97,6 +97,35 @@ describe("Worker transaction security and API contract", () => {
     expect(response.headers.get("set-cookie")).toContain("SameSite=Strict");
   });
 
+  it("rejects malformed, extra-field, and invalid owner login payloads", async () => {
+    const env = makeEnv();
+    const malformed = await call(env, "/api/auth/session", {
+      method: "POST",
+      body: "{",
+    });
+    expect(malformed.status).toBe(400);
+
+    const extraField = await call(env, "/api/auth/session", {
+      method: "POST",
+      body: JSON.stringify({ apiKey: OWNER_KEY, role: "admin" }),
+    });
+    expect(extraField.status).toBe(422);
+    expect(extraField.headers.get("set-cookie")).toBeNull();
+
+    const invalidType = await call(env, "/api/auth/session", {
+      method: "POST",
+      body: JSON.stringify({ apiKey: 12345 }),
+    });
+    expect(invalidType.status).toBe(422);
+    expect(invalidType.headers.get("set-cookie")).toBeNull();
+
+    const oversizedKey = await call(env, "/api/auth/session", {
+      method: "POST",
+      body: JSON.stringify({ apiKey: "x".repeat(513) }),
+    });
+    expect(oversizedKey.status).toBe(422);
+  });
+
   it("rejects incorrect owner credentials and cross-origin login", async () => {
     const env = makeEnv();
     const wrong = await login(env, "wrong-owner-key");
