@@ -205,7 +205,6 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
 
   // Screen 4: Setoran Karyawan State — dihitung dinamis dari kas penjualan riil
   const expectedAmount = storeSummary.expectedDeposit;
-  const damageAvailableUnits = storeSummary.stockByProduct.get(damageProductId)?.availableUnits ?? 0;
   const [receivedAmountInput, setReceivedAmountInput] = useState<number | null>(null);
   const receivedAmount = receivedAmountInput ?? 0;
   const [depositNote, setDepositNote] = useState<string>('');
@@ -262,6 +261,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
   // Barang Rusak State (Rusak, Cacat, Dimakan Tikus)
   const [showDamageModal, setShowDamageModal] = useState<boolean>(false);
   const [damageProductId, setDamageProductId] = useState<string>('indomie');
+  const damageAvailableUnits = storeSummary.stockByProduct.get(damageProductId)?.availableUnits ?? 0;
   const [damageQty, setDamageQty] = useState<number>(1);
   const [damageReason, setDamageReason] = useState<'rusak' | 'cacat' | 'dimakan tikus'>('rusak');
 
