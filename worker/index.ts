@@ -241,8 +241,10 @@ export default {
       if (request.headers.get("origin") && request.headers.get("origin") !== url.origin) return json({ ok: false, error: "ORIGIN_NOT_ALLOWED" }, 403);
       if (request.method === "POST") {
         if (!env.TOKO_OWNER_API_KEY) return json({ ok: false, error: "OWNER_AUTH_NOT_CONFIGURED" }, 503);
+        const raw = await request.text();
+        if (new TextEncoder().encode(raw).byteLength > 8_192) return json({ ok: false, error: "PAYLOAD_TOO_LARGE" }, 413);
         let body: unknown;
-        try { body = await request.json(); } catch { return json({ ok: false, error: "INVALID_JSON" }, 400); }
+        try { body = JSON.parse(raw); } catch { return json({ ok: false, error: "INVALID_JSON" }, 400); }
         const supplied = (body as { apiKey?: unknown } | null)?.apiKey;
         if (!ownerKeyMatches(supplied, env.TOKO_OWNER_API_KEY)) return json({ ok: false, error: "INVALID_OWNER_CREDENTIALS" }, 401);
         const token = await createSession(env.TOKO_OWNER_API_KEY);
@@ -339,7 +341,7 @@ export default {
         }
 
         const raw = await request.text();
-        if (raw.length > 128_000) return json({ ok: false, error: "PAYLOAD_TOO_LARGE" }, 413);
+        if (new TextEncoder().encode(raw).byteLength > 128_000) return json({ ok: false, error: "PAYLOAD_TOO_LARGE" }, 413);
         let parsed: unknown;
         try { parsed = JSON.parse(raw); } catch { return json({ ok: false, error: "INVALID_JSON" }, 400); }
         const checked = EventInputSchema.safeParse(parsed);
