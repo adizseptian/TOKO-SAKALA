@@ -20,7 +20,7 @@ describe("setoran breakdown after prior deposits", () => {
       ],
       deposits: [{
         id: "deposit-1", occurredAt: "2026-11-28T12:00:00.000Z",
-        expectedAmount: 140000, receivedAmount: 140000, discrepancy: 0,
+        expectedAmount: 140000, receivedAmount: 120000, discrepancy: -20000,
       }],
     };
     const summary = runStoreFinancialEngine(payload, catalog, "2026-11-29T23:59:59.999Z");
@@ -30,7 +30,7 @@ describe("setoran breakdown after prior deposits", () => {
     expect(summary.lastDepositExpectedAmount).toBe(140000);
   });
 
-  it("shows only the new cash obligation after subtracting prior expected deposits", () => {
+  it("carries unpaid prior deposits forward together with new obligations", () => {
     const payload = {
       ...createDefaultPayload(),
       purchaseRecords: [{
@@ -51,8 +51,10 @@ describe("setoran breakdown after prior deposits", () => {
 
     expect(summary.cumulativeExpectedDeposit).toBe(154000);
     expect(summary.previousExpectedTotal).toBe(140000);
-    expect(summary.runningExpectedDeposit).toBe(14000);
-    expect(summary.expectedDeposit).toBe(14000);
+    expect(summary.runningExpectedDeposit).toBe(34000);
+    expect(summary.expectedDeposit).toBe(34000);
+    expect(summary.remainingDeposit).toBe(34000);
+    expect(summary.depositDiscrepancy).toBe(-34000);
     expect(summary.lastDepositExpectedAmount).toBe(140000);
     expect(summary.hasNewDepositDue).toBe(true);
   });
