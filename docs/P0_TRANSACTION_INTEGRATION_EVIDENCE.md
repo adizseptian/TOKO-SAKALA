@@ -29,6 +29,7 @@ Executed the real `toko_sakala.append_events_batch` database function on the dis
 | Correction referencing a missing closed period | Rejected: `TS_CORRECTION_PERIOD_NOT_FOUND` |
 | Close an overlapping period | Rejected: `TS_CLOSED_PERIOD_OVERLAP` |
 | Correction targeting an event outside the closed period | Rejected: `TS_CORRECTION_TARGET_OUTSIDE_PERIOD` |
+| Batch with a valid first event and invalid second correction | Entire batch rolled back: first event, receipt, audit row, and sequence increment were absent |
 
 Final database state on the disposable integration branch:
 
@@ -40,6 +41,7 @@ Final database state on the disposable integration branch:
 - Every receipt result points to the matching event ID.
 - Every event has one matching `EVENT_CREATED` audit row.
 - Failed operations did not increase event, receipt, audit, or sequence counts.
+- An intentionally failing two-event batch rolled back its earlier valid event as well: `last_seq` stayed 4, event/receipt/audit counts stayed 4, and the first event of the failed batch was absent.
 
 This validates the database transaction function, idempotent replay, optimistic sequence check, period immutability, correction references, and audit atomicity. It is a direct database integration test, not yet a UI-driven test.
 
