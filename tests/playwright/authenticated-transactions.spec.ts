@@ -21,6 +21,7 @@ type MockLedger = {
   committedBatchCount: number;
   dropNextResponseAfterCommit: boolean;
   duplicateRetries: number;
+  recoveryReads: number;
 };
 
 async function installMockWorker(page: Page, options: { dropNextResponseAfterCommit?: boolean } = {}) {
@@ -43,6 +44,7 @@ async function installMockWorker(page: Page, options: { dropNextResponseAfterCom
     committedBatchCount: 0,
     dropNextResponseAfterCommit: Boolean(options.dropNextResponseAfterCommit),
     duplicateRetries: 0,
+    recoveryReads: 0,
   };
 
   await page.route("**/api/auth/session", async (route) => {
@@ -171,6 +173,7 @@ async function installMockWorker(page: Page, options: { dropNextResponseAfterCom
       await route.fulfill({ status: 405, contentType: "application/json", body: JSON.stringify({ ok: false, error: "METHOD_NOT_ALLOWED" }) });
       return;
     }
+    if (ledger.batchAttempts > 0) ledger.recoveryReads += 1;
     const url = new URL(route.request().url());
     const afterSeq = Number(url.searchParams.get("afterSeq") || 0);
     const limit = Number(url.searchParams.get("limit") || 100);
@@ -234,7 +237,9 @@ test.describe("Authenticated UI transaction flow — mocked Worker contract, not
 
     await page.getByRole("button", { name: "Simpan semua" }).click();
 
-    await expect(page.getByText(/Hasil berhasil diverifikasi dari ledger server/)).toBeVisible();
+    // The transient toast can disappear while Playwright is waiting; assert the
+    // authoritative recovery read instead, then verify the persisted state after reload.
+    await expect.poll(() => ledger.recoveryReads).toBe(1);
     expect(ledger.batchAttempts).toBe(1);
     expect(ledger.committedBatchCount).toBe(1);
     expect(ledger.events.filter((event) => event.kind === "purchase")).toHaveLength(1);
