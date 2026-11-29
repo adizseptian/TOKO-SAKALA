@@ -1,17 +1,17 @@
 import { neon, type NeonQueryFunction } from "@neondatabase/serverless";
 import { z } from "zod";
 import {
-  AppSettingsSchema,
-  ClosedPeriodSchema,
+  AppSettingsSchema.strict(),
+  ClosedPeriodSchema.strict(),
   CorrectionRecordSchema,
-  DepositRecordSchema,
-  ExpenseRecordSchema,
-  OtherIncomeRecordSchema,
-  OwnerWithdrawalRecordSchema,
-  PurchaseRecordSchema,
-  SalesRecordSchema,
-  StockMovementSchema,
-  StorageProductSchema,
+  DepositRecordSchema.strict(),
+  ExpenseRecordSchema.strict(),
+  OtherIncomeRecordSchema.strict(),
+  OwnerWithdrawalRecordSchema.strict(),
+  PurchaseRecordSchema.strict(),
+  SalesRecordSchema.strict(),
+  StockMovementSchema.strict(),
+  StorageProductSchema.strict(),
 } from "../src/storage/types";
 
 interface AssetBinding { fetch(request: Request): Promise<Response>; }
@@ -42,7 +42,7 @@ const EventPayloadSchemas = {
   period_closed: ClosedPeriodSchema,
   // New corrections must always target a server-verified closed period.
   // The general read schema remains backward-compatible with older snapshots.
-  correction: CorrectionRecordSchema.extend({ closedPeriodId: z.string().min(1) }),
+  correction: CorrectionRecordSchema.extend({ closedPeriodId: z.string().min(1) }).strict(),
   settings_updated: AppSettingsSchema,
   duplicate_marked: z.object({
     duplicateEventId: z.string().min(1).max(128),
@@ -61,7 +61,7 @@ const EventInputSchema = z.object({
   idempotencyKey: z.string().min(8).max(128),
   payload: z.record(z.string(), z.unknown()),
   supersedesEventId: z.string().min(1).max(128).nullable().optional()
-}).superRefine((event, ctx) => {
+}).strict().superRefine((event, ctx) => {
   if (event.occurredAt === null && event.occurredPrecision !== "NOT_APPLICABLE") {
     ctx.addIssue({ code: "custom", path: ["occurredPrecision"], message: "Null occurredAt requires NOT_APPLICABLE" });
   }
@@ -103,7 +103,7 @@ const EventInputSchema = z.object({
 const BatchInputSchema = z.object({
   expectedLastSeq: z.number().int().nonnegative().safe(),
   events: z.array(EventInputSchema).min(1).max(200),
-});
+}).strict();
 function json(payload: unknown, status = 200): Response {
   return new Response(JSON.stringify(payload), { status, headers: {
     "content-type": "application/json; charset=utf-8",
@@ -117,6 +117,16 @@ function json(payload: unknown, status = 200): Response {
 async function sha256(value: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
   return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** Canonical JSON prevents key-order-only differences from breaking retries. */
+function canonicalJson(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
+  if (value && typeof value === "object") {
+    const record = value as Record<string, unknown>;
+    return `{${Object.keys(record).sort().map(key => `${JSON.stringify(key)}:${canonicalJson(record[key])}`).join(",")}}`;
+  }
+  return JSON.stringify(value) ?? "null";
 }
 
 const SESSION_COOKIE = "__Host-toko_sakala_session";
@@ -256,7 +266,7 @@ export default {
       if (!env.NEON_DATABASE_URL) return json({ ok: false, error: "DATABASE_NOT_CONFIGURED" }, 503);
       try {
         const raw = await request.text();
-        if (raw.length > 512_000) return json({ ok: false, error: "PAYLOAD_TOO_LARGE" }, 413);
+        if (new TextEncoder().encode(raw).byteLength > 512_000) return json({ ok: false, error: "PAYLOAD_TOO_LARGE" }, 413);
         let parsed: unknown;
         try { parsed = JSON.parse(raw); } catch { return json({ ok: false, error: "INVALID_JSON" }, 400); }
         const checked = BatchInputSchema.safeParse(parsed);
@@ -269,9 +279,10 @@ export default {
         const events = await Promise.all(input.events.map(async event => ({
           id: event.id || crypto.randomUUID(), kind: event.kind, occurredAt: event.occurredAt,
           occurredPrecision: event.occurredPrecision, idempotencyKey: event.idempotencyKey,
-          payload: event.payload,
-          payloadSha256: await sha256(JSON.stringify({ kind: event.kind, occurredAt: event.occurredAt,
-            occurredPrecision: event.occurredPrecision, payload: event.payload, supersedesEventId: event.supersedesEventId ?? null })),
+          payload: EventPayloadSchemas[event.kind].parse(event.payload),
+          payloadSha256: await sha256(canonicalJson({ kind: event.kind, occurredAt: event.occurredAt,
+            occurredPrecision: event.occurredPrecision, payload: EventPayloadSchemas[event.kind].parse(event.payload),
+            supersedesEventId: event.supersedesEventId ?? null })),
           supersedesEventId: event.supersedesEventId ?? null
         })));
         const sql = neon(env.NEON_DATABASE_URL);
@@ -334,12 +345,13 @@ export default {
         const checked = EventInputSchema.safeParse(parsed);
         if (!checked.success) return json({ ok: false, error: "VALIDATION_FAILED", details: checked.error.flatten() }, 422);
         const input = checked.data;
-        const payloadJson = JSON.stringify(input.payload);
-        const payloadHash = await sha256(JSON.stringify({
+        const normalizedPayload = EventPayloadSchemas[input.kind].parse(input.payload);
+        const payloadJson = JSON.stringify(normalizedPayload);
+        const payloadHash = await sha256(canonicalJson({
           kind: input.kind,
           occurredAt: input.occurredAt,
           occurredPrecision: input.occurredPrecision,
-          payload: input.payload,
+          payload: normalizedPayload,
           supersedesEventId: input.supersedesEventId ?? null
         }));
 
