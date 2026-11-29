@@ -264,6 +264,17 @@ describe("Worker transaction security and API contract", () => {
     expect((await period.json()).error).toBe("TS_CLOSED_PERIOD_IMMUTABLE");
   });
 
+  it("maps an event primary-key collision to an explicit HTTP 409 conflict", async () => {
+    const env = makeEnv();
+    const { cookie } = await login(env);
+    neonMock.query.mockRejectedValue(new Error('duplicate key value violates unique constraint "events_pkey"'));
+    const response = await call(env, "/api/v1/events/batch", {
+      method: "POST", body: JSON.stringify(batchInput()),
+    }, cookie);
+    expect(response.status).toBe(409);
+    expect((await response.json()).error).toBe("EVENT_ID_ALREADY_EXISTS");
+  });
+
   it("does not leak database errors when the transaction request fails", async () => {
     const env = makeEnv();
     const { cookie } = await login(env);
