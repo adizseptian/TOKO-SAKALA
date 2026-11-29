@@ -43,37 +43,39 @@ function ensureSafeInteger(value: number, label: string): void {
   if (!Number.isSafeInteger(value)) throw new Error(`ENGINE_UNSAFE_INTEGER:${label}`);
 }
 
-/** Remove units using latest unit cost. All arithmetic is integer rupiah/pcs. */
+/** Allocate known inventory value proportionally; unknown-cost units remain a separate pool. */
+function roundRatioHalfUp(value: number, numerator: number, denominator: number): number {
+  if (denominator <= 0 || numerator <= 0 || value <= 0) return 0;
+  ensureSafeInteger(value, "allocationValue");
+  ensureSafeInteger(numerator, "allocationNumerator");
+  ensureSafeInteger(denominator, "allocationDenominator");
+  const n = BigInt(value) * BigInt(numerator);
+  const d = BigInt(denominator);
+  return Number((n * 2n + d) / (d * 2n));
+}
+
 function removeUnits(pool: Pool, requested: number): { removed: number; knownValueRemoved: number; unknownUnitsRemoved: number } {
   const available = pool.knownUnits + pool.unknownUnits;
   const removed = Math.min(Math.max(0, requested), available);
   if (removed === 0 || available === 0) return { removed: 0, knownValueRemoved: 0, unknownUnitsRemoved: 0 };
 
-  let knownOut = 0;
-  let unknownOut = 0;
-  let valueOut = 0;
+  // Opening/legacy stock has no trustworthy modal and predates later priced purchases.
+  // Consume the older unknown-cost pool first rather than assigning a later cost to it.
+  const unknownOut = Math.min(pool.unknownUnits, removed);
+  const knownOut = removed - unknownOut;
+  const valueOut = pool.knownUnits > 0
+    ? roundRatioHalfUp(pool.knownValue, knownOut, pool.knownUnits)
+    : 0;
 
-  if (pool.latestUnitCost !== null && pool.latestUnitCost !== undefined) {
-    knownOut = Math.min(pool.knownUnits, removed);
-    unknownOut = removed - knownOut;
-    valueOut = knownOut * pool.latestUnitCost;
-  } else {
-    unknownOut = removed;
-    knownOut = 0;
-    valueOut = 0;
-  }
-
-  pool.knownUnits -= knownOut;
   pool.unknownUnits -= unknownOut;
-  if (pool.latestUnitCost !== null && pool.latestUnitCost !== undefined) {
-    pool.knownValue = pool.knownUnits * pool.latestUnitCost;
-  } else {
-    pool.knownValue = 0;
-  }
+  pool.knownUnits -= knownOut;
+  pool.knownValue -= valueOut;
+  pool.latestUnitCost = pool.knownUnits > 0 ? pool.knownValue / pool.knownUnits : null;
 
   ensureSafeInteger(pool.knownUnits, "knownUnits");
   ensureSafeInteger(pool.unknownUnits, "unknownUnits");
   ensureSafeInteger(pool.knownValue, "knownValue");
+  ensureSafeInteger(valueOut, "knownValueRemoved");
   return { removed, knownValueRemoved: valueOut, unknownUnitsRemoved: unknownOut };
 }
 
@@ -136,11 +138,11 @@ export function calculate(input: EngineInput): EngineOutput {
       }
       const purchasedUnits = event.packs * event.unitsPerPack;
       ensureSafeInteger(purchasedUnits, "purchaseUnits");
-      const unitCost = roundHalfUp(event.totalCost, purchasedUnits);
-      pool.latestUnitCost = unitCost;
-      // A new purchase must not assign its modal to older units whose modal is unknown.
+      // Moving-average cost is calculated only over units with known modal.
+      // Unknown opening/legacy stock stays in its own pool and is never re-costed.
       pool.knownUnits += purchasedUnits;
-      pool.knownValue = pool.knownUnits * pool.latestUnitCost;
+      pool.knownValue += event.totalCost;
+      pool.latestUnitCost = pool.knownUnits > 0 ? pool.knownValue / pool.knownUnits : null;
       ensureSafeInteger(pool.knownUnits, "knownUnitsAfterPurchase");
       ensureSafeInteger(pool.knownValue, "knownValueAfterPurchase");
       if (event.sourceMoney === "LACI" || event.sourceMoney === "STORE") storeCash = subRangeFromNumber(storeCash, event.totalCost);
@@ -176,9 +178,9 @@ export function calculate(input: EngineInput): EngineOutput {
       if (event.unitCost === undefined) {
         pool.unknownUnits += event.units;
       } else {
-        pool.latestUnitCost = event.unitCost;
         pool.knownUnits += event.units;
-        pool.knownValue = pool.knownUnits * event.unitCost;
+        pool.knownValue += event.units * event.unitCost;
+        pool.latestUnitCost = pool.knownUnits > 0 ? pool.knownValue / pool.knownUnits : null;
       }
       pool.lastObservedUnits = event.units;
       pool.baselineSeen = true;
