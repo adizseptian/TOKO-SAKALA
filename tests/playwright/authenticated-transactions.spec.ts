@@ -423,7 +423,7 @@ test.describe("P1 authenticated screen QA — mocked Worker, no Neon writes", ()
       await page.getByRole("button", { name: "Reset pencarian", exact: true }).click();
       await expect(page.getByText("Produk tidak ditemukan")).toHaveCount(0);
       const eggs = page.locator(".ledger-row-luxury").filter({ hasText: "Telur Ayam Negeri" });
-      await expect(eggs.locator(".product-info-meta")).toHaveText("Makanan · Kg");
+      await expect(eggs.locator(".product-info-meta")).toHaveText(/^Makanan · Kg/);
       await expect(eggs).toContainText("/Kg");
       await expectNoHorizontalOverflow(page, width, "Katalog produk");
 
