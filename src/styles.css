@@ -4092,3 +4092,187 @@ textarea:focus-visible {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* ---------------------------------------------------------
+   P1 responsive overflow hardening
+   Use shrinkable flex/grid children; do not hide page overflow.
+   --------------------------------------------------------- */
+.main-content,
+.mobile-head,
+.mobile-head > :first-child,
+.mobile-head > :first-child > :nth-child(2),
+.form-card,
+.menu-inset-group,
+.settings-row-item,
+.ledger-row-luxury,
+.laporan-group-slab,
+.slip-metric-card {
+  min-width: 0;
+}
+.mobile-head > :first-child {
+  flex: 1 1 0;
+}
+.mobile-head-actions {
+  flex: 0 0 auto;
+}
+.live-pulse-beacon {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+.executive-quick-actions {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.quick-action-btn {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.quick-action-btn > span {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.floating-dock,
+.dock-wrapper {
+  min-width: 0;
+}
+input,
+select,
+textarea {
+  min-width: 0;
+  max-width: 100%;
+}
+img,
+video,
+canvas {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Transaction diagnostic is metadata-only and wraps safely on mobile. */
+.transaction-diagnostic-card {
+  padding: 12px;
+  min-width: 0;
+}
+.transaction-diagnostic-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+.transaction-diagnostic-head > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.transaction-diagnostic-head strong {
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1.35;
+}
+.transaction-diagnostic-head > div > span {
+  color: var(--muted);
+  font-size: 10px;
+  overflow-wrap: anywhere;
+}
+.transaction-diagnostic-status {
+  flex: 0 0 auto;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  padding: 3px 6px;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+}
+.transaction-diagnostic-status.success {
+  color: var(--green);
+  background: var(--green-pale);
+}
+.transaction-diagnostic-status.running {
+  color: var(--blue);
+  background: var(--blue-pale);
+}
+.transaction-diagnostic-status.warning {
+  color: var(--amber);
+  background: var(--amber-pale);
+}
+.transaction-diagnostic-status.danger {
+  color: var(--red);
+  background: var(--red-pale);
+}
+.transaction-diagnostic-summary {
+  margin-top: 9px;
+  color: var(--ink);
+  font-size: 11px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.transaction-diagnostic-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+  padding: 10px;
+  background: var(--canvas);
+  border-radius: 9px;
+}
+.transaction-diagnostic-grid > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.transaction-diagnostic-grid span {
+  color: var(--muted);
+  font-size: 10px;
+}
+.transaction-diagnostic-grid strong {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.transaction-diagnostic-code {
+  margin-top: 8px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: var(--canvas);
+  color: var(--muted);
+  font-size: 10px;
+  overflow-wrap: anywhere;
+}
+.transaction-diagnostic-code strong {
+  color: var(--ink);
+  font-family: var(--mono);
+}
+.transaction-diagnostic-empty {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+.transaction-diagnostic-privacy {
+  margin-top: 9px;
+  color: var(--muted);
+  font-size: 9.5px;
+  line-height: 1.4;
+}
+
+@media (max-width: 380px) {
+  .mobile-head {
+    gap: 6px;
+  }
+  .mobile-head > :first-child {
+    gap: 6px !important;
+  }
+  .live-pulse-beacon {
+    gap: 4px;
+    padding-inline: 6px;
+    font-size: 9px;
+  }
+  .transaction-diagnostic-grid {
+    gap: 6px;
+    padding: 8px;
+  }
+}
