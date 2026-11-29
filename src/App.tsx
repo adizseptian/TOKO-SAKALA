@@ -5373,7 +5373,64 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
               </div>
             </div>
 
-            {/* SEKSI 3: KEAMANAN AKSES */}
+            {/* SEKSI 3: DIAGNOSTIK TRANSAKSI */}
+            <section aria-labelledby="transaction-diagnostic-title">
+              <div className="settings-section-label">
+                <span id="transaction-diagnostic-title">Diagnostik Transaksi</span>
+                <span style={{ fontSize: '10px', fontWeight: 700, textTransform: 'none', letterSpacing: 0 }}>
+                  {lastTransactionDiagnostic ? 'Terakhir diperbarui' : 'Belum ada data'}
+                </span>
+              </div>
+              <div className="menu-inset-group transaction-diagnostic-card" aria-live="polite">
+                {lastTransactionDiagnostic ? (
+                  <>
+                    <div className="transaction-diagnostic-head">
+                      <div>
+                        <strong>
+                          {lastTransactionDiagnostic.outcome === 'IN_PROGRESS' ? 'Sedang diperiksa' :
+                            lastTransactionDiagnostic.outcome === 'SAVED' || lastTransactionDiagnostic.outcome === 'RECOVERY_COMMITTED' ? 'Tersimpan & terverifikasi' :
+                            lastTransactionDiagnostic.outcome === 'CONFLICT' ? 'Perlu memuat data terbaru' :
+                            lastTransactionDiagnostic.outcome === 'AUTH_REQUIRED' ? 'Sesi perlu masuk ulang' :
+                            lastTransactionDiagnostic.outcome === 'NOT_SAVED' || lastTransactionDiagnostic.outcome === 'RECOVERY_NOT_COMMITTED' ? 'Belum tersimpan' :
+                            lastTransactionDiagnostic.outcome === 'REVIEW_REQUIRED' || lastTransactionDiagnostic.outcome === 'RECOVERY_FAILED' ? 'Perlu pemeriksaan' :
+                            lastTransactionDiagnostic.outcome === 'BLOCKED' ? 'Tidak dikirim' : 'Gagal menyimpan'}
+                        </strong>
+                        <span>{lastTransactionDiagnostic.stage}</span>
+                      </div>
+                      <span className={'transaction-diagnostic-status ' + (
+                        lastTransactionDiagnostic.outcome === 'SAVED' || lastTransactionDiagnostic.outcome === 'RECOVERY_COMMITTED' ? 'success' :
+                        lastTransactionDiagnostic.outcome === 'IN_PROGRESS' ? 'running' :
+                        lastTransactionDiagnostic.outcome === 'BLOCKED' || lastTransactionDiagnostic.outcome === 'CONFLICT' ? 'warning' : 'danger'
+                      )}>
+                        {lastTransactionDiagnostic.outcome === 'SAVED' || lastTransactionDiagnostic.outcome === 'RECOVERY_COMMITTED' ? 'TERVERIFIKASI' :
+                          lastTransactionDiagnostic.outcome === 'IN_PROGRESS' ? 'BERJALAN' :
+                          lastTransactionDiagnostic.outcome === 'BLOCKED' ? 'DIBLOKIR' :
+                          lastTransactionDiagnostic.outcome === 'CONFLICT' ? 'KONFLIK' : 'TINDAK LANJUT'}
+                      </span>
+                    </div>
+                    <p className="transaction-diagnostic-summary">{lastTransactionDiagnostic.summary}</p>
+                    <div className="transaction-diagnostic-grid">
+                      <div><span>Waktu</span><strong>{new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(new Date(lastTransactionDiagnostic.at))}</strong></div>
+                      <div><span>Durasi</span><strong>{lastTransactionDiagnostic.durationMs} ms</strong></div>
+                      <div><span>Jumlah event</span><strong>{lastTransactionDiagnostic.eventCount}</strong></div>
+                      <div><span>HTTP</span><strong>{lastTransactionDiagnostic.httpStatus ?? '—'}</strong></div>
+                      <div><span>Urutan sebelum</span><strong>{lastTransactionDiagnostic.expectedLastSeq ?? '—'}</strong></div>
+                      <div><span>Urutan server</span><strong>{lastTransactionDiagnostic.observedLastSeq ?? '—'}</strong></div>
+                    </div>
+                    {lastTransactionDiagnostic.errorCode && (
+                      <div className="transaction-diagnostic-code">
+                        Kode: <strong>{lastTransactionDiagnostic.errorCode}</strong>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <p className="transaction-diagnostic-empty">Belum ada percobaan simpan transaksi pada sesi ini.</p>
+                )}
+                <p className="transaction-diagnostic-privacy">Diagnostik hanya menyimpan waktu, tahap, jumlah event, urutan ledger, status HTTP, dan kode aman. Isi transaksi, ID event, kunci akses, dan token tidak disimpan di sini.</p>
+              </div>
+            </section>
+
+            {/* SEKSI 4: KEAMANAN AKSES */}
             <div>
               <div className="settings-section-label"><span>Keamanan Akses</span></div>
               <div className="menu-inset-group" style={{ marginBottom: 0 }}>
@@ -5391,7 +5448,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
               </div>
             </div>
 
-            {/* SEKSI 4: DATA CONTOH & PRIVASI */}
+            {/* SEKSI 5: DATA CONTOH & PRIVASI */}
             <div>
               <div className="settings-section-label">
                 <span>Data Contoh Simulasi</span>
