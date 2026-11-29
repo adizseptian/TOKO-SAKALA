@@ -21,11 +21,15 @@ describe("barang rusak stock integrity", () => {
           productId: "mie", packs: 24, unitsPerPack: 1, totalCost: 96000, sourceMoney: "PRIBADI" as const,
         },
       ],
-      stockMovements: [{
-        id: "damage-1", occurredAt: "2026-11-28T10:00:00.000Z",
-        productId: "mie", type: "LOSS_DAMAGE" as const, quantity: 1, unit: "pcs",
-        notes: "Barang rusak: kemasan sobek",
-      }],
+      stockMovements: [
+        { id: "movement-2-dus", occurredAt: "2026-11-28T08:00:00.000Z", productId: "mie", type: "IN_PURCHASE" as const, quantity: 48, unit: "pcs" },
+        { id: "movement-24-pcs", occurredAt: "2026-11-28T09:00:00.000Z", productId: "mie", type: "IN_PURCHASE" as const, quantity: 24, unit: "pcs" },
+        {
+          id: "damage-1", occurredAt: "2026-11-28T10:00:00.000Z",
+          productId: "mie", type: "LOSS_DAMAGE" as const, quantity: 1, unit: "pcs",
+          notes: "Barang rusak: kemasan sobek",
+        },
+      ],
     };
 
     const summary = runStoreFinancialEngine(payload, catalog, "2026-11-28T23:59:59.999Z");
