@@ -60,17 +60,15 @@ This validates the database transaction function, idempotent replay, optimistic 
 
 ## 4. Automated test evidence
 
-Latest executable PR head verified by CI: `cf148bb5144fd2a0afc2fb8efc54a9780b94363b`. Both GitHub Verify and TOKO SAKALA Quality Gate completed successfully.
+Latest executable PR head verified by CI: `912dea8c36f682693e1891fad98fae23e99de8c5`. GitHub Verify, TOKO SAKALA Quality Gate, and TOKO SAKALA Preview Readiness all completed successfully.
 
 - GitHub Verify workflow: passed.
 - TOKO SAKALA Quality Gate: passed.
-- Vitest: 142 tests passed across 26 files.
-- Worker contract/security tests added: 16 passed.
-- Existing Worker tests: 17 passed.
-- Playwright: 5 tests passed, including the purchase UI flow, reload/read-back, and ambiguous-response recovery against a mocked Worker contract.
-- Authenticated UI Playwright tests use a mocked Worker; they are not a live Neon end-to-end test.
-- TypeScript check and production build: passed.
-- Secret scan: passed.
+- Vitest: 143 tests passed across 26 files.
+- Worker contract/security suite: 17 passed; Worker API integration suite: 17 passed.
+- Local Playwright suite: 5 passed, including the purchase UI flow, reload/read-back, and ambiguous-response recovery against a mocked Worker contract.
+- Live Preview Playwright suite: 5 passed, covering readiness, unauthenticated ledger denial, invalid/overlong login payloads, cross-origin rejection, and mobile login-screen layout.
+- TypeScript check, production build, contrast check, and secret scan: passed.
 
 ## 5. Live UI-to-Worker Preview — verified boundary
 
