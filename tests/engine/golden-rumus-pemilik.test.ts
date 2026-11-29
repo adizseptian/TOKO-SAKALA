@@ -512,7 +512,17 @@ describe('RUMUS PEMILIK & ACCEPTANCE TESTS — TOKO SAKALA', () => {
     // Selang melewati hari Jumat!
     const payloadUnfilled: TokoSakalaPayload = {
       products: [],
-      purchaseRecords: [],
+      // Establish the 20 baseline units with a recorded acquisition cost so this
+      // fixture isolates discount uncertainty rather than unknown opening modal.
+      purchaseRecords: [{
+        id: 'purchase-discount-baseline',
+        occurredAt: '2026-11-05T16:00:00Z',
+        productId: 'indomie',
+        packs: 1,
+        unitsPerPack: 20,
+        totalCost: 40000,
+        sourceMoney: 'PRIBADI',
+      }],
       stockMovements: [
         {
           id: 'chk-kamis',
@@ -755,10 +765,11 @@ describe('RUMUS PEMILIK & ACCEPTANCE TESTS — TOKO SAKALA', () => {
     expect(indomieStock.lastObservedUnits).toBe(20);
     // Penjualan: 70 pcs × Rp3.000 = Rp210.000
     expect(summary.grossSales.min).toBe(210000);
-    // Modal barang terjual: 70 pcs × Rp2.400 = Rp168.000
-    expect(summary.cogsKnown).toBe(168000);
-    // Laba setelah modal: Rp210.000 - Rp168.000 = Rp42.000
-    expect(summary.labaSetelahModal?.min).toBe(42000);
+    // 10 unit stok awal tanpa modal keluar lebih dahulu; 60 dari 70 unit
+    // penjualan berasal dari pembelian bermodal Rp2.400/pcs.
+    expect(summary.cogsKnown).toBe(144000);
+    // Laba setelah modal: Rp210.000 - Rp144.000 = Rp66.000.
+    expect(summary.labaSetelahModal?.min).toBe(66000);
   });
 });
 
