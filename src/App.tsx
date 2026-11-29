@@ -16,7 +16,7 @@ import { calculatePurchasePreview } from '@/engine/v1/purchase-preview';
 import {
   runStoreFinancialEngine,
   calculatePeriodSummary,
-  getProductLatestUnitCost,
+  getProductAverageUnitCost,
   hasDayInInterval,
   type StoreFinancialSummary,
   type DateRangePeriodSummary,
@@ -623,7 +623,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
     } else {
       setCardDraftQty(1);
       setCardDraftUnit('kemasan');
-      const oldModal = getProductLatestUnitCost(prod.id, docPayload, catalogList);
+      const oldModal = getProductAverageUnitCost(prod.id, docPayload, catalogList);
       const defaultPackCost = prod.costPerPack ?? (oldModal ? oldModal * prod.packSize : 0);
       setCardDraftCostStr(defaultPackCost > 0 ? String(defaultPackCost) : '');
       setCardDraftSourceMoney(purchaseSourceMoney);
@@ -645,7 +645,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
     const q = Math.max(1, newQty);
     setCardDraftQty(q);
     setCardValidationError(null);
-    const oldModal = getProductLatestUnitCost(prod.id, docPayload, catalogList);
+    const oldModal = getProductAverageUnitCost(prod.id, docPayload, catalogList);
     const packCost = prod.costPerPack ?? (oldModal ? oldModal * prod.packSize : 0);
     if (packCost > 0) {
       const isKemasan = cardDraftUnit !== 'pcs';
@@ -656,7 +656,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
 
   const handleCardUnitChange = (newUnit: 'kemasan' | 'pcs', prod: ProductItem) => {
     setCardDraftUnit(newUnit);
-    const oldModal = getProductLatestUnitCost(prod.id, docPayload, catalogList);
+    const oldModal = getProductAverageUnitCost(prod.id, docPayload, catalogList);
     const packCost = prod.costPerPack ?? (oldModal ? oldModal * prod.packSize : 0);
     if (packCost > 0) {
       const isKemasan = newUnit !== 'pcs';
@@ -766,7 +766,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
     const packSize = isKemasan ? selectedProduct.packSize : 1;
     const piecesToAdd = isKemasan ? qty * selectedProduct.packSize : qty;
 
-    const oldModalPerPcs = getProductLatestUnitCost(selectedProduct.id, docPayload, catalogList);
+    const oldModalPerPcs = getProductAverageUnitCost(selectedProduct.id, docPayload, catalogList);
     const defaultCostPerPack = selectedProduct.costPerPack ?? (oldModalPerPcs ? oldModalPerPcs * selectedProduct.packSize : 0);
     const defaultTotal = defaultCostPerPack > 0
       ? (isKemasan ? qty * defaultCostPerPack : Math.round((qty * defaultCostPerPack) / selectedProduct.packSize))
@@ -941,13 +941,8 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
       if (!isInitial && physicalCount < currentAvailable) {
         const soldUnits = currentAvailable - physicalCount;
         const totalSalesValue = soldUnits * prod.sellingPricePerUnit;
-        const latestUnitCost = getProductLatestUnitCost(pId, docPayload, catalogList);
-
         totalPcsSold += soldUnits;
         totalSalesRevenue += totalSalesValue;
-        if (latestUnitCost !== null) {
-          totalCogs += soldUnits * latestUnitCost;
-        }
 
         newSales.push({
           id: `sale-${pId}-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
@@ -966,6 +961,15 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
       stockMovements: [...newMovements, ...docPayload.stockMovements],
       salesRecords: [...newSales, ...docPayload.salesRecords],
     };
+
+    // Preview HPP and certainty from the same engine that powers the rest of the app.
+    const previousStockSummary = runStoreFinancialEngine(docPayload, catalogList, nowIso);
+    const nextStockSummary = runStoreFinancialEngine(nextPayload, catalogList, nowIso);
+    const previousUnitsSold = previousStockSummary.engineOutput.products.reduce((sum, product) => sum + product.unitsSold, 0);
+    const nextUnitsSold = nextStockSummary.engineOutput.products.reduce((sum, product) => sum + product.unitsSold, 0);
+    totalPcsSold = Math.max(0, nextUnitsSold - previousUnitsSold);
+    totalSalesRevenue = Math.max(0, nextStockSummary.grossSales.min - previousStockSummary.grossSales.min);
+    totalCogs = Math.max(0, nextStockSummary.cogsKnown - previousStockSummary.cogsKnown);
 
     const previousSnapshot = { ...docPayload };
     const ok = await executeSaveTransaction(
@@ -989,9 +993,11 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
         unitsSold: totalPcsSold,
         salesRevenue: totalSalesRevenue,
         cogsKnown: totalCogs,
-        grossProfit: totalSalesRevenue - totalCogs,
-        certainty: storeSummary.certainty,
-        notes,
+        grossProfit: nextStockSummary.engineOutput.totals.profit === null ? null : totalSalesRevenue - totalCogs,
+        certainty: nextStockSummary.certainty,
+        notes: nextStockSummary.certainty === 'BELUM_DIKETAHUI'
+          ? `${notes} Sebagian modal barang yang keluar belum diketahui; HPP dan laba belum dapat dipastikan.`
+          : notes,
         previousPayload: previousSnapshot,
       });
 
@@ -2814,7 +2820,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   const isKemasan = isOpened ? cardDraftUnit !== 'pcs' : true;
                   const packUnitName = item.unit.split(' ')[0] || item.unit;
                   const piecesToAdd = isKemasan ? cardDraftQty * item.packSize : cardDraftQty;
-                  const oldModalPerPcs = getProductLatestUnitCost(item.id, docPayload, catalogList);
+                  const oldModalPerPcs = getProductAverageUnitCost(item.id, docPayload, catalogList);
                   const totalCost = parseRupiahInput(cardDraftCostStr);
                   const newModalPerPcs = piecesToAdd > 0 && totalCost > 0 ? Math.round(totalCost / piecesToAdd) : (oldModalPerPcs || 0);
                   const isModalNaik = oldModalPerPcs !== null && totalCost > 0 && newModalPerPcs > oldModalPerPcs;
@@ -6220,7 +6226,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
 
       {/* Modal Dialog: Cek & Ubah Harga Jual saat Modal Naik */}
       {showPriceCheckModal && (() => {
-        const oldModalPerPcs = getProductLatestUnitCost(selectedProduct.id, docPayload, catalogList);
+        const oldModalPerPcs = getProductAverageUnitCost(selectedProduct.id, docPayload, catalogList);
         const isKemasan = purchaseUnit !== 'pcs';
         const piecesToAdd = isKemasan ? purchaseQty * selectedProduct.packSize : purchaseQty;
         const defaultCostPerPack = selectedProduct.costPerPack ?? (oldModalPerPcs ? oldModalPerPcs * selectedProduct.packSize : 0);
