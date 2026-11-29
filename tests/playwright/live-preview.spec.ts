@@ -46,6 +46,20 @@ test.describe("Live TOKO SAKALA Worker Preview — unauthenticated safety", () =
       error: "INVALID_OWNER_CREDENTIALS",
     });
 
+    const unexpectedField = await request.post("/api/auth/session", {
+      data: { apiKey: "invalid-preview-test-credential", role: "owner" },
+    });
+    expect(unexpectedField.status()).toBe(422);
+    expect(await unexpectedField.json()).toMatchObject({
+      ok: false,
+      error: "VALIDATION_FAILED",
+    });
+
+    const oversizedKey = await request.post("/api/auth/session", {
+      data: { apiKey: "x".repeat(513) },
+    });
+    expect(oversizedKey.status()).toBe(422);
+
     const crossOrigin = await request.post("/api/auth/session", {
       headers: { origin: "https://attacker.invalid" },
       data: { apiKey: "invalid-preview-test-credential" },
