@@ -5283,7 +5283,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                     <div className="product-info-text" style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                         <strong className="product-info-name" style={{ fontSize: '13.5px', fontWeight: 850 }}>{prod.name}</strong>
-                        <span className={\`catalog-active-tag \${prod.active === false ? 'inactive' : 'active'}\`}>{prod.active === false ? 'Nonaktif' : 'Aktif'}</span>
+                        <span className={'catalog-active-tag ' + (prod.active === false ? 'inactive' : 'active')}{prod.active === false ? 'Nonaktif' : 'Aktif'}</span>
                         {prod.isSample && (
                           <span style={{
                             fontSize: '9.5px',
