@@ -31,6 +31,22 @@ describe("ambiguous transaction write recovery", () => {
     expect(classifyTransactionRecovery(pending, persisted)).toBe("COMMITTED");
   });
 
+  it("treats omitted JSON fields and undefined object properties as the same payload", () => {
+    const expected = [{
+      id: "purchase:undefined:hash", kind: "purchase", idempotencyKey: "ts:undefined",
+      occurredAt: "2026-11-29T08:00:00.000Z",
+      payload: { id: "purchase-undefined", productId: "p1", note: undefined, totalCost: 24000 },
+      supersedesEventId: null,
+    }];
+    const persisted = [{
+      id: "purchase:undefined:hash", kind: "purchase", idempotency_key: "ts:undefined",
+      occurred_at: "2026-11-29T08:00:00.000Z",
+      payload: { id: "purchase-undefined", productId: "p1", totalCost: 24000 },
+      supersedes_event_id: null,
+    }];
+    expect(classifyTransactionRecovery(expected, persisted)).toBe("COMMITTED");
+  });
+
   it("confirms no commit when none of the attempted events is in the ledger", () => {
     expect(classifyTransactionRecovery(pending, [])).toBe("NOT_COMMITTED");
   });
