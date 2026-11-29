@@ -7,12 +7,17 @@
     "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": [
+      "/api/*"
+    ]
   },
-  "observability": { "enabled": true },
+  "observability": {
+    "enabled": true
+  },
   "previews": {
     "vars": {
-      "APP_ENV": "preview"
+      "APP_ENV": "preview",
+      "PREVIEW_NEON_BRANCH_ID": "br-jolly-frog-bidkcg9q"
     }
   }
 }
