@@ -1,0 +1,221 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const { mockSql } = vi.hoisted(() => ({ mockSql: vi.fn() }));
+
+vi.mock("@neondatabase/serverless", () => ({
+  neon: vi.fn(() => (...args: unknown[]) => mockSql(...args)),
+}));
+
+import worker from "../../worker/index";
+
+const ORIGIN = "https://preview.toko-sakala.test";
+const OWNER_KEY = "test-owner-access-key";
+const DATABASE_URL = "postgresql://test.invalid/test";
+const env = {
+  TOKO_OWNER_API_KEY: OWNER_KEY,
+  NEON_DATABASE_URL: DATABASE_URL,
+  ASSETS: { fetch: vi.fn(async () => new Response("asset")) },
+} as never;
+
+function request(path: string, init: RequestInit = {}) {
+  return new Request(new URL(path, ORIGIN), init);
+}
+
+async function ownerCookie(): Promise<string> {
+  const response = await worker.fetch(request("/api/auth/session", {
+    method: "POST",
+    headers: { origin: ORIGIN, "content-type": "application/json" },
+    body: JSON.stringify({ apiKey: OWNER_KEY }),
+  }), env);
+  expect(response.status).toBe(200);
+  const cookie = response.headers.get("set-cookie");
+  expect(cookie).toContain("HttpOnly");
+  expect(cookie).toContain("Secure");
+  expect(cookie).toContain("SameSite=Strict");
+  return cookie!.split(";")[0];
+}
+
+function validPurchaseEvent(overrides: Record<string, unknown> = {}) {
+  const occurredAt = "2026-11-29T08:00:00.000Z";
+  return {
+    id: "purchase:purchase-1:0000000000000000",
+    kind: "purchase",
+    occurredAt,
+    occurredPrecision: "INSTANT",
+    idempotencyKey: "ts:purchase-1-unique",
+    payload: {
+      id: "purchase-1",
+      occurredAt,
+      productId: "product-1",
+      packs: 1,
+      unitsPerPack: 24,
+      totalCost: 24000,
+      sourceMoney: "SETORAN",
+    },
+    ...overrides,
+  };
+}
+
+async function postBatch(cookie: string, events: unknown[], expectedLastSeq = 0) {
+  return worker.fetch(request("/api/v1/events/batch", {
+    method: "POST",
+    headers: {
+      origin: ORIGIN,
+      cookie,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({ expectedLastSeq, events }),
+  }), env);
+}
+
+describe("Cloudflare Worker P0 transaction boundary", () => {
+  beforeEach(() => {
+    mockSql.mockReset();
+  });
+
+  it("fails closed when transaction writes have no owner session", async () => {
+    const response = await worker.fetch(request("/api/v1/events/batch", {
+      method: "POST",
+      headers: { origin: ORIGIN, "content-type": "application/json" },
+      body: JSON.stringify({ expectedLastSeq: 0, events: [validPurchaseEvent()] }),
+    }), env);
+
+    expect(response.status).toBe(401);
+    expect(await response.json()).toMatchObject({ ok: false, error: "OWNER_SESSION_REQUIRED" });
+    expect(mockSql).not.toHaveBeenCalled();
+  });
+
+  it("rejects cross-origin transaction writes before database access", async () => {
+    const cookie = await ownerCookie();
+    const response = await worker.fetch(request("/api/v1/events/batch", {
+      method: "POST",
+      headers: {
+        origin: "https://attacker.invalid",
+        cookie,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ expectedLastSeq: 0, events: [validPurchaseEvent()] }),
+    }), env);
+
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({ error: "ORIGIN_NOT_ALLOWED" });
+    expect(mockSql).not.toHaveBeenCalled();
+  });
+
+  it("rejects malformed purchase payloads instead of accepting arbitrary JSON", async () => {
+    const cookie = await ownerCookie();
+    const event = validPurchaseEvent({
+      payload: {
+        id: "purchase-1",
+        occurredAt: "2026-11-29T08:00:00.000Z",
+        productId: "product-1",
+        packs: 1,
+        totalCost: "dua puluh empat ribu",
+      },
+    });
+    const response = await postBatch(cookie, [event]);
+
+    expect(response.status).toBe(422);
+    expect(await response.json()).toMatchObject({ ok: false, error: "VALIDATION_FAILED" });
+    expect(mockSql).not.toHaveBeenCalled();
+  });
+
+  it("rejects an envelope timestamp that differs from the domain payload timestamp", async () => {
+    const cookie = await ownerCookie();
+    const event = validPurchaseEvent({ occurredAt: "2026-11-29T09:00:00.000Z" });
+    const response = await postBatch(cookie, [event]);
+
+    expect(response.status).toBe(422);
+    expect(await response.json()).toMatchObject({ ok: false, error: "VALIDATION_FAILED" });
+    expect(mockSql).not.toHaveBeenCalled();
+  });
+
+  it("rejects duplicate idempotency keys within one batch before database access", async () => {
+    const cookie = await ownerCookie();
+    const first = validPurchaseEvent();
+    const second = validPurchaseEvent({ id: "purchase:purchase-2:0000000000000000" });
+    const response = await postBatch(cookie, [first, second]);
+
+    expect(response.status).toBe(422);
+    expect(await response.json()).toMatchObject({ error: "DUPLICATE_IDEMPOTENCY_KEY_IN_BATCH" });
+    expect(mockSql).not.toHaveBeenCalled();
+  });
+
+  it("returns the database duplicate result as a successful idempotent retry", async () => {
+    const cookie = await ownerCookie();
+    mockSql.mockResolvedValueOnce([{
+      result: {
+        ok: true,
+        duplicate: true,
+        lastSeq: 7,
+        events: [{ id: "purchase:purchase-1:0000000000000000", seq: 7, kind: "purchase" }],
+      },
+    }]);
+
+    const response = await postBatch(cookie, [validPurchaseEvent()], 0);
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ ok: true, duplicate: true, lastSeq: 7 });
+    expect(mockSql).toHaveBeenCalledTimes(1);
+  });
+
+  it("maps stale sequence conflicts to HTTP 409 without reporting success", async () => {
+    const cookie = await ownerCookie();
+    mockSql.mockRejectedValueOnce(new Error("TS_SEQUENCE_CONFLICT"));
+
+    const response = await postBatch(cookie, [validPurchaseEvent()], 2);
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ ok: false, error: "SEQUENCE_CONFLICT" });
+  });
+
+  it("returns a controlled failure when the database is unavailable", async () => {
+    const cookie = await ownerCookie();
+    mockSql.mockRejectedValueOnce(new Error("network connection failed"));
+
+    const response = await postBatch(cookie, [validPurchaseEvent()]);
+
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({ ok: false, error: "DATABASE_OPERATION_FAILED" });
+  });
+
+  it("rejects corrections that do not match the required immutable-period contract", async () => {
+    const cookie = await ownerCookie();
+    const event = {
+      id: "correction:correction-1:0000000000000000",
+      kind: "correction",
+      occurredAt: "2026-11-29T08:00:00.000Z",
+      occurredPrecision: "INSTANT",
+      idempotencyKey: "ts:correction-invalid",
+      payload: {
+        id: "correction-1",
+        occurredAt: "2026-11-29T08:00:00.000Z",
+        targetType: "PURCHASE",
+        targetId: "purchase-1",
+        reason: "Koreksi nota",
+        previousValueJson: "{}",
+        newValueJson: "{}",
+      },
+    };
+    const response = await postBatch(cookie, [event]);
+
+    expect(response.status).toBe(422);
+    expect(await response.json()).toMatchObject({ ok: false, error: "VALIDATION_FAILED" });
+    expect(mockSql).not.toHaveBeenCalled();
+  });
+
+  it("returns the owner session cookie as HttpOnly, Secure and SameSite=Strict", async () => {
+    const response = await worker.fetch(request("/api/auth/session", {
+      method: "POST",
+      headers: { origin: ORIGIN, "content-type": "application/json" },
+      body: JSON.stringify({ apiKey: OWNER_KEY }),
+    }), env);
+    const cookie = response.headers.get("set-cookie") || "";
+
+    expect(response.status).toBe(200);
+    expect(cookie).toContain("__Host-toko_sakala_session=");
+    expect(cookie).toContain("HttpOnly");
+    expect(cookie).toContain("Secure");
+    expect(cookie).toContain("SameSite=Strict");
+  });
+});
