@@ -185,6 +185,8 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
     return 'SETORAN';
   });
   const [catatSort, setCatatSort] = useState<'terbaru' | 'alphabetical'>('terbaru');
+  const [catalogSearch, setCatalogSearch] = useState<string>('');
+  const [catalogCategory, setCatalogCategory] = useState<string>('Semua');
 
   // Master Product Modal State
   const [showAddProductModal, setShowAddProductModal] = useState<boolean>(false);
@@ -2120,6 +2122,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   className="executive-card"
                   style={{ marginBottom: '10px' }}
                   onClick={() => setCurrentScreen('setoran')}
+                  onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setCurrentScreen('setoran'); } }}
                   role="button"
                   tabIndex={0}
                 >
@@ -2178,7 +2181,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                           />
                         </div>
                         <span style={{ fontSize: '8px', color: 'rgba(255,255,255,0.45)', letterSpacing: '0.05em' }}>
-                          NO. 8820 · SAKALA REGISTER
+                          RINGKASAN UANG TOKO
                         </span>
                       </div>
                     </div>
@@ -2213,7 +2216,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                         borderRadius: '20px',
                       }}>
                         <ShieldCheck size={12} color="#D7FA4A" />
-                        <span>Audit Siap</span>
+                        <span>Perhitungan pasti</span>
                       </span>
                     )}
                   </div>
@@ -2280,6 +2283,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   className="executive-card"
                   style={{ marginBottom: '10px' }}
                   onClick={() => setCurrentScreen('setoran')}
+                  onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setCurrentScreen('setoran'); } }}
                   role="button"
                   tabIndex={0}
                 >
@@ -2342,7 +2346,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                       border: '1px solid rgba(215, 250, 74, 0.3)',
                     }}>
                       <ShieldCheck size={12} color="#D7FA4A" />
-                      <span>Terverifikasi Lengkap</span>
+                      <span>Tidak ada sisa setoran</span>
                     </span>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
@@ -3242,8 +3246,9 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
 
             {/* Pro Merchant Audit Header & Progress Strip (Item 1) */}
             {(() => {
-              const checkedCount = Object.values(stockCounts).filter(v => v !== null).length;
-              const totalCount = catalogList.length;
+              const stockScope = catalogList.filter(product => product.active !== false);
+              const checkedCount = stockScope.filter(product => Object.prototype.hasOwnProperty.call(stockCounts, product.id) && stockCounts[product.id] !== null).length;
+              const totalCount = stockScope.length;
               const pct = totalCount > 0 ? Math.round((checkedCount / totalCount) * 100) : 0;
 
               return (
@@ -3268,6 +3273,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
             {/* Stock List with Machined Cards or Minimalist Empty State (Item 4) */}
             {(() => {
               const filteredCatalog = catalogList.filter((item) => {
+                if (item.active === false) return false;
                 const matchCat = stokCategory === 'Semua' || item.category === stokCategory;
                 const matchSearch = item.name.toLowerCase().includes(stokSearch.toLowerCase());
                 return matchCat && matchSearch;
@@ -3708,7 +3714,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   {/* Column 1: Setoran Seharusnya */}
                   <div className="slip-metric-card">
                     <div className="slip-metric-label">
-                      <span>Target Buku</span>
+                      <span>Seharusnya diserahkan</span>
                       <InfoButton
                         size={11}
                         onClick={() => {
@@ -3758,7 +3764,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   {/* Column 2: Uang Fisik Diterima with Direct Tactile Input */}
                   <div className="slip-metric-card">
                     <div className="slip-metric-label">
-                      <span>Hitung Fisik</span>
+                      <span>Uang diterima</span>
                     </div>
                     <div className="slip-inline-input-box">
                       <span className="slip-inline-prefix">Rp</span>
@@ -5238,8 +5244,27 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
         {/* ======================================================== */}
         {currentScreen === 'barang' && (
           <div className="screen-reveal">
+            <div className="catalog-toolbar">
+              <div className="search-wrapper">
+                <div className="search-input-box">
+                  <Search className="search-icon" size={17} />
+                  <input type="search" value={catalogSearch} onChange={(event) => setCatalogSearch(event.target.value)} placeholder="Cari nama barang..." aria-label="Cari produk di katalog" />
+                </div>
+              </div>
+              <div className="category-chips-row" aria-label="Filter kategori katalog">
+                {['Semua', 'Makanan', 'Minuman', 'Rokok', 'Lainnya'].map((category) => (
+                  <button key={category} type="button" className={`filter-chip ${catalogCategory === category ? 'active' : ''}`} aria-pressed={catalogCategory === category} onClick={() => setCatalogCategory(category)}>{category}</button>
+                ))}
+              </div>
+            </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              {catalogList.map((prod) => {
+              {catalogList.filter((product) => product.name.toLowerCase().includes(catalogSearch.trim().toLowerCase()) && (catalogCategory === 'Semua' || product.category === catalogCategory)).length === 0 ? (
+                <div className="form-card catalog-empty" role="status">
+                  <strong>Produk tidak ditemukan</strong>
+                  <span>Ubah kata pencarian atau pilih kategori lain.</span>
+                  <button type="button" className="btn btn-paper" onClick={() => { setCatalogSearch(''); setCatalogCategory('Semua'); }}>Reset pencarian</button>
+                </div>
+              ) : catalogList.filter((product) => product.name.toLowerCase().includes(catalogSearch.trim().toLowerCase()) && (catalogCategory === 'Semua' || product.category === catalogCategory)).map((prod) => {
                 const unitClean = prod.unit.includes('(') ? prod.unit : `${prod.unit} (${prod.packSize} pcs)`;
                 return (
                   <div
