@@ -1,5 +1,18 @@
 import { neon } from "@neondatabase/serverless";
 import { z } from "zod";
+import {
+  AppSettingsSchema,
+  ClosedPeriodSchema,
+  CorrectionRecordSchema,
+  DepositRecordSchema,
+  ExpenseRecordSchema,
+  OtherIncomeRecordSchema,
+  OwnerWithdrawalRecordSchema,
+  PurchaseRecordSchema,
+  SalesRecordSchema,
+  StockMovementSchema,
+  StorageProductSchema,
+} from "../src/storage/types";
 
 interface AssetBinding { fetch(request: Request): Promise<Response>; }
 export interface Env {
@@ -9,25 +22,84 @@ export interface Env {
 }
 
 const STORE_KEY = "toko-sakala-main";
+
+const EventPayloadSchemas = {
+  product_upsert: StorageProductSchema,
+  product_removed: z.object({ id: z.string().min(1).max(128) }).strict(),
+  record_removed: z.object({
+    targetType: z.enum(["product", "stockMovement", "purchase", "sale", "expense", "deposit", "ownerWithdrawal", "otherIncome"]),
+    id: z.string().min(1).max(128),
+  }).strict(),
+  stock_movement: StockMovementSchema,
+  purchase: PurchaseRecordSchema,
+  sale: SalesRecordSchema,
+  expense: ExpenseRecordSchema,
+  deposit: DepositRecordSchema,
+  owner_withdrawal: OwnerWithdrawalRecordSchema,
+  other_income: OtherIncomeRecordSchema,
+  period_closed: ClosedPeriodSchema,
+  correction: CorrectionRecordSchema,
+  settings_updated: AppSettingsSchema,
+  duplicate_marked: z.object({
+    duplicateEventId: z.string().min(1).max(128),
+    canonicalEventId: z.string().min(1).max(128).optional(),
+  }).strict(),
+} as const;
+
+type EventKind = keyof typeof EventPayloadSchemas;
+const EventKindSchema = z.enum(Object.keys(EventPayloadSchemas) as [EventKind, ...EventKind[]]);
+
 const EventInputSchema = z.object({
   id: z.string().min(1).max(128),
-  kind: z.enum([
-    "opening_stock", "purchase", "stock_check", "loss", "expense",
-    "other_income", "deposit", "cash_adjustment", "price_change",
-    "no_sales_statement", "discount", "correction",
-    "product_upsert", "product_removed", "record_removed", "stock_movement", "sale", "owner_withdrawal", "period_closed", "settings_updated", "duplicate_marked"
-  ]),
+  kind: EventKindSchema,
   occurredAt: z.string().datetime({ offset: true }).nullable(),
   occurredPrecision: z.enum(["INSTANT", "DATE_ONLY", "KNOWN_INTERVAL", "NOT_APPLICABLE"]),
   idempotencyKey: z.string().min(8).max(128),
   payload: z.record(z.string(), z.unknown()),
-  supersedesEventId: z.string().max(128).nullable().optional()
+  supersedesEventId: z.string().min(1).max(128).nullable().optional()
 }).superRefine((event, ctx) => {
-  if (event.occurredAt === null && event.occurredPrecision !== "NOT_APPLICABLE") ctx.addIssue({ code: "custom", path: ["occurredPrecision"], message: "Null occurredAt requires NOT_APPLICABLE" });
-  if (event.occurredAt !== null && event.occurredPrecision === "NOT_APPLICABLE") ctx.addIssue({ code: "custom", path: ["occurredPrecision"], message: "NOT_APPLICABLE requires null occurredAt" });
-});
-const BatchInputSchema = z.object({ expectedLastSeq: z.number().int().nonnegative().safe(), events: z.array(EventInputSchema).min(1).max(200) });
+  if (event.occurredAt === null && event.occurredPrecision !== "NOT_APPLICABLE") {
+    ctx.addIssue({ code: "custom", path: ["occurredPrecision"], message: "Null occurredAt requires NOT_APPLICABLE" });
+  }
+  if (event.occurredAt !== null && event.occurredPrecision === "NOT_APPLICABLE") {
+    ctx.addIssue({ code: "custom", path: ["occurredPrecision"], message: "NOT_APPLICABLE requires null occurredAt" });
+  }
 
+  const payloadResult = EventPayloadSchemas[event.kind].safeParse(event.payload);
+  if (!payloadResult.success) {
+    for (const issue of payloadResult.error.issues) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["payload", ...issue.path],
+        message: issue.message,
+      });
+    }
+  }
+
+  const payload = event.payload as Record<string, unknown>;
+  const payloadOccurredAt = event.kind === "period_closed"
+    ? payload.closedAt
+    : "occurredAt" in payload ? payload.occurredAt : undefined;
+  if (payloadOccurredAt !== undefined && payloadOccurredAt !== event.occurredAt) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["occurredAt"],
+      message: "Event timestamp must match the timestamp in its payload",
+    });
+  }
+  if ((event.kind === "product_upsert" || event.kind === "settings_updated")
+      && (event.occurredAt !== null || event.occurredPrecision !== "NOT_APPLICABLE")) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["occurredAt"],
+      message: "Product and settings events must use NOT_APPLICABLE time precision",
+    });
+  }
+});
+const BatchInputSchema = z.object({
+  expectedLastSeq: z.number().int().nonnegative().safe(),
+  events: z.array(EventInputSchema).min(1).max(200),
+});
 function json(payload: unknown, status = 200): Response {
   return new Response(JSON.stringify(payload), { status, headers: {
     "content-type": "application/json; charset=utf-8",
