@@ -18,6 +18,8 @@ interface AssetBinding { fetch(request: Request): Promise<Response>; }
 export interface Env {
   NEON_DATABASE_URL?: string;
   TOKO_OWNER_API_KEY?: string;
+  APP_ENV?: string;
+  PREVIEW_NEON_BRANCH_ID?: string;
   ASSETS: AssetBinding;
 }
 
@@ -167,6 +169,36 @@ function ownerKeyMatches(supplied: unknown, expected: string): boolean {
   return mismatch === 0;
 }
 
+/**
+ * Preview is fail-closed: it must carry an explicit Neon branch ID and the
+ * connected database must contain a matching PREVIEW guard row. Production
+ * requests do not use this branch-only guard.
+ */
+async function previewDatabaseTargetIsAllowed(
+  sql: ReturnType<typeof neon>,
+  env: Env,
+): Promise<boolean> {
+  if (env.APP_ENV !== "preview") return true;
+  const expectedBranchId = env.PREVIEW_NEON_BRANCH_ID?.trim();
+  if (!expectedBranchId) return false;
+
+  try {
+    const rows = await sql`
+      SELECT g.branch_id, g.environment
+      FROM toko_sakala.preview_environment_guard g
+      JOIN toko_sakala.stores s ON s.id = g.store_id
+      WHERE s.store_key = ${STORE_KEY}
+      LIMIT 1
+    `;
+    return rows.length === 1
+      && rows[0].environment === "PREVIEW"
+      && rows[0].branch_id === expectedBranchId;
+  } catch {
+    // Missing guard table / row / permission is a safety failure, not a fallback.
+    return false;
+  }
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
@@ -180,6 +212,9 @@ export default {
       if (!env.NEON_DATABASE_URL) return json({ ok: false, error: "DATABASE_NOT_CONFIGURED" }, 503);
       try {
         const sql = neon(env.NEON_DATABASE_URL);
+        if (!(await previewDatabaseTargetIsAllowed(sql, env))) {
+          return json({ ok: false, error: "PREVIEW_DATABASE_ISOLATION_REQUIRED" }, 503);
+        }
         const rows = await sql`
           SELECT
             to_regclass('toko_sakala.events') IS NOT NULL AS schema_ready,
@@ -240,6 +275,9 @@ export default {
           supersedesEventId: event.supersedesEventId ?? null
         })));
         const sql = neon(env.NEON_DATABASE_URL);
+        if (!(await previewDatabaseTargetIsAllowed(sql, env))) {
+          return json({ ok: false, error: "PREVIEW_DATABASE_ISOLATION_REQUIRED" }, 503);
+        }
         const rows = await sql`
           SELECT toko_sakala.append_events_batch(${STORE_KEY}, ${input.expectedLastSeq}, ${JSON.stringify(events)}::jsonb) AS result
         `;
@@ -270,6 +308,9 @@ export default {
 
       try {
         const sql = neon(env.NEON_DATABASE_URL);
+        if (!(await previewDatabaseTargetIsAllowed(sql, env))) {
+          return json({ ok: false, error: "PREVIEW_DATABASE_ISOLATION_REQUIRED" }, 503);
+        }
         if (request.method === "GET") {
           const afterSeq = Math.max(0, Number(url.searchParams.get("afterSeq") || 0));
           const limit = Math.min(500, Math.max(1, Number(url.searchParams.get("limit") || 100)));
