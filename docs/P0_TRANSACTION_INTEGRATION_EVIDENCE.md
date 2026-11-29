@@ -10,6 +10,7 @@ Scope: isolated Neon test branches only. Neon Production and the production Clou
 - Disposable database integration branch: `p0-transaction-integration-20261129` (`br-tiny-firefly-bi3nolfi`), parented to the clean Preview branch.
 - Separate empty UI Preview branch: `toko-sakala-ui-preview-20261129` (`br-withered-tree-binu6edw`), parented to the clean Preview branch.
 - Both Preview branches are non-default and not the Production branch.
+- The separate UI Preview branch remains empty: 0 events, 0 receipts, and 0 audit rows; its guard row matches its own branch ID.
 - Preview guard table and matching `PREVIEW` branch identity were verified on the clean Preview branch and UI Preview branch.
 - Before integration testing, the clean UI Preview branch had 0 events, 0 command receipts, and 0 audit rows.
 
@@ -22,6 +23,7 @@ Executed the real `toko_sakala.append_events_batch` database function on the dis
 | Append first expense event | Accepted at sequence 1 |
 | Retry identical event with same idempotency key and stale expected sequence | Returned `duplicate: true`; no second event |
 | Reuse idempotency key with different payload hash | Rejected: `TS_IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD` |
+| Reuse an existing event primary key with a different idempotency key | Rejected by PostgreSQL unique constraint (`SQLSTATE 23505`); Worker maps it to HTTP 409 `EVENT_ID_ALREADY_EXISTS` |
 | Append new event with stale expected sequence | Rejected: `TS_SEQUENCE_CONFLICT` |
 | Close a valid period | Accepted at sequence 2 |
 | Reuse closed-period identity | Rejected: `TS_CLOSED_PERIOD_IMMUTABLE` |
@@ -48,6 +50,8 @@ This validates the database transaction function, idempotent replay, optimistic 
 ## 3. Worker security hardening in this PR
 
 - Strict Zod object contracts for event payloads and batch envelopes; unexpected fields are rejected rather than silently persisted.
+- Duplicate event primary-key collisions return a specific HTTP 409 conflict instead of a generic database 503.
+- Ambiguous-response recovery compares payloads using JSON transport semantics: undefined object properties are omitted and undefined array slots become null, avoiding false conflicts after serialization.
 - Payloads are normalized through their event schema before persistence.
 - SHA-256 idempotency fingerprints use canonical JSON ordering so equivalent object key order does not change the hash.
 - Request body limits use UTF-8 byte length, not JavaScript character count.
@@ -56,14 +60,15 @@ This validates the database transaction function, idempotent replay, optimistic 
 
 ## 4. Automated test evidence
 
-Latest PR head at time of verification: `b3da0812e9b79f1d5a41c3cd370876640caf68fe`.
+Latest executable PR head verified by CI: `cf148bb5144fd2a0afc2fb8efc54a9780b94363b`. Both GitHub Verify and TOKO SAKALA Quality Gate completed successfully.
 
 - GitHub Verify workflow: passed.
 - TOKO SAKALA Quality Gate: passed.
-- Vitest: 139 tests passed across 26 files.
-- Worker contract/security tests added: 15 passed.
+- Vitest: 142 tests passed across 26 files.
+- Worker contract/security tests added: 16 passed.
 - Existing Worker tests: 17 passed.
-- Playwright browser smoke tests: 3 passed.
+- Playwright: 5 tests passed, including the purchase UI flow, reload/read-back, and ambiguous-response recovery against a mocked Worker contract.
+- Authenticated UI Playwright tests use a mocked Worker; they are not a live Neon end-to-end test.
 - TypeScript check and production build: passed.
 - Secret scan: passed.
 
