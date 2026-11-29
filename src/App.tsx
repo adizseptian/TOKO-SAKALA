@@ -1002,6 +1002,10 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
   };
 
   const handleSaveDeposit = async () => {
+    if (!storeSummary.hasNewDepositDue || storeSummary.remainingDeposit <= 0) {
+      showToast('Tidak ada kewajiban setoran yang belum dibayar. Setoran sebelumnya hanya ditampilkan sebagai riwayat.');
+      return;
+    }
     const isCashCounted = receivedAmountInput !== null || Object.values(denominations).some(v => v > 0);
     if (!isCashCounted) {
       showToast('Harap hitung atau isi nominal uang fisik terlebih dahulu.');
@@ -3981,6 +3985,8 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                     boxShadow: '0 4px 14px rgba(255, 90, 31, 0.35), 0 2px 0 var(--ink)',
                   }}
                   onClick={handleSaveDeposit}
+                  disabled={!storeSummary.hasNewDepositDue || storeSummary.remainingDeposit <= 0}
+                  aria-disabled={!storeSummary.hasNewDepositDue || storeSummary.remainingDeposit <= 0}
                 >
                   <ShieldCheck size={18} strokeWidth={2.5} />
                   <span>Simpan Setoran ke-{(docPayload.deposits?.length || 0) + 1}</span>
