@@ -14,7 +14,21 @@ Jika `APP_ENV=preview`, Worker mensyaratkan semua hal berikut sebelum `/api/read
 
 Kegagalan query, tabel yang tidak ada, baris yang tidak ada, atau ketidakcocokan branch ID menghasilkan HTTP 503 `PREVIEW_DATABASE_ISOLATION_REQUIRED`. Tidak ada fallback ke Production.
 
-Production Worker tidak mengaktifkan pemeriksaan ini karena `APP_ENV` tidak disetel ke `preview`.
+Production Worker tidak mengaktifkan pemeriksaan ini karena `APP_ENV` tidak disetel ke `preview`. Jangan pernah menambahkan branch ID atau secret Preview ke top-level Production vars.
+
+## Konfigurasi Preview aktif
+
+Preview branch yang saat ini dipakai untuk PR #6:
+
+- Neon project: `dawn-sky-51797312`
+- Neon Preview branch: `pr5-worker-preview-clean`
+- Neon branch ID: `br-jolly-frog-bidkcg9q`
+- Worker Preview: `fix/p0-p1-stock-deposit-ux`
+- Preview URL: `https://fix-p0-p1-stock-deposit-ux-toko-sakala.adizseptian.workers.dev`
+
+File `wrangler.jsonc` memuat `previews.vars.APP_ENV = "preview"` dan `previews.vars.PREVIEW_NEON_BRANCH_ID = "br-jolly-frog-bidkcg9q"`. Nilai tersebut harus tetap sama dengan secret `NEON_DATABASE_URL` yang menunjuk ke branch di atas. Jangan ubah ke ID branch lain tanpa mengubah connection string Preview dan guard row secara bersamaan.
+
+Workflow `.github/workflows/preview-readiness.yml` melakukan probe live `GET /api/ready` dan browser QA tanpa autentikasi pada URL Preview tersebut. Readiness lulus membuktikan branch guard cocok; itu tidak menggantikan transaksi UI berautentikasi.
 
 ## Menyiapkan cabang uji Neon
 
