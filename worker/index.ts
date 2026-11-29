@@ -1,17 +1,17 @@
 import { neon, type NeonQueryFunction } from "@neondatabase/serverless";
 import { z } from "zod";
 import {
-  AppSettingsSchema.strict(),
-  ClosedPeriodSchema.strict(),
+  AppSettingsSchema,
+  ClosedPeriodSchema,
   CorrectionRecordSchema,
-  DepositRecordSchema.strict(),
-  ExpenseRecordSchema.strict(),
-  OtherIncomeRecordSchema.strict(),
-  OwnerWithdrawalRecordSchema.strict(),
-  PurchaseRecordSchema.strict(),
-  SalesRecordSchema.strict(),
-  StockMovementSchema.strict(),
-  StorageProductSchema.strict(),
+  DepositRecordSchema,
+  ExpenseRecordSchema,
+  OtherIncomeRecordSchema,
+  OwnerWithdrawalRecordSchema,
+  PurchaseRecordSchema,
+  SalesRecordSchema,
+  StockMovementSchema,
+  StorageProductSchema,
 } from "../src/storage/types";
 
 interface AssetBinding { fetch(request: Request): Promise<Response>; }
@@ -26,24 +26,24 @@ export interface Env {
 const STORE_KEY = "toko-sakala-main";
 
 const EventPayloadSchemas = {
-  product_upsert: StorageProductSchema,
+  product_upsert: StorageProductSchema.strict(),
   product_removed: z.object({ id: z.string().min(1).max(128) }).strict(),
   record_removed: z.object({
     targetType: z.enum(["product", "stockMovement", "purchase", "sale", "expense", "deposit", "ownerWithdrawal", "otherIncome"]),
     id: z.string().min(1).max(128),
   }).strict(),
-  stock_movement: StockMovementSchema,
-  purchase: PurchaseRecordSchema,
-  sale: SalesRecordSchema,
-  expense: ExpenseRecordSchema,
-  deposit: DepositRecordSchema,
-  owner_withdrawal: OwnerWithdrawalRecordSchema,
-  other_income: OtherIncomeRecordSchema,
-  period_closed: ClosedPeriodSchema,
+  stock_movement: StockMovementSchema.strict(),
+  purchase: PurchaseRecordSchema.strict(),
+  sale: SalesRecordSchema.strict(),
+  expense: ExpenseRecordSchema.strict(),
+  deposit: DepositRecordSchema.strict(),
+  owner_withdrawal: OwnerWithdrawalRecordSchema.strict(),
+  other_income: OtherIncomeRecordSchema.strict(),
+  period_closed: ClosedPeriodSchema.strict(),
   // New corrections must always target a server-verified closed period.
   // The general read schema remains backward-compatible with older snapshots.
   correction: CorrectionRecordSchema.extend({ closedPeriodId: z.string().min(1) }).strict(),
-  settings_updated: AppSettingsSchema,
+  settings_updated: AppSettingsSchema.strict(),
   duplicate_marked: z.object({
     duplicateEventId: z.string().min(1).max(128),
     canonicalEventId: z.string().min(1).max(128).optional(),
