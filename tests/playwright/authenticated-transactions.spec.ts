@@ -365,6 +365,13 @@ test.describe("P1 authenticated screen QA — mocked Worker, no Neon writes", ()
       await expect(page.getByRole("heading", { name: "Laporan Keuangan", exact: true })).toBeVisible();
       await expect(page.getByRole("heading", { name: "Penutupan Periode", exact: true })).toBeVisible();
       await expect(page.getByRole("heading", { name: "Koreksi dari Periode Sebelumnya", exact: true })).toBeVisible();
+      const monthPeriod = page.getByRole("button", { name: "Bulan", exact: true });
+      await expect(page.getByRole("button", { name: "Hari", exact: true })).toHaveAttribute("aria-pressed", "true");
+      await monthPeriod.click();
+      await expect(monthPeriod).toHaveAttribute("aria-pressed", "true");
+      await expect(page.getByText(/Rentang terpilih:/)).toBeVisible();
+      await page.getByRole("button", { name: "Hari", exact: true }).click();
+      await expect(page.getByRole("button", { name: "Hari", exact: true })).toHaveAttribute("aria-pressed", "true");
       await expectNoHorizontalOverflow(page, width, "Laporan dan penutupan periode");
 
       // 8. Koreksi dan riwayat
