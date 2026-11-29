@@ -168,16 +168,20 @@ export function buildEngineInputFromPayload(
   const sortedMovements = [...(payload.stockMovements || [])].sort(
     (a, b) => Date.parse(a.occurredAt) - Date.parse(b.occurredAt)
   );
+  const purchaseMovementMatches = new Map<string, number>();
+  for (const purchase of payload.purchaseRecords || []) {
+    const key = `${purchase.productId}|${Date.parse(purchase.occurredAt)}|${purchase.packs * purchase.unitsPerPack}`;
+    purchaseMovementMatches.set(key, (purchaseMovementMatches.get(key) || 0) + 1);
+  }
 
   for (const mov of sortedMovements) {
     if (mov.type === 'IN_PURCHASE') {
       // Normal purchases already have a cost-bearing PurchaseRecord. Only create
       // an unknown-cost stock receipt when the movement has no matching record.
-      const representedByPurchase = (payload.purchaseRecords || []).some((purchase) =>
-        purchase.productId === mov.productId &&
-        Date.parse(purchase.occurredAt) === Date.parse(mov.occurredAt) &&
-        purchase.packs * purchase.unitsPerPack === mov.quantity
-      );
+      const key = `${mov.productId}|${Date.parse(mov.occurredAt)}|${mov.quantity}`;
+      const matches = purchaseMovementMatches.get(key) || 0;
+      const representedByPurchase = matches > 0;
+      if (representedByPurchase) purchaseMovementMatches.set(key, matches - 1);
       productHasBaseline.add(mov.productId);
       if (!representedByPurchase && mov.quantity > 0) {
         events.push({
