@@ -312,7 +312,7 @@ describe("Cloudflare Worker P0 transaction boundary", () => {
   it("blocks Preview transaction writes before append when the Neon branch marker mismatches", async () => {
     const cookie = await ownerCookie();
     const previewEnv = {
-      ...env,
+      ...baseEnv,
       APP_ENV: "preview",
       PREVIEW_NEON_BRANCH_ID: "br-preview-expected",
     } as never;
@@ -333,7 +333,7 @@ describe("Cloudflare Worker P0 transaction boundary", () => {
 
   it("allows Preview readiness only when the Neon branch marker exactly matches", async () => {
     const previewEnv = {
-      ...env,
+      ...baseEnv,
       APP_ENV: "preview",
       PREVIEW_NEON_BRANCH_ID: "br-preview-safe",
     } as never;
