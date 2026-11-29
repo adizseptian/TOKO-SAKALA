@@ -255,3 +255,137 @@ test.describe("Authenticated UI transaction flow — mocked Worker contract, not
     expect(ledger.events.filter((event) => event.kind === "purchase")).toHaveLength(1);
   });
 });
+
+
+async function logInOwner(page: Page) {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Akses Pemilik TOKO SAKALA" })).toBeVisible();
+  await page.getByLabel("Kunci akses pemilik").fill("playwright-preview-owner-key");
+  await page.getByRole("button", { name: "Masuk ke TOKO SAKALA" }).click();
+  await expect(page.getByRole("heading", { name: /Halo, Juragan/ })).toBeVisible();
+}
+
+async function navigatePrimary(page: Page, desktopName: string, mobileName: string) {
+  const desktopButton = page.locator(".desktop-rail").getByRole("button", { name: desktopName, exact: true });
+  if (await desktopButton.isVisible()) {
+    await desktopButton.click();
+    return;
+  }
+  await page.locator(".dock-wrapper").getByRole("button", { name: mobileName, exact: true }).click();
+}
+
+async function openMoreTool(page: Page, toolName: RegExp) {
+  await navigatePrimary(page, "Semua Alat", "Lainnya");
+  await page.getByRole("button", { name: toolName }).click();
+}
+
+async function expectNoHorizontalOverflow(page: Page, width: number, screenName: string) {
+  const geometry = await page.evaluate(() => ({
+    document: document.documentElement.scrollWidth,
+    body: document.body.scrollWidth,
+    viewport: window.innerWidth,
+  }));
+  expect(geometry.viewport, `${screenName}: viewport width`).toBe(width);
+  expect(geometry.document, `${screenName}: document horizontal overflow`).toBeLessThanOrEqual(width);
+  expect(geometry.body, `${screenName}: body horizontal overflow`).toBeLessThanOrEqual(width);
+}
+
+test.describe("P1 authenticated screen QA — mocked Worker, no Neon writes", () => {
+  test("all nine P1 destinations remain usable without horizontal overflow at every target width", async ({ page }, testInfo) => {
+    test.setTimeout(180_000);
+    await installMockWorker(page);
+    await logInOwner(page);
+
+    const widths = [320, 360, 390, 430, 768, 1024, 1280, 1440];
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 900 });
+
+      // 1. Beranda
+      await navigatePrimary(page, "Beranda", "Beranda");
+      await expect(page.getByRole("heading", { name: /Halo, Juragan/ })).toBeVisible();
+      await expectNoHorizontalOverflow(page, width, "Beranda");
+
+      // 2. Belanja
+      await navigatePrimary(page, "Catat Belanja", "Catat Belanja");
+      await expect(page.getByRole("heading", { name: "Catat Belanja", exact: true })).toBeVisible();
+      await expect(page.getByRole("heading", { name: /Pilih barang/ })).toBeVisible();
+      await expectNoHorizontalOverflow(page, width, "Belanja");
+
+      // 3. Cek stok
+      await navigatePrimary(page, "Cek Sisa Stok", "Stok");
+      await expect(page.getByRole("heading", { name: "Cek Sisa Stok", exact: true })).toBeVisible();
+      await expect(page.getByRole("progressbar", { name: /Kemajuan audit/ })).toBeVisible();
+      await expectNoHorizontalOverflow(page, width, "Cek stok");
+
+      // 4. Barang rusak — modal launched from the stock screen
+      await page.getByRole("button", { name: /Catat barang rusak/i }).click();
+      const damageDialog = page.getByRole("dialog", { name: "Catat Barang Rusak" });
+      await expect(damageDialog).toBeVisible();
+      await expect(damageDialog.getByLabel("Pilih Barang yang Rusak")).toBeVisible();
+      await expect(damageDialog.getByRole("button", { name: /Pecah \/ Rusak/ })).toHaveAttribute("aria-pressed", "true");
+      await expectNoHorizontalOverflow(page, width, "Barang rusak");
+      await damageDialog.getByRole("button", { name: "Tutup dialog" }).click();
+      await expect(damageDialog).toHaveCount(0);
+
+      // 5. Setoran
+      await navigatePrimary(page, "Setoran Karyawan", "Setoran");
+      await expect(page.getByRole("heading", { name: /Setoran ke-/ })).toBeVisible();
+      await expect(page.getByText("Seharusnya diserahkan", { exact: true })).toBeVisible();
+      await expect(page.getByText("Uang diterima", { exact: true })).toBeVisible();
+      await expectNoHorizontalOverflow(page, width, "Setoran");
+
+      // 6. Biaya dan pemasukan
+      await openMoreTool(page, /Biaya & Pemasukan Toko/);
+      await expect(page.getByRole("heading", { name: "Biaya & Pemasukan", exact: true })).toBeVisible();
+      await page.getByRole("button", { name: "Pemasukan Lain", exact: true }).click();
+      await expect(page.getByRole("button", { name: /Catat Pemasukan Baru/ })).toBeVisible();
+      await expectNoHorizontalOverflow(page, width, "Biaya dan pemasukan");
+
+      // 7. Laporan dan penutupan periode
+      await openMoreTool(page, /Laporan Keuangan/);
+      await expect(page.getByRole("heading", { name: "Laporan Keuangan", exact: true })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Penutupan Periode", exact: true })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Koreksi dari Periode Sebelumnya", exact: true })).toBeVisible();
+      await expectNoHorizontalOverflow(page, width, "Laporan dan penutupan periode");
+
+      // 8. Koreksi dan riwayat
+      await openMoreTool(page, /Riwayat Catatan/);
+      await expect(page.getByRole("heading", { name: "Riwayat Catatan", exact: true })).toBeVisible();
+      await page.getByRole("button", { name: "Tabel", exact: true }).click();
+      await expect(page.locator("main table")).toBeVisible();
+      await page.getByRole("button", { name: "Kartu", exact: true }).click();
+      await expectNoHorizontalOverflow(page, width, "Koreksi dan riwayat");
+
+      // 9. Katalog produk
+      await openMoreTool(page, /Katalog Produk/);
+      await expect(page.getByRole("heading", { name: /Katalog Produk/ })).toBeVisible();
+      const catalogSearch = page.getByRole("searchbox", { name: "Cari produk di katalog" });
+      await expect(catalogSearch).toBeVisible();
+      await catalogSearch.fill("produk-qa-tidak-ada");
+      await expect(page.getByText("Produk tidak ditemukan")).toBeVisible();
+      await page.getByRole("button", { name: "Reset pencarian", exact: true }).click();
+      await expect(page.getByText("Produk tidak ditemukan")).toHaveCount(0);
+      await expectNoHorizontalOverflow(page, width, "Katalog produk");
+
+      // Save visual evidence at one phone and one desktop width only.
+      if (width === 390 || width === 1280) {
+        await navigatePrimary(page, "Beranda", "Beranda");
+        await page.screenshot({ path: testInfo.outputPath(`p1-beranda-${width}.png`), fullPage: true });
+        await navigatePrimary(page, "Catat Belanja", "Catat Belanja");
+        await page.screenshot({ path: testInfo.outputPath(`p1-belanja-${width}.png`), fullPage: true });
+        await navigatePrimary(page, "Cek Sisa Stok", "Stok");
+        await page.screenshot({ path: testInfo.outputPath(`p1-stok-${width}.png`), fullPage: true });
+        await navigatePrimary(page, "Setoran Karyawan", "Setoran");
+        await page.screenshot({ path: testInfo.outputPath(`p1-setoran-${width}.png`), fullPage: true });
+        await openMoreTool(page, /Biaya & Pemasukan Toko/);
+        await page.screenshot({ path: testInfo.outputPath(`p1-biaya-${width}.png`), fullPage: true });
+        await openMoreTool(page, /Laporan Keuangan/);
+        await page.screenshot({ path: testInfo.outputPath(`p1-laporan-${width}.png`), fullPage: true });
+        await openMoreTool(page, /Riwayat Catatan/);
+        await page.screenshot({ path: testInfo.outputPath(`p1-riwayat-${width}.png`), fullPage: true });
+        await openMoreTool(page, /Katalog Produk/);
+        await page.screenshot({ path: testInfo.outputPath(`p1-katalog-${width}.png`), fullPage: true });
+      }
+    }
+  });
+});
