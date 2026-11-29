@@ -3935,6 +3935,9 @@ tbody tr[tabindex="0"]:hover {
 
 /* Keep the most constrained phone layout readable. */
 @media (max-width: 380px) {
+  .mobile-head-actions {
+    gap: 6px;
+  }
   .quick-tiles-grid {
     gap: 6px;
   }
