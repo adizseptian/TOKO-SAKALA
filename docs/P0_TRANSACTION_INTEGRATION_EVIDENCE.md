@@ -72,18 +72,42 @@ Latest executable PR head verified by CI: `cf148bb5144fd2a0afc2fb8efc54a9780b943
 - TypeScript check and production build: passed.
 - Secret scan: passed.
 
-## 5. Remaining P0 gate — live UI-to-Worker Preview
+## 5. Live UI-to-Worker Preview — verified boundary
 
-The Cloudflare account currently has the production Worker script `toko-sakala` with production secret bindings. Its version-preview configuration has `APP_ENV=preview` but does not expose a dedicated `PREVIEW_NEON_BRANCH_ID` binding or a separate Preview `NEON_DATABASE_URL`. The Worker correctly fails closed when the Preview branch identity is missing.
+Cloudflare Preview is now isolated and ready against the dedicated Neon Preview branch.
 
-Therefore the following have **not** been claimed as complete:
+- Worker Preview name: `fix/p0-p1-stock-deposit-ux`
+- Preview alias: `https://fix-p0-p1-stock-deposit-ux-toko-sakala.adizseptian.workers.dev`
+- Latest deployment: `#28`, commit tag `83e4be5`
+- Preview-only branch guard: `br-jolly-frog-bidkcg9q` (`pr5-worker-preview-clean`)
+- Live deployment has `APP_ENV=preview` and `PREVIEW_NEON_BRANCH_ID=br-jolly-frog-bidkcg9q`.
+- The Preview runtime contains its own `NEON_DATABASE_URL` and `TOKO_OWNER_API_KEY` secret bindings. Their values remain write-only and are not copied into Git, logs, or this report.
+- `GET /api/ready` returned HTTP 200 through the Preview readiness workflow. Because the Worker fails closed unless the connected database guard row matches the configured branch ID, this verifies the live Preview connection is Neon Preview and the schema is ready.
+- On that Neon branch, `last_seq=0`, `events=0`, and `command_receipts=0` after readiness and browser QA.
 
-- Owner login through a dedicated Preview UI.
-- Saving a transaction from that UI through the Preview Worker.
-- Reloading the UI and verifying the event through the same Preview API.
-- HTTP-level retry after a lost Worker response.
+### Live Preview browser evidence
 
-These require a separate Preview Worker with a Preview-only Neon connection and owner credential. The existing production Worker and its secrets must not be reused for this purpose.
+The GitHub Actions workflow `TOKO SAKALA Preview Readiness` passed. Its browser suite passed 5/5 tests against the live Cloudflare Preview URL:
+
+1. Health and Neon readiness are HTTP 200.
+2. No owner session is exposed before authentication.
+3. Ledger reads are rejected with HTTP 401 without an owner session.
+4. Invalid owner credentials return HTTP 401, and cross-origin login returns HTTP 403.
+5. Login screen content remains contained at 320, 360, 390, and 430 px widths; transaction screens are not rendered before login.
+
+These are real Preview API and browser tests, not a Worker mock.
+
+### P0 items still open
+
+The valid Preview owner key is stored as a write-only Cloudflare secret and is not available to the test runner. It must not be copied into source, CI output, or this report. Therefore these steps are **not yet claimed as complete**:
+
+- Successful owner login using the valid Preview-only key.
+- Record a transaction through the authenticated live Preview UI.
+- Verify the matching event, receipt, and audit row on the same Neon Preview branch.
+- Reload the authenticated UI and confirm the transaction remains visible.
+- Perform an HTTP-level duplicate retry and sequence-conflict test through the live Preview Worker.
+
+Database-level append, idempotency, sequence, period, correction, collision, and atomic rollback tests already passed on the separate disposable integration branch described above. No writes were made to the active UI Preview branch.
 
 ## 6. Release safety
 
