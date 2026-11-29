@@ -307,6 +307,9 @@ export default {
         ].find(code => message.includes(code));
         if (integrityConflict) return json({ ok: false, error: integrityConflict }, 409);
         if (message.includes("TS_SEQUENCE_CONFLICT")) return json({ ok: false, error: "SEQUENCE_CONFLICT" }, 409);
+        if (message.includes('duplicate key value violates unique constraint "events_pkey"')) {
+          return json({ ok: false, error: "EVENT_ID_ALREADY_EXISTS" }, 409);
+        }
         if (message.includes("TS_IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD")) return json({ ok: false, error: "IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD" }, 409);
         if (message.includes("TS_STORE_NOT_INITIALIZED")) return json({ ok: false, error: "STORE_NOT_INITIALIZED" }, 503);
         return json({ ok: false, error: "DATABASE_OPERATION_FAILED" }, 503);
@@ -393,6 +396,9 @@ export default {
           "TS_CORRECTION_HISTORY_IMMUTABLE",
         ].find(code => message.includes(code));
         if (integrityConflict) return json({ ok: false, error: integrityConflict }, 409);
+        if (message.includes('duplicate key value violates unique constraint "events_pkey"')) {
+          return json({ ok: false, error: "EVENT_ID_ALREADY_EXISTS" }, 409);
+        }
         if (message.includes("TS_IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD")) {
           return json({ ok: false, error: "IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD" }, 409);
         }
