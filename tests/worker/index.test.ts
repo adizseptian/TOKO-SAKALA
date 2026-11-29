@@ -204,6 +204,77 @@ describe("Cloudflare Worker P0 transaction boundary", () => {
     expect(mockSql).not.toHaveBeenCalled();
   });
 
+  it("maps database period-overlap rejection to HTTP 409", async () => {
+    const cookie = await ownerCookie();
+    const event = {
+      id: "period_closed:period-2:0000000000000000",
+      kind: "period_closed",
+      occurredAt: "2026-12-07T00:00:00.000Z",
+      occurredPrecision: "INSTANT",
+      idempotencyKey: "ts:period-2-unique",
+      payload: {
+        id: "period-2",
+        periodStart: "2026-11-30T00:00:00.000Z",
+        periodEnd: "2026-12-06T23:59:59.999Z",
+        closedAt: "2026-12-07T00:00:00.000Z",
+        totalSales: 100000,
+        totalExpenses: 10000,
+        totalDeposits: 90000,
+        finalCashBalance: 0,
+        isLocked: true,
+      },
+    };
+    mockSql.mockRejectedValueOnce(new Error("TS_CLOSED_PERIOD_OVERLAP"));
+
+    const response = await postBatch(cookie, [event]);
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ ok: false, error: "TS_CLOSED_PERIOD_OVERLAP" });
+    expect(mockSql).toHaveBeenCalledTimes(1);
+  });
+
+  it("maps a correction with valid shape but missing target to HTTP 409", async () => {
+    const cookie = await ownerCookie();
+    const occurredAt = "2026-12-08T08:00:00.000Z";
+    const event = {
+      id: "correction:correction-2:0000000000000000",
+      kind: "correction",
+      occurredAt,
+      occurredPrecision: "INSTANT",
+      idempotencyKey: "ts:correction-2-unique",
+      payload: {
+        id: "correction-2",
+        occurredAt,
+        targetType: "PURCHASE",
+        targetId: "purchase-missing",
+        closedPeriodId: "period-1",
+        reason: "Koreksi nota salah",
+        previousValueJson: JSON.stringify({ totalCost: 24000 }),
+        newValueJson: JSON.stringify({ totalCost: 26000 }),
+      },
+    };
+    mockSql.mockRejectedValueOnce(new Error("TS_CORRECTION_TARGET_NOT_FOUND"));
+
+    const response = await postBatch(cookie, [event]);
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ ok: false, error: "TS_CORRECTION_TARGET_NOT_FOUND" });
+    expect(mockSql).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects reuse of an idempotency key with a different payload", async () => {
+    const cookie = await ownerCookie();
+    mockSql.mockRejectedValueOnce(new Error("TS_IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD"));
+
+    const response = await postBatch(cookie, [validPurchaseEvent()]);
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({
+      ok: false,
+      error: "IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD",
+    });
+  });
+
   it("returns the owner session cookie as HttpOnly, Secure and SameSite=Strict", async () => {
     const response = await worker.fetch(request("/api/auth/session", {
       method: "POST",
