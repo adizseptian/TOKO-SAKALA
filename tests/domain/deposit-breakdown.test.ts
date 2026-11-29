@@ -24,9 +24,11 @@ describe("setoran breakdown after prior deposits", () => {
       }],
     };
     const summary = runStoreFinancialEngine(payload, catalog, "2026-11-29T23:59:59.999Z");
-    expect(summary.runningExpectedDeposit).toBe(0);
-    expect(summary.hasNewDepositDue).toBe(false);
-    expect(summary.expectedDeposit).toBe(140000);
+    expect(summary.runningExpectedDeposit).toBe(20000);
+    expect(summary.hasNewDepositDue).toBe(true);
+    expect(summary.expectedDeposit).toBe(20000);
+    expect(summary.remainingDeposit).toBe(20000);
+    expect(summary.depositDiscrepancy).toBe(-20000);
     expect(summary.lastDepositExpectedAmount).toBe(140000);
   });
 
@@ -43,7 +45,7 @@ describe("setoran breakdown after prior deposits", () => {
       ],
       deposits: [{
         id: "deposit-1", occurredAt: "2026-11-28T12:00:00.000Z",
-        expectedAmount: 140000, receivedAmount: 140000, discrepancy: 0,
+        expectedAmount: 140000, receivedAmount: 120000, discrepancy: -20000,
       }],
     };
 
