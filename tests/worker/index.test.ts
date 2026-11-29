@@ -11,11 +11,12 @@ import worker from "../../worker/index";
 const ORIGIN = "https://preview.toko-sakala.test";
 const OWNER_KEY = "test-owner-access-key";
 const DATABASE_URL = "postgresql://test.invalid/test";
-const env = {
+const baseEnv = {
   TOKO_OWNER_API_KEY: OWNER_KEY,
   NEON_DATABASE_URL: DATABASE_URL,
   ASSETS: { fetch: vi.fn(async () => new Response("asset")) },
-} as never;
+};
+const env = baseEnv as never;
 
 function request(path: string, init: RequestInit = {}) {
   return new Request(new URL(path, ORIGIN), init);
@@ -276,7 +277,7 @@ describe("Cloudflare Worker P0 transaction boundary", () => {
   });
 
   it("blocks Preview readiness when the expected Neon branch ID is missing", async () => {
-    const unconfiguredPreview = { ...env, APP_ENV: "preview" } as never;
+    const unconfiguredPreview = { ...baseEnv, APP_ENV: "preview" } as never;
     const response = await worker.fetch(request("/api/ready"), unconfiguredPreview);
 
     expect(response.status).toBe(503);
@@ -289,7 +290,7 @@ describe("Cloudflare Worker P0 transaction boundary", () => {
 
   it("blocks Preview readiness when the connected database has a different branch marker", async () => {
     const previewEnv = {
-      ...env,
+      ...baseEnv,
       APP_ENV: "preview",
       PREVIEW_NEON_BRANCH_ID: "br-preview-expected",
     } as never;
