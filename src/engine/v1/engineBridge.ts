@@ -416,25 +416,20 @@ export function runStoreFinancialEngine(
 
   // Setoran seharusnya periode berjalan (sejak setoran terakhir disimpan)
   const previousExpectedTotal = previousDeposits.reduce((sum, d) => sum + (d.expectedAmount ?? 0), 0);
-  const runningExpectedDeposit = Math.max(0, cumulativeExpectedDeposit - previousExpectedTotal);
+  // Kewajiban berjalan harus dikurangi uang yang benar-benar diterima,
+  // bukan nominal target pada setoran sebelumnya. Dengan begitu kekurangan
+  // setoran lama tetap terbawa ke periode berikutnya.
+  const runningExpectedDeposit = Math.max(0, cumulativeExpectedDeposit - totalDeposits);
   const lastDepositExpectedAmount = previousDeposits.length
     ? previousDeposits[previousDeposits.length - 1].expectedAmount
     : 0;
   const hasNewDepositDue = runningExpectedDeposit > 0;
-  let expectedDeposit = cumulativeExpectedDeposit;
-  let remainingDeposit = Math.max(0, cumulativeExpectedDeposit - totalDeposits);
-
-  if (previousDeposits.length > 0) {
-    if (hasNewDepositDue) {
-      // Ada transaksi baru sejak setoran terakhir.
-      expectedDeposit = runningExpectedDeposit;
-      remainingDeposit = runningExpectedDeposit;
-    } else {
-      // Tidak ada kewajiban baru; nilai setoran terakhir hanya menjadi acuan.
-      expectedDeposit = lastDepositExpectedAmount;
-      remainingDeposit = 0;
-    }
-  }
+  const expectedDeposit = hasNewDepositDue
+    ? runningExpectedDeposit
+    : previousDeposits.length > 0
+      ? lastDepositExpectedAmount
+      : cumulativeExpectedDeposit;
+  const remainingDeposit = runningExpectedDeposit;
 
   // Selisih = Diterima - Seharusnya
   const depositDiscrepancy = totalDeposits - cumulativeExpectedDeposit;
