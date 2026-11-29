@@ -518,6 +518,9 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
           id: event.id,
           kind: event.kind,
           idempotencyKey: event.idempotencyKey,
+          occurredAt: event.occurredAt,
+          payload: event.payload,
+          supersedesEventId: event.supersedesEventId ?? null,
         }));
         appendAttempted = true;
         await appendEventsBatch(lastLoadedSeq, outgoing.map(event => ({
