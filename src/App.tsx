@@ -5381,7 +5381,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   {lastTransactionDiagnostic ? 'Terakhir diperbarui' : 'Belum ada data'}
                 </span>
               </div>
-              <div className="menu-inset-group transaction-diagnostic-card" aria-live="polite">
+              <div className="menu-inset-group transaction-diagnostic-card">
                 {lastTransactionDiagnostic ? (
                   <>
                     <div className="transaction-diagnostic-head">
@@ -5397,7 +5397,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                         </strong>
                         <span>{lastTransactionDiagnostic.stage}</span>
                       </div>
-                      <span className={'transaction-diagnostic-status ' + (
+                      <span role="status" aria-live="polite" className={'transaction-diagnostic-status ' + (
                         lastTransactionDiagnostic.outcome === 'SAVED' || lastTransactionDiagnostic.outcome === 'RECOVERY_COMMITTED' ? 'success' :
                         lastTransactionDiagnostic.outcome === 'IN_PROGRESS' ? 'running' :
                         lastTransactionDiagnostic.outcome === 'BLOCKED' || lastTransactionDiagnostic.outcome === 'CONFLICT' ? 'warning' : 'danger'
