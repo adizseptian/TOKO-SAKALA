@@ -38,7 +38,9 @@ const EventPayloadSchemas = {
   owner_withdrawal: OwnerWithdrawalRecordSchema,
   other_income: OtherIncomeRecordSchema,
   period_closed: ClosedPeriodSchema,
-  correction: CorrectionRecordSchema,
+  // New corrections must always target a server-verified closed period.
+  // The general read schema remains backward-compatible with older snapshots.
+  correction: CorrectionRecordSchema.extend({ closedPeriodId: z.string().min(1) }),
   settings_updated: AppSettingsSchema,
   duplicate_marked: z.object({
     duplicateEventId: z.string().min(1).max(128),
