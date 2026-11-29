@@ -104,6 +104,9 @@ const BatchInputSchema = z.object({
   expectedLastSeq: z.number().int().nonnegative().safe(),
   events: z.array(EventInputSchema).min(1).max(200),
 }).strict();
+const OwnerSessionInputSchema = z.object({
+  apiKey: z.string().min(1).max(512),
+}).strict();
 function json(payload: unknown, status = 200): Response {
   return new Response(JSON.stringify(payload), { status, headers: {
     "content-type": "application/json; charset=utf-8",
@@ -247,8 +250,9 @@ export default {
         if (new TextEncoder().encode(raw).byteLength > 8_192) return json({ ok: false, error: "PAYLOAD_TOO_LARGE" }, 413);
         let body: unknown;
         try { body = JSON.parse(raw); } catch { return json({ ok: false, error: "INVALID_JSON" }, 400); }
-        const supplied = (body as { apiKey?: unknown } | null)?.apiKey;
-        if (!ownerKeyMatches(supplied, env.TOKO_OWNER_API_KEY)) return json({ ok: false, error: "INVALID_OWNER_CREDENTIALS" }, 401);
+        const checked = OwnerSessionInputSchema.safeParse(body);
+        if (!checked.success) return json({ ok: false, error: "VALIDATION_FAILED" }, 422);
+        if (!ownerKeyMatches(checked.data.apiKey, env.TOKO_OWNER_API_KEY)) return json({ ok: false, error: "INVALID_OWNER_CREDENTIALS" }, 401);
         const token = await createSession(env.TOKO_OWNER_API_KEY);
         return new Response(JSON.stringify({ ok: true, expiresIn: SESSION_TTL_SECONDS }), { status: 200, headers: {
           "content-type": "application/json; charset=utf-8", "cache-control": "no-store",
