@@ -8,6 +8,7 @@ on:
     branches:
       - mode-b/trd-v2-final
       - fix/p1-ui-transaction-integrity
+      - fix/p0-p1-stock-deposit-ux
 
 permissions:
   contents: read
