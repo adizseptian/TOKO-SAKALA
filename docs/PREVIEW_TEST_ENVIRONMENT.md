@@ -2,52 +2,73 @@
 
 ## Isolation boundary
 
-- Worker Preview branch: `fix/p1-ui-transaction-integrity`
-- Preview URL: `https://fix-p1-ui-transaction-integrity-toko-sakala.adizseptian.workers.dev`
+- Active Worker Preview branch: `fix/p0-p1-stock-deposit-ux`
+- Stable Preview URL: `https://fix-p0-p1-stock-deposit-ux-toko-sakala.adizseptian.workers.dev`
+- Latest verified deployment at this evidence update: `#28` (`83e4be5`)
 - Neon project: `dawn-sky-51797312`
-- Neon test branch: `pr5-worker-preview-clean` (`br-jolly-frog-bidkcg9q`)
+- Neon Preview branch: `pr5-worker-preview-clean` (`br-jolly-frog-bidkcg9q`)
 - Database: `neondb`
 - Application schema: `toko_sakala`
 - Store key: `toko-sakala-main`
 
-The Neon test branch is isolated from production and is a child of a previous test branch. The dedicated preview store is initialized. At last verification, events, command receipts, and period snapshots were all zero. Production and the parent test branch were not modified.
+This Neon branch is non-default and separate from Production. The active Worker Preview sets:
 
-## Required Preview runtime secrets
+- `APP_ENV=preview`
+- `PREVIEW_NEON_BRANCH_ID=br-jolly-frog-bidkcg9q`
 
-Set these in Cloudflare **Previews Base** only; never put them in production settings, source files, Git, or chat:
+The Worker fails closed if this branch ID does not exactly match the row in `toko_sakala.preview_environment_guard` on the connected database. The `/api/ready` endpoint returned HTTP 200 from the live Preview, proving the Neon connection, schema, and guard are ready.
 
-- `NEON_DATABASE_URL`: connection string for the dedicated Neon test branch above, role `toko_sakala_worker`.
-- `TOKO_OWNER_API_KEY`: a new, unique preview-only owner key.
+At last verification after live readiness and unauthenticated browser QA:
+- `last_seq = 0`
+- `events = 0`
+- `command_receipts = 0`
 
-Do not import production secrets. The active Preview URL is public by default; do not share it broadly while owner authentication is being tested.
+No transaction writes have been made to this active UI Preview branch.
 
-## Mobile dashboard procedure (no terminal)
+## Preview runtime secrets
 
-1. Open Cloudflare Dashboard on the phone and select **Workers & Pages** > **toko-sakala** > **Settings**.
-2. Open **Variables and Secrets**. Switch the environment selector to **Previews Base** (not Production).
-3. Add `NEON_DATABASE_URL` as a Secret. Obtain its value from the Neon dashboard for project `dawn-sky-51797312`, branch `pr-jolly-frog-bidkcg9q`, database `neondb`, role `toko_sakala_worker`. Do not use the production connection string.
-4. Add `TOKO_OWNER_API_KEY` as a Secret. Generate a strong random value in a password manager; do not reuse the production owner key.
-5. Save. Previews Base changes apply to newly created Previews, not already-active ones. Delete and recreate this branch Preview after saving so it inherits the test-only secrets. Do not delete the Worker or production deployment.
-6. Open the Preview URL and verify `/api/ready` returns HTTP 200 before testing any write.
+The active Preview deployment has its own `NEON_DATABASE_URL` and `TOKO_OWNER_API_KEY` secret bindings. Their values are intentionally write-only and are not retrievable through the API, copied to Git, or printed in logs.
 
-Cloudflare documents that Previews have their own secrets and settings, and that changing Previews Base affects new Previews. Individual Preview overrides are supported through Wrangler. See https://developers.cloudflare.com/workers/previews/configuration/.
+Rules:
+- `NEON_DATABASE_URL` must connect to `br-jolly-frog-bidkcg9q`, database `neondb`, role `toko_sakala_worker`.
+- `TOKO_OWNER_API_KEY` must be a unique Preview-only owner key, never the Production key.
+- Do not import Production secrets into Previews Base.
+- Do not paste connection strings or owner keys into Git, CI logs, issues, pull requests, or chat.
+- Preview URLs are public by default. Do not distribute the URL broadly.
 
-## Test sequence
+## Automated live Preview checks
 
-- Health: `GET /api/health` returns HTTP 200.
-- Readiness: `GET /api/ready` returns HTTP 200 and Neon/schema are ready.
-- Authentication: owner login succeeds using the Preview-only key.
-- Transaction: save one cash-only test transaction from the UI.
-- Persistence: verify one corresponding event and receipt in the Neon test branch.
-- Reload: reload the Preview and confirm the transaction remains visible.
-- Idempotency: retry the same command and confirm it does not create a second event.
-- Conflict: submit with a stale sequence and confirm it is rejected safely.
-- Period close/correction: verify immutable snapshot and correction-as-new-event behavior.
+Workflow: `.github/workflows/preview-readiness.yml`
+
+It waits for `GET /api/ready` to return HTTP 200 and then runs Playwright against the live Preview. The suite verifies:
+1. Worker health and Neon readiness.
+2. No owner session or transaction ledger is available without authentication.
+3. Unauthenticated ledger reads return HTTP 401.
+4. Invalid owner login returns HTTP 401.
+5. Cross-origin login returns HTTP 403.
+6. The owner login screen does not render business data before authentication.
+7. The owner login screen fits 320, 360, 390, and 430 px viewports.
+
+The current suite passed 5 Playwright tests. It intentionally does not test a valid owner login because the Preview owner key is a write-only secret.
+
+## Remaining authenticated integration sequence
+
+The following must be completed with the valid Preview-only owner credential, never with the Production key:
+
+- Successful login from the live Preview UI.
+- Record one uniquely labelled test transaction through the UI.
+- Verify one matching event, one committed receipt, and the corresponding audit trail in this Neon Preview branch.
+- Reload the application and verify the transaction is restored from the authoritative event stream.
+- Retry the same idempotency key and verify no duplicate event is created.
+- Exercise a stale sequence conflict and confirm safe refresh/no automatic resubmit.
+- Verify closed-period rejection and a valid correction-as-new-event path.
+
+Until those checks are complete, the P0 live authenticated transaction gate remains open and PR #6 remains Draft.
 
 ## Safety rules
 
-- All writes target only this Preview URL and the dedicated Neon test branch.
-- Never use the production Worker URL or production database for transaction tests.
+- All Preview writes must target this Preview URL and Neon branch `br-jolly-frog-bidkcg9q`.
+- Never use the Production Worker URL or Production database for transaction tests.
 - Cash-only: no non-cash event kinds, UI, or calculations.
-- Verify event, receipt, audit, and sequence counts after each scenario.
-- Keep PR #5 unmerged until authenticated UI-to-Worker-to-Neon tests and reload checks pass.
+- Verify event, receipt, audit, and sequence counts after each test.
+- Keep PR #6 unmerged until authenticated UI-to-Worker-to-Neon tests and reload checks pass.
