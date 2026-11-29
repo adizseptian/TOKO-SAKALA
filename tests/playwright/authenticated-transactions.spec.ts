@@ -193,7 +193,7 @@ async function logInAndOpenPurchase(page: Page) {
   await expect(page.getByRole("heading", { name: "Akses Pemilik TOKO SAKALA" })).toBeVisible();
   await page.getByLabel("Kunci akses pemilik").fill("playwright-preview-owner-key");
   await page.getByRole("button", { name: "Masuk ke TOKO SAKALA" }).click();
-  await expect(page.getByText("Halo, Juragan")).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Halo, Juragan/ })).toBeVisible();
 
   await page.getByRole("button", { name: "Catat Belanja" }).first().click();
   await expect(page.getByRole("heading", { name: /Pilih barang/ })).toBeVisible();
@@ -218,7 +218,7 @@ test.describe("Authenticated UI transaction flow — mocked Worker contract, not
     expect(ledger.committedBatchCount).toBe(1);
 
     await page.reload();
-    await expect(page.getByText("Halo, Juragan")).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Halo, Juragan/ })).toBeVisible();
     await page.getByRole("button", { name: "Catat Belanja" }).first().click();
     await page.getByRole("button", { name: "Ubah Indomie Goreng" }).click();
     await expect(page.getByText("+40 pcs · modal Rp2.400/pcs")).toBeVisible();
@@ -240,7 +240,7 @@ test.describe("Authenticated UI transaction flow — mocked Worker contract, not
     expect(ledger.events.filter((event) => event.kind === "stock_movement")).toHaveLength(1);
 
     await page.reload();
-    await expect(page.getByText("Halo, Juragan")).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Halo, Juragan/ })).toBeVisible();
     await page.getByRole("button", { name: "Catat Belanja" }).first().click();
     await page.getByRole("button", { name: "Ubah Indomie Goreng" }).click();
     await expect(page.getByText("+40 pcs · modal Rp2.400/pcs")).toBeVisible();
