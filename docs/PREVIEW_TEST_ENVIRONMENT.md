@@ -4,7 +4,7 @@
 
 - Active Worker Preview branch: `fix/p0-p1-stock-deposit-ux`
 - Stable Preview URL: `https://fix-p0-p1-stock-deposit-ux-toko-sakala.adizseptian.workers.dev`
-- Latest verified deployment at this evidence update: `#28` (`83e4be5`)
+- Latest verified deployment at this evidence update: `#32` (`386e03c`)
 - Neon project: `dawn-sky-51797312`
 - Neon Preview branch: `pr5-worker-preview-clean` (`br-jolly-frog-bidkcg9q`)
 - Database: `neondb`
@@ -49,7 +49,7 @@ It waits for `GET /api/ready` to return HTTP 200 and then runs Playwright agains
 6. The owner login screen does not render business data before authentication.
 7. The owner login screen fits 320, 360, 390, and 430 px viewports.
 
-The current suite passed 5 Playwright tests. It intentionally does not test a valid owner login because the Preview owner key is a write-only secret.
+The live suite passed 5 Playwright tests after the Worker login payload schema was made strict. It intentionally does not test a valid owner login because the Preview owner key is a write-only secret. No event or receipt was written to the active UI Preview branch during these checks.
 
 ## Remaining authenticated integration sequence
 
