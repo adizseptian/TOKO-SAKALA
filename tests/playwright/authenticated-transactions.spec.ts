@@ -198,7 +198,7 @@ async function logInAndOpenPurchase(page: Page) {
 
   await page.getByRole("button", { name: "Catat Belanja" }).first().click();
   await expect(page.getByRole("heading", { name: /Pilih barang/ })).toBeVisible();
-  await page.getByRole("button", { name: "Ubah Indomie Goreng" }).click();
+  await page.getByRole("button", { name: "Ubah Indomie Goreng", exact: true }).click();
   await expect(page.locator("#prod-card-indomie")).toBeVisible();
   await page.locator("#prod-card-indomie input.field-input").fill("96.000");
   await page.getByRole("button", { name: "Tambah ke keranjang" }).click();
@@ -221,7 +221,7 @@ test.describe("Authenticated UI transaction flow — mocked Worker contract, not
     await page.reload();
     await expect(page.getByRole("heading", { name: /Halo, Juragan/ })).toBeVisible();
     await page.getByRole("button", { name: "Catat Belanja" }).first().click();
-    await page.getByRole("button", { name: "Ubah Indomie Goreng" }).click();
+    await page.getByRole("button", { name: "Ubah Indomie Goreng", exact: true }).click();
     await expect(page.getByText("+40 pcs · modal Rp2.400/pcs")).toBeVisible();
 
     expect(ledger.events.filter((event) => event.kind === "purchase")).toHaveLength(1);
@@ -243,7 +243,7 @@ test.describe("Authenticated UI transaction flow — mocked Worker contract, not
     await page.reload();
     await expect(page.getByRole("heading", { name: /Halo, Juragan/ })).toBeVisible();
     await page.getByRole("button", { name: "Catat Belanja" }).first().click();
-    await page.getByRole("button", { name: "Ubah Indomie Goreng" }).click();
+    await page.getByRole("button", { name: "Ubah Indomie Goreng", exact: true }).click();
     await expect(page.getByText("+40 pcs · modal Rp2.400/pcs")).toBeVisible();
     expect(ledger.events.filter((event) => event.kind === "purchase")).toHaveLength(1);
   });
