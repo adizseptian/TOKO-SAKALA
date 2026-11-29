@@ -3664,8 +3664,8 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                               { label: 'Pemasukan lain', value: `+Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.otherIncomeTotal)}` },
                               { label: 'Pengeluaran dari laci', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.expensesLaci)}`, isNegative: true },
                               { label: 'Kewajiban setoran kumulatif', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.cumulativeExpectedDeposit)}` },
-                              { label: 'Setoran seharusnya sebelumnya', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.previousExpectedTotal)}`, isNegative: true },
-                              { label: 'Kewajiban baru periode berjalan', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.runningExpectedDeposit)}` },
+                              { label: 'Uang setoran yang sudah diterima', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.totalDeposits)}`, isNegative: true },
+                              { label: 'Sisa kewajiban belum disetor', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.remainingDeposit)}`, isHighlight: true },
                               ...(storeSummary.hasNewDepositDue || storeSummary.previousExpectedTotal === 0
                                 ? [{ label: 'Setoran seharusnya saat ini', value: `Rp ${new Intl.NumberFormat('id-ID').format(expectedAmount)}`, isHighlight: true }]
                                 : [{ label: 'Acuan setoran terakhir (tidak ada kewajiban baru)', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.lastDepositExpectedAmount)}`, isHighlight: true }]),
@@ -3683,7 +3683,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                     </div>
                     {!storeSummary.hasNewDepositDue && storeSummary.previousExpectedTotal > 0 && (
                       <p style={{ fontSize: '10px', color: 'var(--muted)', marginTop: '4px' }}>
-                        Tidak ada kewajiban baru. Nilai terakhir hanya sebagai acuan.
+                        Tidak ada kewajiban tersisa. Nominal setoran terakhir hanya ditampilkan sebagai referensi.
                       </p>
                     )}
                   </div>
@@ -4567,13 +4567,13 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                       { label: 'Pemasukan lain', value: `+Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.otherIncomeTotal)}` },
                       { label: 'Pengeluaran uang laci', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.expensesLaci)}`, isNegative: true },
                       { label: 'Kewajiban setoran kumulatif', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.cumulativeExpectedDeposit)}` },
-                      { label: 'Setoran seharusnya sebelumnya', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.previousExpectedTotal)}`, isNegative: true },
-                      { label: 'Kewajiban baru periode berjalan', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.runningExpectedDeposit)}` },
+                      { label: 'Uang setoran yang sudah diterima', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.totalDeposits)}`, isNegative: true },
+                      { label: 'Sisa kewajiban belum disetor', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.remainingDeposit)}`, isHighlight: true },
                       ...(storeSummary.hasNewDepositDue || storeSummary.previousExpectedTotal === 0
                         ? [{ label: 'Setoran seharusnya saat ini', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.expectedDeposit)}`, isHighlight: true }]
                         : [{ label: 'Acuan setoran terakhir (tidak ada kewajiban baru)', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.lastDepositExpectedAmount)}`, isHighlight: true }]),
                     ],
-                    note: 'Setoran periode berjalan adalah kewajiban kumulatif setelah dikurangi nilai seharusnya pada setoran sebelumnya. Jika tidak ada kewajiban baru, nominal setoran terakhir hanya menjadi acuan.',
+                    note: 'Sisa kewajiban dihitung dari kewajiban kumulatif dikurangi seluruh uang setoran yang benar-benar diterima. Kekurangan setoran sebelumnya tetap terbawa. Jika sisa kewajiban nol, nominal terakhir hanya menjadi referensi.',
                   })}
                 >
                   <span className="laporan-row-name">Setoran Seharusnya</span>
