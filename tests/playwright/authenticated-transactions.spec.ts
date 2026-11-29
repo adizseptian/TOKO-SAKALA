@@ -238,9 +238,9 @@ test.describe("Authenticated UI transaction flow — mocked Worker contract, not
     await page.getByRole("button", { name: "Simpan semua" }).click();
 
     // The toast is transient. Prove the recovery read completed and the owner
-    // session remained usable before verifying the committed state after reload.
+    // session remained usable on the still-open purchase screen before reload.
     await expect.poll(() => ledger.recoveryReads).toBe(1);
-    await expect(page.getByRole("heading", { name: /Halo, Juragan/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Catat Belanja" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Akses Pemilik TOKO SAKALA" })).toHaveCount(0);
     expect(ledger.batchAttempts).toBe(1);
     expect(ledger.committedBatchCount).toBe(1);
