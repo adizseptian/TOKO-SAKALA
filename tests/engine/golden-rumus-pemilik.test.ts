@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { calculate } from '@/engine/v1/calculate';
-import { runStoreFinancialEngine, getProductLatestUnitCost, calculatePeriodSummary, type CatalogProduct } from '@/engine/v1/engineBridge';
+import { runStoreFinancialEngine, getProductAverageUnitCost, calculatePeriodSummary, type CatalogProduct } from '@/engine/v1/engineBridge';
 import type { TokoSakalaPayload } from '@/storage/types';
 import type { AppEvent, Product } from '@/domain/event';
 
@@ -11,7 +11,7 @@ describe('RUMUS PEMILIK & ACCEPTANCE TESTS — TOKO SAKALA', () => {
     { id: 'kopi', name: 'Kopi Hitam', category: 'Minuman', unit: 'Dus (24 pcs)', packSize: 24, costPerPack: null, sellingPricePerUnit: 2000, icon: '☕' },
   ];
 
-  it('1. Modal dari belanja terbaru menggantikan modal lama (bukan rata-rata bergerak)', () => {
+  it('1. Modal rata-rata bergerak menggabungkan nilai stok bermodal yang tersisa', () => {
     const products: Product[] = [
       { id: 'indomie', name: 'Indomie Goreng', sellingPrice: 3000, active: true },
     ];
@@ -19,7 +19,7 @@ describe('RUMUS PEMILIK & ACCEPTANCE TESTS — TOKO SAKALA', () => {
     // Belanja 1: 10 dus @ 40 pcs = 400 pcs, total nota Rp960.000 -> modal Rp2.400 / pcs
     // Belanja 2: 5 dus @ 40 pcs = 200 pcs, total nota Rp600.000 -> modal Rp3.000 / pcs (naik Rp600/pcs)
     // Cek fisik: sisa 500 pcs -> terjual = (400 + 200) - 500 = 100 pcs
-    // Rumus pemilik: modal terjual = 100 pcs × Rp3.000 (modal terbaru) = Rp300.000 (BUKAN rata-rata Rp2.600)
+    // Rata-rata bergerak = (Rp960.000 + Rp600.000) ÷ 600 pcs = Rp2.600/pcs.
     const events: AppEvent[] = [
       {
         id: 'p1',
@@ -57,12 +57,12 @@ describe('RUMUS PEMILIK & ACCEPTANCE TESTS — TOKO SAKALA', () => {
     const indomieRes = out.products.find(p => p.productId === 'indomie')!;
 
     expect(indomieRes.unitsSold).toBe(100);
-    // Terjual 100 pcs @ Rp3.000 modal terbaru = Rp300.000
-    expect(indomieRes.costOfSoldKnown).toBe(300000);
-    expect(out.totals.costOfGoodsSoldKnown).toBe(300000);
-    expect(indomieRes.latestUnitCost).toBe(3000);
-    // Nilai sisa 500 pcs @ Rp3.000 = Rp1.500.000
-    expect(indomieRes.knownInventoryValue).toBe(1500000);
+    // Terjual 100 pcs × rata-rata bergerak Rp2.600 = Rp260.000.
+    expect(indomieRes.costOfSoldKnown).toBe(260000);
+    expect(out.totals.costOfGoodsSoldKnown).toBe(260000);
+    expect(indomieRes.latestUnitCost).toBe(2600);
+    // Sisa 500 pcs × Rp2.600 = Rp1.300.000.
+    expect(indomieRes.knownInventoryValue).toBe(1300000);
   });
 
   it('2. Satuan belanja konversi: 2 Pcs = +2 pcs; 2 Dus @ 24 = +48 pcs', () => {
@@ -150,6 +150,41 @@ describe('RUMUS PEMILIK & ACCEPTANCE TESTS — TOKO SAKALA', () => {
     expect(summary.grossSales.min).toBe(0);
     expect(summary.untungKotor.min).toBe(0);
     expect(summary.cogsKnown).toBe(0);
+    const engineProduct = summary.engineOutput.products.find((p) => p.productId === 'indomie')!;
+    expect(engineProduct.knownCostUnits).toBe(0);
+    expect(engineProduct.unknownCostUnits).toBe(20);
+    expect(engineProduct.latestUnitCost).toBeNull();
+  });
+
+
+  it('3A. Penjualan mengonsumsi stok awal bermodal tidak diketahui sebelum pembelian bermodal yang lebih baru', () => {
+    const products: Product[] = [
+      { id: 'indomie', name: 'Indomie Goreng', sellingPrice: 3000, active: true },
+    ];
+    const events: AppEvent[] = [
+      {
+        id: 'opening-unknown', seq: 1, occurredAt: '2026-11-01T08:00:00Z',
+        type: 'opening_stock', productId: 'indomie', units: 400,
+      },
+      {
+        id: 'purchase-known', seq: 2, occurredAt: '2026-11-02T08:00:00Z',
+        type: 'purchase', productId: 'indomie', packs: 5, unitsPerPack: 40,
+        totalCost: 600000, sourceMoney: 'PRIBADI',
+      },
+      {
+        id: 'stock-check', seq: 3, occurredAt: '2026-11-02T18:00:00Z',
+        type: 'stock_check', productId: 'indomie', observedUnits: 500,
+      },
+    ];
+
+    const out = calculate({ asOf: '2026-11-03T00:00:00Z', products, events });
+    const result = out.products.find((p) => p.productId === 'indomie')!;
+    expect(result.unitsSold).toBe(100);
+    expect(result.unknownCostUnits).toBe(300);
+    expect(result.knownCostUnits).toBe(200);
+    expect(result.costOfSoldKnown).toBe(0);
+    expect(out.totals.certainty).toBe('BELUM_DIKETAHUI');
+    expect(out.totals.profit).toBeNull();
   });
 
   it('4. Cek sisa stok kedua menghitung penjualan menggunakan harga jual satuan', () => {
@@ -295,7 +330,7 @@ describe('RUMUS PEMILIK & ACCEPTANCE TESTS — TOKO SAKALA', () => {
     expect(summary.cashInHand).toBe(350000);
   });
 
-  it('7. getProductLatestUnitCost mengambil modal dari belanja terbaru', () => {
+  it('7. biaya per pcs mengikuti rata-rata bergerak dari seluruh pembelian yang masih bermodal', () => {
     const payload: TokoSakalaPayload = {
       products: [],
       purchaseRecords: [
@@ -335,8 +370,8 @@ describe('RUMUS PEMILIK & ACCEPTANCE TESTS — TOKO SAKALA', () => {
       },
     };
 
-    const latestCost = getProductLatestUnitCost('kopi', payload, dummyCatalog);
-    expect(latestCost).toBe(5500);
+    const averageCost = getProductAverageUnitCost('kopi', payload, dummyCatalog);
+    expect(averageCost).toBe(5250);
   });
 
   it('8. Catat Belanja: Belanja 2 dus × 24 pcs, harga jual Rp7.000 menghasilkan "Jika habis terjual Rp336.000"', () => {
