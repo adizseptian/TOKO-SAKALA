@@ -2851,6 +2851,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   key={cat}
                   type="button"
                   className={`filter-chip ${catatCategory === cat ? 'active' : ''}`}
+                  aria-pressed={catatCategory === cat}
                   onClick={() => setCatatCategory(cat)}
                 >
                   {cat}
@@ -3237,6 +3238,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   key={cat}
                   type="button"
                   className={`filter-chip ${stokCategory === cat ? 'active' : ''}`}
+                  aria-pressed={stokCategory === cat}
                   onClick={() => setStokCategory(cat)}
                   style={{ minHeight: '34px', fontSize: '12px', fontWeight: 750, padding: '4px 12px' }}
                 >
@@ -4080,6 +4082,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
               <button
                 type="button"
                 className={`segmented-tab-btn ${biayaTab === 'PENGELUARAN' ? 'active' : ''}`}
+                aria-pressed={biayaTab === 'PENGELUARAN'}
                 onClick={() => setBiayaTab('PENGELUARAN')}
               >
                 <ReceiptText size={14} />
@@ -4088,6 +4091,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
               <button
                 type="button"
                 className={`segmented-tab-btn ${biayaTab === 'PEMASUKAN' ? 'active' : ''}`}
+                aria-pressed={biayaTab === 'PEMASUKAN'}
                 onClick={() => setBiayaTab('PEMASUKAN')}
               >
                 <Plus size={14} />
@@ -4285,6 +4289,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   className="laporan-hero-card"
                   role="button"
                   tabIndex={0}
+                  onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.currentTarget.click(); } }}
                   onClick={() => setDetailModal({
                     title: 'Untung Bersih',
                     formula: 'Untung kotor − semua pengeluaran toko + pemasukan lain',
@@ -4333,6 +4338,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   className="laporan-hero-card"
                   role="button"
                   tabIndex={0}
+                  onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.currentTarget.click(); } }}
                   onClick={() => setDetailModal({
                     title: 'Uang di Tangan',
                     formula: 'Setoran diterima − Belanja dari setoran − Pengambilan pribadi',
@@ -6650,6 +6656,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
           className="modal-backdrop"
           role="dialog"
           aria-modal="true"
+          aria-labelledby="damage-modal-title"
           onClick={(e) => {
             if (e.target === e.currentTarget) setShowDamageModal(false);
           }}
@@ -6691,7 +6698,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   </svg>
                 </div>
                 <div>
-                  <h3 className="form-card-title" style={{ margin: 0, fontSize: '16.5px', fontWeight: 900, letterSpacing: '-0.01em' }}>
+                  <h3 id="damage-modal-title" className="form-card-title" style={{ margin: 0, fontSize: '16.5px', fontWeight: 900, letterSpacing: '-0.01em' }}>
                     Catat Barang Rusak
                   </h3>
                   <div style={{ fontSize: '9.5px', color: 'var(--muted)', fontWeight: 800, letterSpacing: '0.05em', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '6px', marginTop: '2px' }}>
@@ -6930,6 +6937,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                       key={r.key}
                       type="button"
                       className={`damage-reason-button ${isSel ? 'active' : ''}`}
+                      aria-pressed={isSel}
                       onClick={() => setDamageReason(r.key)}
                     >
                       <div style={{ color: isSel ? '#dc2626' : 'var(--ink)' }}>{r.icon}</div>
