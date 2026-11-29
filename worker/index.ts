@@ -1,4 +1,4 @@
-import { neon } from "@neondatabase/serverless";
+import { neon, type NeonQueryFunction } from "@neondatabase/serverless";
 import { z } from "zod";
 import {
   AppSettingsSchema,
@@ -175,7 +175,7 @@ function ownerKeyMatches(supplied: unknown, expected: string): boolean {
  * requests do not use this branch-only guard.
  */
 async function previewDatabaseTargetIsAllowed(
-  sql: ReturnType<typeof neon>,
+  sql: NeonQueryFunction<false, false>,
   env: Env,
 ): Promise<boolean> {
   if (env.APP_ENV !== "preview") return true;
