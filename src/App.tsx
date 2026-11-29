@@ -205,6 +205,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
 
   // Screen 4: Setoran Karyawan State — dihitung dinamis dari kas penjualan riil
   const expectedAmount = storeSummary.expectedDeposit;
+  const damageAvailableUnits = storeSummary.stockByProduct.get(damageProductId)?.availableUnits ?? 0;
   const [receivedAmountInput, setReceivedAmountInput] = useState<number | null>(null);
   const receivedAmount = receivedAmountInput ?? 0;
   const [depositNote, setDepositNote] = useState<string>('');
@@ -1147,8 +1148,16 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
       showToast('Pilih barang terlebih dahulu.');
       return;
     }
-    const qty = Math.max(1, damageQty);
+    const qty = Number.isSafeInteger(damageQty) && damageQty > 0 ? damageQty : 0;
     const available = storeSummary.stockByProduct.get(damageProductId)?.availableUnits ?? 0;
+    if (qty <= 0) {
+      showToast('Jumlah barang rusak harus minimal 1 pcs.');
+      return;
+    }
+    if (available <= 0) {
+      showToast('Stok tercatat belum tersedia. Periksa catatan stok sebelum mencatat kerusakan.');
+      return;
+    }
     if (qty > available) {
       showToast(`Jumlah rusak (${qty} pcs) melebihi stok yang tersedia (${available} pcs).`);
       return;
@@ -6599,7 +6608,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   <div style={{ fontSize: '9.5px', color: 'var(--muted)', fontWeight: 800, letterSpacing: '0.05em', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '6px', marginTop: '2px' }}>
                     <span>DOKET PENYESUAIAN STOK</span>
                     <span style={{ opacity: 0.4 }}>·</span>
-                    <span style={{ color: '#dc2626' }}>NO. ADJ-8820</span>
+                    <span style={{ color: '#dc2626' }}>Nomor dibuat saat disimpan</span>
                   </div>
                 </div>
               </div>
@@ -6657,8 +6666,8 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
             {(() => {
               const selProd = catalogList.find(p => p.id === damageProductId) || catalogList[0];
               const avail = selProd ? (storeSummary.stockByProduct.get(selProd.id)?.availableUnits ?? 0) : 0;
-              const unitCost = selProd && selProd.costPerPack !== null && selProd.packSize > 0
-                ? Math.floor(selProd.costPerPack / selProd.packSize)
+              const unitCost = selProd
+                ? storeSummary.stockByProduct.get(selProd.id)?.latestUnitCost ?? null
                 : null;
               const estLoss = unitCost !== null ? damageQty * unitCost : null;
               const nextAvail = Math.max(0, avail - damageQty);
@@ -6675,7 +6684,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                           {selProd?.name}
                         </div>
                         <div style={{ fontSize: '11px', color: 'var(--muted)', fontWeight: 600 }}>
-                          {selProd?.category || 'Toko'} {unitCost !== null && `· Modal Rp ${new Intl.NumberFormat('id-ID').format(unitCost)}/pcs`}
+                          {selProd?.category || 'Toko'} · {unitCost !== null ? `Modal Rp ${new Intl.NumberFormat('id-ID').format(unitCost)}/pcs` : 'Modal belum diketahui'}
                         </div>
                       </div>
                     </div>
@@ -6732,16 +6741,21 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                     id="dmg-qty"
                     type="number"
                     min="1"
+                    max={damageAvailableUnits}
                     className="stepper-capsule-input stepper-input"
                     value={damageQty}
-                    onChange={(e) => setDamageQty(Math.max(1, parseInt(e.target.value, 10) || 1))}
+                    onChange={(e) => {
+                      const parsed = parseInt(e.target.value, 10);
+                      if (Number.isFinite(parsed)) setDamageQty(Math.max(1, Math.min(damageAvailableUnits || 1, parsed)));
+                    }}
                     onFocus={(e) => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' })}
                     style={{ height: '44px' }}
                   />
                   <button
                     type="button"
                     className="stepper-capsule-btn plus stepper-btn"
-                    onClick={() => setDamageQty(damageQty + 1)}
+                    onClick={() => setDamageQty(Math.min(damageAvailableUnits, damageQty + 1))}
+                    disabled={damageQty >= damageAvailableUnits || damageAvailableUnits <= 0}
                     aria-label="Tambah jumlah rusak"
                     style={{ height: '44px', width: '40px' }}
                   >
@@ -6754,7 +6768,8 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                     <button
                       key={addVal}
                       type="button"
-                      onClick={() => setDamageQty(damageQty + addVal)}
+                      onClick={() => setDamageQty(Math.min(damageAvailableUnits, damageQty + addVal))}
+                      disabled={damageQty + addVal > damageAvailableUnits || damageAvailableUnits <= 0}
                       style={{
                         height: '44px',
                         flex: 1,
@@ -6850,6 +6865,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                 type="button"
                 className="btn btn-primary"
                 onClick={handleSaveDamagedProduct}
+                disabled={damageAvailableUnits <= 0 || damageQty > damageAvailableUnits}
                 style={{
                   minHeight: '48px',
                   width: '100%',
