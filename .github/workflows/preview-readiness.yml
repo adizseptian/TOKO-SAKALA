@@ -7,6 +7,7 @@ on:
     paths:
       - "worker/**"
       - "wrangler.jsonc"
+      - "tests/playwright/live-preview.spec.ts"
       - ".github/workflows/preview-readiness.yml"
   workflow_dispatch:
 
@@ -16,9 +17,23 @@ permissions:
 jobs:
   preview-readiness:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 12
     steps:
-      - name: Probe Preview health and Neon isolation
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Install Chromium
+        run: bunx playwright install --with-deps chromium
+
+      - name: Wait for the deployed Preview API and Neon guard
         env:
           PREVIEW_URL: https://fix-p0-p1-stock-deposit-ux-toko-sakala.adizseptian.workers.dev
         run: |
@@ -45,3 +60,17 @@ jobs:
           console.error(`Preview readiness failed after waiting for deployment: ${last}`);
           process.exit(1);
           NODE
+
+      - name: Live browser QA — unauthenticated Preview
+        env:
+          TOKO_E2E_BASE_URL: https://fix-p0-p1-stock-deposit-ux-toko-sakala.adizseptian.workers.dev
+        run: bunx playwright test tests/playwright/live-preview.spec.ts
+
+      - name: Upload live Preview QA evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: toko-sakala-live-preview-qa
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 14
