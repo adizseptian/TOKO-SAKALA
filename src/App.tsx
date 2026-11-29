@@ -1903,12 +1903,12 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   TOKO SAKALA
                 </div>
                 <div style={{ fontSize: '9px', fontWeight: 800, color: 'var(--muted)', letterSpacing: '0.04em' }}>
-                  PRO MERCHANT
+                  CATAT CEPAT · JELAS HITUNGANNYA
                 </div>
               </div>
               <div
                 className="live-pulse-beacon"
-                title={syncStatus.lastError ? `Gagal: ${syncStatus.lastError}` : syncStatus.pendingCount > 0 ? `${syncStatus.pendingCount} antrean` : 'Tersinkron aman'}
+                title={syncStatus.lastError ? `Gagal: ${syncStatus.lastError}` : syncStatus.pendingCount > 0 ? `${syncStatus.pendingCount} antrean` : 'Terhubung ke server'}
               >
                 <span className={`pulse-dot ${syncStatus.lastError ? 'rose' : syncStatus.isSyncing || syncStatus.pendingCount > 0 ? 'amber' : 'emerald'}`} />
                 <span>
@@ -3251,7 +3251,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   <div className="audit-strip-header">
                     <div className="audit-strip-badge">
                       <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: pct === 100 ? '#059669' : '#FF5A1F' }} />
-                      <span>Audit Fisik Toko · Sakala Register</span>
+                      <span>Pemeriksaan stok</span>
                     </div>
                     <div className="audit-strip-metric">
                       <strong>{checkedCount}</strong>
