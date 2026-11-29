@@ -18,6 +18,23 @@ describe("transaction diagnostics sanitization", () => {
     })).toEqual({ httpStatus: null, errorCode: "UNCLASSIFIED_ERROR" });
   });
 
+  it("rejects arbitrary uppercase values that could be opaque secrets", () => {
+    expect(sanitizeTransactionFailure({
+      status: 503,
+      code: "PRIVATE_ACCESS_TOKEN_12345",
+    })).toEqual({
+      httpStatus: 503,
+      errorCode: "UNCLASSIFIED_ERROR",
+    });
+    expect(sanitizeTransactionFailure({
+      status: 503,
+      code: "DATABASE_OPERATION_FAILED",
+    })).toEqual({
+      httpStatus: 503,
+      errorCode: "DATABASE_OPERATION_FAILED",
+    });
+  });
+
   it("handles primitive and absent errors safely", () => {
     expect(sanitizeTransactionFailure(null)).toEqual({
       httpStatus: null,
