@@ -9,7 +9,7 @@ import {
   LayoutDashboard, Boxes, ArrowLeftRight, TrendingUp, TrendingDown, ArrowUpRight, ArrowDownRight
 } from 'lucide-react';
 import { readEvents, appendEventsBatch, toLedgerEvent, checkApiReady, checkOwnerSession, createOwnerSession, endOwnerSession, ApiError } from '@/api/client';
-import { classifyTransactionRecovery } from '@/api/transactionRecovery';
+import { classifyTransactionRecovery, type PendingTransactionEvent } from '@/api/transactionRecovery';
 import { payloadToEvents, eventsToPayload, prepareEventsForAppend } from '@/domain/eventMapper';
 import { ModalForm } from '@/components/ModalForm';
 import { PeriodManagementPanel } from '@/components/PeriodManagementPanel';
@@ -495,7 +495,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
       return false;
     }
     setSyncStatus(s => ({ ...s, isSyncing: true, lastError: null }));
-    let attemptedEvents: Array<{ id: string; kind: string; idempotencyKey: string }> = [];
+    let attemptedEvents: PendingTransactionEvent[] = [];
     let appendAttempted = false;
     try {
       const remote = await readEvents();
