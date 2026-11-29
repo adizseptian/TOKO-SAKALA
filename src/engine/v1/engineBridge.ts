@@ -194,18 +194,13 @@ export function buildEngineInputFromPayload(
         });
       }
     } else if (mov.type === 'CHECK_ADJUSTMENT') {
-      const prod = catalog.find((c) => c.id === mov.productId);
       const hasPurchasesBefore = (payload.purchaseRecords || []).some(
         (pr) => pr.productId === mov.productId && Date.parse(pr.occurredAt) <= Date.parse(mov.occurredAt)
       );
 
-      // Jika belum ada pembelian dan belum ada baseline, kejadian pertama ini adalah stok awal (opening_stock)
+      // A physical opening count proves quantity, not historical modal.
+      // Keep its cost unknown; catalog defaults are not evidence of acquisition cost.
       if (!productHasBaseline.has(mov.productId) && !hasPurchasesBefore) {
-        const unitCost =
-          prod && prod.costPerPack !== null && prod.packSize > 0
-            ? Math.floor(prod.costPerPack / prod.packSize)
-            : undefined;
-
         events.push({
           id: mov.id,
           seq: 0,
@@ -213,7 +208,6 @@ export function buildEngineInputFromPayload(
           type: 'opening_stock',
           productId: mov.productId,
           units: mov.quantity,
-          unitCost,
         });
         productHasBaseline.add(mov.productId);
       } else {
@@ -584,34 +578,16 @@ export function runStoreFinancialEngine(
 }
 
 /**
- * Mengambil modal per pcs terbaru suatu produk:
- * 1. Dari belanja bernota paling mutakhir (totalCost ÷ pcs masuk).
- * 2. Atau dari modal produk awal jika ada.
- * 3. Null jika belum diketahui.
+ * Mengambil biaya rata-rata bergerak per pcs dari ledger yang sama dengan ringkasan utama.
+ * Nilai null berarti belum ada unit dengan modal yang dapat dibuktikan.
  */
-export function getProductLatestUnitCost(
+export function getProductAverageUnitCost(
   productId: string,
   payload: TokoSakalaPayload,
   catalog: CatalogProduct[]
 ): number | null {
-  const purchases = (payload.purchaseRecords || [])
-    .filter((p) => p.productId === productId && p.totalCost > 0)
-    .sort((a, b) => Date.parse(b.occurredAt) - Date.parse(a.occurredAt));
-
-  if (purchases.length > 0) {
-    const latest = purchases[0];
-    const totalPcs = latest.packs * latest.unitsPerPack;
-    if (totalPcs > 0) {
-      return Math.round(latest.totalCost / totalPcs);
-    }
-  }
-
-  const prod = catalog.find((c) => c.id === productId);
-  if (prod && prod.costPerPack !== null && prod.costPerPack !== undefined && prod.packSize > 0) {
-    return Math.floor(prod.costPerPack / prod.packSize);
-  }
-
-  return null;
+  const engine = calculate(buildEngineInputFromPayload(payload, catalog));
+  return engine.products.find((product) => product.productId === productId)?.latestUnitCost ?? null;
 }
 
 export interface DateRangePeriodSummary {
