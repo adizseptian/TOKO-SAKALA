@@ -56,7 +56,7 @@ function validPurchaseEvent(overrides: Record<string, unknown> = {}) {
   };
 }
 
-async function postBatch(cookie: string, events: unknown[], expectedLastSeq = 0) {
+async function postBatch(cookie: string, events: unknown[], expectedLastSeq = 0, targetEnv = env) {
   return worker.fetch(request("/api/v1/events/batch", {
     method: "POST",
     headers: {
@@ -65,7 +65,7 @@ async function postBatch(cookie: string, events: unknown[], expectedLastSeq = 0)
       "content-type": "application/json",
     },
     body: JSON.stringify({ expectedLastSeq, events }),
-  }), env);
+  }), targetEnv);
 }
 
 describe("Cloudflare Worker P0 transaction boundary", () => {
@@ -273,6 +273,81 @@ describe("Cloudflare Worker P0 transaction boundary", () => {
       ok: false,
       error: "IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD",
     });
+  });
+
+  it("blocks Preview readiness when the expected Neon branch ID is missing", async () => {
+    const unconfiguredPreview = { ...env, APP_ENV: "preview" } as never;
+    const response = await worker.fetch(request("/api/ready"), unconfiguredPreview);
+
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({
+      ok: false,
+      error: "PREVIEW_DATABASE_ISOLATION_REQUIRED",
+    });
+    expect(mockSql).not.toHaveBeenCalled();
+  });
+
+  it("blocks Preview readiness when the connected database has a different branch marker", async () => {
+    const previewEnv = {
+      ...env,
+      APP_ENV: "preview",
+      PREVIEW_NEON_BRANCH_ID: "br-preview-expected",
+    } as never;
+    mockSql.mockResolvedValueOnce([{
+      branch_id: "br-production-or-other",
+      environment: "PREVIEW",
+    }]);
+
+    const response = await worker.fetch(request("/api/ready"), previewEnv);
+
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({
+      ok: false,
+      error: "PREVIEW_DATABASE_ISOLATION_REQUIRED",
+    });
+    expect(mockSql).toHaveBeenCalledTimes(1);
+  });
+
+  it("blocks Preview transaction writes before append when the Neon branch marker mismatches", async () => {
+    const cookie = await ownerCookie();
+    const previewEnv = {
+      ...env,
+      APP_ENV: "preview",
+      PREVIEW_NEON_BRANCH_ID: "br-preview-expected",
+    } as never;
+    mockSql.mockResolvedValueOnce([{
+      branch_id: "br-production-or-other",
+      environment: "PREVIEW",
+    }]);
+
+    const response = await postBatch(cookie, [validPurchaseEvent()], 0, previewEnv);
+
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({
+      ok: false,
+      error: "PREVIEW_DATABASE_ISOLATION_REQUIRED",
+    });
+    expect(mockSql).toHaveBeenCalledTimes(1);
+  });
+
+  it("allows Preview readiness only when the Neon branch marker exactly matches", async () => {
+    const previewEnv = {
+      ...env,
+      APP_ENV: "preview",
+      PREVIEW_NEON_BRANCH_ID: "br-preview-safe",
+    } as never;
+    mockSql
+      .mockResolvedValueOnce([{ branch_id: "br-preview-safe", environment: "PREVIEW" }])
+      .mockResolvedValueOnce([{ schema_ready: true, store_ready: true }]);
+
+    const response = await worker.fetch(request("/api/ready"), previewEnv);
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      ok: true,
+      dependencies: { schema: "ready" },
+    });
+    expect(mockSql).toHaveBeenCalledTimes(2);
   });
 
   it("returns the owner session cookie as HttpOnly, Secure and SameSite=Strict", async () => {
