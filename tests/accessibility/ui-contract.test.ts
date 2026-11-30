@@ -23,4 +23,12 @@ describe("TOKO MODE shared interaction contract", () => {
     expect(cssSource).toContain(".floating-dock");
     expect(cssSource).toContain("backdrop-filter: none !important");
   });
+
+  it("keeps high-frequency screen labels on the 12px readability token", () => {
+    expect(cssSource).toContain("Keep high-frequency task labels readable");
+    expect(cssSource).toContain("font-size: var(--type-meta-size) !important;");
+    expect(cssSource).toContain(".stock-product-specs,");
+    expect(cssSource).toContain(".slip-metric-label,");
+    expect(cssSource).toContain(".biaya-source-sub,");
+  });
 });

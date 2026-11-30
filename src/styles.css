@@ -3796,6 +3796,22 @@ a {
   min-height: 44px !important;
 }
 
+/* Keep high-frequency task labels readable across the nine owner screens. */
+.stock-product-specs,
+.damage-transition-bar,
+.btn-damage-quick,
+.slip-date-trigger,
+.slip-metric-label,
+.slip-inline-clear,
+.slip-utility-btn,
+.biaya-source-sub,
+.quick-amount-chip,
+.drawer-header-title,
+.drawer-btn-close {
+  font-size: var(--type-meta-size) !important;
+  line-height: 1.3;
+}
+
 @media (max-width: 759px) {
   .main-content button,
   .main-content [role="button"],
