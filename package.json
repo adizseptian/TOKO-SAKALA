@@ -25,7 +25,8 @@
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "test:ledger": "vitest run tests/domain",
-    "check:contrast": "node scripts/check-toko-mode-contrast.mjs"
+    "check:contrast": "node scripts/check-toko-mode-contrast.mjs",
+    "preview:fix-owner-key": "node scripts/fix-preview-owner-key.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.577.0",
