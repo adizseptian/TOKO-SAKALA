@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-test.describe("TOKO SAKALA production shell", () => {
+test.describe("TOKO SAKALA owner access shell", () => {
   test("shows owner authentication before exposing store data", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "Akses Pemilik TOKO SAKALA" })).toBeVisible();

@@ -3448,7 +3448,8 @@ a {
 }
 
 .quick-action-btn span {
-  font-size: 10px;
+  font-size: 12px;
+  line-height: 1.25;
   font-weight: 850;
   color: var(--ink);
   text-align: center;
