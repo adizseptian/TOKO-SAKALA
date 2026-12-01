@@ -117,7 +117,7 @@ Preview must show package count, converted units, total purchase cost, and modal
 The task is to compare the amount the employee should hand over with the cash actually received by the owner.
 
 Show the layers without merging their meaning:
-- **Penjualan terhitung** — supporting reference from the business engine.
+- **Penjualan kotor terhitung** — supporting reference calculated from remaining-stock records, before discounts.
 - **Uang siap setoran** — amount the employee should hand over, as returned by the locked business engine.
 - **Uang diterima pemilik** — amount actually received and entered by the owner.
 - **Selisih** — comparison result, explained in plain language as short or excess.
