@@ -77,7 +77,13 @@ export function PeriodManagementPanel({ payload, ledgerEvents, catalog, serverDa
   }), [payload.closedPeriods, periodStart, periodEnd, rangeValid]);
 
   const closedPeriods = payload.closedPeriods || [];
-  const selectedPeriod = closedPeriods.find(period => period.id === correctionPeriodId);
+  type CorrectionPeriodRange = Pick<ClosedPeriod, "id" | "periodStart" | "periodEnd"> & { isClosed: boolean };
+  const selectedClosedPeriod = closedPeriods.find(period => period.id === correctionPeriodId);
+  const selectedPeriod: CorrectionPeriodRange | undefined = selectedClosedPeriod
+    ? { ...selectedClosedPeriod, isClosed: true }
+    : correctionPeriodId === "OPEN_RANGE" && rangeValid && periodComplete && !overlap
+    ? { id: "OPEN_RANGE", periodStart: startIso, periodEnd: endIso, isClosed: false }
+    : undefined;
   const availableTargets = useMemo(() => {
     if (!selectedPeriod) return [];
     const inPeriod = (value: string) => {
@@ -245,7 +251,7 @@ export function PeriodManagementPanel({ payload, ledgerEvents, catalog, serverDa
       sourceEventId: sourceEvent.id,
       sourceSeq: sourceEvent.seq,
       relatedSourceEventIds: relatedSaleSource ? [relatedSaleSource.id] : [],
-      closedPeriodId: selectedPeriod.id,
+      ...(selectedPeriod.isClosed ? { closedPeriodId: selectedPeriod.id } : {}),
       reason: reason.trim(),
       previousValueJson: JSON.stringify({ targetRecord, relatedSale }),
       newValueJson: JSON.stringify({ targetRecord: updatedRecord, relatedSale: updatedSale }),
@@ -352,16 +358,21 @@ export function PeriodManagementPanel({ payload, ledgerEvents, catalog, serverDa
       </div>
 
       <div style={panelStyle}>
-        <h2 style={{ fontSize: "15px", fontWeight: 900 }}>Koreksi dari Periode Sebelumnya</h2>
+        <h2 style={{ fontSize: "15px", fontWeight: 900 }}>Koreksi Catatan</h2>
         <p style={{ fontSize: "11px", color: "var(--muted)", margin: "4px 0 12px" }}>
-          Koreksi membuat event baru dan menyimpan nilai lama serta nilai baru. Snapshot penutupan tidak diubah. Jika koreksi stok membuat jumlah diskon lama tidak lagi valid, sistem menandainya belum diketahui agar perlu diperiksa.
+          Koreksi membuat event baru yang tertaut ke catatan sumber aktif dan menyimpan nilai lama serta nilai baru. Catatan pada periode tertutup tetap dilindungi; koreksi periode berjalan hanya tersedia untuk rentang yang belum ditutup dan tidak bertumpang-tindih dengan snapshot. Jika koreksi stok membuat jumlah diskon lama tidak lagi valid, sistem menandainya belum diketahui agar perlu diperiksa.
         </p>
         <form onSubmit={handleCorrection} style={{ display: "grid", gap: "9px" }}>
-          <label><span style={labelStyle}>Periode yang dikoreksi</span>
+          <label><span style={labelStyle}>Rentang catatan</span>
             <select value={correctionPeriodId} onChange={e => { setCorrectionPeriodId(e.target.value); setTargetId(""); }} required style={inputStyle}>
-              <option value="">Pilih periode tertutup</option>
-              {closedPeriods.map(period => <option key={period.id} value={period.id}>{new Date(period.periodStart).toLocaleDateString("id-ID")} – {new Date(period.periodEnd).toLocaleDateString("id-ID")}</option>)}
+              <option value="">Pilih rentang</option>
+              <option value="OPEN_RANGE" disabled={!rangeValid || !periodComplete || overlap}>
+                Periode belum ditutup · {periodStart} – {periodEnd}
+              </option>
+              {closedPeriods.map(period => <option key={period.id} value={period.id}>{new Date(period.periodStart).toLocaleDateString("id-ID")} – {new Date(period.periodEnd).toLocaleDateString("id-ID")} · Ditutup</option>)}
             </select>
+            {overlap && correctionPeriodId === "OPEN_RANGE" && <span role="alert" style={{ color: "var(--red)", fontSize: "11px" }}>Rentang aktif bertumpang-tindih dengan periode yang sudah ditutup.</span>}
+            {!periodComplete && correctionPeriodId === "OPEN_RANGE" && <span role="alert" style={{ color: "var(--amber)", fontSize: "11px" }}>Rentang aktif harus berakhir pada hari ini atau tanggal sebelumnya.</span>}
           </label>
           <label><span style={labelStyle}>Jenis catatan</span>
             <select value={correctionType} onChange={e => { setCorrectionType(e.target.value as CorrectionType); setTargetId(""); }} style={inputStyle}>
@@ -382,7 +393,7 @@ export function PeriodManagementPanel({ payload, ledgerEvents, catalog, serverDa
               {targetInsidePeriod ? "Catatan berada dalam periode" : "Catatan di luar periode"}
             </span>
             {sourceEvent
-              ? <span>Terhubung ke catatan sumber #{sourceEvent.seq}</span>
+              ? <span>Terhubung ke catatan sumber #{sourceEvent.seq}{selectedPeriod?.isClosed ? " · periode tertutup" : " · periode berjalan"}</span>
               : <span style={{ color: "var(--red)", fontWeight: 800 }}>Referensi sumber tidak tersedia. Koreksi tidak dapat disimpan.</span>}
           </div>}
           <label><span style={labelStyle}>{correctionType === "STOCK_COUNT" ? "Sisa fisik baru (pcs)" : correctionType === "OTHER_INCOME" ? "Nominal per satuan baru (Rupiah)" : "Nominal baru (Rupiah)"}</span>
