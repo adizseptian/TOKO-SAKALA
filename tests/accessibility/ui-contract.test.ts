@@ -82,6 +82,45 @@ describe("TOKO MODE shared interaction contract", () => {
     expect(cssSource).not.toContain("#7e22ce");
   });
 
+  it("links each new correction to an active immutable source event", () => {
+    const panel = readFileSync(resolve(process.cwd(), "src/components/PeriodManagementPanel.tsx"), "utf8");
+    const resolver = readFileSync(resolve(process.cwd(), "src/domain/correction-source.ts"), "utf8");
+    expect(panel).toContain("findActiveCorrectionSourceEvent");
+    expect(panel).toContain("sourceEventId: sourceEvent.id");
+    expect(panel).toContain("sourceSeq: sourceEvent.seq");
+    expect(panel).toContain("Referensi sumber tidak tersedia");
+    expect(panel).toContain("relatedSourceEventIds");
+    expect(panel).toContain("!sourceEvent");
+    expect(resolver).toContain("supersedes_event_id");
+  });
+
+  it("shows correction events and Prive in the financial history", () => {
+    expect(appSource).toContain("docPayload.corrections || []");
+    expect(appSource).toContain("type: 'koreksi'");
+    expect(appSource).toContain("type: 'prive'");
+    expect(appSource).toContain("'prive', 'koreksi'");
+    expect(appSource).toContain("Event sumber");
+  });
+
+  it("uses the selected date range for report totals and the range end for store position", () => {
+    expect(appSource).toContain("calculatePeriodSummary(docPayload, catalogList, ringkasanRange.start, ringkasanRange.end)");
+    expect(appSource).toContain("runStoreFinancialEngine(docPayload, catalogList, ringkasanRange.end)");
+    expect(appSource).toContain("ringkasanData.grossSales");
+    expect(appSource).toContain("laporanAsOfEngine.cashInHand");
+  });
+
+  it("keeps unknown modal and blank opening stock distinct from zero", () => {
+    expect(appSource).toContain("Modal belum diketahui");
+    expect(appSource).toContain("newModalPerPcs === null");
+    expect(appSource).toContain("isFilled ? `${count} pcs` : 'Belum diisi'");
+    expect(appSource).toContain("inputMode=\"numeric\"");
+  });
+
+  it("disables server-changing actions when the data is unavailable", () => {
+    expect(appSource).toContain("disabled={!serverDataLoaded || !syncStatus.isOnline || checkedCount === 0}");
+    expect(appSource).toContain("disabled={!serverDataLoaded || !syncStatus.isOnline}");
+  });
+
   it("keeps high-frequency screen labels on the 12px readability token", () => {
     expect(cssSource).toContain("Keep high-frequency task labels readable");
     expect(cssSource).toContain("font-size: var(--type-meta-size) !important;");
