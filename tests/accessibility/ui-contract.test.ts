@@ -147,6 +147,18 @@ describe("TOKO MODE shared interaction contract", () => {
     expect(appSource).not.toContain("cloud & data contoh");
   });
 
+  it("labels opening stock separately from follow-up sales calculation", () => {
+    expect(appSource).toContain("Simpan Stok Awal");
+    expect(appSource).toContain("Simpan & Hitung Penjualan");
+    expect(appSource).toContain("stockActionLabel");
+  });
+
+  it("keeps discount stock counts whole-number and within calculated sales", () => {
+    expect(appSource).toContain('step="1"');
+    expect(appSource).toContain("discountSoldVal > calculatedSoldUnits");
+    expect(appSource).toContain("tidak boleh melebihi");
+  });
+
   it("keeps high-frequency screen labels on the 12px readability token", () => {
     expect(cssSource).toContain("Keep high-frequency task labels readable");
     expect(cssSource).toContain("font-size: var(--type-meta-size) !important;");
