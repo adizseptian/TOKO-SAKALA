@@ -191,7 +191,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
     }
     return 'SETORAN';
   });
-  const [catatSort, setCatatSort] = useState<'terbaru' | 'alphabetical'>('terbaru');
+  const [catatSort, setCatatSort] = useState<'default' | 'alphabetical'>('default');
 
   // Master Product Modal State
   const [showAddProductModal, setShowAddProductModal] = useState<boolean>(false);
@@ -2563,8 +2563,8 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                 type="button"
                 className="filter-action-btn"
                 aria-label="Urutkan barang"
-                onClick={() => setCatatSort(prev => prev === 'terbaru' ? 'alphabetical' : 'terbaru')}
-                title={catatSort === 'terbaru' ? 'Urutkan A–Z' : 'Urutkan Terbaru'}
+                onClick={() => setCatatSort(prev => prev === 'default' ? 'alphabetical' : 'default')}
+                title={catatSort === 'default' ? 'Urutkan A–Z' : 'Kembali ke urutan katalog'}
                 style={{ background: catatSort === 'alphabetical' ? 'var(--amber-pale)' : undefined }}
               >
                 <ArrowUpDown size={18} />
@@ -2605,10 +2605,11 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   const packUnitName = item.unit.split(' ')[0] || item.unit;
                   const piecesToAdd = isKemasan ? cardDraftQty * item.packSize : cardDraftQty;
                   const oldModalPerPcs = getProductLatestUnitCost(item.id, docPayload, catalogList);
+                  const packageModal = item.costPerPack ?? (oldModalPerPcs !== null ? oldModalPerPcs * item.packSize : null);
                   const totalCost = parseRupiahInput(cardDraftCostStr);
-                  const newModalPerPcs = piecesToAdd > 0 && totalCost > 0 ? Math.round(totalCost / piecesToAdd) : (oldModalPerPcs || 0);
-                  const isModalNaik = oldModalPerPcs !== null && totalCost > 0 && newModalPerPcs > oldModalPerPcs;
-                  const modalDiff = isModalNaik ? newModalPerPcs - oldModalPerPcs : 0;
+                  const newModalPerPcs = piecesToAdd > 0 && totalCost > 0 ? Math.round(totalCost / piecesToAdd) : oldModalPerPcs;
+                  const isModalNaik = oldModalPerPcs !== null && totalCost > 0 && newModalPerPcs !== null && newModalPerPcs > oldModalPerPcs;
+                  const modalDiff = isModalNaik && newModalPerPcs !== null && oldModalPerPcs !== null ? newModalPerPcs - oldModalPerPcs : 0;
                   const grossPotential = piecesToAdd * item.sellingPricePerUnit;
                   const netPotential = totalCost > 0 ? (grossPotential - totalCost) : null;
 
@@ -2650,7 +2651,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                             </div>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '2px', flexWrap: 'wrap' }}>
                               <span style={{ fontSize: '11px', color: 'var(--muted)' }}>
-                                {item.unit} · Rp{new Intl.NumberFormat('id-ID').format(item.costPerPack || (oldModalPerPcs ? oldModalPerPcs * item.packSize : 0))}
+                                {item.unit} · {packageModal === null ? 'Modal belum diketahui' : `Modal kemasan Rp${new Intl.NumberFormat('id-ID').format(packageModal)}`}
                               </span>
                               {cartItem && (
                                 <span style={{ fontSize: '10px', fontWeight: 800, background: '#eafbe3', color: '#1a7f37', padding: '1px 6px', borderRadius: '4px', border: '1px solid #bbf7d0' }}>
@@ -2845,7 +2846,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                             onClick={() => setCardDraftSourceMoney('SETORAN')}
                             style={{ minHeight: '38px', padding: '4px 10px', fontSize: '11px' }}
                           >
-                            Untung toko
+                            Uang toko
                           </button>
                           <button
                             type="button"
@@ -2871,7 +2872,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                       }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                           <strong style={{ color: 'var(--ink)' }}>
-                            +{piecesToAdd} pcs · modal Rp{new Intl.NumberFormat('id-ID').format(newModalPerPcs)}/pcs
+                            +{piecesToAdd} pcs · {newModalPerPcs === null ? 'modal belum diketahui' : `modal nota Rp${new Intl.NumberFormat('id-ID').format(newModalPerPcs)}/pcs`}
                           </strong>
                           {isModalNaik && (
                             <span style={{
@@ -2895,11 +2896,11 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                             rows: [
                               { label: 'Jumlah masuk', value: `${cardDraftQty} ${isKemasan ? packUnitName : 'pcs'} (+${piecesToAdd} pcs)` },
                               { label: 'Total nota', value: `Rp ${new Intl.NumberFormat('id-ID').format(totalCost)}`, isHighlight: true },
-                              { label: 'Modal baru per pcs', value: `Rp ${new Intl.NumberFormat('id-ID').format(newModalPerPcs)}/pcs` },
+                              { label: 'Modal dari nota per pcs', value: newModalPerPcs === null ? 'Belum diketahui' : `Rp ${new Intl.NumberFormat('id-ID').format(newModalPerPcs)}/pcs` },
                               { label: 'Jika habis terjual', value: `Rp ${new Intl.NumberFormat('id-ID').format(grossPotential)}` },
                               { label: 'Potensi untung', value: netPotential !== null ? `Rp ${new Intl.NumberFormat('id-ID').format(netPotential)}` : '—', isHighlight: true },
                             ],
-                            note: 'Modal per pcs terbaru ini akan langsung menggantikan modal lama untuk perhitungan modal barang terjual.',
+                            note: 'Angka ini adalah modal dari nota pembelian per pcs. Mesin menghitung modal rata-rata bergerak setelah transaksi tersimpan; modal historis tidak ditimpa.',
                           })}
                           label="Rincian belanja barang"
                         />
@@ -3117,7 +3118,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                                       formula: 'Stok awal baseline (penjualan dihitung pada cek berikutnya)',
                                       rows: [
                                         { label: 'Status barang', value: 'Stok awal fisik' },
-                                        { label: 'Sisa fisik diinput', value: `${isFilled ? count : 0} pcs`, isHighlight: true },
+                                        { label: 'Sisa fisik diinput', value: isFilled ? `${count} pcs` : 'Belum diisi', isHighlight: isFilled },
                                         { label: 'Terjual dihitung', value: '0 pcs (mulai cek berikutnya)' },
                                       ],
                                       note: 'Pencatatan fisik pertama ini menjadi baseline stok awal. Tidak ada penjualan yang dihitung sekarang.',
@@ -3310,6 +3311,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   <button
                     type="button"
                     className="stock-extended-fab"
+                    disabled={!serverDataLoaded || !syncStatus.isOnline || checkedCount === 0}
                     onClick={handleSaveStockCheck}
                     aria-label={`Hitung Penjualan. ${checkedCount} dari ${totalCount} item telah diperiksa.`}
                   >
@@ -3838,7 +3840,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                 <div className="biaya-hero-summary" style={{ marginBottom: 0 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                     <span style={{ fontSize: '11px', fontWeight: 850, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--muted)' }}>
-                      Total Biaya Periode Ini
+                      Total Biaya Tercatat
                     </span>
                     <strong style={{ fontSize: '18px', fontWeight: 950, fontVariantNumeric: 'tabular-nums', color: 'var(--ink)' }}>
                       Rp {new Intl.NumberFormat('id-ID').format(storeSummary.expensesTotal)}
@@ -3914,6 +3916,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                     type="button"
                     className="btn btn-primary"
                     onClick={handleSaveExpense}
+                    disabled={!serverDataLoaded || !syncStatus.isOnline}
                     style={{ minHeight: '46px', width: '100%', fontSize: '13px', fontWeight: 900 }}
                   >
                     Simpan Biaya
@@ -4987,7 +4990,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                 <div className="menu-inset-icon dark"><SlidersHorizontal size={18} /></div>
                 <div className="menu-inset-text">
                   <span className="menu-inset-title">Pengaturan & Cadangan</span>
-                  <span className="menu-inset-meta">Tema, cadangan JSON, cloud & data contoh</span>
+                  <span className="menu-inset-meta">Tema, keamanan akses, dan data contoh</span>
                 </div>
                 <ChevronRight size={18} className="menu-inset-chevron" />
               </button>
@@ -6859,7 +6862,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                     <div style={{ flex: 1, minWidth: 0, marginRight: '8px' }}>
                       <strong style={{ fontSize: '13px', display: 'block' }}>{prod?.name || c.productId}</strong>
                       <span style={{ fontSize: '11px', color: 'var(--muted)' }}>
-                        ×{c.qty} {c.unit === 'pcs' ? 'Pcs' : packUnit} · {c.sourceMoney === 'SETORAN' ? 'Untung toko' : 'Uang pribadi'}
+                        ×{c.qty} {c.unit === 'pcs' ? 'Pcs' : packUnit} · {c.sourceMoney === 'SETORAN' ? 'Uang toko' : 'Uang pribadi'}
                       </span>
                       <div style={{ fontSize: '13px', fontWeight: 800, marginTop: '2px' }}>
                         Rp{new Intl.NumberFormat('id-ID').format(c.totalCost)}
