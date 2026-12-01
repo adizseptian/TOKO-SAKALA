@@ -1753,7 +1753,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
             onClick={() => setCurrentScreen('catat')}
           >
             <span style={{ fontSize: '18px' }}>＋</span>
-            <span>Catat Belanja</span>
+            <span>Catat</span>
           </button>
           <button
             type="button"
