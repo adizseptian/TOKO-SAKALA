@@ -2481,7 +2481,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                             item.type === 'belanja' ? 'amber' :
                             item.type === 'cek stok' ? 'emerald' :
                             item.type === 'setoran' ? 'cobalt' :
-                            item.type === 'jasa' ? 'purple' :
+                            item.type === 'jasa' ? 'cobalt' :
                             item.type === 'biaya' ? 'ruby' : 'cobalt'
                           }`} style={{ width: '34px', height: '34px', borderRadius: '10px' }}>
                             {item.type === 'belanja' && <ShoppingCart size={16} />}
@@ -2498,7 +2498,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                                 fontWeight: 800,
                                 padding: '1px 5px',
                                 borderRadius: '4px',
-                                background: item.type === 'belanja' ? '#ffebe6' : item.type === 'cek stok' ? '#eafbe3' : item.type === 'setoran' ? '#e8f0fe' : item.type === 'jasa' ? '#f3e8ff' : item.type === 'rusak' ? '#ffebe6' : '#f4f4f5',
+                                background: item.type === 'belanja' ? '#ffebe6' : item.type === 'cek stok' ? '#eafbe3' : item.type === 'setoran' ? '#e8f0fe' : item.type === 'jasa' ? 'var(--blue-pale)' : item.type === 'rusak' ? '#ffebe6' : '#f4f4f5',
                                 color: 'var(--ink)',
                               }}>
                                 {item.typeLabel}
