@@ -116,10 +116,11 @@ Preview must show package count, converted units, total purchase cost, and modal
 
 The task is to compare the amount the employee should hand over with the cash actually received by the owner.
 
-Always show three separate values:
-- **Uang perlu diserahkan** — result from the locked business engine.
+Show the layers without merging their meaning:
+- **Penjualan terhitung** — supporting reference from the business engine.
+- **Uang siap setoran** — amount the employee should hand over, as returned by the locked business engine.
 - **Uang diterima pemilik** — amount actually received and entered by the owner.
-- **Selisih** — result from comparing those two values, with a plain-language explanation of which side is short or excess.
+- **Selisih** — comparison result, explained in plain language as short or excess.
 
 Use the statuses COCOK, PERLU DIPERIKSA, BELUM COCOK, and MENUNGGU SETORAN according to the locked business rules. Never infer theft, automatically settle a difference, or invent a formula in the UI. The screen is cash-only. Review related sales, expenses, other income, unknown entries, and prior deposits as required by the calculation engine. “Setoran” means employee-to-owner handover, not a bank deposit.
 
