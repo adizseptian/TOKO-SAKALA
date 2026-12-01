@@ -24,6 +24,23 @@ describe("TOKO MODE shared interaction contract", () => {
     expect(cssSource).toContain("backdrop-filter: none !important");
   });
 
+  it("keeps the mobile primary action visibly labeled", () => {
+    expect(appSource).toContain('aria-label="Catat"');
+    expect(appSource).toContain('<span className="dock-center-label">Catat</span>');
+    expect(cssSource).toContain(".dock-center-label");
+  });
+
+  it("keeps infrastructure and device diagnostics out of owner-facing navigation", () => {
+    expect(appSource).not.toContain("Penyimpanan Server Neon");
+    expect(appSource).not.toContain("Terhubung ke Neon");
+    expect(appSource).not.toContain("ID: {deviceId.substring");
+  });
+
+  it("uses business language for the handover screen", () => {
+    expect(appSource).toContain("{currentScreen === 'setoran' && 'Setoran Karyawan'}");
+    expect(appSource).not.toContain("TOKO MODE v2.1");
+  });
+
   it("keeps high-frequency screen labels on the 12px readability token", () => {
     expect(cssSource).toContain("Keep high-frequency task labels readable");
     expect(cssSource).toContain("font-size: var(--type-meta-size) !important;");
