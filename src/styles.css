@@ -3326,9 +3326,9 @@ a {
 }
 
 .jewel-plate.purple {
-  background: rgba(147, 51, 234, 0.14);
-  color: #7e22ce;
-  border: 1px solid rgba(147, 51, 234, 0.25);
+  background: var(--blue-pale);
+  color: var(--blue);
+  border: 1px solid rgba(41, 88, 232, 0.25);
 }
 
 /* ======================================================== */
@@ -3913,3 +3913,128 @@ a {
     letter-spacing: 0;
   }
 }
+
+
+/* Home priority panel — task-first, plain-language, and free of financial ornament. */
+.home-priority-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 16px;
+  color: var(--ink);
+  background: var(--orange);
+  border: 1.5px solid var(--ink);
+  border-radius: 18px;
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+.home-priority-panel.is-review {
+  background: var(--amber-pale);
+}
+
+.home-priority-panel.is-clear {
+  background: var(--paper);
+}
+
+.home-priority-top,
+.home-priority-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.home-priority-status {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 3px 8px;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: .035em;
+}
+
+.home-priority-title {
+  margin: 7px 0 0;
+  font-size: 18px;
+  line-height: 1.2;
+  font-weight: 900;
+  letter-spacing: -.025em;
+}
+
+.home-priority-value-label {
+  font-size: 12px;
+  font-weight: 750;
+  opacity: .8;
+}
+
+.home-priority-value {
+  font-size: clamp(25px, 7vw, 34px);
+  line-height: 1.08;
+  font-weight: 950;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.035em;
+  overflow-wrap: anywhere;
+}
+
+.home-priority-bottom {
+  padding-top: 10px;
+  border-top: 1px solid rgba(32, 33, 31, .2);
+}
+
+.home-priority-bottom p {
+  margin: 0;
+  max-width: 58%;
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 600;
+}
+
+.home-priority-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 13px;
+  color: var(--paper);
+  background: var(--ink);
+  border: 1.5px solid var(--ink);
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 850;
+  cursor: pointer;
+}
+
+.home-priority-cta:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+
+.home-priority-cta:active {
+  transform: translateY(1px);
+}
+
+@media (max-width: 420px) {
+  .home-priority-panel {
+    padding: 14px;
+  }
+
+  .home-priority-bottom {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .home-priority-bottom p {
+    max-width: none;
+  }
+
+  .home-priority-cta {
+    width: 100%;
+  }
+}
+
