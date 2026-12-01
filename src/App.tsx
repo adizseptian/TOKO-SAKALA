@@ -4,7 +4,7 @@ import {
   Package, Wallet, FileText, ArrowLeft, Search, SlidersHorizontal, Plus,
   Minus, Check, ArrowRight, CornerDownLeft, Sparkles, RefreshCw, Moon, Sun,
   Cloud, Database, ShieldCheck, History, HardDrive, KeyRound, ExternalLink,
-  CheckCircle2, XCircle, Download, Upload, RotateCcw, HelpCircle, Undo2,
+  CheckCircle2, XCircle, Download, Upload, HelpCircle, Undo2,
   Info, ArrowUpDown, Printer, Pencil, Coins, ReceiptText, Banknote, Scale,
   LayoutDashboard, Boxes, ArrowLeftRight, TrendingUp, TrendingDown, ArrowUpRight, ArrowDownRight
 } from 'lucide-react';
@@ -340,7 +340,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
     return new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' }).format(d);
   };
 
-  // Modal Hasil Simpan Transaksi dengan Fitur Undo (Urungkan)
+  // Modal hasil simpan transaksi
   const [saveResultModal, setSaveResultModal] = useState<{
     isOpen: boolean;
     title: string;
@@ -351,7 +351,6 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
     grossProfit?: number | null;
     certainty?: 'PASTI' | 'PERLU_DIPERIKSA' | 'BELUM_DIKETAHUI';
     notes?: string;
-    previousPayload?: TokoSakalaPayload;
   } | null>(null);
 
   // Status jaringan saja; tidak ada database lokal atau antrean transaksi offline.
@@ -944,7 +943,6 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
       salesRecords: [...newSales, ...docPayload.salesRecords],
     };
 
-    const previousSnapshot = { ...docPayload };
     const ok = await executeSaveTransaction(
       nextPayload,
       `Pemeriksaan sisa stok (${itemsCounted} barang)`
@@ -969,7 +967,6 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
         grossProfit: totalSalesRevenue - totalCogs,
         certainty: storeSummary.certainty,
         notes,
-        previousPayload: previousSnapshot,
       });
 
       // Tandai item yang sudah dicek hari ini, dan jangan reset hitungan kembali ke 0
@@ -1003,7 +1000,6 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
       deposits: [depositItem, ...docPayload.deposits],
     };
 
-    const previousSnapshot = { ...docPayload };
     const ok = await executeSaveTransaction(nextPayload, 'Setoran karyawan');
     if (ok) {
       setSaveResultModal({
@@ -1017,25 +1013,11 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
             ? `Kurang Rp ${new Intl.NumberFormat('id-ID').format(Math.abs(discrepancy))}`
             : `Lebih Rp ${new Intl.NumberFormat('id-ID').format(discrepancy)}`
         }`,
-        previousPayload: previousSnapshot,
       });
       setDepositNote('');
       setShowDepositNoteInput(false);
       setReceivedAmountInput(null);
       setDenominations({ 100000: 0, 50000: 0, 20000: 0, 10000: 0, 5000: 0, 2000: 0, 1000: 0 });
-    }
-  };
-
-  const handleUndoSave = async () => {
-    if (!saveResultModal?.previousPayload) return;
-    showToast('Mengurungkan transaksi...');
-    const ok = await executeSaveTransaction(
-      saveResultModal.previousPayload,
-      'Pembatalan transaksi (Undo)'
-    );
-    if (ok) {
-      setSaveResultModal(null);
-      showToast('Perubahan berhasil diurungkan!');
     }
   };
 
@@ -5825,7 +5807,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
         </div>
       )}
 
-      {/* Modal Dialog: Hasil Transaksi Disimpan & Tombol Urungkan (Undo) */}
+      {/* Modal Dialog: Hasil transaksi disimpan */}
       {saveResultModal?.isOpen && (
         <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="save-result-title" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', display: 'grid', placeItems: 'center', zIndex: 9999, padding: '16px' }}>
           <div className="form-card" style={{ maxWidth: '440px', width: '100%', maxHeight: '90vh', overflowY: 'auto' }}>
@@ -5909,17 +5891,6 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
               >
                 Selesai
               </button>
-              {saveResultModal.previousPayload && (
-                <button
-                  type="button"
-                  className="btn btn-paper"
-                  onClick={handleUndoSave}
-                  style={{ minHeight: '44px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px', color: 'var(--red)' }}
-                >
-                  <RotateCcw size={15} />
-                  <span>Urungkan (Undo)</span>
-                </button>
-              )}
             </div>
           </div>
         </div>
