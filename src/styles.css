@@ -1,4 +1,4 @@
-/* TOKO SAKALA — TOKO MODE v2.1.0 Design System */
+/* TOKO SAKALA — TOKO MODE Design System */
 :root {
   color-scheme: light;
   --paper: #fffdf6;
@@ -3862,5 +3862,54 @@ a {
   .main-content button,
   .main-content [role="button"] {
     min-height: var(--control-touch-min);
+  }
+}
+
+
+/* Current mobile navigation: the primary action is both visible and named. */
+@media (max-width: 759px) {
+  .dock-center-slot {
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 1px;
+    min-width: 0;
+    height: 60px;
+  }
+
+  .dock-center-action {
+    width: 48px;
+    height: 48px;
+    min-height: 48px !important;
+    border-radius: 14px;
+    background: var(--orange);
+    background-image: none;
+    color: var(--ink);
+    border: 1.5px solid var(--ink);
+    box-shadow: 0 2px 0 var(--ink);
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    transition: transform 120ms ease, background-color 120ms ease;
+  }
+
+  .dock-center-action svg {
+    width: 20px;
+    height: 20px;
+    color: var(--ink);
+    filter: none;
+  }
+
+  .dock-center-action:active {
+    transform: translateY(1px);
+    box-shadow: 0 1px 0 var(--ink);
+  }
+
+  .dock-center-label {
+    display: block;
+    color: var(--ink);
+    font-size: 10px;
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: 0;
   }
 }
