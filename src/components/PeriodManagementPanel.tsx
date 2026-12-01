@@ -32,7 +32,7 @@ const correctionValue = (json: string, type: string) => {
     const field = type === "PURCHASE" ? "totalCost"
       : type === "EXPENSE" || type === "OWNER_WITHDRAWAL" ? "amount"
       : type === "DEPOSIT" ? "receivedAmount"
-      : type === "OTHER_INCOME" ? "totalAmount" : "quantity";
+      : type === "OTHER_INCOME" ? "nominal" : "quantity";
     const value = record[field];
     return typeof value === "number" ? (type === "STOCK_COUNT" ? `${value} pcs` : money(value)) : String(value ?? "—");
   } catch {
