@@ -62,6 +62,13 @@ describe("TOKO MODE shared interaction contract", () => {
     expect(cssSource).toContain(".slip-reconcile-content");
   });
 
+  it("does not offer payload rollback for committed financial records", () => {
+    expect(appSource).not.toContain("handleUndoSave");
+    expect(appSource).not.toContain("Urungkan (Undo)");
+    expect(appSource).not.toContain("previousPayload");
+    expect(appSource).not.toContain("previousSnapshot");
+  });
+
   it("does not expose direct delete actions for financial history", () => {
     expect(appSource).not.toContain("Hapus Catatan Ini");
     expect(appSource).not.toContain("handleDeleteRecord");
