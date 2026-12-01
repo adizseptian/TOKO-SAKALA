@@ -4,6 +4,7 @@ import {
   findActiveRelatedSaleEvent,
   type CorrectionSourceEvent,
 } from "@/domain/correction-source";
+import { CorrectionRecordSchema } from "@/storage/types";
 
 const source = (overrides: Partial<CorrectionSourceEvent> = {}): CorrectionSourceEvent => ({
   id: "purchase-event-1",
