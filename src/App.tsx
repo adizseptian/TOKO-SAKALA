@@ -3305,6 +3305,8 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                             </button>
                             <input
                               type="text"
+                              inputMode="numeric"
+                              pattern="[0-9]*"
                               className="stepper-capsule-input stepper-input"
                               aria-label={`Sisa fisik ${item.name}`}
                               value={isFilled ? count : (isStokAwal ? '' : currentAvailable)}
@@ -3313,11 +3315,8 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                                 const val = e.target.value.trim();
                                 if (val === '') {
                                   setStockCounts(prev => ({ ...prev, [item.id]: null }));
-                                } else {
-                                  const num = parseInt(val, 10);
-                                  if (!isNaN(num) && num >= 0) {
-                                    setStockCounts(prev => ({ ...prev, [item.id]: num }));
-                                  }
+                                } else if (/^\d+$/.test(val)) {
+                                  setStockCounts(prev => ({ ...prev, [item.id]: Number(val) }));
                                 }
                               }}
                             />
@@ -3972,6 +3971,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                       <button
                         type="button"
                         className={`biaya-source-btn ${expenseSourceMoney === 'LACI' ? 'active' : ''}`}
+                        aria-pressed={expenseSourceMoney === 'LACI'}
                         onClick={() => setExpenseSourceMoney('LACI')}
                       >
                         <span className="biaya-source-title">
@@ -3983,6 +3983,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                       <button
                         type="button"
                         className={`biaya-source-btn ${expenseSourceMoney === 'PRIBADI' ? 'active' : ''}`}
+                        aria-pressed={expenseSourceMoney === 'PRIBADI'}
                         onClick={() => setExpenseSourceMoney('PRIBADI')}
                       >
                         <span className="biaya-source-title">
@@ -5213,6 +5214,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                     <span className="menu-inset-meta">Sesi berakhir otomatis setelah masa berlaku keamanan habis</span>
                   </div>
                   <button type="button" className="btn btn-paper" onClick={handleOwnerLogout}
+                    disabled={!syncStatus.isOnline}
                     style={{ minHeight: '42px', fontSize: '12px', padding: '6px 12px', color: 'var(--red)', borderColor: '#ffd0c4' }}>
                     Keluar
                   </button>
@@ -5249,6 +5251,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                     type="button"
                     className="btn btn-primary"
                     onClick={handleLoadSampleData}
+                    disabled={!serverDataLoaded || !syncStatus.isOnline}
                     style={{ flex: 1, minHeight: '44px', fontSize: '12px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
                   >
                     <Sparkles size={15} />
@@ -5258,7 +5261,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                     type="button"
                     className="btn btn-paper"
                     onClick={() => setShowDeleteSampleModal(true)}
-                    disabled={sampleStats.count === 0}
+                    disabled={sampleStats.count === 0 || !serverDataLoaded || !syncStatus.isOnline}
                     style={{
                       flex: 1,
                       minHeight: '44px',
@@ -5378,6 +5381,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
               <input
                 id="custom-date"
                 type="date"
+                max={new Date().toISOString().split('T')[0]}
                 className="field-input"
                 value={customDateInput}
                 onChange={(e) => setCustomDateInput(e.target.value)}
@@ -6426,6 +6430,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                 type="button"
                 className="btn btn-primary"
                 onClick={handleSaveOtherIncome}
+                disabled={!serverDataLoaded || !syncStatus.isOnline}
                 style={{ minHeight: '44px', width: '100%' }}
               >
                 Simpan Pemasukan
@@ -6800,6 +6805,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
               <input
                 id="ringkasan-date-input"
                 type="date"
+                max={new Date().toISOString().split('T')[0]}
                 className="field-input"
                 value={ringkasanAnchorDate}
                 onChange={(e) => {
@@ -6985,6 +6991,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                 type="button"
                 className="btn btn-primary"
                 onClick={handleSaveAllCartPurchases}
+                disabled={!serverDataLoaded || !syncStatus.isOnline}
                 style={{ width: '100%', height: '48px', fontSize: '14px', fontWeight: 900, background: 'var(--orange)', color: '#20211f' }}
               >
                 Simpan semua
@@ -7258,6 +7265,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
             type="button"
             className="btn btn-primary"
             onClick={handleSaveAllCartPurchases}
+            disabled={!serverDataLoaded || !syncStatus.isOnline}
             style={{
               height: '40px',
               padding: '0 14px',
