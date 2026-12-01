@@ -1512,6 +1512,9 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
       const prod = catalogList.find((c) => c.id === m.productId);
       const t = Date.parse(m.occurredAt);
       if (m.type === 'CHECK_ADJUSTMENT') {
+        const relatedSale = (docPayload.salesRecords || []).find(
+          sale => sale.productId === m.productId && sale.occurredAt === m.occurredAt
+        );
         list.push({
           id: m.id,
           rawId: m.id,
@@ -1521,18 +1524,22 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
           timeMs: t,
           type: 'cek stok',
           typeLabel: 'Cek Stok',
-          summary: `${prod?.name || 'Barang'}: sisa ${m.quantity} pcs`,
-          nominal: 0,
-          nominalText: '—',
+          summary: `${prod?.name || 'Barang'}: sisa ${m.quantity} pcs${relatedSale ? ` · terjual ${relatedSale.soldUnits} pcs` : ''}`,
+          nominal: relatedSale?.totalSalesValue ?? 0,
+          nominalText: relatedSale ? `+Rp ${new Intl.NumberFormat('id-ID').format(relatedSale.totalSalesValue)}` : '—',
           detailTitle: `Rincian Cek Stok: ${prod?.name || 'Barang'}`,
-          detailFormula: 'Terjual = stok tersedia − sisa fisik',
+          detailFormula: 'Terjual = stok tersedia sebelum cek − sisa fisik',
           detailRows: [
             { label: 'Barang', value: prod?.name || m.productId },
             { label: 'Sisa fisik', value: `${m.quantity} pcs`, isHighlight: true },
+            { label: 'Terjual dihitung', value: relatedSale ? `${relatedSale.soldUnits} pcs` : 'Tidak ada penjualan yang dihitung' },
+            ...(relatedSale ? [{ label: 'Penjualan terhitung', value: `Rp ${new Intl.NumberFormat('id-ID').format(relatedSale.totalSalesValue)}` }] : []),
             { label: 'Terjual saat diskon', value: m.discountSoldUnits != null ? `${m.discountSoldUnits} pcs` : 'Tidak ada' },
             { label: 'Catatan', value: m.notes || 'Pemeriksaan sisa fisik berkala' },
           ],
-          detailNote: 'Selisih dari stok catatan sebelumnya otomatis dihitung sebagai penjualan.',
+          detailNote: relatedSale
+            ? 'Penjualan ditautkan ke pemeriksaan stok ini. Nilainya dihitung dari perubahan stok fisik dan harga jual saat kejadian.'
+            : 'Selisih dari stok catatan sebelumnya tidak menghasilkan penjualan pada pemeriksaan ini.',
         });
       } else {
         list.push({
@@ -2917,7 +2924,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                         )}
                       </div>
 
-                      {/* 4. Baris Sumber uang: chip "Untung toko" dan "Uang pribadi" */}
+                      {/* 4. Baris Sumber uang */}
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                         <label style={{ fontSize: '12px', fontWeight: 800 }}>Sumber uang</label>
                         <div style={{ display: 'flex', gap: '6px' }}>
@@ -2980,9 +2987,9 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                               { label: 'Total nota', value: `Rp ${new Intl.NumberFormat('id-ID').format(totalCost)}`, isHighlight: true },
                               { label: 'Modal dari nota per pcs', value: newModalPerPcs === null ? 'Belum diketahui' : `Rp ${new Intl.NumberFormat('id-ID').format(newModalPerPcs)}/pcs` },
                               { label: 'Jika habis terjual', value: `Rp ${new Intl.NumberFormat('id-ID').format(grossPotential)}` },
-                              { label: 'Potensi untung', value: netPotential !== null ? `Rp ${new Intl.NumberFormat('id-ID').format(netPotential)}` : '—', isHighlight: true },
+                              { label: 'Selisih jual − nota', value: netPotential !== null ? `Rp ${new Intl.NumberFormat('id-ID').format(netPotential)}` : '—', isHighlight: true },
                             ],
-                            note: 'Angka ini adalah modal dari nota pembelian per pcs. Mesin menghitung modal rata-rata bergerak setelah transaksi tersimpan; modal historis tidak ditimpa.',
+                            note: 'Modal nota per pcs dihitung dari total nota dibagi unit masuk. Mesin keuangan menghitung hasil persediaan setelah transaksi tersimpan; catatan pembelian lama tidak ditimpa.',
                           })}
                           label="Rincian belanja barang"
                         />
@@ -5072,7 +5079,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
               >
                 <div className="menu-inset-icon dark"><SlidersHorizontal size={18} /></div>
                 <div className="menu-inset-text">
-                  <span className="menu-inset-title">Pengaturan & Cadangan</span>
+                  <span className="menu-inset-title">Pengaturan</span>
                   <span className="menu-inset-meta">Tema, keamanan akses, dan data contoh</span>
                 </div>
                 <ChevronRight size={18} className="menu-inset-chevron" />
