@@ -2035,251 +2035,68 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                 </div>
               </div>
 
-              {/* Executive Vault Hero Card (Black Metal Luxury) */}
-              {storeSummary.remainingDeposit > 0 ? (
-                <div
-                  className="executive-card"
-                  style={{ marginBottom: '10px' }}
-                  onClick={() => setCurrentScreen('setoran')}
-                  onKeyDown={handleRoleButtonKeyDown}
-                  role="button"
-                  tabIndex={0}
-                >
-                  {/* Guilloche Watermark */}
-                  <svg className="executive-card-guilloche" viewBox="0 0 100 100" fill="none" stroke="#ffffff">
-                    <circle cx="50" cy="50" r="48" strokeWidth="0.8" strokeDasharray="3 3" />
-                    <circle cx="50" cy="50" r="38" strokeWidth="0.6" />
-                    <circle cx="50" cy="50" r="28" strokeWidth="0.8" strokeDasharray="2 2" />
-                    <circle cx="50" cy="50" r="18" strokeWidth="0.6" />
-                    <circle cx="50" cy="50" r="8" strokeWidth="0.8" />
-                    <path d="M 0 50 Q 50 0 100 50 Q 50 100 0 50" strokeWidth="0.5" />
-                    <path d="M 50 0 Q 100 50 50 100 Q 0 50 50 0" strokeWidth="0.5" />
-                  </svg>
-
-                  {/* Top Header Row with EMV Chip & Insignia */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      {/* Gold EMV Card Smart Chip */}
-                      <svg width="26" height="20" viewBox="0 0 28 22" fill="none" style={{ borderRadius: '4px', overflow: 'hidden', flexShrink: 0 }}>
-                        <rect width="28" height="22" rx="3" fill="#E5B947" stroke="#b89332" strokeWidth="0.8" />
-                        <path d="M 0 7 L 10 7 M 0 15 L 10 15 M 18 7 L 28 7 M 18 15 L 28 15 M 10 0 L 10 22 M 18 0 L 18 22" stroke="#94741e" strokeWidth="0.8" />
-                        <circle cx="14" cy="11" r="2.5" fill="#f8e79b" stroke="#94741e" strokeWidth="0.8" />
-                      </svg>
-                      {/* Contactless NFC wave ornament */}
-                      <svg width="12" height="14" viewBox="0 0 12 14" fill="none" style={{ opacity: 0.55, flexShrink: 0 }}>
-                        <path d="M 2 2 C 5 4.5 5 9.5 2 12" stroke="#ffffff" strokeWidth="1.2" strokeLinecap="round" />
-                        <path d="M 6 4 C 8 5.8 8 8.2 6 10" stroke="#ffffff" strokeWidth="1.2" strokeLinecap="round" />
-                        <path d="M 10 6 C 10.8 6.8 10.8 7.2 10 8" stroke="#ffffff" strokeWidth="1.2" strokeLinecap="round" />
-                      </svg>
+              {/* Priority task: simple status, one amount, one next action */}
+              {(() => {
+                const needsReview = storeSummary.certainty !== 'PASTI';
+                const hasOutstandingHandover = storeSummary.remainingDeposit > 0;
+                const priorityLabel = needsReview
+                  ? 'PERLU DIPERIKSA'
+                  : hasOutstandingHandover
+                  ? 'MENUNGGU SETORAN'
+                  : 'TIDAK ADA SISA SETORAN';
+                const priorityTitle = needsReview
+                  ? 'Periksa data toko'
+                  : hasOutstandingHandover
+                  ? 'Sisa setoran perlu diterima'
+                  : 'Tidak ada sisa setoran';
+                return (
+                  <section className={`home-priority-panel ${needsReview ? 'is-review' : hasOutstandingHandover ? 'is-pending' : 'is-clear'}`}
+                    aria-labelledby="home-priority-title">
+                    <div className="home-priority-top">
                       <div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-                          <span style={{
-                            fontSize: '10px',
-                            fontWeight: 900,
-                            letterSpacing: '0.08em',
-                            color: '#ffffff',
-                            textTransform: 'uppercase',
-                          }}>
-                            KAS TOKO
-                          </span>
-                          <InfoButton
-                            size={12}
-                            onClick={() => {
-                              setDetailModal({
-                                title: 'Sisa Disetor',
-                                formula: 'Setoran seharusnya − Setoran diterima sebelumnya',
-                                rows: [
-                                  { label: 'Setoran seharusnya', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.expectedDeposit)}` },
-                                  { label: 'Setoran diterima', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.totalDeposits)}`, isNegative: true },
-                                  { label: 'Sisa disetor', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.remainingDeposit)}`, isHighlight: true },
-                                ],
-                                note: 'Uang penjualan dikurangi biaya laci kasir yang belum disetor ke pemilik.',
-                              });
-                            }}
-                            label="Rincian sisa disetor"
-                          />
-                        </div>
-                        <span style={{ fontSize: '8px', color: 'rgba(255,255,255,0.45)', letterSpacing: '0.05em' }}>
-                          NO. 8820 · SAKALA REGISTER
-                        </span>
+                        <span className="home-priority-status">{priorityLabel}</span>
+                        <h2 id="home-priority-title" className="home-priority-title">{priorityTitle}</h2>
                       </div>
-                    </div>
-
-                    {storeSummary.certainty !== 'PASTI' && storeSummary.reviewReason ? (
-                      <span style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '5px',
-                        fontSize: '10px',
-                        fontWeight: 800,
-                        padding: '3px 8px',
-                        borderRadius: '20px',
-                        background: 'rgba(255, 106, 40, 0.2)',
-                        border: '1px solid rgba(255, 106, 40, 0.4)',
-                        color: '#ff9d66',
-                      }}>
-                        <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'var(--orange)' }} />
-                        <span>{storeSummary.reviewReason}</span>
-                      </span>
-                    ) : (
-                      <span style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '4px',
-                        fontSize: '10px',
-                        fontWeight: 800,
-                        color: '#D7FA4A',
-                        background: 'rgba(215, 250, 74, 0.12)',
-                        border: '1px solid rgba(215, 250, 74, 0.28)',
-                        padding: '2px 8px',
-                        borderRadius: '20px',
-                      }}>
-                        <ShieldCheck size={12} color="#D7FA4A" />
-                        <span>Audit Siap</span>
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Vertical Security Thread Filament */}
-                  <div style={{
-                    position: 'absolute',
-                    top: 0,
-                    bottom: 0,
-                    right: '68px',
-                    width: '1px',
-                    background: 'repeating-linear-gradient(180deg, rgba(215, 250, 74, 0.35) 0px, rgba(215, 250, 74, 0.35) 4px, transparent 4px, transparent 8px)',
-                    pointerEvents: 'none',
-                    opacity: 0.4,
-                  }} />
-
-                  {/* Middle Row: Amount */}
-                  <div style={{ marginBottom: '14px' }}>
-                    <div style={{ fontSize: '11px', color: 'rgba(255,255,255,0.6)', fontWeight: 600, marginBottom: '2px' }}>
-                      Sisa Kewajiban Setoran
-                    </div>
-                    <div style={{
-                      fontSize: '28px',
-                      fontWeight: 950,
-                      letterSpacing: '-0.03em',
-                      color: '#ffffff',
-                      fontVariantNumeric: 'tabular-nums',
-                      lineHeight: 1.1,
-                    }}>
-                      {storeSummary.certainty !== 'PASTI' && storeSummary.grossSales.min !== storeSummary.grossSales.max ? '≈ ' : ''}
-                      Rp {new Intl.NumberFormat('id-ID').format(storeSummary.remainingDeposit)}
-                    </div>
-                  </div>
-
-                  {/* Bottom Action Row */}
-                  <div style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    paddingTop: '10px',
-                    borderTop: '1px solid rgba(255, 255, 255, 0.1)',
-                  }}>
-                    <span style={{ fontSize: '11px', color: 'rgba(255,255,255,0.6)' }}>
-                      Wajib disetor ke kasir/pemilik
-                    </span>
-                    <span style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '4px',
-                      fontSize: '11px',
-                      fontWeight: 900,
-                      color: '#FF6A28',
-                      background: 'rgba(255, 106, 40, 0.15)',
-                      padding: '4px 10px',
-                      borderRadius: '12px',
-                      border: '1px solid rgba(255, 106, 40, 0.3)',
-                    }}>
-                      Setor Sekarang →
-                    </span>
-                  </div>
-                </div>
-              ) : (
-                <div
-                  className="executive-card"
-                  style={{ marginBottom: '10px' }}
-                  onClick={() => setCurrentScreen('setoran')}
-                  onKeyDown={handleRoleButtonKeyDown}
-                  role="button"
-                  tabIndex={0}
-                >
-                  <svg className="executive-card-guilloche" viewBox="0 0 100 100" fill="none" stroke="#D7FA4A">
-                    <circle cx="50" cy="50" r="48" strokeWidth="0.8" strokeDasharray="3 3" />
-                    <circle cx="50" cy="50" r="38" strokeWidth="0.6" />
-                    <circle cx="50" cy="50" r="28" strokeWidth="0.8" strokeDasharray="2 2" />
-                    <circle cx="50" cy="50" r="18" strokeWidth="0.6" />
-                    <path d="M 0 50 Q 50 0 100 50 Q 50 100 0 50" strokeWidth="0.5" />
-                    <path d="M 50 0 Q 100 50 50 100 Q 0 50 50 0" strokeWidth="0.5" />
-                  </svg>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <svg width="26" height="20" viewBox="0 0 28 22" fill="none" style={{ borderRadius: '4px', overflow: 'hidden', flexShrink: 0 }}>
-                        <rect width="28" height="22" rx="3" fill="#D7FA4A" stroke="#a3c428" strokeWidth="0.8" />
-                        <path d="M 0 7 L 10 7 M 0 15 L 10 15 M 18 7 L 28 7 M 18 15 L 28 15 M 10 0 L 10 22 M 18 0 L 18 22" stroke="#7a9616" strokeWidth="0.8" />
-                        <circle cx="14" cy="11" r="2.5" fill="#f4ff9e" stroke="#7a9616" strokeWidth="0.8" />
-                      </svg>
-                      <svg width="12" height="14" viewBox="0 0 12 14" fill="none" style={{ opacity: 0.55, flexShrink: 0 }}>
-                        <path d="M 2 2 C 5 4.5 5 9.5 2 12" stroke="#ffffff" strokeWidth="1.2" strokeLinecap="round" />
-                        <path d="M 6 4 C 8 5.8 8 8.2 6 10" stroke="#ffffff" strokeWidth="1.2" strokeLinecap="round" />
-                        <path d="M 10 6 C 10.8 6.8 10.8 7.2 10 8" stroke="#ffffff" strokeWidth="1.2" strokeLinecap="round" />
-                      </svg>
-                      <span style={{
-                        fontSize: '10px',
-                        fontWeight: 900,
-                        letterSpacing: '0.08em',
-                        color: 'rgba(255, 255, 255, 0.72)',
-                        textTransform: 'uppercase',
-                      }}>
-                        KAS TOKO
-                      </span>
                       <InfoButton
-                        size={13}
-                        onClick={() => {
-                          setDetailModal({
-                            title: 'Setoran Lengkap',
-                            formula: 'Setoran seharusnya − Setoran diterima = Rp 0',
-                            rows: [
-                              { label: 'Setoran seharusnya', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.expectedDeposit)}` },
-                              { label: 'Setoran diterima', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.totalDeposits)}` },
-                              { label: 'Sisa disetor', value: 'Rp 0', isHighlight: true },
-                            ],
-                            note: 'Semua kewajiban uang setoran telah diterima lengkap.',
-                          });
-                        }}
-                        label="Rincian setoran lengkap"
+                        label="Penjelasan sisa setoran"
+                        onClick={() => setDetailModal({
+                          title: 'Sisa Setoran',
+                          formula: 'Uang siap diserahkan − setoran yang sudah diterima',
+                          rows: [
+                            { label: 'Uang siap diserahkan', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.expectedDeposit)}` },
+                            { label: 'Setoran yang sudah diterima', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.totalDeposits)}`, isNegative: true },
+                            { label: 'Sisa setoran', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.remainingDeposit)}`, isHighlight: true },
+                          ],
+                          note: 'Angka ini mengikuti hasil perhitungan toko. Bila data stok atau catatan belum pasti, periksa dulu sebelum menyimpulkan jumlah setoran.',
+                        })}
                       />
                     </div>
-                    <span style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '4px',
-                      fontSize: '10px',
-                      fontWeight: 800,
-                      color: '#D7FA4A',
-                      background: 'rgba(215, 250, 74, 0.15)',
-                      padding: '2px 8px',
-                      borderRadius: '20px',
-                      border: '1px solid rgba(215, 250, 74, 0.3)',
-                    }}>
-                      <ShieldCheck size={12} color="#D7FA4A" />
-                      <span>Terverifikasi Lengkap</span>
-                    </span>
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
-                    <CheckCircle2 size={24} color="#D7FA4A" />
-                    <div>
-                      <div style={{ fontSize: '15px', fontWeight: 900, color: '#fff' }}>Setoran Lengkap</div>
-                      <div style={{ fontSize: '11px', color: 'rgba(255,255,255,0.7)' }}>Semua uang toko sudah diserahkan.</div>
+                    <div className="home-priority-value-label">
+                      {needsReview ? 'Perkiraan sisa setoran' : 'Sisa setoran belum diterima'}
                     </div>
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                    <span style={{ fontSize: '11px', fontWeight: 800, color: '#D7FA4A' }}>Lihat Riwayat →</span>
-                  </div>
-                </div>
-              )}
+                    <div className="home-priority-value">
+                      {needsReview ? '≈ ' : ''}Rp {new Intl.NumberFormat('id-ID').format(storeSummary.remainingDeposit)}
+                    </div>
+                    <div className="home-priority-bottom">
+                      <p>
+                        {needsReview
+                          ? (storeSummary.reviewReason || 'Ada data yang belum pasti. Periksa stok dan catatan terkait.')
+                          : hasOutstandingHandover
+                          ? 'Bandingkan jumlah ini dengan uang yang diterima pemilik.'
+                          : 'Belum ada sisa setoran yang perlu diterima berdasarkan catatan saat ini.'}
+                      </p>
+                      <button
+                        type="button"
+                        className="home-priority-cta"
+                        onClick={() => setCurrentScreen(needsReview ? 'stok' : 'setoran')}
+                      >
+                        {needsReview ? 'Periksa data' : hasOutstandingHandover ? 'Periksa setoran' : 'Lihat setoran'}
+                        <ArrowRight size={15} />
+                      </button>
+                    </div>
+                  </section>
+                );
+              })()}
 
               {/* Single Small Chip jika belum isi stok awal */}
               {recordedCount < totalCount && (
