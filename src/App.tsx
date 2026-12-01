@@ -293,8 +293,6 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
     note?: string;
     showItemsLink?: boolean;
     itemsBreakdown?: Array<{ name: string; calculation: string; total: string }>;
-    deleteAction?: () => void;
-    deleteLabel?: string;
   } | null>(null);
   const [showItemsBreakdownModal, setShowItemsBreakdownModal] = useState<Array<{ name: string; calculation: string; total: string }> | null>(null);
   const [showDeleteSampleModal, setShowDeleteSampleModal] = useState<boolean>(false);
@@ -585,26 +583,6 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
     if (ok) {
       showToast('Semua data contoh berhasil dihapus!');
     }
-  };
-
-  const handleDeleteRecord = async (
-    recordType?: 'purchase' | 'stock' | 'expense' | 'otherIncome' | 'deposit',
-    recordId?: string
-  ) => {
-    if (!recordType || !recordId) return;
-    const nextPayload: TokoSakalaPayload = { ...docPayload };
-    if (recordType === 'purchase') {
-      nextPayload.purchaseRecords = (docPayload.purchaseRecords || []).filter(r => r.id !== recordId);
-    } else if (recordType === 'stock') {
-      nextPayload.stockMovements = (docPayload.stockMovements || []).filter(r => r.id !== recordId);
-    } else if (recordType === 'expense') {
-      nextPayload.expenses = (docPayload.expenses || []).filter(r => r.id !== recordId);
-    } else if (recordType === 'otherIncome') {
-      nextPayload.otherIncomes = (docPayload.otherIncomes || []).filter(r => r.id !== recordId);
-    } else if (recordType === 'deposit') {
-      nextPayload.deposits = (docPayload.deposits || []).filter(r => r.id !== recordId);
-    }
-    await executeSaveTransaction(nextPayload, 'Catatan');
   };
 
   const cartTotalCost = useMemo(() => {
@@ -2676,8 +2654,6 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                           formula: item.detailFormula || '',
                           rows: item.detailRows,
                           note: item.detailNote,
-                          deleteAction: item.recordType && item.rawId ? () => handleDeleteRecord(item.recordType, item.rawId) : undefined,
-                          deleteLabel: 'Hapus Catatan Ini',
                         })}
                         onKeyDown={handleRoleButtonKeyDown}
                         role="button"
@@ -4964,8 +4940,6 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                         formula: item.detailFormula || '',
                         rows: item.detailRows,
                         note: item.detailNote,
-                        deleteAction: item.recordType && item.rawId ? () => handleDeleteRecord(item.recordType, item.rawId) : undefined,
-                        deleteLabel: 'Hapus Catatan Ini',
                       })}
                       onKeyDown={handleRoleButtonKeyDown}
                       role="button"
@@ -5060,8 +5034,6 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                               formula: item.detailFormula || '',
                               rows: item.detailRows,
                               note: item.detailNote,
-                              deleteAction: item.recordType && item.rawId ? () => handleDeleteRecord(item.recordType, item.rawId) : undefined,
-                              deleteLabel: 'Hapus Catatan Ini',
                             })}
                             style={{ borderBottom: '1px solid var(--line)', cursor: 'pointer' }}
                           >
@@ -6190,20 +6162,6 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                 }}
               >
                 Lihat rincian barang ({detailModal.itemsBreakdown.length} item) →
-              </button>
-            )}
-
-            {detailModal.deleteAction && (
-              <button
-                type="button"
-                className="btn btn-paper"
-                onClick={() => {
-                  detailModal.deleteAction?.();
-                  setDetailModal(null);
-                }}
-                style={{ width: '100%', minHeight: '38px', fontSize: '11px', marginBottom: '10px', color: 'var(--red)', borderColor: '#ffd0c4' }}
-              >
-                🗑️ {detailModal.deleteLabel || 'Hapus Catatan Ini'}
               </button>
             )}
 
