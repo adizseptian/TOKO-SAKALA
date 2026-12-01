@@ -142,7 +142,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
     const field = targetType === "PURCHASE" ? "totalCost"
       : targetType === "EXPENSE" || targetType === "OWNER_WITHDRAWAL" ? "amount"
       : targetType === "DEPOSIT" ? "receivedAmount"
-      : targetType === "OTHER_INCOME" ? "totalAmount" : "quantity";
+      : targetType === "OTHER_INCOME" ? "nominal" : "quantity";
     const value = record[field];
     if (typeof value !== "number") return String(value ?? "—");
     return targetType === "STOCK_COUNT"
@@ -1702,8 +1702,8 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
               value: relatedEvent ? `Event #${relatedEvent.seq}` : 'Nomor event tidak tersedia',
             };
           }),
-          { label: 'Nilai sebelumnya', value: previousValue },
-          { label: 'Nilai koreksi', value: newValue, isHighlight: true },
+          { label: correction.targetType === 'OTHER_INCOME' ? 'Nominal per satuan sebelumnya' : 'Nilai sebelumnya', value: previousValue },
+          { label: correction.targetType === 'OTHER_INCOME' ? 'Nominal per satuan koreksi' : 'Nilai koreksi', value: newValue, isHighlight: true },
           { label: 'Alasan', value: correction.reason },
         ],
         detailNote: 'Snapshot periode yang sudah ditutup tidak diubah. Koreksi baru tetap tertaut pada event catatan asal.',
