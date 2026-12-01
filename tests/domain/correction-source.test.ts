@@ -66,3 +66,37 @@ describe("correction source references", () => {
     expect(findActiveRelatedSaleEvent([sale], "missing")).toBeNull();
   });
 });
+
+describe("correction source schema references", () => {
+  it("preserves source event identity, sequence and related event links", () => {
+    const correction = CorrectionRecordSchema.parse({
+      id: "correction-1",
+      occurredAt: "2026-12-01T10:00:00.000Z",
+      targetType: "STOCK_COUNT",
+      targetId: "stock-movement-1",
+      sourceEventId: "stock-event-7",
+      sourceSeq: 7,
+      relatedSourceEventIds: ["sale-event-8"],
+      reason: "Salah hitung stok",
+      previousValueJson: JSON.stringify({ targetRecord: { quantity: 8 } }),
+      newValueJson: JSON.stringify({ targetRecord: { quantity: 6 } }),
+    });
+    expect(correction.sourceEventId).toBe("stock-event-7");
+    expect(correction.sourceSeq).toBe(7);
+    expect(correction.relatedSourceEventIds).toEqual(["sale-event-8"]);
+  });
+
+  it("continues to accept legacy correction records without source metadata", () => {
+    const correction = CorrectionRecordSchema.parse({
+      id: "correction-legacy",
+      occurredAt: "2026-11-01T10:00:00.000Z",
+      targetType: "EXPENSE",
+      targetId: "expense-1",
+      reason: "Koreksi lama",
+      previousValueJson: JSON.stringify({ targetRecord: { amount: 10000 } }),
+      newValueJson: JSON.stringify({ targetRecord: { amount: 9000 } }),
+    });
+    expect(correction.sourceEventId).toBeUndefined();
+    expect(correction.sourceSeq).toBeUndefined();
+  });
+});
