@@ -112,8 +112,8 @@ Desktop: replace bottom navigation with one left rail; don't render both simulta
 
 ### G3-06 · Setoran karyawan
 **Job:** compare expected cash handover against the amount actually received and identify differences.
-- Three separate values: uang perlu diserahkan (estimate), uang diterima, selisih.
-- Formula and sign need to be defined by the business contract; sample design displays absolute difference but must also explain who owes whom in production.
+- Show `Penjualan terhitung` as a supporting reference, then keep `Uang siap setoran`, `Uang diterima pemilik`, and `Selisih` as separate values. `Uang siap setoran` comes from the locked business engine, not a UI-side formula.
+- Render the locked business-engine result and explain whether the cash received is short or excess. Do not calculate, change, or reinterpret the formula in the UI.
 - Do not autosettle or infer theft from a mismatch. Use neutral “Perlu diperiksa”.
 - Confirmation reviews the related cash sales, shop expenses, other income, unknown entries, and previous handovers required by the locked business engine. No non-cash values or controls are part of this screen.
 - Keep “setoran” language defined as employee→shop-owner handover, not bank deposit.
