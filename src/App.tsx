@@ -3471,7 +3471,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
 
                 {/* Two separate values: cash to hand over and cash actually received */}
                 <div className="slip-body-grid">
-                  {/* Column 1: Setoran Seharusnya */}
+                  {/* Column 1: Uang Siap Setoran */}
                   <div className="slip-metric-card">
                     <div className="slip-metric-label">
                       <span>Uang siap setoran</span>
@@ -3488,7 +3488,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                           }).filter(i => !i.total.includes('Rp 0'));
 
                           setDetailModal({
-                            title: 'Setoran Seharusnya',
+                            title: 'Uang Siap Setoran',
                             formula: 'Kewajiban setoran kumulatif − nilai seharusnya pada setoran sebelumnya',
                             rows: [
                               { label: 'Penjualan sebelum diskon', value: `+Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.grossSales.min)}` },
@@ -3497,10 +3497,10 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                               { label: 'Pemasukan lain', value: `+Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.otherIncomeTotal)}` },
                               { label: 'Pengeluaran dari laci', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.expensesLaci)}`, isNegative: true },
                               { label: 'Kewajiban setoran kumulatif', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.cumulativeExpectedDeposit)}` },
-                              { label: 'Setoran seharusnya sebelumnya', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.previousExpectedTotal)}`, isNegative: true },
+                              { label: 'Uang siap setoran sebelumnya', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.previousExpectedTotal)}`, isNegative: true },
                               { label: 'Kewajiban baru periode berjalan', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.runningExpectedDeposit)}` },
                               ...(storeSummary.hasNewDepositDue || storeSummary.previousExpectedTotal === 0
-                                ? [{ label: 'Setoran seharusnya saat ini', value: `Rp ${new Intl.NumberFormat('id-ID').format(expectedAmount)}`, isHighlight: true }]
+                                ? [{ label: 'Uang siap setoran saat ini', value: `Rp ${new Intl.NumberFormat('id-ID').format(expectedAmount)}`, isHighlight: true }]
                                 : [{ label: 'Acuan setoran terakhir (tidak ada kewajiban baru)', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.lastDepositExpectedAmount)}`, isHighlight: true }]),
                             ],
                             note: 'Setoran berjalan dihitung dari kewajiban kumulatif dikurangi nilai seharusnya yang sudah tercatat pada setoran sebelumnya. Jika tidak ada kewajiban baru, nominal setoran terakhir hanya ditampilkan sebagai acuan.',
@@ -3508,7 +3508,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                             itemsBreakdown: breakdown,
                           });
                         }}
-                        label="Rincian Setoran Seharusnya"
+                        label="Rincian Uang Siap Setoran"
                       />
                     </div>
                     <div className="slip-target-amount tabular-nums">
@@ -3521,7 +3521,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                     )}
                   </div>
 
-                  {/* Column 2: Uang Fisik Diterima with Direct Tactile Input */}
+                  {/* Column 2: Uang diterima pemilik */}
                   <div className="slip-metric-card">
                     <div className="slip-metric-label">
                       <span>Uang diterima pemilik</span>
@@ -3768,10 +3768,10 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                       size={11}
                       onClick={() => setDetailModal({
                         title: 'Selisih Setoran',
-                        formula: 'Uang diterima − Setoran seharusnya',
+                        formula: 'Uang diterima − Uang siap setoran',
                         rows: [
                           { label: 'Uang diterima', value: `Rp ${new Intl.NumberFormat('id-ID').format(actualReceived)}` },
-                          { label: 'Setoran seharusnya', value: `-Rp ${new Intl.NumberFormat('id-ID').format(expectedAmount)}`, isNegative: true },
+                          { label: 'Uang siap setoran', value: `-Rp ${new Intl.NumberFormat('id-ID').format(expectedAmount)}`, isNegative: true },
                           {
                             label: 'Selisih penyerahan',
                             value: `${discrepancy < 0 ? 'Kurang' : discrepancy > 0 ? 'Lebih' : 'Cocok'} Rp ${new Intl.NumberFormat('id-ID').format(Math.abs(discrepancy))}`,
