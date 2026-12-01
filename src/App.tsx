@@ -8,7 +8,7 @@ import {
   Info, ArrowUpDown, Printer, Pencil, Coins, ReceiptText, Banknote, Scale,
   LayoutDashboard, Boxes, ArrowLeftRight, TrendingUp, TrendingDown, ArrowUpRight, ArrowDownRight
 } from 'lucide-react';
-import { readEvents, appendEventsBatch, toLedgerEvent, checkApiReady, checkOwnerSession, createOwnerSession, endOwnerSession, ApiError } from '@/api/client';
+import { readEvents, appendEventsBatch, toLedgerEvent, checkApiReady, checkOwnerSession, createOwnerSession, endOwnerSession, ApiError, type ApiEvent } from '@/api/client';
 import { payloadToEvents, eventsToPayload, prepareEventsForAppend } from '@/domain/eventMapper';
 import { ModalForm } from '@/components/ModalForm';
 import { PeriodManagementPanel } from '@/components/PeriodManagementPanel';
@@ -91,6 +91,7 @@ export default function App() {
 
   // Single validated business data payload from schema
   const [docPayload, setDocPayload] = useState<TokoSakalaPayload>(() => createDefaultPayload());
+  const [ledgerEvents, setLedgerEvents] = useState<ApiEvent[]>([]);
   const [serverDataLoaded, setServerDataLoaded] = useState(false);
   const [ownerSessionChecked, setOwnerSessionChecked] = useState(false);
   const [ownerAuthenticated, setOwnerAuthenticated] = useState(false);
@@ -385,12 +386,13 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
     }
   }, [catalogList, damageProductId]);
 
-  const fetchAuthoritativeSnapshot = async (): Promise<{ payload: TokoSakalaPayload; lastSeq: number }> => {
+  const fetchAuthoritativeSnapshot = async (): Promise<{ payload: TokoSakalaPayload; lastSeq: number; events: ApiEvent[] }> => {
     if (!(await checkApiReady())) throw new Error('Data toko belum dapat dimuat. Periksa koneksi dan coba lagi.');
     const remote = await readEvents();
     return {
       payload: eventsToPayload(remote.map(toLedgerEvent)),
       lastSeq: remote.reduce((max, event) => Math.max(max, Number(event.seq)), 0),
+      events: remote,
     };
   };
 
@@ -406,6 +408,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
           const snapshot = await fetchAuthoritativeSnapshot();
           if (cancelled) return;
           setDocPayload(snapshot.payload);
+          setLedgerEvents(snapshot.events);
           setLastLoadedSeq(snapshot.lastSeq);
           setServerDataLoaded(true);
           setOwnerAuthenticated(true);
@@ -439,6 +442,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
       await createOwnerSession(ownerKeyInput.trim());
       const snapshot = await fetchAuthoritativeSnapshot();
       setDocPayload(snapshot.payload);
+      setLedgerEvents(snapshot.events);
       setLastLoadedSeq(snapshot.lastSeq);
       setServerDataLoaded(true);
       setOwnerAuthenticated(true);
@@ -465,6 +469,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
       setOwnerAuthenticated(false);
       setServerDataLoaded(false);
       setDocPayload(createDefaultPayload());
+      setLedgerEvents([]);
       setLastLoadedSeq(0);
       setOwnerKeyInput('');
       setOwnerAuthError(null);
@@ -494,6 +499,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
       if (remoteLastSeq !== lastLoadedSeq) {
         const latestPayload = eventsToPayload(remote.map(toLedgerEvent));
         setDocPayload(latestPayload);
+        setLedgerEvents(remote);
         setLastLoadedSeq(remoteLastSeq);
         setSyncStatus(s => ({ ...s, isSyncing: false, lastSyncedAt: new Date().toISOString(), lastError: 'Data berubah dari perangkat lain' }));
         showToast('Data berubah dari perangkat lain. Data terbaru dimuat; periksa lalu ulangi tindakan.');
@@ -519,6 +525,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
       const verifiedPayload = eventsToPayload(verifiedRemote.map(toLedgerEvent));
       const verifiedLastSeq = verifiedRemote.reduce((max, event) => Math.max(max, Number(event.seq)), 0);
       setDocPayload(verifiedPayload);
+      setLedgerEvents(verifiedRemote);
       setLastLoadedSeq(verifiedLastSeq);
       setSyncStatus(s => ({ ...s, isSyncing: false, lastSyncedAt: new Date().toISOString(), lastError: null }));
       showToast(`${successTitle} tersimpan.`);
@@ -528,6 +535,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
         setOwnerAuthenticated(false);
         setServerDataLoaded(false);
         setDocPayload(createDefaultPayload());
+        setLedgerEvents([]);
         setLastLoadedSeq(0);
         setOwnerAuthError('Sesi pemilik berakhir. Masuk kembali untuk melanjutkan.');
         setSyncStatus(s => ({ ...s, isSyncing: false, lastError: 'Sesi pemilik berakhir' }));
@@ -538,6 +546,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
         try {
           const latest = await readEvents();
           setDocPayload(eventsToPayload(latest.map(toLedgerEvent)));
+          setLedgerEvents(latest);
           setLastLoadedSeq(latest.reduce((max, event) => Math.max(max, Number(event.seq)), 0));
           setSyncStatus(s => ({ ...s, isSyncing: false, lastSyncedAt: new Date().toISOString(), lastError: 'Data berubah dari perangkat lain' }));
           showToast('Data berubah dari perangkat lain. Data terbaru dimuat; periksa lalu ulangi tindakan.');
@@ -4647,6 +4656,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
               </button>
               <PeriodManagementPanel
                 payload={docPayload}
+                ledgerEvents={ledgerEvents}
                 catalog={catalogList}
                 serverDataLoaded={serverDataLoaded}
                 onSave={executeSaveTransaction}
