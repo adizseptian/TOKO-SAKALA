@@ -3387,29 +3387,35 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
           const actualReceived = receivedAmountInput ?? 0;
           const discrepancy = actualReceived - expectedAmount;
 
-          let statusTag = 'Menunggu hitung';
+          let statusTag = 'MENUNGGU SETORAN';
           let statusColor = 'var(--muted)';
-          let statusBg = '#f4f4f5';
+          let statusBg = 'var(--canvas)';
 
           if (isCashCounted) {
             if (storeSummary.certainty !== 'PASTI') {
-              statusTag = `Perlu diperiksa · ${storeSummary.reviewReason || 'Periksa data'}`;
-              statusColor = 'var(--orange)';
+              statusTag = 'PERLU DIPERIKSA';
+              statusColor = 'var(--amber)';
               statusBg = 'var(--amber-pale)';
             } else if (actualReceived === expectedAmount) {
-              statusTag = 'Cocok';
+              statusTag = 'COCOK';
               statusColor = 'var(--green)';
-              statusBg = '#eafbe3';
-            } else if (actualReceived < expectedAmount) {
-              statusTag = `Kurang Rp ${new Intl.NumberFormat('id-ID').format(expectedAmount - actualReceived)}`;
-              statusColor = 'var(--red)';
-              statusBg = '#ffebe6';
+              statusBg = 'var(--green-pale)';
             } else {
-              statusTag = `Lebih Rp ${new Intl.NumberFormat('id-ID').format(actualReceived - expectedAmount)}`;
-              statusColor = 'var(--blue)';
-              statusBg = '#e8f0fe';
+              statusTag = 'BELUM COCOK';
+              statusColor = 'var(--red)';
+              statusBg = 'var(--red-pale)';
             }
           }
+
+          const reconciliationDescription = !isCashCounted
+            ? 'Masukkan jumlah uang yang benar-benar diterima pemilik.'
+            : storeSummary.certainty !== 'PASTI'
+            ? 'Selisih belum dapat dipastikan. Periksa data stok dan catatan terkait terlebih dahulu.'
+            : actualReceived === expectedAmount
+            ? 'Uang diterima sesuai dengan uang siap setoran.'
+            : actualReceived < expectedAmount
+            ? `Uang diterima kurang Rp ${new Intl.NumberFormat('id-ID').format(expectedAmount - actualReceived)} dari jumlah yang seharusnya.`
+            : `Uang diterima lebih Rp ${new Intl.NumberFormat('id-ID').format(actualReceived - expectedAmount)} dari jumlah yang seharusnya.`;
 
           const totalLembar = Object.values(denominations).reduce((acc, c) => acc + c, 0);
 
@@ -3431,7 +3437,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                 <div className="slip-header-bar">
                   <div className="slip-docket-title">
                     <span className="slip-docket-dot" />
-                    <span>Setoran ke-{(docPayload.deposits?.length || 0) + 1}</span>
+                    <span>Catatan Setoran ke-{(docPayload.deposits?.length || 0) + 1}</span>
                   </div>
 
                   <button
@@ -3450,12 +3456,25 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   </button>
                 </div>
 
-                {/* Dual Metric Cards Grid: Target Buku vs Hitung Fisik */}
+                {/* Supporting reference: calculated sales remain separate from cash handover */}
+                <div className="slip-sales-reference">
+                  <span>Penjualan kotor terhitung</span>
+                  <strong className="tabular-nums">
+                    {storeSummary.grossSales.min !== storeSummary.grossSales.max ? '≈ ' : ''}
+                    Rp {new Intl.NumberFormat('id-ID').format(storeSummary.grossSales.min)}
+                    {storeSummary.grossSales.min !== storeSummary.grossSales.max
+                      ? ` – Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.grossSales.max)}`
+                      : ''}
+                  </strong>
+                  <small>Hasil perhitungan dari catatan sisa stok, sebelum potongan diskon</small>
+                </div>
+
+                {/* Two separate values: cash to hand over and cash actually received */}
                 <div className="slip-body-grid">
                   {/* Column 1: Setoran Seharusnya */}
                   <div className="slip-metric-card">
                     <div className="slip-metric-label">
-                      <span>Target Buku</span>
+                      <span>Uang siap setoran</span>
                       <InfoButton
                         size={11}
                         onClick={() => {
@@ -3505,7 +3524,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   {/* Column 2: Uang Fisik Diterima with Direct Tactile Input */}
                   <div className="slip-metric-card">
                     <div className="slip-metric-label">
-                      <span>Hitung Fisik</span>
+                      <span>Uang diterima pemilik</span>
                     </div>
                     <div className="slip-inline-input-box">
                       <span className="slip-inline-prefix">Rp</span>
@@ -3735,27 +3754,13 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   </div>
                 )}
 
-                {/* Single Consolidated Reconciliation Card */}
-                <div className={`slip-reconcile-card ${!isCashCounted ? 'neutral' : actualReceived === expectedAmount ? 'match' : actualReceived < expectedAmount ? 'short' : 'over'}`}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    {!isCashCounted ? (
-                      <span style={{ fontSize: '12px', opacity: 0.6 }}>⚪</span>
-                    ) : actualReceived === expectedAmount ? (
-                      <CheckCircle2 size={16} strokeWidth={2.5} style={{ color: '#059669' }} />
-                    ) : actualReceived < expectedAmount ? (
-                      <AlertCircle size={16} strokeWidth={2.5} style={{ color: '#dc2626' }} />
-                    ) : (
-                      <Plus size={16} strokeWidth={2.5} style={{ color: '#2563eb' }} />
-                    )}
-                    <span>
-                      {!isCashCounted
-                        ? 'Masukkan nominal uang fisik kasir di atas'
-                        : actualReceived === expectedAmount
-                        ? 'Uang fisik Cocok Sempurna (Rp 0 selisih)'
-                        : actualReceived < expectedAmount
-                        ? `Selisih Kurang: Rp ${new Intl.NumberFormat('id-ID').format(expectedAmount - actualReceived)}`
-                        : `Selisih Lebih: +Rp ${new Intl.NumberFormat('id-ID').format(actualReceived - expectedAmount)}`}
+                {/* Reconciliation status follows the locked business states */}
+                <div className={`slip-reconcile-card ${!isCashCounted ? 'neutral' : storeSummary.certainty !== 'PASTI' ? 'review' : actualReceived === expectedAmount ? 'match' : 'short'}`}>
+                  <div className="slip-reconcile-content">
+                    <span className="slip-status-label" style={{ color: statusColor, background: statusBg }}>
+                      {statusTag}
                     </span>
+                    <span className="slip-reconcile-description">{reconciliationDescription}</span>
                   </div>
 
                   {isCashCounted && (
@@ -3802,7 +3807,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   onClick={handleSaveDeposit}
                 >
                   <ShieldCheck size={18} strokeWidth={2.5} />
-                  <span>Simpan Setoran ke-{(docPayload.deposits?.length || 0) + 1}</span>
+                  <span>Konfirmasi & Simpan Setoran</span>
                 </button>
               </div>
             </div>
