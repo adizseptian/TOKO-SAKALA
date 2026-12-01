@@ -134,6 +134,25 @@ function parseRupiahInput(val: string): number {
   return Number(val.replace(/\D/g, '')) || 0;
 }
 
+function correctionHistoryValue(json: string, targetType: string): string {
+  try {
+    const parsed = JSON.parse(json) as Record<string, unknown>;
+    const record = (parsed.targetRecord && typeof parsed.targetRecord === "object"
+      ? parsed.targetRecord : parsed) as Record<string, unknown>;
+    const field = targetType === "PURCHASE" ? "totalCost"
+      : targetType === "EXPENSE" || targetType === "OWNER_WITHDRAWAL" ? "amount"
+      : targetType === "DEPOSIT" ? "receivedAmount"
+      : targetType === "OTHER_INCOME" ? "totalAmount" : "quantity";
+    const value = record[field];
+    if (typeof value !== "number") return String(value ?? "—");
+    return targetType === "STOCK_COUNT"
+      ? `${new Intl.NumberFormat("id-ID").format(value)} pcs`
+      : `Rp ${new Intl.NumberFormat("id-ID").format(value)}`;
+  } catch {
+    return "Data koreksi tidak dapat dibaca";
+  }
+}
+
 const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number }> = ({ onClick, label = 'Rincian perhitungan', size = 15 }) => (
   <button
     type="button"
@@ -1446,7 +1465,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
     isSample?: boolean;
     time: string;
     timeMs: number;
-    type: 'belanja' | 'cek stok' | 'biaya' | 'jasa' | 'rusak' | 'setoran';
+    type: 'belanja' | 'cek stok' | 'biaya' | 'jasa' | 'rusak' | 'setoran' | 'koreksi';
     typeLabel: string;
     summary: string;
     nominal: number;
@@ -1612,6 +1631,40 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
           { label: 'Selisih penyerahan', value: `Rp ${new Intl.NumberFormat('id-ID').format(d.discrepancy)}`, isNegative: d.discrepancy < 0 },
         ],
         detailNote: 'Penyerahan uang tunai dari kasir ke pemilik toko.',
+      });
+    });
+
+    // Koreksi tampil sebagai aktivitas tersendiri dan tetap membawa tautan ke event asal.
+    (docPayload.corrections || []).forEach((correction) => {
+      const typeLabel = correction.targetType === 'PURCHASE' ? 'Belanja'
+        : correction.targetType === 'EXPENSE' ? 'Biaya'
+        : correction.targetType === 'DEPOSIT' ? 'Setoran'
+        : correction.targetType === 'STOCK_COUNT' ? 'Cek stok'
+        : correction.targetType === 'OTHER_INCOME' ? 'Pemasukan lain'
+        : 'Pengambilan pemilik';
+      const previousValue = correctionHistoryValue(correction.previousValueJson, correction.targetType);
+      const newValue = correctionHistoryValue(correction.newValueJson, correction.targetType);
+      list.push({
+        id: correction.id,
+        time: correction.occurredAt,
+        timeMs: Date.parse(correction.occurredAt),
+        type: 'koreksi',
+        typeLabel: 'Koreksi',
+        summary: `${typeLabel} · catatan sumber ${correction.sourceSeq ? `#${correction.sourceSeq}` : 'lama'}`,
+        nominal: 0,
+        nominalText: 'Koreksi',
+        detailTitle: `Koreksi ${typeLabel}`,
+        detailFormula: 'Perubahan dicatat sebagai event baru; catatan asal tetap ada.',
+        detailRows: [
+          { label: 'Jenis catatan', value: typeLabel },
+          { label: 'ID catatan asal', value: correction.targetId },
+          { label: 'Event sumber', value: correction.sourceSeq ? `#${correction.sourceSeq} · ${correction.sourceEventId || 'ID belum tersedia'}` : 'Referensi sumber belum tersedia pada koreksi lama' },
+          ...(correction.relatedSourceEventIds || []).map((id, index) => ({ label: `Event terkait ${index + 1}`, value: id })),
+          { label: 'Nilai sebelumnya', value: previousValue },
+          { label: 'Nilai koreksi', value: newValue, isHighlight: true },
+          { label: 'Alasan', value: correction.reason },
+        ],
+        detailNote: 'Snapshot periode yang sudah ditutup tidak diubah. Koreksi baru tetap tertaut pada event catatan asal.',
       });
     });
 
@@ -4708,7 +4761,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
 
                 {/* Jenis Chips */}
                 <div className="no-scrollbar" style={{ display: 'flex', alignItems: 'center', gap: '6px', overflowX: 'auto', paddingBottom: '2px' }}>
-                  {(['semua', 'belanja', 'cek stok', 'biaya', 'jasa', 'rusak', 'setoran'] as const).map((f) => (
+                  {(['semua', 'belanja', 'cek stok', 'biaya', 'jasa', 'rusak', 'setoran', 'koreksi'] as const).map((f) => (
                     <button
                       key={f}
                       type="button"
@@ -4720,7 +4773,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                       }}
                       style={{ fontSize: '11px', padding: '5px 12px', minHeight: '34px', whiteSpace: 'nowrap', flexShrink: 0 }}
                     >
-                      {f === 'semua' ? 'Semua' : f === 'belanja' ? 'Belanja' : f === 'cek stok' ? 'Cek Stok' : f === 'biaya' ? 'Biaya' : f === 'jasa' ? 'Jasa' : f === 'rusak' ? 'Rusak' : 'Setoran'}
+                      {f === 'semua' ? 'Semua' : f === 'belanja' ? 'Belanja' : f === 'cek stok' ? 'Cek Stok' : f === 'biaya' ? 'Biaya' : f === 'jasa' ? 'Jasa' : f === 'rusak' ? 'Rusak' : f === 'setoran' ? 'Setoran' : 'Koreksi'}
                     </button>
                   ))}
                 </div>
@@ -4785,7 +4838,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                             fontWeight: 850,
                             padding: '2px 7px',
                             borderRadius: '6px',
-                            background: item.type === 'belanja' ? '#ffebe6' : item.type === 'cek stok' ? '#eafbe3' : item.type === 'setoran' ? '#e8f0fe' : item.type === 'jasa' ? '#eafbe3' : item.type === 'rusak' ? '#ffebe6' : '#f4f4f5',
+                            background: item.type === 'belanja' ? '#ffebe6' : item.type === 'cek stok' ? '#eafbe3' : item.type === 'setoran' ? '#e8f0fe' : item.type === 'jasa' ? 'var(--blue-pale)' : item.type === 'koreksi' ? 'var(--amber-pale)' : item.type === 'rusak' ? '#ffebe6' : '#f4f4f5',
                             color: 'var(--ink)',
                           }}>
                             {item.typeLabel}
@@ -4870,7 +4923,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                                   fontWeight: 800,
                                   padding: '1px 5px',
                                   borderRadius: '4px',
-                                  background: item.type === 'belanja' ? '#ffebe6' : item.type === 'cek stok' ? '#eafbe3' : item.type === 'setoran' ? '#e8f0fe' : item.type === 'jasa' ? '#eafbe3' : item.type === 'rusak' ? '#ffebe6' : '#f4f4f5',
+                                  background: item.type === 'belanja' ? '#ffebe6' : item.type === 'cek stok' ? '#eafbe3' : item.type === 'setoran' ? '#e8f0fe' : item.type === 'jasa' ? 'var(--blue-pale)' : item.type === 'koreksi' ? 'var(--amber-pale)' : item.type === 'rusak' ? '#ffebe6' : '#f4f4f5',
                                 }}>
                                   {item.typeLabel}
                                 </span>
