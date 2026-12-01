@@ -30,8 +30,9 @@ Dokumen ini menjadi acuan UI/UX terkini. Detail visual yang lebih lama tetap dap
 9. Modal yang belum diketahui tidak boleh ditampilkan sebagai Rp0.
 10. Blank, explicit zero, unknown, estimate, confirmed, and incomplete are distinct states.
 11. Closed-period snapshots are immutable. A later change is a linked correction event, not an edit to old history.
-12. Jangan menampilkan “Tersimpan” sebelum API mengonfirmasi commit.
-13. Jangan meminta pengguna mencatat nihil setiap hari bila memang tidak ada kejadian yang perlu dicatat.
+12. Committed financial records do not expose direct delete or payload-rollback actions. A change after commit must follow the linked correction workflow.
+13. Jangan menampilkan “Tersimpan” sebelum API mengonfirmasi commit.
+14. Jangan meminta pengguna mencatat nihil setiap hari bila memang tidak ada kejadian yang perlu dicatat.
 
 ## 3. Information hierarchy and visual direction
 
