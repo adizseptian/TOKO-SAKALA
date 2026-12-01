@@ -154,6 +154,7 @@ Use the statuses COCOK, PERLU DIPERIKSA, BELUM COCOK, and MENUNGGU SETORAN accor
 - Record rows identify date/time, event type, amount, status, and whether a correction is linked. Prive is listed separately from operating expenses.
 - Corrections appear as their own History activity and have a filter. The detail shows the original record ID, the source event ID and sequence number, any related source event IDs, old/new values, and the reason.
 - A new correction is disabled when the original active source event cannot be resolved. A correction to a stock count must also identify its related sale event when that sale exists.
+- Corrections may target a closed period or an open date range. Open-range corrections are allowed only when the range is valid, has ended, and does not overlap any closed-period snapshot; they do not receive a closed-period ID.
 - Closed-period records and snapshots remain immutable. The correction flow shows the original and proposed values, explains the impact, and appends a new correction event after confirmation.
 - No direct delete, silent edit, or payload-rollback action for committed financial history.
 
