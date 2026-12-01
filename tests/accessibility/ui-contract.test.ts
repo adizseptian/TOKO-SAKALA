@@ -121,6 +121,32 @@ describe("TOKO MODE shared interaction contract", () => {
     expect(appSource).toContain("disabled={!serverDataLoaded || !syncStatus.isOnline}");
   });
 
+  it("shows calculated stock sales and owner withdrawals in history", () => {
+    expect(appSource).toContain("const relatedSale = (docPayload.salesRecords || []).find");
+    expect(appSource).toContain("Terjual dihitung");
+    expect(appSource).toContain("Pengambilan pemilik (prive)");
+    expect(appSource).toContain("typeLabel: 'Prive'");
+  });
+
+  it("does not expose internal event UUIDs in correction history details", () => {
+    expect(appSource).toContain("Catatan sumber #");
+    expect(appSource).toContain("Event #");
+    expect(appSource).not.toContain("correction.sourceEventId || 'ID belum tersedia'");
+  });
+
+  it("labels cumulative post-cost profit separately from selected-period totals", () => {
+    expect(appSource).toContain("Laba Setelah Modal (Kumulatif)");
+    expect(appSource).toContain("bukan laba selama rentang Hari/Minggu/Bulan/Tahun yang dipilih");
+    expect(appSource).toContain("Belum dapat dihitung");
+    expect(appSource).not.toContain("laporanAsOfEngine.labaSetelahModal?.min ?? 0");
+  });
+
+  it("uses neutral settings language and hides obsolete backup claims", () => {
+    expect(appSource).toContain("Pengaturan</span>");
+    expect(appSource).not.toContain("Pengaturan & Cadangan");
+    expect(appSource).not.toContain("cloud & data contoh");
+  });
+
   it("keeps high-frequency screen labels on the 12px readability token", () => {
     expect(cssSource).toContain("Keep high-frequency task labels readable");
     expect(cssSource).toContain("font-size: var(--type-meta-size) !important;");
