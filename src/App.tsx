@@ -1732,7 +1732,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
           <div className="rail-brand-icon">T</div>
           <div className="rail-brand-text">
             <strong>TOKO SAKALA</strong>
-            <span>TOKO MODE v2.1</span>
+            <span>TOKO MODE</span>
           </div>
         </div>
 
@@ -1812,36 +1812,31 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
         </nav>
 
         <div className="rail-footer">
-          <strong>Penyimpanan Server Neon</strong>
+          <strong>Status data</strong>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '4px' }}>
             <span style={{
               display: 'inline-block',
               width: '8px',
               height: '8px',
               borderRadius: '50%',
-              background: syncStatus.lastError
+              background: !syncStatus.isOnline || syncStatus.lastError
                 ? 'var(--red)'
                 : syncStatus.isSyncing
                 ? 'var(--orange)'
-                : syncStatus.pendingCount > 0
-                ? '#b8860b'
-                : 'var(--green)'
+                : serverDataLoaded
+                ? 'var(--green)'
+                : 'var(--amber)'
             }} />
             <span style={{ fontSize: '11px', fontWeight: 800 }}>
-              {syncStatus.lastError
-                ? 'Gagal'
+              {!syncStatus.isOnline
+                ? 'Koneksi terputus'
+                : syncStatus.lastError
+                ? 'Perlu coba lagi'
                 : syncStatus.isSyncing
-                ? 'Menyinkronkan...'
-                : syncStatus.pendingCount > 0
-                ? 'Menunggu sinkronisasi'
-                : serverDataLoaded ? 'Terhubung ke Neon' : 'API belum terhubung'}
+                ? 'Menyimpan perubahan...'
+                : serverDataLoaded ? 'Data siap digunakan' : 'Memuat data...'}
             </span>
           </div>
-          <span style={{ fontSize: '10px', color: 'var(--muted)', display: 'block', marginTop: '4px' }}>
-          </span>
-          <span style={{ fontSize: '9px', color: 'var(--muted)', display: 'block', marginTop: '2px' }}>
-            ID: {deviceId.substring(0, 16)}
-          </span>
         </div>
       </aside>
 
@@ -1927,7 +1922,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                 >
                   {currentScreen === 'catat' && 'Catat Belanja'}
                   {currentScreen === 'stok' && 'Cek Sisa Stok'}
-                  {currentScreen === 'setoran' && `Setoran ke-${(docPayload.deposits?.length || 0) + 1}`}
+                  {currentScreen === 'setoran' && 'Setoran Karyawan'}
                   {currentScreen === 'biaya' && 'Biaya & Pemasukan'}
                   {currentScreen === 'laporan' && 'Laporan Keuangan'}
                   {currentScreen === 'riwayat' && 'Riwayat Catatan'}
@@ -7438,7 +7433,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
         </div>
       )}
 
-      {/* 2026 Floating Glass Dock (Mobile Bottom Navigation) */}
+      {/* TOKO MODE mobile primary navigation */}
       <nav className="dock-wrapper" aria-label="Navigasi Bawah">
         <div className="floating-dock">
           <button
@@ -7466,9 +7461,10 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
               type="button"
               className="dock-center-action"
               onClick={() => setCurrentScreen('catat')}
-              aria-label="Catat Belanja"
+              aria-label="Catat"
             >
-              <Plus size={24} strokeWidth={2.6} />
+              <Plus size={21} strokeWidth={2.6} />
+              <span className="dock-center-label">Catat</span>
             </button>
           </div>
 
