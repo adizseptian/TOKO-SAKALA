@@ -927,6 +927,13 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
       }
 
       const discountSoldVal = discountCounts[pId] !== undefined && discountCounts[pId] !== null ? Number(discountCounts[pId]) : null;
+      const calculatedSoldUnits = !isInitial && physicalCount < currentAvailable
+        ? currentAvailable - physicalCount
+        : 0;
+      if (discountSoldVal !== null && discountSoldVal > calculatedSoldUnits) {
+        showToast(`Jumlah terjual saat diskon untuk ${prod.name} tidak boleh melebihi ${calculatedSoldUnits} pcs.`);
+        return;
+      }
 
       newMovements.push({
         id: `mov-stock-${pId}-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
@@ -3367,6 +3374,8 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                               <input
                                 type="number"
                                 min="0"
+                                step="1"
+                                inputMode="numeric"
                                 className="stepper-input"
                                 style={{ width: '64px', height: '34px', textAlign: 'center', fontSize: '13px', borderRadius: '10px', border: '1.5px solid var(--ink)' }}
                                 placeholder="0"
@@ -3374,10 +3383,11 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                                 value={discountCounts[item.id] !== undefined && discountCounts[item.id] !== null ? discountCounts[item.id]! : ''}
                                 onChange={(e) => {
                                   const val = e.target.value.trim();
-                                  setDiscountCounts(prev => ({
-                                    ...prev,
-                                    [item.id]: val === '' ? null : Math.max(0, parseInt(val, 10) || 0)
-                                  }));
+                                  if (val === '') {
+                                    setDiscountCounts(prev => ({ ...prev, [item.id]: null }));
+                                  } else if (/^\d+$/.test(val)) {
+                                    setDiscountCounts(prev => ({ ...prev, [item.id]: Number(val) }));
+                                  }
                                 }}
                               />
                             </div>
@@ -3392,8 +3402,11 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
 
             {/* Extended Floating Action Button (Opsi 1 - Tren 2026 Pro Merchant) */}
             {(() => {
-              const checkedCount = Object.values(stockCounts).filter(v => v !== null).length;
+              const checkedEntries = Object.entries(stockCounts).filter(([, value]) => value !== null && value !== undefined);
+              const checkedCount = checkedEntries.length;
               const totalCount = catalogList.length;
+              const hasSalesComputableItem = checkedEntries.some(([productId]) => hasRecordedStock(productId));
+              const stockActionLabel = hasSalesComputableItem ? 'Simpan & Hitung Penjualan' : 'Simpan Stok Awal';
               const pct = totalCount > 0 ? Math.round((checkedCount / totalCount) * 100) : 0;
               const radius = 13;
               const circumference = 2 * Math.PI * radius;
@@ -3406,7 +3419,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                     className="stock-extended-fab"
                     disabled={!serverDataLoaded || !syncStatus.isOnline || checkedCount === 0}
                     onClick={handleSaveStockCheck}
-                    aria-label={`Hitung Penjualan. ${checkedCount} dari ${totalCount} item telah diperiksa.`}
+                    aria-label={`${stockActionLabel}. ${checkedCount} dari ${totalCount} item telah diisi.`}
                   >
                     <div className="fab-gauge-disc">
                       <svg className="fab-gauge-svg" viewBox="0 0 36 36">
@@ -3433,8 +3446,8 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                     </div>
 
                     <div className="fab-text-wrap">
-                      <span className="fab-text-title">Hitung Penjualan</span>
-                      <span className="fab-text-sub">{checkedCount} / {totalCount} TERDATA</span>
+                      <span className="fab-text-title">{stockActionLabel}</span>
+                      <span className="fab-text-sub">{checkedCount} / {totalCount} DIISI</span>
                     </div>
 
                     <div className="fab-arrow-plate">
