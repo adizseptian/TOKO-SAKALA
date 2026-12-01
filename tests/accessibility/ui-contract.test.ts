@@ -99,7 +99,7 @@ describe("TOKO MODE shared interaction contract", () => {
     expect(appSource).toContain("type: 'koreksi'");
     expect(appSource).toContain("type: 'prive'");
     expect(appSource).toContain("'prive', 'koreksi'");
-    expect(appSource).toContain("Event sumber");
+    expect(appSource).toContain("Catatan sumber");
   });
 
   it("uses the selected date range for report totals and the range end for store position", () => {
