@@ -4124,7 +4124,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                       { label: 'Untung kotor', value: `+Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.untungKotor.min)}` },
                       { label: 'Biaya toko', value: `-Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.expensesTotal)}`, isNegative: true },
                       { label: 'Pemasukan lain', value: `+Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.otherIncomeTotal)}` },
-                      { label: 'Untung bersih', value: `Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.untungBersih?.min ?? 0)}`, isHighlight: true },
+                      { label: 'Untung bersih', value: ringkasanData.untungBersih ? `Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.untungBersih.min)}` : 'Belum dapat dihitung', isHighlight: true },
                     ],
                   })}
                   style={{ cursor: 'pointer' }}
@@ -4386,13 +4386,13 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                       { label: 'Untung kotor', value: `+Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.untungKotor.min)}` },
                       { label: 'Biaya toko', value: `-Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.expensesTotal)}`, isNegative: true },
                       { label: 'Pemasukan lain', value: `+Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.otherIncomeTotal)}` },
-                      { label: 'Untung bersih', value: `Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.untungBersih?.min ?? 0)}`, isHighlight: true },
+                      { label: 'Untung bersih', value: ringkasanData.untungBersih ? `Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.untungBersih.min)}` : 'Belum dapat dihitung', isHighlight: true },
                     ],
                   })}
                 >
                   <span className="laporan-row-name bold" style={{ fontSize: '13px' }}>Untung Bersih</span>
                   <div className="laporan-row-value-group">
-                    <strong className={`laporan-row-num ${(ringkasanData.untungBersih?.min ?? 0) >= 0 ? 'green' : 'red'}`} style={{ fontSize: '13.5px' }}>
+                    <strong className={`laporan-row-num ${ringkasanData.untungBersih ? (ringkasanData.untungBersih.min >= 0 ? 'green' : 'red') : 'muted'}`} style={{ fontSize: '13.5px' }}>
                       {ringkasanData.untungBersih ? (
                         <>
                           {ringkasanData.untungBersih.min !== ringkasanData.untungBersih.max ? '≈ ' : ''}
@@ -4414,9 +4414,9 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                     title: 'Laba Setelah Modal',
                     formula: 'Untung Bersih − modal barang terjual',
                     rows: [
-                      { label: 'Untung bersih', value: `+Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.untungBersih?.min ?? 0)}` },
+                      { label: 'Untung bersih', value: ringkasanData.untungBersih ? `+Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.untungBersih.min)}` : 'Belum dapat dihitung' },
                       { label: 'Modal barang terjual', value: `-Rp ${new Intl.NumberFormat('id-ID').format(laporanAsOfEngine.cogsKnown)}`, isNegative: true },
-                      { label: 'Laba setelah modal', value: `Rp ${new Intl.NumberFormat('id-ID').format(laporanAsOfEngine.labaSetelahModal?.min ?? 0)}`, isHighlight: true },
+                      { label: 'Laba setelah modal', value: laporanAsOfEngine.labaSetelahModal ? `Rp ${new Intl.NumberFormat('id-ID').format(laporanAsOfEngine.labaSetelahModal.min)}` : 'Belum dapat dihitung', isHighlight: true },
                     ],
                     note: 'Laba bersih toko setelah memperhitungkan pengembalian modal barang yang laku terjual.',
                   })}
@@ -4424,7 +4424,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   <span className="laporan-row-name">Laba Setelah Modal</span>
                   <div className="laporan-row-value-group">
                     <span className="laporan-row-num">
-                      Rp {new Intl.NumberFormat('id-ID').format(laporanAsOfEngine.labaSetelahModal?.min ?? 0)}
+                      {laporanAsOfEngine.labaSetelahModal ? `Rp ${new Intl.NumberFormat('id-ID').format(laporanAsOfEngine.labaSetelahModal.min)}` : 'Belum dapat dihitung'}
                     </span>
                     <span className="laporan-row-info-hint" aria-hidden="true"><Info size={12} strokeWidth={2.5} /></span>
                   </div>
@@ -4633,15 +4633,15 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                       { label: 'Untung kotor', value: `+Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.untungKotor.min)}` },
                       { label: 'Biaya toko', value: `-Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.expensesTotal)}`, isNegative: true },
                       { label: 'Pemasukan lain', value: `+Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.otherIncomeTotal)}` },
-                      { label: 'Untung bersih', value: `Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.untungBersih?.min ?? 0)}`, isHighlight: true },
+                      { label: 'Untung bersih', value: ringkasanData.untungBersih ? `Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.untungBersih.min)}` : 'Belum dapat dihitung', isHighlight: true },
                     ],
                     note: 'Sudah termasuk modal barang.',
                   })}
                 >
                   <span className="laporan-row-name">Untung Bersih Toko</span>
                   <div className="laporan-row-value-group">
-                    <span className={`laporan-row-num ${(ringkasanData.untungBersih?.min ?? 0) >= 0 ? 'green' : 'red'}`}>
-                      Rp {new Intl.NumberFormat('id-ID').format(ringkasanData.untungBersih?.min ?? 0)}
+                    <span className={`laporan-row-num ${ringkasanData.untungBersih ? (ringkasanData.untungBersih.min >= 0 ? 'green' : 'red') : 'muted'}`}>
+                      {ringkasanData.untungBersih ? `Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.untungBersih.min)}` : 'Belum dapat dihitung'}
                     </span>
                     <span className="laporan-row-info-hint" aria-hidden="true"><Info size={12} strokeWidth={2.5} /></span>
                   </div>
@@ -4674,7 +4674,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                     title: 'Sisa Dana Belanja',
                     formula: 'Untung Bersih − Belanja bersumber "Untung bersih toko"',
                     rows: [
-                      { label: 'Untung bersih', value: `+Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.untungBersih?.min ?? 0)}` },
+                      { label: 'Untung bersih', value: ringkasanData.untungBersih ? `+Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.untungBersih.min)}` : 'Belum dapat dihitung' },
                       { label: 'Belanja dari untung toko', value: `-Rp ${new Intl.NumberFormat('id-ID').format(laporanAsOfEngine.purchasesFromSetoran)}`, isNegative: true },
                       { label: 'Sisa dana', value: `Rp ${new Intl.NumberFormat('id-ID').format(laporanAsOfEngine.sisaDanaBelanjaUntung)}`, isHighlight: true, isNegative: laporanAsOfEngine.sisaDanaBelanjaUntung < 0 },
                     ],
