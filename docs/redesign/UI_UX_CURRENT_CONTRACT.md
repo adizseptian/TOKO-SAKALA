@@ -102,14 +102,14 @@ Use one task-focused, vertical flow:
 6. Select source of money only when the business rule requires it: Uang toko, Uang pribadi, or Belum diketahui.
 7. Review the result before commit.
 
-Preview must show package count, converted units, total purchase cost, and modal per unit only when it can be calculated. Unknown selling price and unknown modal remain unknown, not zero. Validate missing product, negative and fractional quantities, unsupported unit conversions, and unsafe numeric ranges. Save only through the API and show success only after confirmed commit.
+Preview must show package count, converted units, total purchase cost, and the per-unit cost from the purchase note only when it can be calculated. Unknown selling price and unknown modal remain unknown, not zero. The purchase-note unit cost is not presented as the final moving cost of all stock. Validate missing product, negative and fractional quantities, unsupported unit conversions, and unsafe numeric ranges. Save only through the API and show success only after confirmed commit.
 
 ### 5.4 Stok
 
 - Search and category filters appear above the product list.
 - Every row identifies product, physical unit, quantity field, and completion state.
 - “— / Belum diisi” means no count has been entered. “0” means the owner explicitly counted zero. “Belum diketahui” means the value cannot safely be determined.
-- Use direct numeric entry and a stepper. Do not combine pcs, kg, liters, bottles, or other unlike units into one physical total.
+- Use whole-number numeric entry and a stepper. Reject decimal quantities instead of silently rounding or truncating them. Do not combine pcs, kg, liters, bottles, or other unlike units into one physical total.
 - Summary shows checked items / total items and the number still unchecked.
 - A count is not complete until the server confirms it. A connection failure must not make the UI appear saved.
 
@@ -132,23 +132,30 @@ Use the statuses COCOK, PERLU DIPERIKSA, BELUM COCOK, and MENUNGGU SETORAN accor
 - Keep Uang toko, Uang pribadi, and Belum diketahui separate. A personal expense must not be deducted from shop cash without an explicit accounting rule.
 - Other income and owner withdrawal are separate event types, not silently merged with sales or expenses.
 - Show the effect on shop cash in the review step, using the server/domain calculation.
+- The overview label is “Total Biaya Tercatat” unless a true date-filtered period total is being shown; do not label all-time totals as “periode ini”.
+- Prive is a separate owner-withdrawal event, not an operating expense.
 - No non-cash payment method or field may appear.
 
 ### 5.7 Laporan
 
-- The selected period appears before its totals.
+- The selected anchor date and period (Hari/Minggu/Bulan/Tahun) appear before their period totals.
+- Period totals use events within the selected range. Inventory, cash-in-hand, and other state values must be labelled as positions up to the range end, not mistaken for period flows.
 - Use the locked nine-step profit-and-loss definitions; UI labels may explain them but must not redefine the formulas.
 - Clearly distinguish sales, cost of goods sold, gross profit, other income, expenses, and net profit estimate.
+- A cumulative post-cost result must be explicitly labelled “Kumulatif” and identify the as-of date. Never mix it silently with selected-period totals.
+- Unknown profit or cost results say “Belum dapat dihitung”; never display a zero fallback when the source value is unknown.
 - On mobile, stack concise rows; do not compress a desktop table into unreadable columns.
-- PDF and Excel export are separate actions. Show progress, file name, result, and retry path. Never claim an export exists until the file has been generated.
+- PDF/print is the currently exposed report output. Do not imply an Excel export control exists until it is implemented. Any later PDF/Excel export must show progress, file name, result, and retry path; never claim an export exists before generation completes.
 
 ### 5.8 Riwayat dan koreksi
 
 - Search across product, event type, ID, amount, note, and detail values.
 - Filters and sort controls expose their selected states.
-- Record rows identify date/time, event type, amount, status, and whether a correction is linked.
-- Closed-period records remain immutable. The correction flow shows the original record and the proposed correction, explains the impact, and creates a new linked event after confirmation.
-- No silent edit or hard-delete control for financial history.
+- Record rows identify date/time, event type, amount, status, and whether a correction is linked. Prive is listed separately from operating expenses.
+- Corrections appear as their own History activity and have a filter. The detail shows the original record ID, the source event ID and sequence number, any related source event IDs, old/new values, and the reason.
+- A new correction is disabled when the original active source event cannot be resolved. A correction to a stock count must also identify its related sale event when that sale exists.
+- Closed-period records and snapshots remain immutable. The correction flow shows the original and proposed values, explains the impact, and appends a new correction event after confirmation.
+- No direct delete, silent edit, or payload-rollback action for committed financial history.
 
 ### 5.9 Katalog produk
 
@@ -161,6 +168,8 @@ Use the statuses COCOK, PERLU DIPERIKSA, BELUM COCOK, and MENUNGGU SETORAN accor
 
 - Keep access/session, store identity, display preferences, and data tools in separate groups.
 - Show user-facing status such as “Data siap digunakan”, “Koneksi terputus”, or “Perlu coba lagi”. Do not mention Neon, Worker, Node.js, API endpoints, or device IDs.
+- Data-sample load/remove and session actions that require the server are disabled when offline or when the data session is not ready.
+- No cloud-backup option is advertised while the product has no supported owner-facing cloud-backup workflow.
 - Backup/export and high-risk data actions use explicit scope and a staged confirmation.
 - No casual “reset all data” action.
 
