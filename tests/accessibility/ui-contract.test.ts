@@ -50,6 +50,18 @@ describe("TOKO MODE shared interaction contract", () => {
     expect(appSource).not.toContain("Terverifikasi Lengkap");
   });
 
+  it("keeps the cash handover values and statuses separate", () => {
+    expect(appSource).toContain("Penjualan kotor terhitung");
+    expect(appSource).toContain("Uang siap setoran");
+    expect(appSource).toContain("Uang diterima pemilik");
+    expect(appSource).toContain("MENUNGGU SETORAN");
+    expect(appSource).toContain("PERLU DIPERIKSA");
+    expect(appSource).toContain("COCOK");
+    expect(appSource).toContain("BELUM COCOK");
+    expect(cssSource).toContain(".slip-sales-reference");
+    expect(cssSource).toContain(".slip-reconcile-content");
+  });
+
   it("does not expose direct delete actions for financial history", () => {
     expect(appSource).not.toContain("Hapus Catatan Ini");
     expect(appSource).not.toContain("handleDeleteRecord");
