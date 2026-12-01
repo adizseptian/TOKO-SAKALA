@@ -4034,3 +4034,80 @@ a {
   }
 }
 
+
+
+/* Setoran: keep calculated sales, cash expected, cash received, and discrepancy distinct. */
+.slip-sales-reference {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 11px 14px;
+  margin: 0 16px 10px;
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.slip-sales-reference > span {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.slip-sales-reference > strong {
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 950;
+  overflow-wrap: anywhere;
+}
+
+.slip-sales-reference > small {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.slip-reconcile-card.review {
+  background: var(--amber-pale);
+  color: var(--ink);
+  border: 1.25px solid var(--amber);
+  box-shadow: none;
+}
+
+.slip-reconcile-content {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.slip-status-label {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 3px 8px;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 950;
+  letter-spacing: .035em;
+}
+
+.slip-reconcile-description {
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 420px) {
+  .slip-sales-reference {
+    margin-inline: 12px;
+  }
+
+  .slip-reconcile-card {
+    align-items: flex-start;
+  }
+}
