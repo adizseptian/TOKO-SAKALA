@@ -94,6 +94,15 @@ describe("TOKO MODE shared interaction contract", () => {
     expect(resolver).toContain("supersedes_event_id");
   });
 
+  it("allows corrections in open ranges without overlapping a closed snapshot", () => {
+    const panel = readFileSync(resolve(process.cwd(), "src/components/PeriodManagementPanel.tsx"), "utf8");
+    expect(panel).toContain('correctionPeriodId === "OPEN_RANGE"');
+    expect(panel).toContain("!rangeValid || !periodComplete || overlap");
+    expect(panel).toContain("selectedPeriod.isClosed ? { closedPeriodId: selectedPeriod.id } : {}");
+    expect(panel).toContain("Rentang aktif bertumpang-tindih");
+    expect(panel).toContain("Periode belum ditutup");
+  });
+
   it("shows correction events and Prive in the financial history", () => {
     expect(appSource).toContain("docPayload.corrections || []");
     expect(appSource).toContain("type: 'koreksi'");
