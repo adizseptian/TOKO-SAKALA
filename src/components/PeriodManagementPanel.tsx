@@ -84,6 +84,7 @@ export function PeriodManagementPanel({ payload, ledgerEvents, catalog, serverDa
     : correctionPeriodId === "OPEN_RANGE" && rangeValid && periodComplete && !overlap
     ? { id: "OPEN_RANGE", periodStart: startIso, periodEnd: endIso, isClosed: false }
     : undefined;
+  const productName = (productId: string) => catalog.find(product => product.id === productId)?.name || productId;
   const availableTargets = useMemo(() => {
     if (!selectedPeriod) return [];
     const inPeriod = (value: string) => {
@@ -100,7 +101,7 @@ export function PeriodManagementPanel({ payload, ledgerEvents, catalog, serverDa
       };
     };
     if (correctionType === "PURCHASE") return payload.purchaseRecords.filter(item => inPeriod(item.occurredAt)).map(item =>
-      withSource(item.id, `Belanja · ${item.productId} · ${money(item.totalCost)} · ${new Date(item.occurredAt).toLocaleDateString("id-ID")}`));
+      withSource(item.id, `Belanja · ${productName(item.productId)} · ${money(item.totalCost)} · ${new Date(item.occurredAt).toLocaleDateString("id-ID")}`));
     if (correctionType === "EXPENSE") return payload.expenses.filter(item => inPeriod(item.occurredAt)).map(item =>
       withSource(item.id, `${item.description} · ${money(item.amount)} · ${new Date(item.occurredAt).toLocaleDateString("id-ID")}`));
     if (correctionType === "DEPOSIT") return payload.deposits.filter(item => inPeriod(item.occurredAt)).map(item =>
@@ -110,8 +111,8 @@ export function PeriodManagementPanel({ payload, ledgerEvents, catalog, serverDa
     if (correctionType === "OWNER_WITHDRAWAL") return payload.ownerWithdrawals.filter(item => inPeriod(item.occurredAt)).map(item =>
       withSource(item.id, `Pengambilan pemilik · ${money(item.amount)} · ${new Date(item.occurredAt).toLocaleDateString("id-ID")}`));
     return payload.stockMovements.filter(item => item.type === "CHECK_ADJUSTMENT" && inPeriod(item.occurredAt)).map(item =>
-      withSource(item.id, `Cek stok · ${item.productId} · ${item.quantity} · ${new Date(item.occurredAt).toLocaleDateString("id-ID")}`));
-  }, [payload, ledgerEvents, selectedPeriod, correctionType]);
+      withSource(item.id, `Cek stok · ${productName(item.productId)} · ${item.quantity} pcs · ${new Date(item.occurredAt).toLocaleDateString("id-ID")}`));
+  }, [payload, ledgerEvents, selectedPeriod, correctionType, catalog]);
 
   const targetRecord = useMemo((): Record<string, unknown> | null => {
     if (!targetId.trim()) return null;
