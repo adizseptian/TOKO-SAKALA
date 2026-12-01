@@ -359,22 +359,8 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
   // Status jaringan saja; tidak ada database lokal atau antrean transaksi offline.
   const [syncStatus, setSyncStatus] = useState({
     isOnline: typeof navigator !== 'undefined' ? navigator.onLine : false,
-    isSyncing: false, pendingCount: 0, lastSyncedAt: null as string | null, lastError: null as string | null,
+    isSyncing: false, lastSyncedAt: null as string | null, lastError: null as string | null,
   });
-
-  // Device ID stabil untuk identifikasi perangkat pada permintaan server.
-  const [deviceId] = useState<string>(() => {
-    if (typeof localStorage !== 'undefined') {
-      let id = localStorage.getItem('toko_sakala_device_id');
-      if (!id) {
-        id = `dev-${Date.now().toString(36)}-${Math.random().toString(36).substring(2, 8)}`;
-        localStorage.setItem('toko_sakala_device_id', id);
-      }
-      return id;
-    }
-    return 'device-primary';
-  });
-
 
   useEffect(() => {
     const updateNetwork = () => setSyncStatus(status => ({
@@ -403,7 +389,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
   }, [catalogList, damageProductId]);
 
   const fetchAuthoritativeSnapshot = async (): Promise<{ payload: TokoSakalaPayload; lastSeq: number }> => {
-    if (!(await checkApiReady())) throw new Error('API atau koneksi Neon belum siap');
+    if (!(await checkApiReady())) throw new Error('Data toko belum dapat dimuat. Periksa koneksi dan coba lagi.');
     const remote = await readEvents();
     return {
       payload: eventsToPayload(remote.map(toLedgerEvent)),
@@ -411,7 +397,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
     };
   };
 
-  // Verify the owner session before reading any business data from Neon.
+  // Verify the owner session before reading the store's business data.
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -431,12 +417,14 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
           setOwnerAuthenticated(false);
           setSyncStatus(s => ({ ...s, isSyncing: false, lastError: null }));
         }
-      } catch (error) {
+      } catch {
         if (!cancelled) {
           setOwnerAuthenticated(false);
-          const message = error instanceof Error ? error.message : 'Gagal memuat data server';
+          const message = typeof navigator !== 'undefined' && !navigator.onLine
+            ? 'Koneksi internet terputus. Data toko belum dapat dimuat.'
+            : 'Data toko belum dapat dimuat. Coba lagi.';
           setSyncStatus(s => ({ ...s, isSyncing: false, lastError: message }));
-          showToast(`Koneksi data gagal: ${message}`);
+          showToast(message);
         }
       } finally {
         if (!cancelled) setOwnerSessionChecked(true);
@@ -460,9 +448,11 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
       setOwnerKeyInput('');
       setSyncStatus(s => ({ ...s, isSyncing: false, lastSyncedAt: new Date().toISOString(), lastError: null }));
     } catch (error) {
-      const message = error instanceof ApiError
-        ? error.code === 'INVALID_OWNER_CREDENTIALS' ? 'Kunci pemilik tidak valid.' : error.code
-        : error instanceof Error ? error.message : 'Autentikasi gagal.';
+      const message = error instanceof ApiError && error.code === 'INVALID_OWNER_CREDENTIALS'
+        ? 'Kunci pemilik tidak valid.'
+        : error instanceof ApiError && error.status === 429
+        ? 'Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.'
+        : 'Akses toko belum dapat diverifikasi. Periksa koneksi lalu coba lagi.';
       setOwnerAuthError(message);
       setOwnerAuthenticated(false);
       setSyncStatus(s => ({ ...s, isSyncing: false, lastError: message }));
@@ -497,7 +487,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
       return false;
     }
     if (!serverDataLoaded) {
-      showToast('Data server belum berhasil dimuat. Coba muat ulang aplikasi.');
+      showToast('Data toko belum siap. Coba lagi.');
       return false;
     }
     setSyncStatus(s => ({ ...s, isSyncing: true, lastError: null }));
@@ -534,7 +524,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
       setDocPayload(verifiedPayload);
       setLastLoadedSeq(verifiedLastSeq);
       setSyncStatus(s => ({ ...s, isSyncing: false, lastSyncedAt: new Date().toISOString(), lastError: null }));
-      showToast(`${successTitle} tersimpan di server`);
+      showToast(`${successTitle} tersimpan.`);
       return true;
     } catch (error) {
       if (error instanceof ApiError && error.status === 401 && error.code === 'OWNER_SESSION_REQUIRED') {
@@ -560,9 +550,11 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
         }
         return false;
       }
-      const message = error instanceof Error ? error.message : 'Gagal menyimpan transaksi';
+      const message = typeof navigator !== 'undefined' && !navigator.onLine
+        ? 'Koneksi terputus. Perubahan belum tersimpan.'
+        : 'Perubahan belum tersimpan. Periksa data lalu coba lagi.';
       setSyncStatus(s => ({ ...s, isSyncing: false, lastError: message }));
-      showToast(`Gagal menyimpan: ${message}`);
+      showToast(message);
       return false;
     }
   };
@@ -1859,17 +1851,17 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
               </div>
               <div
                 className="live-pulse-beacon"
-                title={syncStatus.lastError ? `Gagal: ${syncStatus.lastError}` : syncStatus.pendingCount > 0 ? `${syncStatus.pendingCount} antrean` : 'Tersinkron aman'}
+                title={!syncStatus.isOnline ? 'Koneksi internet terputus' : syncStatus.lastError ? 'Data toko belum siap' : syncStatus.isSyncing ? 'Memuat data toko' : serverDataLoaded ? 'Data toko siap digunakan' : 'Menghubungkan ke data toko'}
               >
-                <span className={`pulse-dot ${syncStatus.lastError ? 'rose' : syncStatus.isSyncing || syncStatus.pendingCount > 0 ? 'amber' : 'emerald'}`} />
+                <span className={`pulse-dot ${!syncStatus.isOnline || syncStatus.lastError ? 'rose' : syncStatus.isSyncing || !serverDataLoaded ? 'amber' : 'emerald'}`} />
                 <span>
-                  {syncStatus.lastError
-                    ? 'Gagal'
+                  {!syncStatus.isOnline
+                    ? 'Koneksi putus'
+                    : syncStatus.lastError
+                    ? 'Perlu coba lagi'
                     : syncStatus.isSyncing
-                    ? 'Sinkron...'
-                    : syncStatus.pendingCount > 0
-                    ? 'Menunggu'
-                    : serverDataLoaded ? 'Terhubung' : 'API belum terhubung'}
+                    ? 'Memuat...'
+                    : serverDataLoaded ? 'Data siap' : 'Menghubungkan'}
                 </span>
               </div>
             </div>
@@ -5310,29 +5302,31 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
               </div>
             </div>
 
-            {/* SEKSI 2: STATUS PENYIMPANAN SERVER */}
+            {/* SEKSI 2: STATUS DATA TOKO */}
             <div>
-              <div className="settings-section-label"><span>Penyimpanan Data</span><span style={{ fontSize: '10px', fontWeight: 700, textTransform: 'none', letterSpacing: 0 }}>{syncStatus.isOnline ? 'Online' : 'Offline'}</span></div>
+              <div className="settings-section-label"><span>Status Data</span><span style={{ fontSize: '10px', fontWeight: 700, textTransform: 'none', letterSpacing: 0 }}>{syncStatus.isOnline ? 'Online' : 'Offline'}</span></div>
               <div className="menu-inset-group" style={{ marginBottom: 0 }}>
                 <div className="settings-row-item">
-                  <div className="menu-inset-icon orange"><Server size={18} /></div>
+                  <div className="menu-inset-icon orange"><Database size={18} /></div>
                   <div className="menu-inset-text">
-                    <span className="menu-inset-title">Neon melalui Cloudflare Worker</span>
+                    <span className="menu-inset-title">Data toko</span>
                     <span className="menu-inset-meta">
-                      {serverDataLoaded
-                        ? 'Terhubung · data dibaca dari server dan transaksi dapat disimpan'
+                      {!syncStatus.isOnline
+                        ? 'Koneksi terputus · transaksi belum dapat disimpan'
+                        : serverDataLoaded
+                        ? 'Siap digunakan · data toko berhasil dimuat'
                         : syncStatus.isSyncing
-                        ? 'Menghubungkan ke API dan Neon...'
+                        ? 'Menghubungkan dan memuat data...'
                         : syncStatus.lastError
-                        ? `Gagal terhubung · ${syncStatus.lastError}`
-                        : 'Belum terverifikasi · periksa koneksi API'}
+                        ? 'Data belum dapat dimuat · coba lagi'
+                        : 'Menunggu koneksi data'}
                     </span>
                   </div>
                 </div>
                 <div style={{ padding: '12px 16px', fontSize: '11px', lineHeight: 1.5, color: 'var(--muted)' }}>
                   {serverDataLoaded
-                    ? 'Neon adalah sumber data utama. Transaksi dikirim melalui Cloudflare Worker dan diverifikasi kembali dari server.'
-                    : 'Status server belum terverifikasi. Aplikasi akan menampilkan status aktif setelah berhasil membaca data melalui Cloudflare Worker.'}
+                    ? 'Setiap perubahan dikirim untuk diproses dan baru ditandai tersimpan setelah dikonfirmasi.'
+                    : 'Pencatatan memerlukan koneksi. Tidak ada transaksi yang disimpan secara offline.'}
                 </div>
               </div>
             </div>
@@ -5415,7 +5409,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
 
             <div className="pro-hint-bar" style={{ justifyContent: 'center', padding: '2px 8px 4px' }}>
               <ShieldCheck size={14} color="var(--orange)" />
-              <span>Sesi pemilik terlindungi · Neon menjadi sumber data utama</span>
+              <span>Sesi pemilik terlindungi · Data toko tersimpan terpusat</span>
             </div>
 
 
