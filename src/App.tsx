@@ -1687,9 +1687,14 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
         detailFormula: 'Perubahan dicatat sebagai event baru; catatan asal tetap ada.',
         detailRows: [
           { label: 'Jenis catatan', value: typeLabel },
-          { label: 'ID catatan asal', value: correction.targetId },
-          { label: 'Event sumber', value: correction.sourceSeq ? `#${correction.sourceSeq} · ${correction.sourceEventId || 'ID belum tersedia'}` : 'Referensi sumber belum tersedia pada koreksi lama' },
-          ...(correction.relatedSourceEventIds || []).map((id, index) => ({ label: `Event terkait ${index + 1}`, value: id })),
+          { label: 'Catatan asal', value: correction.sourceSeq ? `Catatan sumber #${correction.sourceSeq}` : 'Referensi sumber belum tersedia pada koreksi lama' },
+          ...(correction.relatedSourceEventIds || []).map((id, index) => {
+            const relatedEvent = ledgerEvents.find(event => event.id === id);
+            return {
+              label: index === 0 ? 'Catatan penjualan terkait' : `Catatan terkait ${index + 1}`,
+              value: relatedEvent ? `Event #${relatedEvent.seq}` : 'Nomor event tidak tersedia',
+            };
+          }),
           { label: 'Nilai sebelumnya', value: previousValue },
           { label: 'Nilai koreksi', value: newValue, isHighlight: true },
           { label: 'Alasan', value: correction.reason },
@@ -1699,7 +1704,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
     });
 
     return list;
-  }, [docPayload, catalogList]);
+  }, [docPayload, catalogList, ledgerEvents]);
 
   const filteredSortedHistory = useMemo(() => {
     let res = [...allHistoryItems];
