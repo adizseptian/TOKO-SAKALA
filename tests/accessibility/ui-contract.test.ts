@@ -41,6 +41,28 @@ describe("TOKO MODE shared interaction contract", () => {
     expect(appSource).not.toContain("TOKO MODE v2.1");
   });
 
+  it("uses a task-first home priority panel without decorative finance ornaments", () => {
+    expect(appSource).toContain("home-priority-panel");
+    expect(appSource).toContain("Sisa setoran perlu diterima");
+    expect(cssSource).toContain(".home-priority-panel");
+    expect(appSource).not.toContain("Guilloche Watermark");
+    expect(appSource).not.toContain("Audit Siap");
+    expect(appSource).not.toContain("Terverifikasi Lengkap");
+  });
+
+  it("does not expose direct delete actions for financial history", () => {
+    expect(appSource).not.toContain("Hapus Catatan Ini");
+    expect(appSource).not.toContain("handleDeleteRecord");
+    expect(appSource).not.toContain("deleteAction:");
+  });
+
+  it("does not use violet as an interface accent", () => {
+    expect(appSource).not.toContain("'purple'");
+    expect(appSource).not.toContain("#f3e8ff");
+    expect(cssSource).not.toContain(".jewel-plate.purple");
+    expect(cssSource).not.toContain("#7e22ce");
+  });
+
   it("keeps high-frequency screen labels on the 12px readability token", () => {
     expect(cssSource).toContain("Keep high-frequency task labels readable");
     expect(cssSource).toContain("font-size: var(--type-meta-size) !important;");
