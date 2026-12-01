@@ -1,6 +1,6 @@
-# G3 — Screen Blueprint v2.1 · TOKO MODE
+# TOKO SAKALA — Screen Blueprint · TOKO MODE
 
-Status: **candidate for design review**. Mobile is authoritative; desktop is a spatial enhancement. This document does not imply production functionality.
+Status: **legacy screen blueprint, aligned to current rules where amended**. The active screen and state contract is `docs/redesign/UI_UX_CURRENT_CONTRACT.md`. Mobile is authoritative; desktop is a spatial enhancement.
 
 ## Direction change: what is different from v1
 
@@ -115,12 +115,12 @@ Desktop: replace bottom navigation with one left rail; don't render both simulta
 - Three separate values: uang perlu diserahkan (estimate), uang diterima, selisih.
 - Formula and sign need to be defined by the business contract; sample design displays absolute difference but must also explain who owes whom in production.
 - Do not autosettle or infer theft from a mismatch. Use neutral “Perlu diperiksa”.
-- Confirm requires review of associated sales, non-cash payments, expenses and unknown entries.
+- Confirmation reviews the related cash sales, shop expenses, other income, unknown entries, and previous handovers required by the locked business engine. No non-cash values or controls are part of this screen.
 - Keep “setoran” language defined as employee→shop-owner handover, not bank deposit.
 
 ### G3-07 · Lainnya
 **Job:** access less-frequent tools without crowding the home screen.
-- Actions: Biaya toko, Laporan, Riwayat, Daftar barang, Asisten, Pengaturan.
+- Actions: Biaya & Pemasukan, Laporan, Riwayat, Katalog Produk, Pengaturan. An AI assistant is not part of the primary product navigation and is not required for any workflow.
 - Each list row includes icon, title and short description; whole row clickable; meaningful destination.
 - No generic settings gear grid with no description.
 
@@ -142,11 +142,12 @@ Desktop: replace bottom navigation with one left rail; don't render both simulta
 - Unit and conversion are explicit. Unknown modal remains “Belum diketahui”, never coerced to Rp0.
 - Warn about same item entered in mixed units or duplicates.
 
-### G3-11 · Asisten pencatatan
-**Job:** help translate natural-language notes into a draft for review, not save on the user's behalf.
-- Show original text and proposed structured fields side by side where width permits, stacked on mobile.
-- Unknown dates/products/units are highlighted; do not guess silently.
-- No AI service or network call in this HTML prototype. Any future parser must be optional and a deterministic manual path remains.
+### G3-11 · Asisten pencatatan (opsional, belum menjadi alur inti)
+**Job:** bila kelak diaktifkan, membantu menyusun draf dari catatan natural language untuk diperiksa pemilik.
+- Fitur ini tidak boleh menjadi syarat untuk mencatat transaksi.
+- Semua hasil AI harus berupa draf; pemilik memeriksa dan mengonfirmasi setiap nilai.
+- Tanggal, produk, satuan, nominal, dan modal yang tidak pasti harus ditandai, bukan ditebak.
+- Tidak boleh menyimpan atau mengubah transaksi secara otomatis.
 
 ### G3-12 · Pengaturan
 **Job:** configure store identity, display and safe data behavior.
@@ -154,12 +155,12 @@ Desktop: replace bottom navigation with one left rail; don't render both simulta
 - Backup, access and destructive changes require clear result and staged confirmation.
 - Do not present a “reset everything” button as an everyday control.
 
-### G3-13 · Error / loading / empty / offline states
+### G3-13 · Error / loading / empty / connection states
 - Empty: explain why there's no data and provide the primary create action.
 - Loading: preserve layout; no false data numbers.
 - Error: say what failed, whether it was saved, and a retry path.
-- Offline: distinguish local draft from server-committed record.
-- Success: only after server confirms transaction commit.
+- Connection lost: disable all server-changing actions. Do not create a local transaction database or offline write queue. An unsubmitted draft exists only in current page memory and must not be described as saved.
+- Success: only after the server confirms transaction commit.
 
 ## Prototype coverage
 
