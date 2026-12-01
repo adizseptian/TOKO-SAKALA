@@ -4143,7 +4143,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                       {laporanAsOfEngine.certainty === 'PASTI' ? 'Pasti' : 'Perlu diperiksa'}
                     </span>
                   </div>
-                  <div className={`laporan-hero-val ${(ringkasanData.untungBersih?.min ?? 0) >= 0 ? 'green' : ''}`}>
+                  <div className={`laporan-hero-val ${ringkasanData.untungBersih.min >= 0 ? 'green' : ''}`}>
                     {ringkasanData.untungBersih ? (
                       <>
                         {ringkasanData.untungBersih.min !== ringkasanData.untungBersih.max ? '≈ ' : ''}
@@ -4411,17 +4411,17 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   type="button"
                   className="laporan-row-btn"
                   onClick={() => setDetailModal({
-                    title: 'Laba Setelah Modal',
-                    formula: 'Untung Bersih − modal barang terjual',
+                    title: 'Laba Setelah Modal (Kumulatif)',
+                    formula: 'Untung Bersih kumulatif sampai tanggal acuan − modal barang terjual kumulatif',
                     rows: [
                       { label: 'Untung bersih', value: ringkasanData.untungBersih ? `+Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.untungBersih.min)}` : 'Belum dapat dihitung' },
                       { label: 'Modal barang terjual', value: `-Rp ${new Intl.NumberFormat('id-ID').format(laporanAsOfEngine.cogsKnown)}`, isNegative: true },
                       { label: 'Laba setelah modal', value: laporanAsOfEngine.labaSetelahModal ? `Rp ${new Intl.NumberFormat('id-ID').format(laporanAsOfEngine.labaSetelahModal.min)}` : 'Belum dapat dihitung', isHighlight: true },
                     ],
-                    note: 'Laba bersih toko setelah memperhitungkan pengembalian modal barang yang laku terjual.',
+                    note: 'Angka ini menunjukkan posisi kumulatif sampai akhir tanggal acuan, bukan laba selama rentang Hari/Minggu/Bulan/Tahun yang dipilih. Untung Bersih pada kartu periode mengikuti rentang yang dipilih.',
                   })}
                 >
-                  <span className="laporan-row-name">Laba Setelah Modal</span>
+                  <span className="laporan-row-name">Laba Setelah Modal (Kumulatif)</span>
                   <div className="laporan-row-value-group">
                     <span className="laporan-row-num">
                       {laporanAsOfEngine.labaSetelahModal ? `Rp ${new Intl.NumberFormat('id-ID').format(laporanAsOfEngine.labaSetelahModal.min)}` : 'Belum dapat dihitung'}
