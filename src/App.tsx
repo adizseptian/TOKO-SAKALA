@@ -332,7 +332,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
 
   // Riwayat Catatan State (Urut, Filter Jenis, Tampilan Kartu / Tabel, Paginasi)
   const [riwayatSort, setRiwayatSort] = useState<'terbaru' | 'terlama' | 'nominal'>('terbaru');
-  const [riwayatFilter, setRiwayatFilter] = useState<'semua' | 'belanja' | 'cek stok' | 'biaya' | 'jasa' | 'rusak' | 'setoran'>('semua');
+  const [riwayatFilter, setRiwayatFilter] = useState<'semua' | 'belanja' | 'cek stok' | 'biaya' | 'jasa' | 'rusak' | 'setoran' | 'prive' | 'koreksi'>('semua');
   const [riwayatSearch, setRiwayatSearch] = useState<string>('');
   const [riwayatViewMode, setRiwayatViewMode] = useState<'kartu' | 'tabel'>('kartu');
   const [riwayatPageSize, setRiwayatPageSize] = useState<number>(20);
@@ -1461,11 +1461,11 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
   type UnifiedHistoryItem = {
     id: string;
     rawId?: string;
-    recordType?: 'purchase' | 'stock' | 'expense' | 'otherIncome' | 'deposit';
+    recordType?: 'purchase' | 'stock' | 'expense' | 'otherIncome' | 'deposit' | 'ownerWithdrawal';
     isSample?: boolean;
     time: string;
     timeMs: number;
-    type: 'belanja' | 'cek stok' | 'biaya' | 'jasa' | 'rusak' | 'setoran' | 'koreksi';
+    type: 'belanja' | 'cek stok' | 'biaya' | 'jasa' | 'rusak' | 'setoran' | 'prive' | 'koreksi';
     typeLabel: string;
     summary: string;
     nominal: number;
@@ -1631,6 +1631,29 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
           { label: 'Selisih penyerahan', value: `Rp ${new Intl.NumberFormat('id-ID').format(d.discrepancy)}`, isNegative: d.discrepancy < 0 },
         ],
         detailNote: 'Penyerahan uang tunai dari kasir ke pemilik toko.',
+      });
+    });
+
+    // Pengambilan pemilik (prive) adalah aliran uang tersendiri, bukan biaya operasional.
+    (docPayload.ownerWithdrawals || []).forEach((withdrawal) => {
+      list.push({
+        id: withdrawal.id,
+        rawId: withdrawal.id,
+        recordType: 'ownerWithdrawal',
+        isSample: withdrawal.isSample ?? false,
+        time: withdrawal.occurredAt,
+        timeMs: Date.parse(withdrawal.occurredAt),
+        type: 'prive',
+        typeLabel: 'Prive',
+        summary: withdrawal.notes || 'Pengambilan uang pemilik',
+        nominal: withdrawal.amount,
+        nominalText: `-Rp ${new Intl.NumberFormat('id-ID').format(withdrawal.amount)}`,
+        detailTitle: 'Rincian Prive Pemilik',
+        detailRows: [
+          { label: 'Nominal diambil', value: `Rp ${new Intl.NumberFormat('id-ID').format(withdrawal.amount)}`, isHighlight: true },
+          { label: 'Catatan', value: withdrawal.notes || 'Tidak ada catatan tambahan' },
+        ],
+        detailNote: 'Pengambilan pemilik dicatat terpisah dari biaya operasional dan setoran karyawan.',
       });
     });
 
@@ -4761,7 +4784,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
 
                 {/* Jenis Chips */}
                 <div className="no-scrollbar" style={{ display: 'flex', alignItems: 'center', gap: '6px', overflowX: 'auto', paddingBottom: '2px' }}>
-                  {(['semua', 'belanja', 'cek stok', 'biaya', 'jasa', 'rusak', 'setoran', 'koreksi'] as const).map((f) => (
+                  {(['semua', 'belanja', 'cek stok', 'biaya', 'jasa', 'rusak', 'setoran', 'prive', 'koreksi'] as const).map((f) => (
                     <button
                       key={f}
                       type="button"
@@ -4773,7 +4796,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                       }}
                       style={{ fontSize: '11px', padding: '5px 12px', minHeight: '34px', whiteSpace: 'nowrap', flexShrink: 0 }}
                     >
-                      {f === 'semua' ? 'Semua' : f === 'belanja' ? 'Belanja' : f === 'cek stok' ? 'Cek Stok' : f === 'biaya' ? 'Biaya' : f === 'jasa' ? 'Jasa' : f === 'rusak' ? 'Rusak' : f === 'setoran' ? 'Setoran' : 'Koreksi'}
+                      {f === 'semua' ? 'Semua' : f === 'belanja' ? 'Belanja' : f === 'cek stok' ? 'Cek Stok' : f === 'biaya' ? 'Biaya' : f === 'jasa' ? 'Jasa' : f === 'rusak' ? 'Rusak' : f === 'setoran' ? 'Setoran' : f === 'prive' ? 'Prive' : 'Koreksi'}
                     </button>
                   ))}
                 </div>
@@ -4838,7 +4861,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                             fontWeight: 850,
                             padding: '2px 7px',
                             borderRadius: '6px',
-                            background: item.type === 'belanja' ? '#ffebe6' : item.type === 'cek stok' ? '#eafbe3' : item.type === 'setoran' ? '#e8f0fe' : item.type === 'jasa' ? 'var(--blue-pale)' : item.type === 'koreksi' ? 'var(--amber-pale)' : item.type === 'rusak' ? '#ffebe6' : '#f4f4f5',
+                            background: item.type === 'belanja' ? '#ffebe6' : item.type === 'cek stok' ? '#eafbe3' : item.type === 'setoran' ? '#e8f0fe' : item.type === 'jasa' ? 'var(--blue-pale)' : item.type === 'koreksi' || item.type === 'prive' ? 'var(--amber-pale)' : item.type === 'rusak' ? '#ffebe6' : '#f4f4f5',
                             color: 'var(--ink)',
                           }}>
                             {item.typeLabel}
@@ -4923,7 +4946,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                                   fontWeight: 800,
                                   padding: '1px 5px',
                                   borderRadius: '4px',
-                                  background: item.type === 'belanja' ? '#ffebe6' : item.type === 'cek stok' ? '#eafbe3' : item.type === 'setoran' ? '#e8f0fe' : item.type === 'jasa' ? 'var(--blue-pale)' : item.type === 'koreksi' ? 'var(--amber-pale)' : item.type === 'rusak' ? '#ffebe6' : '#f4f4f5',
+                                  background: item.type === 'belanja' ? '#ffebe6' : item.type === 'cek stok' ? '#eafbe3' : item.type === 'setoran' ? '#e8f0fe' : item.type === 'jasa' ? 'var(--blue-pale)' : item.type === 'koreksi' || item.type === 'prive' ? 'var(--amber-pale)' : item.type === 'rusak' ? '#ffebe6' : '#f4f4f5',
                                 }}>
                                   {item.typeLabel}
                                 </span>
