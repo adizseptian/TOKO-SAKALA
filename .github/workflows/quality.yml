@@ -9,6 +9,7 @@ on:
       - mode-b/trd-v2-final
       - fix/p1-ui-transaction-integrity
       - fix/consistent-mobile-ui-ux
+      - uiux/refresh-current-business-rules
 
 permissions:
   contents: read
