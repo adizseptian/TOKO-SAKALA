@@ -156,6 +156,16 @@ export const CorrectionRecordSchema = z.object({
   previousValueJson: z.string(),
   newValueJson: z.string(),
   authorizedBy: z.string().default('owner'),
+}).superRefine((correction, ctx) => {
+  const hasSourceEventId = Boolean(correction.sourceEventId);
+  const hasSourceSeq = correction.sourceSeq !== undefined;
+  if (hasSourceEventId !== hasSourceSeq) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["sourceEventId"],
+      message: "Referensi event sumber dan nomor urut sumber harus tersedia berpasangan.",
+    });
+  }
 });
 
 export const AppSettingsSchema = z.object({
