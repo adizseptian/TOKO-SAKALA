@@ -9,6 +9,8 @@ import {
   LayoutDashboard, Boxes, ArrowLeftRight, TrendingUp, TrendingDown, ArrowUpRight, ArrowDownRight
 } from 'lucide-react';
 import { readEvents, appendEventsBatch, toLedgerEvent, checkApiReady, checkOwnerSession, createOwnerSession, endOwnerSession, ApiError, type ApiEvent } from '@/api/client';
+import { classifyTransactionRecovery, type PendingTransactionEvent } from '@/api/transactionRecovery';
+import { sanitizeTransactionFailure, type TransactionDiagnostic, type TransactionDiagnosticOutcome } from '@/api/transactionDiagnostics';
 import { payloadToEvents, eventsToPayload, prepareEventsForAppend } from '@/domain/eventMapper';
 import { ModalForm } from '@/components/ModalForm';
 import { PeriodManagementPanel } from '@/components/PeriodManagementPanel';
@@ -99,6 +101,8 @@ export default function App() {
   const [ownerAuthBusy, setOwnerAuthBusy] = useState(false);
   const [ownerAuthError, setOwnerAuthError] = useState<string | null>(null);
   const [lastLoadedSeq, setLastLoadedSeq] = useState(0);
+  // Only safe session diagnostics; never store transaction payloads, event IDs, or credentials.
+  const [lastTransactionDiagnostic, setLastTransactionDiagnostic] = useState<TransactionDiagnostic | null>(null);
 
   // Dynamic Catalog: Merges default catalog and user-added custom products from docPayload
   const catalogList = useMemo<ProductItem[]>(() => {
@@ -503,33 +507,90 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
     nextPayload: TokoSakalaPayload,
     successTitle: string
   ): Promise<boolean> => {
+    const startedAt = Date.now();
+    let stage = 'Pemeriksaan awal';
+    let expectedSeq: number | null = lastLoadedSeq;
+    let observedSeq: number | null = null;
+    let eventCount = 0;
+    let attemptedEvents: PendingTransactionEvent[] = [];
+    let appendAttempted = false;
+
+    const finishDiagnostic = (
+      outcome: TransactionDiagnosticOutcome,
+      summary: string,
+      failure?: { httpStatus: number | null; errorCode: string } | null,
+    ) => {
+      setLastTransactionDiagnostic({
+        at: new Date().toISOString(),
+        durationMs: Math.max(0, Date.now() - startedAt),
+        outcome,
+        stage,
+        eventCount,
+        expectedLastSeq: expectedSeq,
+        observedLastSeq: observedSeq,
+        httpStatus: failure?.httpStatus ?? null,
+        errorCode: failure?.errorCode ?? null,
+        summary,
+      });
+    };
+
     if (!navigator.onLine) {
+      finishDiagnostic('BLOCKED', 'Tidak ada koneksi internet. Tidak ada permintaan simpan yang dikirim.', {
+        httpStatus: null, errorCode: 'CLIENT_OFFLINE',
+      });
       showToast('Tidak ada koneksi internet. Transaksi belum disimpan.');
       return false;
     }
     if (!serverDataLoaded) {
+      finishDiagnostic('BLOCKED', 'Data server belum siap. Tidak ada permintaan simpan yang dikirim.', {
+        httpStatus: null, errorCode: 'SERVER_DATA_NOT_READY',
+      });
       showToast('Data toko belum siap. Coba lagi.');
       return false;
     }
+
+    finishDiagnostic('IN_PROGRESS', 'Memeriksa versi ledger server sebelum menyimpan.');
     setSyncStatus(s => ({ ...s, isSyncing: true, lastError: null }));
+
     try {
+      stage = 'Membaca ledger server';
       const remote = await readEvents();
       const remoteLastSeq = remote.reduce((max, event) => Math.max(max, Number(event.seq)), 0);
+      observedSeq = remoteLastSeq;
+
+      stage = 'Membandingkan versi data';
       if (remoteLastSeq !== lastLoadedSeq) {
         const latestPayload = eventsToPayload(remote.map(toLedgerEvent));
         setDocPayload(latestPayload);
         setLedgerEvents(remote);
         setLastLoadedSeq(remoteLastSeq);
         setSyncStatus(s => ({ ...s, isSyncing: false, lastSyncedAt: new Date().toISOString(), lastError: 'Data berubah dari perangkat lain' }));
+        finishDiagnostic('CONFLICT', 'Ledger berubah sejak data terakhir dimuat. Data terbaru dimuat; tindakan tidak dikirim.', {
+          httpStatus: null, errorCode: 'STALE_LOCAL_SEQUENCE',
+        });
         showToast('Data berubah dari perangkat lain. Data terbaru dimuat; periksa lalu ulangi tindakan.');
         return false;
       }
-      const previous = docPayload;
+
+      stage = 'Menyiapkan event transaksi';
       const outgoing = prepareEventsForAppend(
-        payloadToEvents(nextPayload, previous),
-        remote.map(toLedgerEvent)
+        payloadToEvents(nextPayload, docPayload),
+        remote.map(toLedgerEvent),
       );
+      eventCount = outgoing.length;
+      expectedSeq = lastLoadedSeq;
+
       if (outgoing.length > 0) {
+        attemptedEvents = outgoing.map(event => ({
+          id: event.id,
+          kind: event.kind,
+          idempotencyKey: event.idempotencyKey,
+          occurredAt: event.occurredAt,
+          payload: event.payload,
+          supersedesEventId: event.supersedesEventId ?? null,
+        }));
+        stage = 'Mengirim transaksi ke server';
+        appendAttempted = true;
         await appendEventsBatch(lastLoadedSeq, outgoing.map(event => ({
           id: event.id,
           kind: event.kind,
@@ -540,17 +601,44 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
           supersedesEventId: event.supersedesEventId ?? null,
         })));
       }
+
+      stage = 'Memverifikasi hasil dari ledger server';
       const verifiedRemote = await readEvents();
+      const verification = attemptedEvents.length > 0
+        ? classifyTransactionRecovery(attemptedEvents, verifiedRemote)
+        : 'COMMITTED';
       const verifiedPayload = eventsToPayload(verifiedRemote.map(toLedgerEvent));
       const verifiedLastSeq = verifiedRemote.reduce((max, event) => Math.max(max, Number(event.seq)), 0);
+      observedSeq = verifiedLastSeq;
       setDocPayload(verifiedPayload);
       setLedgerEvents(verifiedRemote);
       setLastLoadedSeq(verifiedLastSeq);
       setSyncStatus(s => ({ ...s, isSyncing: false, lastSyncedAt: new Date().toISOString(), lastError: null }));
-      showToast(`${successTitle} tersimpan.`);
-      return true;
+
+      if (verification === 'COMMITTED') {
+        finishDiagnostic('SAVED', 'Semua event transaksi cocok dengan ledger server.', null);
+        showToast(`${successTitle} tersimpan dan terverifikasi di server.`);
+        return true;
+      }
+
+      setServerDataLoaded(false);
+      setOwnerAuthenticated(false);
+      setOwnerAuthError('Hasil transaksi belum cocok dengan ledger server. Masuk kembali untuk memuat data otoritatif sebelum melanjutkan.');
+      setSyncStatus(s => ({ ...s, isSyncing: false, lastError: 'Hasil transaksi perlu rekonsiliasi' }));
+      if (verification === 'NOT_COMMITTED') {
+        finishDiagnostic('NOT_SAVED', 'Tidak ada event transaksi yang ditemukan saat verifikasi. Pencatatan dikunci sampai data server dimuat ulang.', {
+          httpStatus: null, errorCode: 'LEDGER_READBACK_MISSING',
+        });
+      } else {
+        finishDiagnostic('REVIEW_REQUIRED', 'Sebagian event tidak cocok atau tidak lengkap. Pencatatan dikunci; tidak ada retry otomatis.', {
+          httpStatus: null, errorCode: 'LEDGER_READBACK_CONFLICT',
+        });
+      }
+      showToast('Hasil transaksi belum konsisten. Pencatatan dikunci sampai data server dimuat ulang.');
+      return false;
     } catch (error) {
       if (error instanceof ApiError && error.status === 401 && error.code === 'OWNER_SESSION_REQUIRED') {
+        stage = 'Memeriksa sesi pemilik';
         setOwnerAuthenticated(false);
         setServerDataLoaded(false);
         setDocPayload(createDefaultPayload());
@@ -558,28 +646,78 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
         setLastLoadedSeq(0);
         setOwnerAuthError('Sesi pemilik berakhir. Masuk kembali untuk melanjutkan.');
         setSyncStatus(s => ({ ...s, isSyncing: false, lastError: 'Sesi pemilik berakhir' }));
+        finishDiagnostic('AUTH_REQUIRED', 'Sesi pemilik berakhir. Data bisnis tidak lagi dapat diakses.', sanitizeTransactionFailure(error));
         showToast('Sesi pemilik berakhir. Silakan masuk kembali.');
         return false;
       }
+
       if (error instanceof ApiError && error.status === 409 && error.code === 'SEQUENCE_CONFLICT') {
+        stage = 'Memuat ulang setelah konflik urutan';
         try {
           const latest = await readEvents();
+          const latestSeq = latest.reduce((max, event) => Math.max(max, Number(event.seq)), 0);
+          observedSeq = latestSeq;
           setDocPayload(eventsToPayload(latest.map(toLedgerEvent)));
           setLedgerEvents(latest);
-          setLastLoadedSeq(latest.reduce((max, event) => Math.max(max, Number(event.seq)), 0));
+          setLastLoadedSeq(latestSeq);
           setSyncStatus(s => ({ ...s, isSyncing: false, lastSyncedAt: new Date().toISOString(), lastError: 'Data berubah dari perangkat lain' }));
+          finishDiagnostic('CONFLICT', 'Server menolak urutan lama. Data terbaru dimuat; transaksi tidak diulang otomatis.', sanitizeTransactionFailure(error));
           showToast('Data berubah dari perangkat lain. Data terbaru dimuat; periksa lalu ulangi tindakan.');
-        } catch {
+        } catch (reloadError) {
           setSyncStatus(s => ({ ...s, isSyncing: false, lastError: 'Konflik data dan gagal memuat ulang' }));
+          finishDiagnostic('FAILED', 'Konflik urutan terjadi dan ledger terbaru gagal dimuat.', sanitizeTransactionFailure(reloadError));
           showToast('Terjadi konflik data. Muat ulang aplikasi sebelum mencoba lagi.');
         }
         return false;
       }
-      const message = typeof navigator !== 'undefined' && !navigator.onLine
-        ? 'Koneksi terputus. Perubahan belum tersimpan.'
-        : 'Perubahan belum tersimpan. Periksa data lalu coba lagi.';
-      setSyncStatus(s => ({ ...s, isSyncing: false, lastError: message }));
-      showToast(message);
+
+      if (appendAttempted) {
+        stage = 'Memulihkan status dari ledger server';
+        try {
+          const latest = await readEvents();
+          const recovery = classifyTransactionRecovery(attemptedEvents, latest);
+          const latestPayload = eventsToPayload(latest.map(toLedgerEvent));
+          const latestSeq = latest.reduce((max, event) => Math.max(max, Number(event.seq)), 0);
+          observedSeq = latestSeq;
+          setDocPayload(latestPayload);
+          setLedgerEvents(latest);
+          setLastLoadedSeq(latestSeq);
+          setSyncStatus(s => ({ ...s, isSyncing: false, lastSyncedAt: new Date().toISOString(), lastError: null }));
+
+          if (recovery === 'COMMITTED') {
+            finishDiagnostic('RECOVERY_COMMITTED', 'Respons simpan gagal diterima, tetapi seluruh event cocok dengan ledger server.', sanitizeTransactionFailure(error));
+            showToast(`${successTitle} tersimpan. Hasil berhasil diverifikasi dari ledger server.`);
+            return true;
+          }
+          if (recovery === 'NOT_COMMITTED') {
+            finishDiagnostic('RECOVERY_NOT_COMMITTED', 'Tidak ada event yang cocok di ledger. Data terbaru dimuat; periksa sebelum mencoba ulang.', sanitizeTransactionFailure(error));
+            showToast('Transaksi belum tercatat di server. Data terbaru sudah dimuat; periksa lalu coba lagi.');
+            return false;
+          }
+
+          setServerDataLoaded(false);
+          setOwnerAuthenticated(false);
+          setOwnerAuthError('Sebagian hasil transaksi tidak cocok dengan ledger server. Masuk kembali untuk memuat data otoritatif sebelum melanjutkan.');
+          setSyncStatus(s => ({ ...s, isSyncing: false, lastError: 'Hasil transaksi perlu rekonsiliasi' }));
+          finishDiagnostic('REVIEW_REQUIRED', 'Event ditemukan sebagian atau berbeda. Pencatatan dikunci; tidak ada retry otomatis.', {
+            httpStatus: null, errorCode: 'LEDGER_PARTIAL_OR_CONFLICT',
+          });
+          showToast('Hasil transaksi belum konsisten. Akses pencatatan dikunci sampai data server dimuat ulang.');
+          return false;
+        } catch (recoveryError) {
+          setServerDataLoaded(false);
+          setOwnerAuthenticated(false);
+          setOwnerAuthError('Hasil transaksi belum dapat diverifikasi. Masuk kembali setelah koneksi pulih agar data server dimuat ulang sebelum pencatatan dilanjutkan.');
+          setSyncStatus(s => ({ ...s, isSyncing: false, lastError: 'Hasil transaksi belum dapat diverifikasi' }));
+          finishDiagnostic('RECOVERY_FAILED', 'Ledger tidak dapat dibaca setelah respons transaksi gagal. Status transaksi belum dapat dipastikan.', sanitizeTransactionFailure(recoveryError));
+          showToast('Status transaksi belum dapat dipastikan. Pencatatan dikunci sementara; masuk kembali setelah koneksi pulih.');
+          return false;
+        }
+      }
+
+      setSyncStatus(s => ({ ...s, isSyncing: false, lastError: 'Perubahan belum tersimpan' }));
+      finishDiagnostic('FAILED', 'Permintaan gagal sebelum batch transaksi berhasil dikirim. Tidak ada konfirmasi tersimpan.', sanitizeTransactionFailure(error));
+      showToast(`Gagal menyimpan: ${error instanceof Error ? error.message : 'Periksa koneksi lalu coba lagi.'}`);
       return false;
     }
   };
@@ -5228,7 +5366,53 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
               </div>
             </div>
 
-            {/* SEKSI 3: KEAMANAN AKSES */}
+            {/* SEKSI 3: DIAGNOSTIK TRANSAKSI */}
+            <section aria-labelledby="transaction-diagnostic-title">
+              <div className="settings-section-label">
+                <span id="transaction-diagnostic-title">Diagnostik Transaksi</span>
+                <span style={{ fontSize: '10px', fontWeight: 700, textTransform: 'none', letterSpacing: 0 }}>
+                  {lastTransactionDiagnostic ? 'Terakhir diperbarui' : 'Belum ada data'}
+                </span>
+              </div>
+              <div className="menu-inset-group" style={{ marginBottom: 0, padding: '12px 16px' }}>
+                {lastTransactionDiagnostic ? (
+                  <div style={{ display: 'grid', gap: '7px', fontSize: '11px' }}>
+                    <strong>
+                      {lastTransactionDiagnostic.outcome === 'SAVED' || lastTransactionDiagnostic.outcome === 'RECOVERY_COMMITTED'
+                        ? 'Tersimpan dan terverifikasi'
+                        : lastTransactionDiagnostic.outcome === 'IN_PROGRESS'
+                        ? 'Sedang diperiksa'
+                        : lastTransactionDiagnostic.outcome === 'BLOCKED'
+                        ? 'Tidak dikirim'
+                        : lastTransactionDiagnostic.outcome === 'CONFLICT'
+                        ? 'Perlu memuat data terbaru'
+                        : lastTransactionDiagnostic.outcome === 'NOT_SAVED' || lastTransactionDiagnostic.outcome === 'RECOVERY_NOT_COMMITTED'
+                        ? 'Belum tersimpan'
+                        : 'Perlu pemeriksaan'}>
+                    </strong>
+                    <span style={{ color: 'var(--muted)' }}>{lastTransactionDiagnostic.stage}</span>
+                    <span>{lastTransactionDiagnostic.summary}</span>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '7px' }}>
+                      <div><span style={{ color: 'var(--muted)', display: 'block' }}>Durasi</span><strong>{lastTransactionDiagnostic.durationMs} ms</strong></div>
+                      <div><span style={{ color: 'var(--muted)', display: 'block' }}>Jumlah event</span><strong>{lastTransactionDiagnostic.eventCount}</strong></div>
+                      <div><span style={{ color: 'var(--muted)', display: 'block' }}>Urutan sebelum</span><strong>{lastTransactionDiagnostic.expectedLastSeq ?? '—'}</strong></div>
+                      <div><span style={{ color: 'var(--muted)', display: 'block' }}>Urutan server</span><strong>{lastTransactionDiagnostic.observedLastSeq ?? '—'}</strong></div>
+                      <div><span style={{ color: 'var(--muted)', display: 'block' }}>HTTP</span><strong>{lastTransactionDiagnostic.httpStatus ?? '—'}</strong></div>
+                      <div><span style={{ color: 'var(--muted)', display: 'block' }}>Kode aman</span><strong>{lastTransactionDiagnostic.errorCode ?? '—'}</strong></div>
+                    </div>
+                    <span style={{ color: 'var(--muted)' }}>
+                      Metadata disimpan hanya selama sesi. Isi transaksi, ID event, dan kredensial tidak dicatat.
+                    </span>
+                  </div>
+                ) : (
+                  <p style={{ fontSize: '11px', color: 'var(--muted)', margin: 0 }}>
+                    Belum ada percobaan simpan transaksi pada sesi ini. Diagnostik tidak menyimpan data transaksi atau kredensial.
+                  </p>
+                )}
+              </div>
+            </section>
+
+            {/* SEKSI 4: KEAMANAN AKSES */}
             <div>
               <div className="settings-section-label"><span>Keamanan Akses</span></div>
               <div className="menu-inset-group" style={{ marginBottom: 0 }}>
