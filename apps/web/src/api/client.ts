@@ -17,9 +17,8 @@ export interface ApiEventPage {
 export class ApiError extends Error {
   constructor(public readonly status: number, public readonly code: string) { super(code); }
 }
-const API_BASE = import.meta.env.VITE_API_BASE_URL || "";
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const response = await fetch(`${API_BASE}${path}`, {
+  const response = await fetch(path, {
     ...init, credentials: "same-origin",
     headers: { "content-type": "application/json", ...init.headers },
   });
@@ -83,7 +82,7 @@ export async function appendEvent(input: BatchEventInput): Promise<{event:ApiEve
   return request("/api/v1/events", { method: "POST", body: JSON.stringify(input) });
 }
 
-/** Converts PostgreSQL/Worker snake_case event rows to the mapper's domain shape. */
+/** Converts Node API/PostgreSQL snake_case event rows to the mapper's domain shape. */
 export function toLedgerEvent(event: ApiEvent) {
   return LedgerEventSchema.parse({
     id: event.id,
