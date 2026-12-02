@@ -1,4 +1,4 @@
-> **STATUS HISTORIS — BUKAN STATUS PRODUKSI SAAT INI.** Dokumen ini mencatat baseline v0.5.1 (28 Oktober 2026) yang masih merujuk Google Drive dan adapter lokal. Jangan gunakan sebagai panduan arsitektur aktif. Lihat `docs/GATE_STATUS_G3_G5.md` dan DR-017 pada `docs/DECISION_REGISTER.md` untuk arsitektur produksi Neon + Cloudflare Worker.
+> **STATUS HISTORIS — BUKAN STATUS PRODUKSI SAAT INI.** Dokumen ini mencatat baseline v0.5.1 (28 Oktober 2026) yang masih merujuk Google Drive dan adapter lokal. Jangan gunakan sebagai panduan arsitektur aktif. Gunakan `docs/GATE_STATUS_G3_G5.md` dan `docs/DECISION_REGISTER.md` sebagai acuan terbaru.
 
 # TOKO MODE v0.5.1 — Source verification status (Updated: 28 Oktober 2026)
 
