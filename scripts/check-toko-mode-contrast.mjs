@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 
-const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
+const css = readFileSync(new URL("../apps/web/src/styles.css", import.meta.url), "utf8");
 const blocks = [
   { name: "light", selector: ":root", pairs: [
     ["ink on paper", "--ink", "--paper"],
