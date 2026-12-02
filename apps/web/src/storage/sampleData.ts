@@ -1,4 +1,4 @@
-import type { TokoSakalaPayload, StorageProduct, PurchaseRecord, StockMovementRecord, ExpenseRecord, DepositRecord, OwnerWithdrawalRecord, OtherIncomeRecord } from './types';
+import type { TokoSakalaPayload, StorageProduct, PurchaseRecord, StockMovementRecord, ExpenseRecord, DepositRecord, OwnerWithdrawalRecord, OtherIncomeRecord } from '@/storage/types';
 import type { CatalogProduct } from '@/engine/v1/engineBridge';
 
 export const SAMPLE_SEED_ID = 'toko-sakala-sample-week-2026';
