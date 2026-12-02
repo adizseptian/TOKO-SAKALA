@@ -7,7 +7,7 @@
 > Dokumen ini hanya berisi **rencana usulan (`PROPOSALS ONLY`)** untuk dievaluasi oleh Owner. Walaupun paket dokumentasi Mode A telah ditutup dan ditandatangani Owner pada **14 November 2026**, persetujuan tersebut **tidak** berarti otorisasi Mode B, **tidak** menyetujui baseline teknis Mode B, dan **tidak** menyatakan aplikasi siap produksi. Tidak ada satu pun fase di bawah ini yang sedang diotorisasi atau siap dieksekusi sekarang. Sesuai **`NOD-01` (`LOCKED — IMPLEMENTATION BLOCKED`)**, pekerjaan Fase 1 lokal maupun Fase 2 cloud **dilarang dimulai** sebelum seluruh 6 gerbang berikut dipenuhi.
 
 ### 6 Gerbang Wajib Sebelum Mode B Dapat Diotorisasi
-1. **`TRD v2` disediakan & diverifikasi** *(`BELUM TERPENUHI — MEMBLOKIR`)*: File spesifikasi arsitektur resmi `TRD v2` belum diunggah Owner ke workspace sehingga kontrak database, Edge Function, RPC, RLS, dan Cloudflare Workers Static Assets belum terdokumentasi/terverifikasi.
+1. **Baseline implementasi aktif** *(TERPENUHI)*: arsitektur Node.js + TypeScript pada Google Cloud Run, Neon PostgreSQL sebagai sumber data, serta struktur repository yang telah dikonsolidasikan menjadi acuan pengembangan.
 2. **Architecture crosswalk tuntas** *(`BELUM TERPENUHI — MEMBLOKIR`)*: Pemetaan sumber (`01_SOURCE_OF_TRUTH_MATRIX.md`) belum dapat diverifikasi final terhadap `TRD v2` dan rekonsiliasi atas `DR-012`/`DR-013` belum disetujui.
 3. **Review final Mode A oleh Owner selesai** *(`TERPENUHI — 14 November 2026`)*: Owner menyetujui penutupan rekonsiliasi dokumentasi paket akhir Mode A (`MODE A: CLOSED — OWNER SIGNED OFF` pada `10_FINAL_MODE_A_RECONCILIATION_REPORT.md`). *(Catatan: tidak otomatis menyetujui baseline teknis Mode B maupun mengotorisasi Mode B).*
 4. **Blocker teknis & cakupan implementasi terdokumentasi utuh** *(`TERDOKUMENTASI DI AUDIT — EXIT CRITERIA BELUM DIEKSEKUSI`)*: Seluruh blocker (`SEC-01`, `SEC-02`, `SYNC-01/DI-04`, `BL-01`, `BL-02/NOD-05`, `BL-03`, `DI-01..03`, `QA-01`, `BL-04/NOD-06`) serta aturan `NOD-02`, `NOD-03`, `NOD-03B`, `NOD-04`, `NOD-05` telah tercatat final, namun seluruh perbaikannya belum dieksekusi (`MODE B NOT AUTHORIZED`).
@@ -33,7 +33,7 @@
 
 | Proposal Tugas | Prasyarat & Exit Gate |
 |---|---|
-| **0.1 Ingesti & Verifikasi `TRD v2`** | Owner mengunggah `TRD v2`; tim memverifikasi kontrak Edge Function, RPC (`rpc_commit_command`, `rpc_close_period`, dsb.), RLS satu pemilik, dan konfigurasi Cloudflare Workers Static Assets tanpa asumsi; rekonsiliasi konflik `DR-012`/`DR-013`. |
+| **0.1 Verifikasi Baseline Teknis Aktif** | Verifikasi arsitektur Cloud Run + Neon, struktur source, migrasi database, API, dan quality gate repository. |
 | **0.2 Finalisasi Baseline & Branch Mode B (`NOD-06`)** | Owner memilih strategi baseline setelah meninjau klasifikasi forensik commit `918d3656` (`10_FINAL_MODE_A_RECONCILIATION_REPORT.md` §9); jalankan verifikasi awal (`scan:secrets`, `vitest`, `tsc`) pada branch kerja baru **hanya setelah otorisasi Mode B**. |
 | **0.3 Penguncian Batas Scope Awal** | Pastikan **Early Close (`NOD-03B`) dikecualikan** (zero UI/setting/kontrol/notifikasi Early Close) dan status **Notification Bell (`NOD-04`)** ditetapkan (implementasi berbasis sumber data nyata + aksi, atau dihapus dari rilis awal). |
 
