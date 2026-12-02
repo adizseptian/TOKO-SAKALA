@@ -23,6 +23,7 @@ DECLARE
   v_source_target_id text;
   v_source_movement_type text;
   v_source_seq bigint;
+  v_payload_source_seq bigint;
 BEGIN
   IF NEW.kind = 'period_closed' THEN
     IF COALESCE(NEW.payload->>'id', '') = ''
@@ -81,7 +82,7 @@ BEGIN
     END IF;
 
     BEGIN
-      v_source_seq := (NEW.payload->>'sourceSeq')::bigint;
+      v_payload_source_seq := (NEW.payload->>'sourceSeq')::bigint;
     EXCEPTION WHEN others THEN
       RAISE EXCEPTION 'TS_CORRECTION_SOURCE_REQUIRED';
     END;
@@ -122,7 +123,7 @@ BEGIN
       RAISE EXCEPTION 'TS_CORRECTION_SOURCE_TARGET_MISMATCH';
     END IF;
 
-    IF v_source_seq <> (NEW.payload->>'sourceSeq')::bigint THEN
+    IF v_source_seq <> v_payload_source_seq THEN
       RAISE EXCEPTION 'TS_CORRECTION_SOURCE_SEQUENCE_MISMATCH';
     END IF;
 
