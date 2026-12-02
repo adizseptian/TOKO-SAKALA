@@ -6,7 +6,7 @@ Last reviewed: 2026-12-02
 
 - Development and testing: Google AI Studio Build Mode.
 - Hosting: Google Cloud Run Starter Tier (when account eligible).
-- Frontend: React + TypeScript + Vite + mobile-first PWA.
+- Frontend: React + TypeScript + Vite, mobile-first.
 - Backend: Node.js + TypeScript API.
 - Business logic: `packages/core`.
 - Database: Neon PostgreSQL Free as single source of transaction data.
@@ -20,7 +20,7 @@ Last reviewed: 2026-12-02
 - [x] Selected P0/P1 from PR #6 ported: Moving Average/known-vs-unknown cost, unpaid deposit carry-forward, ambiguous write recovery/read-back, safe diagnostics and period-close confirmation.
 - [x] Root source modularized into `apps/web`, `apps/server`, `packages/core`.
 - [x] Retired deployment configuration and provider-specific automation removed from the active branch.
-- [x] Node API target and PWA static shell added.
+- [x] Node API target and web manifest are configured; browser does not run a background script.
 
 | Gate | Scope | Current status |
 |---|---|---|
