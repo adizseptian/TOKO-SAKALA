@@ -1,53 +1,45 @@
-# TOKO SAKALA — Worker Preview Test Environment
+# TOKO SAKALA — Isolated Development and Test Environment
 
-## Isolation boundary
+## Active target
 
-- Worker Preview branch: `fix/p1-ui-transaction-integrity`
-- Preview URL: `https://fix-p1-ui-transaction-integrity-toko-sakala.adizseptian.workers.dev`
-- Neon project: `dawn-sky-51797312`
-- Neon test branch: `pr5-worker-preview-clean` (`br-jolly-frog-bidkcg9q`)
-- Database: `neondb`
-- Application schema: `toko_sakala`
-- Store key: `toko-sakala-main`
+- Development: Google AI Studio Build Mode and local Node/Vite.
+- Hosting target: Google Cloud Run Starter Tier, subject to account eligibility.
+- Backend: Node.js + TypeScript in `apps/server`.
+- Database: Neon PostgreSQL; tests use a dedicated Neon branch.
+- Cloudflare Worker / Wrangler Preview: removed from the target architecture.
 
-The Neon test branch is isolated from production and is a child of a previous test branch. The dedicated preview store is initialized. At last verification, events, command receipts, and period snapshots were all zero. Production and the parent test branch were not modified.
+## Server-only test variables
 
-## Required Preview runtime secrets
+Set in ignored local `.env` or approved secret injection:
 
-Set these in Cloudflare **Previews Base** only; never put them in production settings, source files, Git, or chat:
+- `NEON_DATABASE_URL`: dedicated Neon test branch only.
+- `TOKO_OWNER_API_KEY`: unique test owner key.
 
-- `NEON_DATABASE_URL`: connection string for the dedicated Neon test branch above, role `toko_sakala_worker`.
-- `TOKO_OWNER_API_KEY`: a new, unique preview-only owner key.
+Never commit secret values or expose them as `VITE_*`. Do not use production credentials for local tests.
 
-Do not import production secrets. The active Preview URL is public by default; do not share it broadly while owner authentication is being tested.
+## Local run
 
-## Mobile dashboard procedure (no terminal)
+```bash
+bun install
+cp .env.example .env
+# Add test-only values to .env.
+bun run dev
+```
 
-1. Open Cloudflare Dashboard on the phone and select **Workers & Pages** > **toko-sakala** > **Settings**.
-2. Open **Variables and Secrets**. Switch the environment selector to **Previews Base** (not Production).
-3. Add `NEON_DATABASE_URL` as a Secret. Obtain its value from the Neon dashboard for project `dawn-sky-51797312`, branch `pr-jolly-frog-bidkcg9q`, database `neondb`, role `toko_sakala_worker`. Do not use the production connection string.
-4. Add `TOKO_OWNER_API_KEY` as a Secret. Generate a strong random value in a password manager; do not reuse the production owner key.
-5. Save. Previews Base changes apply to newly created Previews, not already-active ones. Delete and recreate this branch Preview after saving so it inherits the test-only secrets. Do not delete the Worker or production deployment.
-6. Open the Preview URL and verify `/api/ready` returns HTTP 200 before testing any write.
+Vite runs at `127.0.0.1:3000` and proxies same-origin `/api/*` to Node at `127.0.0.1:8080`.
 
-Cloudflare documents that Previews have their own secrets and settings, and that changing Previews Base affects new Previews. Individual Preview overrides are supported through Wrangler. See https://developers.cloudflare.com/workers/previews/configuration/.
+## Required API and database tests
 
-## Test sequence
+1. Health endpoint returns HTTP 200.
+2. Readiness is successful only when Neon schema and store are ready.
+3. Owner session works; cookie is HttpOnly, Secure and SameSite Strict.
+4. An event can be appended and read back from the test branch.
+5. Idempotent retry does not create duplicate events.
+6. Stale expected sequence returns a conflict.
+7. Correction references exact source event ID and sequence.
+8. Past-but-unclosed correction can omit closed snapshot ID.
+9. A correction within a closed snapshot must reference that exact snapshot.
+10. Period snapshots and event history are immutable.
+11. PWA never caches `/api/*`.
 
-- Health: `GET /api/health` returns HTTP 200.
-- Readiness: `GET /api/ready` returns HTTP 200 and Neon/schema are ready.
-- Authentication: owner login succeeds using the Preview-only key.
-- Transaction: save one cash-only test transaction from the UI.
-- Persistence: verify one corresponding event and receipt in the Neon test branch.
-- Reload: reload the Preview and confirm the transaction remains visible.
-- Idempotency: retry the same command and confirm it does not create a second event.
-- Conflict: submit with a stale sequence and confirm it is rejected safely.
-- Period close/correction: verify immutable snapshot and correction-as-new-event behavior.
-
-## Safety rules
-
-- All writes target only this Preview URL and the dedicated Neon test branch.
-- Never use the production Worker URL or production database for transaction tests.
-- Cash-only: no non-cash event kinds, UI, or calculations.
-- Verify event, receipt, audit, and sequence counts after each scenario.
-- Keep PR #5 unmerged until authenticated UI-to-Worker-to-Neon tests and reload checks pass.
+All negative or destructive tests use a disposable Neon test branch only. Production data is never a fixture.
