@@ -1,4 +1,4 @@
-> **CATATAN STATUS (29 November 2026):** Dokumen ini adalah blueprint/gate desain untuk prototipe dan bukan laporan status runtime produksi. Status implementasi terkini, arsitektur aktif, serta bukti CI tercatat di `docs/GATE_STATUS_G3_G5.md`. Arsitektur produksi adalah Neon + Cloudflare Worker (DR-017); pembayaran tunai saja (DR-018); visual aktif TOKO MODE.
+> **CATATAN STATUS (29 November 2026):** Dokumen ini adalah blueprint/gate desain untuk prototipe dan bukan laporan status runtime produksi. Status implementasi terkini, arsitektur aktif, serta bukti CI tercatat di `docs/GATE_STATUS_G3_G5.md` dan `docs/DECISION_REGISTER.md`. Pembayaran tunai saja (DR-018); visual aktif TOKO MODE.
 
 # G5 — Implementation & QA Gate v2.1
 
