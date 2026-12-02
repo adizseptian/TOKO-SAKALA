@@ -136,12 +136,12 @@ Labels:
 - **Isi Keputusan**:
   - **Development & testing** menggunakan Google AI Studio Build Mode sebagai pusat pengembangan UI, kode, preview, dan testing. GitHub tetap menjadi source of truth.
   - **Hosting aplikasi dan backend** menggunakan Google Cloud Run Starter Tier apabila akun Google memenuhi syarat dan kuota/layanan yang dibutuhkan tersedia.
-  - **Frontend** adalah React + TypeScript + Vite, mobile-first dan responsive.
+  - **Frontend** adalah React + TypeScript + Vite, mobile-first, responsive, dan PWA.
   - **Backend** adalah Node.js + TypeScript untuk API, sesi pemilik, autentikasi/otorisasi, validasi, keamanan, idempotensi dan error handling.
   - **Business logic engine** berada di `packages/core`: stok, known/unknown modal, Moving Average, setoran, period close, correction, certainty dan reports.
   - **Database access layer** menggunakan SQL, Neon serverless driver, connection pooling dan transaksi/fungsi PostgreSQL atomik.
   - **Neon PostgreSQL Free tetap menjadi satu-satunya database transaksi dan histori**. Browser tidak boleh terhubung langsung ke Neon atau menyimpan ledger alternatif.
-  - Browser tidak menggunakan lapisan cache untuk data aplikasi. Semua `/api/*` network-only.
+  - PWA service worker hanya boleh menyimpan shell/aset statis. Semua `/api/*` network-only.
   - `NEON_DATABASE_URL` dan `TOKO_OWNER_API_KEY` hanya tersedia di server runtime/Secret Manager; tidak boleh muncul dalam bundle frontend atau variabel `VITE_*`.
   - Repository menggunakan GitHub Free dengan `main` sebagai single source of truth; fitur dikembangkan melalui branch dan pull request dengan quality gate.
 - **Batas biaya dan eligibility**: Google Cloud Starter Tier bukan jaminan bahwa semua akun memiliki akses. Kelayakan, service list, kuota, region dan ketentuan Google harus diverifikasi sebelum deploy. Neon memiliki kuota/ketentuan tersendiri.

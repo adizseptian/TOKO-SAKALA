@@ -8,7 +8,7 @@ import {
   Info, ArrowUpDown, Printer, Pencil, Coins, ReceiptText, Banknote, Scale,
   LayoutDashboard, Boxes, ArrowLeftRight, TrendingUp, TrendingDown, ArrowUpRight, ArrowDownRight
 } from 'lucide-react';
-import { readEvents, appendEventsBatch, toLedgerEvent, checkApiReady, checkOwnerSession, createOwnerSession, endOwnerSession, ApiError, type ApiEvent } from '@/api/client';
+import { readEvents, appendEventsBatch, toLedgerEvent, checkApiReady, checkOwnerSessionStatus, createOwnerSession, endOwnerSession, ApiError, type ApiEvent } from '@/api/client';
 import { classifyTransactionRecovery, type PendingTransactionEvent } from '@/api/transactionRecovery';
 import { sanitizeTransactionFailure, type TransactionDiagnostic, type TransactionDiagnosticOutcome } from '@/api/transactionDiagnostics';
 import { payloadToEvents, eventsToPayload, prepareEventsForAppend } from '@/domain/eventMapper';
@@ -97,6 +97,7 @@ export default function App() {
   const [serverDataLoaded, setServerDataLoaded] = useState(false);
   const [ownerSessionChecked, setOwnerSessionChecked] = useState(false);
   const [ownerAuthenticated, setOwnerAuthenticated] = useState(false);
+  const [ownerAuthPreviewMode, setOwnerAuthPreviewMode] = useState(false);
   const [ownerKeyInput, setOwnerKeyInput] = useState('');
   const [ownerAuthBusy, setOwnerAuthBusy] = useState(false);
   const [ownerAuthError, setOwnerAuthError] = useState<string | null>(null);
@@ -425,9 +426,10 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
     (async () => {
       setSyncStatus(s => ({ ...s, isSyncing: true, lastError: null }));
       try {
-        const authenticated = await checkOwnerSession();
+        const sessionStatus = await checkOwnerSessionStatus();
         if (cancelled) return;
-        if (authenticated) {
+        setOwnerAuthPreviewMode(sessionStatus.previewMode);
+        if (sessionStatus.ok) {
           const snapshot = await fetchAuthoritativeSnapshot();
           if (cancelled) return;
           setDocPayload(snapshot.payload);
@@ -1906,6 +1908,11 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
             ) : (
               <>
                 <p style={{ margin: '0 0 18px', color: 'var(--muted)', fontSize: '13px', lineHeight: 1.5 }}>Masukkan kunci pemilik untuk membuka data toko. Kunci tidak disimpan di perangkat.</p>
+                {ownerAuthPreviewMode && (
+                  <p style={{ margin: '-8px 0 14px', color: 'var(--muted)', fontSize: '12px', lineHeight: 1.45 }}>
+                    Mode pratinjau aktif: masukkan kunci apa saja untuk masuk.
+                  </p>
+                )}
                 <label htmlFor="owner-api-key" style={{ display: 'block', marginBottom: '7px', fontSize: '12px', fontWeight: 800, color: 'var(--ink)' }}>Kunci akses pemilik</label>
                 <input id="owner-api-key" type="password" autoComplete="current-password" value={ownerKeyInput}
                   onChange={e => setOwnerKeyInput(e.target.value)} required

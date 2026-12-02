@@ -2,10 +2,22 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import type { IncomingMessage } from "node:http";
 
 export const SESSION_COOKIE = "__Host-toko_sakala_session";
+export const DEV_SESSION_COOKIE = "toko_sakala_session";
 export const SESSION_TTL_SECONDS = 12 * 60 * 60;
 
 function signature(value: string, secret: string): Buffer {
   return createHmac("sha256", secret).update(value, "utf8").digest();
+}
+
+export function isHttpsRequest(request: IncomingMessage): boolean {
+  const forwardedProto = request.headers["x-forwarded-proto"];
+  const proto = (Array.isArray(forwardedProto) ? forwardedProto[0] : forwardedProto)
+    ?.split(",")[0]
+    ?.trim()
+    ?.toLowerCase();
+  if (proto === "https") return true;
+  if (proto === "http") return false;
+  return Boolean((request.socket as { encrypted?: boolean } | undefined)?.encrypted);
 }
 
 export function ownerKeyMatches(supplied: unknown, expected: string): boolean {
@@ -40,7 +52,7 @@ export function isOwnerSessionValid(
   nowSeconds = Math.floor(Date.now() / 1000),
 ): boolean {
   if (!secret?.trim()) return false;
-  const token = getCookie(request, SESSION_COOKIE);
+  const token = getCookie(request, SESSION_COOKIE) || getCookie(request, DEV_SESSION_COOKIE);
   if (!token) return false;
   const [payload, suppliedSignature, extra] = token.split(".");
   if (!payload || !suppliedSignature || extra) return false;
@@ -55,6 +67,9 @@ export function isOwnerSessionValid(
   }
 }
 
-export function sessionCookie(token: string, maxAge = SESSION_TTL_SECONDS): string {
-  return `${SESSION_COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${maxAge}`;
+export function sessionCookie(token: string, maxAge = SESSION_TTL_SECONDS, isHttps = true): string {
+  if (isHttps) {
+    return `${SESSION_COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=None; Partitioned; Max-Age=${maxAge}`;
+  }
+  return `${DEV_SESSION_COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}`;
 }

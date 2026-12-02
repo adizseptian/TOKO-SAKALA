@@ -135,4 +135,4 @@ END;
 $function$;
 
 REVOKE ALL ON FUNCTION toko_sakala.append_event(text, text, text, timestamptz, text, text, jsonb, text, text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION toko_sakala.append_event(text, text, text, timestamptz, text, text, jsonb, text, text) TO toko_sakala_worker;
+GRANT EXECUTE ON FUNCTION toko_sakala.append_event(text, text, text, timestamptz, text, text, jsonb, text, text) TO toko_sakala_api;

@@ -40,6 +40,6 @@ Vite runs at `127.0.0.1:3000` and proxies same-origin `/api/*` to Node at `127.0
 8. Past-but-unclosed correction can omit closed snapshot ID.
 9. A correction within a closed snapshot must reference that exact snapshot.
 10. Period snapshots and event history are immutable.
-11. Browser does not cache `/api/*`; requests always go to Node API.
+11. PWA never caches `/api/*`.
 
 All negative or destructive tests use a disposable Neon test branch only. Production data is never a fixture.

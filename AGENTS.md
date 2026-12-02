@@ -11,12 +11,12 @@ Before changing code, read:
 
 ## Architecture invariants
 
-- Active stack: React + TypeScript + Vite, Node.js + TypeScript API, Google Cloud Run target, Neon PostgreSQL as the only transaction database.
-- No Cloudflare services, Wrangler, Supabase transaction store, IndexedDB ledger, browser database or offline write queue.
+- Active stack: React + TypeScript + Vite + PWA, Node.js + TypeScript API, Google Cloud Run target, Neon PostgreSQL as the only transaction database.
+- No Cloudflare Worker, Wrangler, Supabase transaction store, IndexedDB ledger, browser database or offline write queue.
 - Browser code calls same-origin `/api/*`; it must never connect directly to Neon.
 - `NEON_DATABASE_URL` and `TOKO_OWNER_API_KEY` are server-only secrets. Never place them in `VITE_*`, source files, docs, logs, prompts or frontend bundles.
 - All database access stays in `apps/server`. Business rules stay in `packages/core`. UI components do not implement parallel financial formulas.
-- Browser does not cache application or transaction data. All API/auth/ledger reads and writes go to the Node.js API.
+- PWA service worker may cache static shell/assets only. All API/auth/ledger responses are network-only.
 - Neon event history is append-only. A correction must link the exact source event and source sequence. Closed period snapshots are immutable.
 - All tests and migrations use a dedicated Neon test branch, never production fixtures or destructive production queries.
 

@@ -11,3 +11,11 @@ createRoot(rootElement).render(
     <App />
   </React.StrictMode>
 );
+
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    void navigator.serviceWorker.register("/service-worker.js").catch(() => {
+      // Installation is optional; transaction reads/writes still require the live API.
+    });
+  });
+}

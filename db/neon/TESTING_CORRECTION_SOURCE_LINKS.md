@@ -1,8 +1,8 @@
-# Correction Link Migration 0008 — Validation Checklist
+# Correction Link Migration 0009 — Validation Checklist
 
 **Environment:** Dedicated Neon test branch only. Do not run this checklist against the production database.
 
-Apply migrations in order through `0008_correction_source_link_open_periods.sql`. Migration 0008 replaces the trigger function introduced by migration 0007; it does not add a new table or column.
+Apply migrations in order through `0009_correction_source_link_open_periods.sql`. Migration 0009 replaces the trigger function introduced by migration 0008; it does not add a new table or column.
 
 ## Required positive cases
 

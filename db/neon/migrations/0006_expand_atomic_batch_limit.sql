@@ -1,21 +1,5 @@
--- TOKO SAKALA: atomic multi-event commands, optimistic concurrency, and event metadata.
+-- Expand atomic business command batches to cover bulk sample imports and large stock checks.
 BEGIN;
-
-ALTER TABLE toko_sakala.events
-  DROP CONSTRAINT IF EXISTS events_occurred_precision_check;
-ALTER TABLE toko_sakala.events
-  ADD CONSTRAINT events_occurred_precision_check
-  CHECK (occurred_precision IN ('INSTANT','DATE_ONLY','KNOWN_INTERVAL','NOT_APPLICABLE'));
-
-ALTER TABLE toko_sakala.events
-  DROP CONSTRAINT IF EXISTS events_kind_check;
-ALTER TABLE toko_sakala.events
-  ADD CONSTRAINT events_kind_check CHECK (kind IN (
-    'opening_stock','purchase','stock_check','loss','expense','other_income','deposit','cash_adjustment',
-    'price_change','no_sales_statement','discount','non_cash_sale','correction',
-    'product_upsert','product_removed','record_removed','stock_movement','sale','owner_withdrawal',
-    'period_closed','settings_updated','duplicate_marked'
-  ));
 
 CREATE OR REPLACE FUNCTION toko_sakala.append_events_batch(
   p_store_key text,
@@ -41,7 +25,7 @@ BEGIN
   IF jsonb_typeof(p_events) IS DISTINCT FROM 'array' THEN
     RAISE EXCEPTION 'TS_INVALID_BATCH_TYPE';
   END IF;
-  IF jsonb_array_length(p_events) < 1 OR jsonb_array_length(p_events) > 50 THEN
+  IF jsonb_array_length(p_events) < 1 OR jsonb_array_length(p_events) > 200 THEN
     RAISE EXCEPTION 'TS_INVALID_BATCH_SIZE';
   END IF;
   IF (SELECT count(*) FROM jsonb_array_elements(p_events) AS x(value))
@@ -61,13 +45,10 @@ BEGIN
     RAISE EXCEPTION 'TS_STORE_NOT_INITIALIZED';
   END IF;
 
-  -- Fully committed retries remain idempotent even when the client's sequence is old.
-  -- A stale receipt without its event is treated as new work and must pass sequence validation.
   SELECT count(*) INTO v_new_count
   FROM jsonb_array_elements(p_events) AS x(value)
   WHERE NOT EXISTS (
-    SELECT 1
-    FROM toko_sakala.events e
+    SELECT 1 FROM toko_sakala.events e
     WHERE e.store_id = v_store_id
       AND e.idempotency_key = x.value->>'idempotencyKey'
   );
@@ -116,21 +97,6 @@ END;
 $function$;
 
 REVOKE ALL ON FUNCTION toko_sakala.append_events_batch(text, bigint, jsonb) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION toko_sakala.append_events_batch(text, bigint, jsonb) TO toko_sakala_worker;
-
--- Review queue only. Historical events are never deleted or rewritten automatically.
-CREATE OR REPLACE VIEW toko_sakala.potential_duplicate_events AS
-SELECT
-  e.store_id,
-  e.kind,
-  e.payload->>'id' AS entity_id,
-  e.occurred_at,
-  count(*) AS copies,
-  array_agg(e.id ORDER BY e.seq) AS event_ids,
-  array_agg(e.seq ORDER BY e.seq) AS sequences
-FROM toko_sakala.events e
-WHERE e.payload ? 'id'
-GROUP BY e.store_id, e.kind, e.payload, e.occurred_at
-HAVING count(*) > 1;
+GRANT EXECUTE ON FUNCTION toko_sakala.append_events_batch(text, bigint, jsonb) TO toko_sakala_api;
 
 COMMIT;

@@ -29,9 +29,17 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 export async function createOwnerSession(apiKey: string): Promise<void> {
   await request("/api/auth/session", { method: "POST", body: JSON.stringify({ apiKey }) });
 }
+export async function checkOwnerSessionStatus(): Promise<{ ok: boolean; previewMode: boolean }> {
+  try {
+    const result = await request<{ ok: boolean; previewMode?: boolean }>("/api/auth/session");
+    return { ok: Boolean(result.ok), previewMode: Boolean(result.previewMode) };
+  } catch {
+    return { ok: false, previewMode: false };
+  }
+}
 export async function checkOwnerSession(): Promise<boolean> {
-  try { const result = await request<{ok:boolean}>("/api/auth/session"); return result.ok; }
-  catch { return false; }
+  const status = await checkOwnerSessionStatus();
+  return status.ok;
 }
 export async function endOwnerSession(): Promise<void> {
   await request("/api/auth/session", { method: "DELETE" });
