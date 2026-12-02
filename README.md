@@ -1,6 +1,6 @@
 # TOKO SAKALA
 
-**Arsitektur aktif: Tanpa Worker. Tetap Neon.**
+**Arsitektur aktif: Google Cloud Run + Neon.**
 
 TOKO SAKALA adalah aplikasi pencatatan toko mobile-first untuk pemilik toko. Aplikasi berjalan online, mendukung transaksi tunai, menjaga histori sebagai event append-only, dan menggunakan satu engine keuangan yang sama untuk preview, penyimpanan, dashboard, serta laporan.
 
