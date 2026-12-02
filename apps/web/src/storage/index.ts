@@ -1,4 +1,4 @@
-export * from './types';
+export * from '@/storage/types';
 export * from './checksum';
 export * from './storageAdapter';
 export * from './mockStorageAdapter';
