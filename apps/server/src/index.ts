@@ -24,14 +24,14 @@ const SECURITY_HEADERS = {
   "referrer-policy": "no-referrer",
 };
 
-type SqlClient = ReturnType<typeof neon>;
+type SqlClient = ReturnType<typeof neon<false, false>>;
 let cachedSql: { url: string; client: SqlClient } | undefined;
 
 function database(): SqlClient | null {
   const url = process.env.NEON_DATABASE_URL?.trim();
   if (!url) return null;
   if (cachedSql?.url === url) return cachedSql.client;
-  const client = neon(url);
+  const client = neon<false, false>(url);
   cachedSql = { url, client };
   return client;
 }
@@ -49,7 +49,7 @@ function json(res: ServerResponse, status: number, payload: unknown, headers: Re
 function getRequestUrl(request: IncomingMessage): URL {
   const forwardedProto = request.headers["x-forwarded-proto"];
   const protocol = (Array.isArray(forwardedProto) ? forwardedProto[0] : forwardedProto)?.split(",")[0]?.trim()
-    || (request.socket.encrypted ? "https" : "http");
+    || "http";
   const host = request.headers.host || "localhost";
   return new URL(request.url || "/", `${protocol}://${host}`);
 }
@@ -178,7 +178,7 @@ async function handleBatchEvents(request: IncomingMessage, res: ServerResponse):
     })));
     const rows = await sql`
       SELECT toko_sakala.append_events_batch(${STORE_KEY}, ${input.expectedLastSeq}, ${JSON.stringify(events)}::jsonb) AS result
-    `;
+    ` as unknown as Array<Record<string, unknown>>;
     const result = rows[0]?.result as { ok?: boolean; events?: unknown[]; duplicate?: boolean; lastSeq?: number } | undefined;
     if (!result?.ok || !Array.isArray(result.events)) return json(res, 503, { ok: false, error: "INVALID_DATABASE_BATCH_RESULT" });
     return json(res, result.duplicate ? 200 : 201, { ok: true, ...result });
@@ -213,7 +213,7 @@ async function handleEvents(request: IncomingMessage, res: ServerResponse, url: 
         JOIN toko_sakala.stores s ON s.id = e.store_id
         WHERE s.store_key = ${STORE_KEY} AND e.seq > ${afterSeq}
         ORDER BY e.seq ASC LIMIT ${limit}
-      `;
+      ` as unknown as Array<Record<string, unknown>>;
       return json(res, 200, {
         ok: true,
         events: rows,
@@ -249,7 +249,7 @@ async function handleEvents(request: IncomingMessage, res: ServerResponse, url: 
         ${payloadHash},
         ${input.supersedesEventId ?? null}
       ) AS result
-    `;
+    ` as unknown as Array<Record<string, unknown>>;
     const result = appended[0]?.result as { ok?: boolean; duplicate?: boolean; event?: Record<string, unknown> } | undefined;
     if (!result?.ok || !result.event) return json(res, 503, { ok: false, error: "INVALID_DATABASE_APPEND_RESULT" });
     return json(res, result.duplicate ? 200 : 201, {
@@ -322,7 +322,7 @@ async function route(request: IncomingMessage, res: ServerResponse): Promise<voi
         SELECT
           to_regclass('toko_sakala.events') IS NOT NULL AS schema_ready,
           EXISTS (SELECT 1 FROM toko_sakala.stores WHERE store_key = ${STORE_KEY}) AS store_ready
-      `;
+      ` as unknown as Array<Record<string, unknown>>;
       const ready = Boolean(rows[0]?.schema_ready && rows[0]?.store_ready);
       return json(res, ready ? 200 : 503, {
         ok: ready,
