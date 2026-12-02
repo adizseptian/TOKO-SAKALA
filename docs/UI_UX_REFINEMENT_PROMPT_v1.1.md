@@ -7,6 +7,6 @@ Arah visual resmi TOKO SAKALA saat ini adalah **TOKO MODE**: orange, lime, charc
 - `src/styles.css`
 - `docs/UX_GATE.md`
 
-Arsitektur aktif adalah UI web mobile-first → Cloudflare Worker → Neon PostgreSQL. Pembayaran hanya tunai. Tidak ada penyimpanan transaksi offline di browser.
+Arsitektur aktif adalah UI web mobile-first → Node.js API pada Google Cloud Run → Neon PostgreSQL. Pembayaran hanya tunai. Browser tidak menyimpan transaksi sebagai sumber data alternatif.
 
 Dokumen ini dipertahankan sebagai arsip historis agar referensi lama tidak hilang. Semua perubahan desain dan UX baru wajib mengikuti sumber di atas.
