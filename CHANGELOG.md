@@ -5,11 +5,11 @@
 - Consolidated reviewed PRs #1, #5, #7, #8 and #9 into `main` in dependency-safe order.
 - Audited PR #6 and selectively ported validated P0/P1 work instead of merging its stale UI/Worker preview changes.
 - Established `apps/web`, `apps/server`, and `packages/core` workspace boundaries.
-- Replaced the Cloudflare Worker runtime target with a Node.js + TypeScript API for Google Cloud Run.
+- Consolidated the application API runtime on Node.js + TypeScript for Google Cloud Run.
 - Kept Neon PostgreSQL as the single transaction/history database.
 - Added PWA manifest and static-shell service worker; all API paths remain uncached/network-only.
 - Added Cloud Run Dockerfile, server-only environment contract, architecture docs and QA gates.
-- Archived historical Cloudflare decision documents and removed Wrangler/Worker runtime files from the consolidation branch.
+- Removed retired deployment configuration and provider-specific deployment automation from the active source tree.
 
 This entry describes the consolidation branch. Cloud Run deployment and Neon production migration are not included in this change.
 
