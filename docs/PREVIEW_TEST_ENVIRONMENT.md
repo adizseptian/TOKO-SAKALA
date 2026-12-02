@@ -6,7 +6,7 @@
 - Hosting target: Google Cloud Run Starter Tier, subject to account eligibility.
 - Backend: Node.js + TypeScript in `apps/server`.
 - Database: Neon PostgreSQL; tests use a dedicated Neon branch.
-- Cloudflare Worker / Wrangler Preview: removed from the target architecture.
+- Preview tests run against the Node.js API and a dedicated Neon branch.
 
 ## Server-only test variables
 
