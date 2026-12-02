@@ -3448,7 +3448,8 @@ a {
 }
 
 .quick-action-btn span {
-  font-size: 10px;
+  font-size: 12px;
+  line-height: 1.25;
   font-weight: 850;
   color: var(--ink);
   text-align: center;
@@ -3714,5 +3715,152 @@ a {
     break-inside: avoid;
     page-break-inside: avoid;
     margin-bottom: 12px !important;
+  }
+}
+
+
+/* TOKO MODE v2.2 — shared interaction and component consistency layer.
+   Applied after legacy screen rules so each screen inherits one predictable contract. */
+:root {
+  --control-touch-min: 44px;
+  --control-touch-comfort: 48px;
+  --type-body-size: 14px;
+  --type-control-size: 16px;
+  --type-label-size: 12px;
+  --type-meta-size: 12px;
+}
+
+.shell * {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+.floating-dock {
+  background: var(--paper) !important;
+  background-image: none !important;
+  border: 1.5px solid var(--ink) !important;
+  box-shadow: 0 2px 0 var(--ink) !important;
+}
+
+.pulse-dot.emerald,
+.pulse-dot.amber,
+.pulse-dot.rose,
+.live-pulse-beacon .pulse-dot {
+  animation: none !important;
+}
+
+.main-content [role="button"]:focus-visible,
+.main-content button:focus-visible,
+.main-content a:focus-visible,
+.main-content input:focus-visible,
+.main-content select:focus-visible,
+.main-content textarea:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+
+.main-content button[aria-pressed="true"] {
+  border-color: var(--ink);
+}
+
+.main-content button[aria-pressed="false"] {
+  opacity: 1;
+}
+
+.field-label,
+.field-group .field-label,
+.product-info-meta,
+.menu-inset-meta,
+.settings-section-label,
+.pro-hint-bar,
+.yield-kicker,
+.laporan-hero-label,
+.laporan-hero-meta {
+  font-size: var(--type-meta-size) !important;
+  line-height: 1.35;
+}
+
+.history-search .search-input-box {
+  min-height: 48px;
+}
+
+.history-search input {
+  min-height: 48px;
+  font-size: 16px;
+}
+
+.product-icon-choice {
+  width: 44px !important;
+  min-width: 44px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+}
+
+/* Keep high-frequency task labels readable across the nine owner screens. */
+.stock-product-specs,
+.damage-transition-bar,
+.btn-damage-quick,
+.slip-date-trigger,
+.slip-metric-label,
+.slip-inline-clear,
+.slip-utility-btn,
+.biaya-source-sub,
+.quick-amount-chip,
+.drawer-header-title,
+.drawer-btn-close {
+  font-size: var(--type-meta-size) !important;
+  line-height: 1.3;
+}
+
+@media (max-width: 759px) {
+  .main-content button,
+  .main-content [role="button"],
+  .modal-backdrop button,
+  .dock-wrapper button {
+    min-height: var(--control-touch-min) !important;
+  }
+
+  .main-content button[aria-label],
+  .main-content [role="button"] {
+    scroll-margin-bottom: calc(112px + env(safe-area-inset-bottom));
+  }
+
+  .main-content .filter-chip,
+  .main-content .quick-chip-btn,
+  .main-content .segmented-tab-btn {
+    min-height: var(--control-touch-min) !important;
+    padding-block: 8px;
+    font-size: 12px !important;
+  }
+
+  .main-content .stepper-btn,
+  .main-content .stepper-capsule-btn {
+    min-width: var(--control-touch-min) !important;
+    min-height: var(--control-touch-min) !important;
+  }
+
+  .main-content input:not([type="checkbox"]):not([type="radio"]),
+  .main-content select {
+    min-height: 48px;
+    font-size: 16px !important;
+  }
+
+  .main-content textarea {
+    font-size: 16px !important;
+  }
+
+  .main-content .field-label,
+  .main-content .menu-inset-meta,
+  .main-content .product-info-meta,
+  .main-content .pro-hint-bar,
+  .main-content .settings-section-label {
+    font-size: 12px !important;
+  }
+}
+
+@media (min-width: 760px) {
+  .main-content button,
+  .main-content [role="button"] {
+    min-height: var(--control-touch-min);
   }
 }

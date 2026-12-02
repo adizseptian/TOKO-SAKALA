@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import {
   Bell, ChevronRight, Calendar, AlertCircle, ShoppingCart,
   Package, Wallet, FileText, ArrowLeft, Search, SlidersHorizontal, Plus,
@@ -35,6 +35,13 @@ import {
   type OtherIncomeRecord,
   type StockMovementRecord,
 } from '@/storage';
+
+function handleRoleButtonKeyDown(event: ReactKeyboardEvent<HTMLElement>): void {
+  if (event.target !== event.currentTarget) return;
+  if (event.key !== 'Enter' && event.key !== ' ') return;
+  event.preventDefault();
+  event.currentTarget.click();
+}
 
 type PrimaryTab = 'beranda' | 'catat' | 'stok' | 'setoran' | 'lainnya';
 type Screen = PrimaryTab | 'biaya' | 'laporan' | 'riwayat' | 'barang' | 'asisten' | 'pengaturan';
@@ -308,6 +315,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
   // Riwayat Catatan State (Urut, Filter Jenis, Tampilan Kartu / Tabel, Paginasi)
   const [riwayatSort, setRiwayatSort] = useState<'terbaru' | 'terlama' | 'nominal'>('terbaru');
   const [riwayatFilter, setRiwayatFilter] = useState<'semua' | 'belanja' | 'cek stok' | 'biaya' | 'jasa' | 'rusak' | 'setoran'>('semua');
+  const [riwayatSearch, setRiwayatSearch] = useState<string>('');
   const [riwayatViewMode, setRiwayatViewMode] = useState<'kartu' | 'tabel'>('kartu');
   const [riwayatPageSize, setRiwayatPageSize] = useState<number>(20);
 
@@ -1648,6 +1656,17 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
     if (riwayatFilter !== 'semua') {
       res = res.filter((item) => item.type === riwayatFilter);
     }
+    const searchTerm = riwayatSearch.trim().toLocaleLowerCase('id-ID');
+    if (searchTerm) {
+      res = res.filter((item) => {
+        const searchable = [
+          item.id, item.type, item.typeLabel, item.summary, item.nominalText,
+          item.detailTitle, item.detailNote,
+          ...item.detailRows.flatMap((row) => [row.label, row.value]),
+        ].filter(Boolean).join(' ').toLocaleLowerCase('id-ID');
+        return searchable.includes(searchTerm);
+      });
+    }
     if (riwayatSort === 'terbaru') {
       res.sort((a, b) => b.timeMs - a.timeMs);
     } else if (riwayatSort === 'terlama') {
@@ -1656,7 +1675,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
       res.sort((a, b) => b.nominal - a.nominal);
     }
     return res;
-  }, [allHistoryItems, riwayatFilter, riwayatSort]);
+  }, [allHistoryItems, riwayatFilter, riwayatSort, riwayatSearch]);
 
   // Nav mapping
   const primaryTab: PrimaryTab = useMemo(() => {
@@ -1721,6 +1740,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
           <button
             type="button"
             className={`rail-nav-btn ${currentScreen === 'beranda' ? 'active' : ''}`}
+            aria-current={currentScreen === 'beranda' ? 'page' : undefined}
             onClick={() => setCurrentScreen('beranda')}
           >
             <span style={{ fontSize: '18px' }}>⌂</span>
@@ -1729,6 +1749,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
           <button
             type="button"
             className={`rail-nav-btn ${currentScreen === 'catat' ? 'active' : ''}`}
+            aria-current={currentScreen === 'catat' ? 'page' : undefined}
             onClick={() => setCurrentScreen('catat')}
           >
             <span style={{ fontSize: '18px' }}>＋</span>
@@ -1737,6 +1758,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
           <button
             type="button"
             className={`rail-nav-btn ${currentScreen === 'stok' ? 'active' : ''}`}
+            aria-current={currentScreen === 'stok' ? 'page' : undefined}
             onClick={() => setCurrentScreen('stok')}
           >
             <span style={{ fontSize: '18px' }}>▦</span>
@@ -1745,6 +1767,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
           <button
             type="button"
             className={`rail-nav-btn ${currentScreen === 'setoran' ? 'active' : ''}`}
+            aria-current={currentScreen === 'setoran' ? 'page' : undefined}
             onClick={() => setCurrentScreen('setoran')}
           >
             <span style={{ fontSize: '18px' }}>⇆</span>
@@ -1753,6 +1776,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
           <button
             type="button"
             className={`rail-nav-btn ${currentScreen === 'biaya' ? 'active' : ''}`}
+            aria-current={currentScreen === 'biaya' ? 'page' : undefined}
             onClick={() => setCurrentScreen('biaya')}
           >
             <span style={{ fontSize: '18px' }}>↗</span>
@@ -1761,6 +1785,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
           <button
             type="button"
             className={`rail-nav-btn ${currentScreen === 'laporan' ? 'active' : ''}`}
+            aria-current={currentScreen === 'laporan' ? 'page' : undefined}
             onClick={() => setCurrentScreen('laporan')}
           >
             <span style={{ fontSize: '18px' }}>▤</span>
@@ -1769,6 +1794,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
           <button
             type="button"
             className={`rail-nav-btn ${currentScreen === 'riwayat' ? 'active' : ''}`}
+            aria-current={currentScreen === 'riwayat' ? 'page' : undefined}
             onClick={() => setCurrentScreen('riwayat')}
           >
             <span style={{ fontSize: '18px' }}>↺</span>
@@ -1776,7 +1802,8 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
           </button>
           <button
             type="button"
-            className={`rail-nav-btn ${currentScreen === 'lainnya' ? 'active' : ''}`}
+            className={`rail-nav-btn ${primaryTab === 'lainnya' ? 'active' : ''}`}
+            aria-current={primaryTab === 'lainnya' ? 'page' : undefined}
             onClick={() => setCurrentScreen('lainnya')}
           >
             <span style={{ fontSize: '18px' }}>•••</span>
@@ -2049,6 +2076,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   className="executive-card"
                   style={{ marginBottom: '10px' }}
                   onClick={() => setCurrentScreen('setoran')}
+                  onKeyDown={handleRoleButtonKeyDown}
                   role="button"
                   tabIndex={0}
                 >
@@ -2209,6 +2237,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   className="executive-card"
                   style={{ marginBottom: '10px' }}
                   onClick={() => setCurrentScreen('setoran')}
+                  onKeyDown={handleRoleButtonKeyDown}
                   role="button"
                   tabIndex={0}
                 >
@@ -2590,6 +2619,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
               {/* Horology Chronometer Capsule (Periode Berjalan) */}
               <div
                 className="chronometer-capsule"
+                onKeyDown={handleRoleButtonKeyDown}
                 role="button"
                 tabIndex={0}
                 onClick={() => setShowTimelineSheet(true)}
@@ -2662,6 +2692,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                           deleteAction: item.recordType && item.rawId ? () => handleDeleteRecord(item.recordType, item.rawId) : undefined,
                           deleteLabel: 'Hapus Catatan Ini',
                         })}
+                        onKeyDown={handleRoleButtonKeyDown}
                         role="button"
                         tabIndex={0}
                       >
@@ -2776,6 +2807,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   key={cat}
                   type="button"
                   className={`filter-chip ${catatCategory === cat ? 'active' : ''}`}
+                  aria-pressed={catatCategory === cat}
                   onClick={() => setCatatCategory(cat)}
                 >
                   {cat}
@@ -2817,6 +2849,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                         key={item.id}
                         className="product-select-card"
                         onClick={() => handleOpenProductCard(item)}
+                        onKeyDown={handleRoleButtonKeyDown}
                         role="button"
                         tabIndex={0}
                         style={{
@@ -2982,6 +3015,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                           <button
                             type="button"
                             className={`filter-chip ${cardDraftUnit === 'kemasan' ? 'active' : ''}`}
+                            aria-pressed={cardDraftUnit === 'kemasan'}
                             onClick={() => handleCardUnitChange('kemasan', item)}
                             style={{ minHeight: '38px', minWidth: '44px', padding: '4px 12px' }}
                           >
@@ -2990,6 +3024,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                           <button
                             type="button"
                             className={`filter-chip ${cardDraftUnit === 'pcs' ? 'active' : ''}`}
+                            aria-pressed={cardDraftUnit === 'pcs'}
                             onClick={() => handleCardUnitChange('pcs', item)}
                             style={{ minHeight: '38px', minWidth: '44px', padding: '4px 12px' }}
                           >
@@ -3035,6 +3070,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                           <button
                             type="button"
                             className={`filter-chip ${cardDraftSourceMoney === 'SETORAN' ? 'active' : ''}`}
+                            aria-pressed={cardDraftSourceMoney === 'SETORAN'}
                             onClick={() => setCardDraftSourceMoney('SETORAN')}
                             style={{ minHeight: '38px', padding: '4px 10px', fontSize: '11px' }}
                           >
@@ -3043,6 +3079,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                           <button
                             type="button"
                             className={`filter-chip ${cardDraftSourceMoney === 'PRIBADI' ? 'active' : ''}`}
+                            aria-pressed={cardDraftSourceMoney === 'PRIBADI'}
                             onClick={() => setCardDraftSourceMoney('PRIBADI')}
                             style={{ minHeight: '38px', padding: '4px 10px', fontSize: '11px' }}
                           >
@@ -3161,6 +3198,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   key={cat}
                   type="button"
                   className={`filter-chip ${stokCategory === cat ? 'active' : ''}`}
+                  aria-pressed={stokCategory === cat}
                   onClick={() => setStokCategory(cat)}
                   style={{ minHeight: '34px', fontSize: '12px', fontWeight: 750, padding: '4px 12px' }}
                 >
@@ -3891,6 +3929,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                           key={chip.label}
                           type="button"
                           className={`quick-chip-btn ${depositNote.includes(chip.text) ? 'active' : ''}`}
+                          aria-pressed={depositNote.includes(chip.text)}
                           onClick={() => {
                             if (depositNote.includes(chip.text)) {
                               setDepositNote(depositNote.replace(chip.text, '').trim());
@@ -4000,6 +4039,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
               <button
                 type="button"
                 className={`segmented-tab-btn ${biayaTab === 'PENGELUARAN' ? 'active' : ''}`}
+                aria-pressed={biayaTab === 'PENGELUARAN'}
                 onClick={() => setBiayaTab('PENGELUARAN')}
               >
                 <ReceiptText size={14} />
@@ -4008,6 +4048,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
               <button
                 type="button"
                 className={`segmented-tab-btn ${biayaTab === 'PEMASUKAN' ? 'active' : ''}`}
+                aria-pressed={biayaTab === 'PEMASUKAN'}
                 onClick={() => setBiayaTab('PEMASUKAN')}
               >
                 <Plus size={14} />
@@ -4188,6 +4229,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                         key={p}
                         type="button"
                         className={`segmented-tab-btn ${ringkasanPeriod === p ? 'active' : ''}`}
+                        aria-pressed={ringkasanPeriod === p}
                         onClick={() => setRingkasanPeriod(p)}
                         style={{ padding: '6px 4px', fontSize: '11.5px', minHeight: '34px' }}
                       >
@@ -4203,6 +4245,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                 {/* Hero 1: Untung Bersih */}
                 <div
                   className="laporan-hero-card"
+                  onKeyDown={handleRoleButtonKeyDown}
                   role="button"
                   tabIndex={0}
                   onClick={() => setDetailModal({
@@ -4251,6 +4294,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                 {/* Hero 2: Uang di Tangan */}
                 <div
                   className="laporan-hero-card"
+                  onKeyDown={handleRoleButtonKeyDown}
                   role="button"
                   tabIndex={0}
                   onClick={() => setDetailModal({
@@ -4853,6 +4897,21 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
 
           return (
             <div className="screen-reveal">
+              <div className="search-wrapper history-search" style={{ marginBottom: '10px' }}>
+                <div className="search-input-box">
+                  <Search className="search-icon" size={17} />
+                  <input
+                    type="search"
+                    value={riwayatSearch}
+                    onChange={(event) => {
+                      setRiwayatSearch(event.target.value);
+                      setRiwayatPageSize(20);
+                    }}
+                    placeholder="Cari produk, catatan, atau nominal..."
+                    aria-label="Cari semua jenis riwayat transaksi"
+                  />
+                </div>
+              </div>
               {/* Filter & Sort Controls (Hidden Native Scrollbars) */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '12px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -4868,6 +4927,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                       key={f}
                       type="button"
                       className={`filter-chip ${riwayatFilter === f ? 'active' : ''}`}
+                      aria-pressed={riwayatFilter === f}
                       onClick={() => {
                         setRiwayatFilter(f);
                         setRiwayatPageSize(20);
@@ -4887,6 +4947,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                       key={s}
                       type="button"
                       className={`filter-chip ${riwayatSort === s ? 'active' : ''}`}
+                      aria-pressed={riwayatSort === s}
                       onClick={() => setRiwayatSort(s)}
                       style={{ fontSize: '10.5px', padding: '4px 10px', minHeight: '30px', whiteSpace: 'nowrap', flexShrink: 0 }}
                     >
@@ -4902,7 +4963,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   <History size={28} color="var(--muted)" style={{ margin: '0 auto 8px', opacity: 0.5 }} />
                   <p style={{ fontSize: '14px', fontWeight: 800, margin: '0 0 4px 0' }}>Belum ada catatan</p>
                   <p style={{ fontSize: '12px', color: 'var(--muted)', margin: 0 }}>
-                    Tidak ada transaksi pada filter kategori ini.
+                    Tidak ada catatan yang cocok dengan filter atau pencarian ini.
                   </p>
                 </div>
               ) : riwayatViewMode === 'kartu' ? (
@@ -4919,6 +4980,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                         deleteAction: item.recordType && item.rawId ? () => handleDeleteRecord(item.recordType, item.rawId) : undefined,
                         deleteLabel: 'Hapus Catatan Ini',
                       })}
+                      onKeyDown={handleRoleButtonKeyDown}
                       role="button"
                       tabIndex={0}
                       style={{
@@ -5368,7 +5430,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
 
       {/* Modal Dialog: Pilih Tanggal Setoran (Executive Calendar Sheet) */}
       {showDateModal && (
-        <div className="modal-backdrop modal-backdrop-frosted" role="dialog" aria-modal="true" aria-labelledby="date-modal-title" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.65)', display: 'grid', placeItems: 'center', zIndex: 9999, padding: '16px' }}>
+        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="date-modal-title" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.65)', display: 'grid', placeItems: 'center', zIndex: 9999, padding: '16px' }}>
           <div className="executive-modal-box" style={{ maxWidth: '420px', width: '100%' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', borderBottom: '1px solid rgba(32, 33, 31, 0.08)', paddingBottom: '10px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -5690,6 +5752,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                     key={cat}
                     type="button"
                     className={`filter-chip ${newProdCategory === cat ? 'active' : ''}`}
+                    aria-pressed={newProdCategory === cat}
                     onClick={() => {
                       setNewProdCategory(cat);
                       if (cat === 'Makanan') setNewProdIcon('🍜');
@@ -5712,10 +5775,13 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   <button
                     key={ic}
                     type="button"
+                    className="product-icon-choice"
+                    aria-label={`Pilih ikon ${ic}`}
+                    aria-pressed={newProdIcon === ic}
                     onClick={() => setNewProdIcon(ic)}
                     style={{
-                      width: '38px',
-                      height: '38px',
+                      width: '44px',
+                      height: '44px',
                       flexShrink: 0,
                       borderRadius: '10px',
                       border: newProdIcon === ic ? '2px solid var(--orange)' : '1.5px solid var(--line)',
@@ -5746,6 +5812,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                     key={pre.label}
                     type="button"
                     className={`filter-chip ${newProdPreset === pre.label ? 'active' : ''}`}
+                    aria-pressed={newProdPreset === pre.label}
                     onClick={() => {
                       setNewProdPreset(pre.label);
                       if (pre.label !== 'Kustom') {
@@ -6308,7 +6375,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
 
       {/* Modal Dialog: Catat Ambil Uang Pribadi (Private Vault Withdrawal) */}
       {showWithdrawModal && (
-        <div className="modal-backdrop modal-backdrop-frosted" role="dialog" aria-modal="true" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.65)', display: 'grid', placeItems: 'center', zIndex: 9999, padding: '16px' }}>
+        <div className="modal-backdrop" role="dialog" aria-modal="true" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.65)', display: 'grid', placeItems: 'center', zIndex: 9999, padding: '16px' }}>
           <div className="executive-modal-box" style={{ maxWidth: '440px', width: '100%', maxHeight: '92vh', overflowY: 'auto' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', borderBottom: '1px solid rgba(32, 33, 31, 0.08)', paddingBottom: '10px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -6395,6 +6462,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   key={reason}
                   type="button"
                   className={`quick-chip-btn ${withdrawNote === reason ? 'active' : ''}`}
+                  aria-pressed={withdrawNote === reason}
                   onClick={() => setWithdrawNote(reason)}
                 >
                   {reason}
@@ -6553,8 +6621,8 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
             position: 'fixed',
             inset: 0,
             background: 'rgba(0,0,0,0.68)',
-            backdropFilter: 'blur(8px)',
-            WebkitBackdropFilter: 'blur(8px)',
+            backdropFilter: 'none',
+            WebkitBackdropFilter: 'none',
             display: 'grid',
             placeItems: 'center',
             zIndex: 9999,
@@ -7169,6 +7237,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                     key={f}
                     type="button"
                     className={`filter-chip ${timelineFilter === f ? 'active' : ''}`}
+                    aria-pressed={timelineFilter === f}
                     onClick={() => setTimelineFilter(f)}
                     style={{ fontSize: '11px', padding: '4px 10px', minHeight: '30px', whiteSpace: 'nowrap' }}
                   >
@@ -7191,9 +7260,11 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                       <div key={group.dateKey} style={{ border: '1.5px solid var(--line)', borderRadius: '10px', overflow: 'hidden', background: '#fff' }}>
                         {/* Day Group Accordion Header */}
                         <div
+                          onKeyDown={handleRoleButtonKeyDown}
                           role="button"
                           tabIndex={0}
                           onClick={() => setExpandedDays((prev) => ({ ...prev, [group.dateKey]: !isExpanded }))}
+                          aria-expanded={isExpanded}
                           style={{
                             display: 'flex',
                             justifyContent: 'space-between',
@@ -7329,6 +7400,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
           }}
         >
           <div
+            onKeyDown={handleRoleButtonKeyDown}
             role="button"
             tabIndex={0}
             onClick={() => setShowCartSheet(true)}
