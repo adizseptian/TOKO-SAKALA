@@ -22,7 +22,7 @@ Cloud Run Starter Tier adalah target hosting tanpa biaya untuk akun Google yang 
 ## Prinsip arsitektur
 
 - **Neon PostgreSQL adalah satu-satunya sumber kebenaran data transaksi.**
-- **Tidak ada Cloudflare Worker.** Browser memanggil same-origin `/api/*` yang dilayani backend Node.js pada Cloud Run.
+- Browser memanggil same-origin `/api/*` yang dilayani backend Node.js pada Cloud Run.
 - Browser tidak memiliki `NEON_DATABASE_URL`, password database, atau secret backend.
 - Tidak ada IndexedDB sebagai database transaksi, offline write queue, atau duplikasi ledger browser.
 - PWA service worker hanya menyimpan shell/aset statis. Semua `/api/*` network-only dan tidak boleh masuk Cache Storage.
