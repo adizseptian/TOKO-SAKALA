@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "TOKO SAKALA — React + Node.js + Neon PostgreSQL on Google Cloud Run.",
+  "description": "TOKO SAKALA — React PWA and Node.js Cloud Run API with Neon PostgreSQL as the sole transaction store.",
   "engines": {
     "node": ">=22.12.0"
   },
