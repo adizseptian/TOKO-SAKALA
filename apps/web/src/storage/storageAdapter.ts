@@ -5,7 +5,7 @@ import {
   type StorageStatus,
   type SaveResult,
   type RestoreResult,
-} from './types';
+} from '@/storage/types';
 
 /**
  * StorageAdapter Contract
