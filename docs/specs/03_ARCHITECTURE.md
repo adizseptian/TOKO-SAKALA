@@ -24,7 +24,7 @@ Google Cloud Run Starter Tier — one service / same origin
                  append-only ledger and snapshots
 ```
 
-Tidak ada Cloudflare Worker. Browser tidak pernah memegang database credential dan tidak menyimpan transaksi lokal sebagai sumber data alternatif.
+Backend API berjalan pada Node.js. Browser tidak pernah memegang database credential dan tidak menyimpan transaksi lokal sebagai sumber data alternatif.
 
 ## 2. Layers
 
