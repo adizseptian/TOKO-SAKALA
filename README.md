@@ -10,7 +10,7 @@ TOKO SAKALA adalah aplikasi pencatatan toko mobile-first untuk pemilik toko. Apl
 |---|---|---|
 | Development & testing | Google AI Studio Build Mode | Workspace pengembangan UI, kode, dan pengujian; impor dari GitHub |
 | Hosting aplikasi & backend | Google Cloud Run — Starter Tier | Menjalankan frontend dan API Node.js dalam satu layanan/origin |
-| Frontend | React + TypeScript + Vite | UI/UX mobile-first, PWA, form, preview, dashboard, laporan |
+| Frontend | React + TypeScript + Vite | UI/UX mobile-first, web manifest, form, preview, dashboard, laporan |
 | Backend | Node.js + TypeScript | API, sesi pemilik, autentikasi, validasi, otorisasi, keamanan, error mapping |
 | Business logic | `packages/core` | Stok, modal, Moving Average, certainty, setoran, penutupan periode, koreksi, laporan |
 | Database access | SQL + Neon serverless driver | Koneksi berpool, query PostgreSQL, pemanggilan fungsi transaksi atomik |
@@ -25,7 +25,7 @@ Cloud Run Starter Tier adalah target hosting tanpa biaya untuk akun Google yang 
 - Browser memanggil same-origin `/api/*` yang dilayani backend Node.js pada Cloud Run.
 - Browser tidak memiliki `NEON_DATABASE_URL`, password database, atau secret backend.
 - Tidak ada IndexedDB sebagai database transaksi, offline write queue, atau duplikasi ledger browser.
-- PWA service worker hanya menyimpan shell/aset statis. Semua `/api/*` network-only dan tidak boleh masuk Cache Storage.
+- Browser tidak menyimpan cache transaksi; semua `/api/*` selalu meminta data dari backend.
 - Backend memvalidasi payload, mengelola sesi pemilik, memanggil fungsi PostgreSQL atomik, lalu aplikasi membaca ulang ledger otoritatif.
 - Event transaksi append-only. Koreksi harus menunjuk event asal yang tepat; snapshot periode tertutup tidak ditimpa.
 - Rumus finansial berada di `packages/core`, bukan ditulis ulang di komponen UI.
@@ -34,7 +34,7 @@ Cloud Run Starter Tier adalah target hosting tanpa biaya untuk akun Google yang 
 
 ```text
 apps/
-  web/                 React + Vite + TypeScript + PWA
+  web/                 React + Vite + TypeScript
   server/              Node.js HTTP API untuk Cloud Run
 packages/
   core/                Domain, schema, engine, proyeksi ledger
