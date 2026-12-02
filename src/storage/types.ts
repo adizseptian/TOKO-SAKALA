@@ -146,6 +146,11 @@ export const CorrectionRecordSchema = z.object({
   occurredAt: z.string().datetime({ offset: true }),
   targetType: z.enum(['PURCHASE', 'EXPENSE', 'DEPOSIT', 'STOCK_COUNT', 'OTHER_INCOME', 'OWNER_WITHDRAWAL']),
   targetId: z.string().min(1),
+  /** Immutable ledger event that currently represents the corrected source record. */
+  sourceEventId: z.string().min(1).optional(),
+  sourceSeq: z.number().int().positive().safe().optional(),
+  /** Additional immutable events affected by one correction (for example derived stock sales). */
+  relatedSourceEventIds: z.array(z.string().min(1)).optional(),
   closedPeriodId: z.string().min(1).optional(),
   reason: z.string().trim().min(3).max(300),
   previousValueJson: z.string(),

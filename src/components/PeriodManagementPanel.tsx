@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
 import { calculatePeriodSummary, runStoreFinancialEngine, type CatalogProduct } from "@/engine/v1/engineBridge";
 import type { TokoSakalaPayload } from "@/storage/types";
+import type { ApiEvent } from "@/api/client";
+import { findActiveCorrectionSourceEvent, findActiveRelatedSaleEvent } from "@/domain/correction-source";
 
 type ClosedPeriod = TokoSakalaPayload["closedPeriods"][number];
 type CorrectionType = "PURCHASE" | "EXPENSE" | "DEPOSIT" | "STOCK_COUNT" | "OTHER_INCOME" | "OWNER_WITHDRAWAL";
 
 interface Props {
   payload: TokoSakalaPayload;
+  ledgerEvents: ApiEvent[];
   catalog: CatalogProduct[];
   serverDataLoaded: boolean;
   onSave: (payload: TokoSakalaPayload, successTitle: string) => Promise<boolean>;
@@ -29,7 +32,7 @@ const correctionValue = (json: string, type: string) => {
     const field = type === "PURCHASE" ? "totalCost"
       : type === "EXPENSE" || type === "OWNER_WITHDRAWAL" ? "amount"
       : type === "DEPOSIT" ? "receivedAmount"
-      : type === "OTHER_INCOME" ? "totalAmount" : "quantity";
+      : type === "OTHER_INCOME" ? "nominal" : "quantity";
     const value = record[field];
     return typeof value === "number" ? (type === "STOCK_COUNT" ? `${value} pcs` : money(value)) : String(value ?? "—");
   } catch {
@@ -37,7 +40,7 @@ const correctionValue = (json: string, type: string) => {
   }
 };
 
-export function PeriodManagementPanel({ payload, catalog, serverDataLoaded, onSave }: Props) {
+export function PeriodManagementPanel({ payload, ledgerEvents, catalog, serverDataLoaded, onSave }: Props) {
   const today = new Date();
   const monday = new Date(today);
   monday.setDate(today.getDate() - ((today.getDay() + 6) % 7));
@@ -74,32 +77,42 @@ export function PeriodManagementPanel({ payload, catalog, serverDataLoaded, onSa
   }), [payload.closedPeriods, periodStart, periodEnd, rangeValid]);
 
   const closedPeriods = payload.closedPeriods || [];
-  const selectedPeriod = closedPeriods.find(period => period.id === correctionPeriodId);
+  type CorrectionPeriodRange = Pick<ClosedPeriod, "id" | "periodStart" | "periodEnd"> & { isClosed: boolean };
+  const selectedClosedPeriod = closedPeriods.find(period => period.id === correctionPeriodId);
+  const selectedPeriod: CorrectionPeriodRange | undefined = selectedClosedPeriod
+    ? { ...selectedClosedPeriod, isClosed: true }
+    : correctionPeriodId === "OPEN_RANGE" && rangeValid && periodComplete && !overlap
+    ? { id: "OPEN_RANGE", periodStart: startIso, periodEnd: endIso, isClosed: false }
+    : undefined;
+  const productName = (productId: string) => catalog.find(product => product.id === productId)?.name || productId;
   const availableTargets = useMemo(() => {
     if (!selectedPeriod) return [];
     const inPeriod = (value: string) => {
       const time = Date.parse(value);
       return time >= Date.parse(selectedPeriod.periodStart) && time <= Date.parse(selectedPeriod.periodEnd);
     };
-    if (correctionType === "PURCHASE") return payload.purchaseRecords.filter(item => inPeriod(item.occurredAt)).map(item => ({
-      id: item.id, label: `Belanja · ${item.productId} · ${money(item.totalCost)} · ${new Date(item.occurredAt).toLocaleDateString("id-ID")}`,
-    }));
-    if (correctionType === "EXPENSE") return payload.expenses.filter(item => inPeriod(item.occurredAt)).map(item => ({
-      id: item.id, label: `${item.description} · ${money(item.amount)} · ${new Date(item.occurredAt).toLocaleDateString("id-ID")}`,
-    }));
-    if (correctionType === "DEPOSIT") return payload.deposits.filter(item => inPeriod(item.occurredAt)).map(item => ({
-      id: item.id, label: `Setoran · ${money(item.receivedAmount)} · ${new Date(item.occurredAt).toLocaleDateString("id-ID")}`,
-    }));
-    if (correctionType === "OTHER_INCOME") return payload.otherIncomes.filter(item => inPeriod(item.occurredAt)).map(item => ({
-      id: item.id, label: `${item.name} · ${money(item.totalAmount)} · ${new Date(item.occurredAt).toLocaleDateString("id-ID")}`,
-    }));
-    if (correctionType === "OWNER_WITHDRAWAL") return payload.ownerWithdrawals.filter(item => inPeriod(item.occurredAt)).map(item => ({
-      id: item.id, label: `Pengambilan pemilik · ${money(item.amount)} · ${new Date(item.occurredAt).toLocaleDateString("id-ID")}`,
-    }));
-    return payload.stockMovements.filter(item => item.type === "CHECK_ADJUSTMENT" && inPeriod(item.occurredAt)).map(item => ({
-      id: item.id, label: `Cek stok · ${item.productId} · ${item.quantity} pcs · ${new Date(item.occurredAt).toLocaleDateString("id-ID")}`,
-    }));
-  }, [payload, selectedPeriod, correctionType]);
+    const withSource = (id: string, label: string) => {
+      const source = findActiveCorrectionSourceEvent(ledgerEvents, correctionType, id);
+      return {
+        id,
+        label: `${label} · ${source ? `Catatan sumber #${source.seq}` : "Referensi sumber tidak tersedia"}`,
+        sourceEventId: source?.id ?? null,
+        sourceSeq: source?.seq ?? null,
+      };
+    };
+    if (correctionType === "PURCHASE") return payload.purchaseRecords.filter(item => inPeriod(item.occurredAt)).map(item =>
+      withSource(item.id, `Belanja · ${productName(item.productId)} · ${money(item.totalCost)} · ${new Date(item.occurredAt).toLocaleDateString("id-ID")}`));
+    if (correctionType === "EXPENSE") return payload.expenses.filter(item => inPeriod(item.occurredAt)).map(item =>
+      withSource(item.id, `${item.description} · ${money(item.amount)} · ${new Date(item.occurredAt).toLocaleDateString("id-ID")}`));
+    if (correctionType === "DEPOSIT") return payload.deposits.filter(item => inPeriod(item.occurredAt)).map(item =>
+      withSource(item.id, `Setoran · ${money(item.receivedAmount)} · ${new Date(item.occurredAt).toLocaleDateString("id-ID")}`));
+    if (correctionType === "OTHER_INCOME") return payload.otherIncomes.filter(item => inPeriod(item.occurredAt)).map(item =>
+      withSource(item.id, `${item.name} · ${money(item.totalAmount)} · ${new Date(item.occurredAt).toLocaleDateString("id-ID")}`));
+    if (correctionType === "OWNER_WITHDRAWAL") return payload.ownerWithdrawals.filter(item => inPeriod(item.occurredAt)).map(item =>
+      withSource(item.id, `Pengambilan pemilik · ${money(item.amount)} · ${new Date(item.occurredAt).toLocaleDateString("id-ID")}`));
+    return payload.stockMovements.filter(item => item.type === "CHECK_ADJUSTMENT" && inPeriod(item.occurredAt)).map(item =>
+      withSource(item.id, `Cek stok · ${productName(item.productId)} · ${item.quantity} pcs · ${new Date(item.occurredAt).toLocaleDateString("id-ID")}`));
+  }, [payload, ledgerEvents, selectedPeriod, correctionType, catalog]);
 
   const targetRecord = useMemo((): Record<string, unknown> | null => {
     if (!targetId.trim()) return null;
@@ -115,6 +128,11 @@ export function PeriodManagementPanel({ payload, catalog, serverDataLoaded, onSa
     : correctionType === "EXPENSE" || correctionType === "OWNER_WITHDRAWAL" ? "amount"
     : correctionType === "DEPOSIT" ? "receivedAmount"
     : correctionType === "OTHER_INCOME" ? "nominal" : "quantity";
+
+  const sourceEvent = useMemo(
+    () => targetId ? findActiveCorrectionSourceEvent(ledgerEvents, correctionType, targetId) : null,
+    [ledgerEvents, correctionType, targetId],
+  );
   const targetDate = typeof targetRecord?.occurredAt === "string" ? Date.parse(targetRecord.occurredAt) : NaN;
   const targetInsidePeriod = Boolean(selectedPeriod && Number.isFinite(targetDate) &&
     targetDate >= Date.parse(selectedPeriod.periodStart) && targetDate <= Date.parse(selectedPeriod.periodEnd));
@@ -178,6 +196,10 @@ export function PeriodManagementPanel({ payload, catalog, serverDataLoaded, onSa
       setFormError("Pilih periode dan catatan yang benar-benar berada di dalam periode tersebut.");
       return;
     }
+    if (!sourceEvent) {
+      setFormError("Referensi catatan sumber tidak ditemukan. Muat ulang data toko sebelum membuat koreksi.");
+      return;
+    }
     const value = Number(correctedValue);
     if (!Number.isFinite(value) || value < 0 || !Number.isSafeInteger(value) ||
       (["PURCHASE", "EXPENSE", "OTHER_INCOME", "OWNER_WITHDRAWAL"].includes(correctionType) && value <= 0)) {
@@ -200,6 +222,13 @@ export function PeriodManagementPanel({ payload, catalog, serverDataLoaded, onSa
     const relatedSale = correctionType === "STOCK_COUNT"
       ? payload.salesRecords.find(item => item.productId === String(targetRecord.productId) && item.occurredAt === String(targetRecord.occurredAt)) || null
       : null;
+    const relatedSaleSource = relatedSale
+      ? findActiveRelatedSaleEvent(ledgerEvents, relatedSale.id)
+      : null;
+    if (relatedSale && !relatedSaleSource) {
+      setFormError("Catatan penjualan terkait tidak ditemukan di riwayat sumber. Muat ulang data sebelum koreksi.");
+      return;
+    }
     let updatedSale = relatedSale;
     if (correctionType === "STOCK_COUNT" && relatedSale) {
       const beforeCheck = new Date(Date.parse(String(targetRecord.occurredAt)) - 1).toISOString();
@@ -220,7 +249,10 @@ export function PeriodManagementPanel({ payload, catalog, serverDataLoaded, onSa
       occurredAt: now,
       targetType: correctionType,
       targetId,
-      closedPeriodId: selectedPeriod.id,
+      sourceEventId: sourceEvent.id,
+      sourceSeq: sourceEvent.seq,
+      relatedSourceEventIds: relatedSaleSource ? [relatedSaleSource.id] : [],
+      ...(selectedPeriod.isClosed ? { closedPeriodId: selectedPeriod.id } : {}),
       reason: reason.trim(),
       previousValueJson: JSON.stringify({ targetRecord, relatedSale }),
       newValueJson: JSON.stringify({ targetRecord: updatedRecord, relatedSale: updatedSale }),
@@ -327,16 +359,21 @@ export function PeriodManagementPanel({ payload, catalog, serverDataLoaded, onSa
       </div>
 
       <div style={panelStyle}>
-        <h2 style={{ fontSize: "15px", fontWeight: 900 }}>Koreksi dari Periode Sebelumnya</h2>
+        <h2 style={{ fontSize: "15px", fontWeight: 900 }}>Koreksi Catatan</h2>
         <p style={{ fontSize: "11px", color: "var(--muted)", margin: "4px 0 12px" }}>
-          Koreksi membuat event baru dan menyimpan nilai lama serta nilai baru. Snapshot penutupan tidak diubah. Jika koreksi stok membuat jumlah diskon lama tidak lagi valid, sistem menandainya belum diketahui agar perlu diperiksa.
+          Koreksi membuat event baru yang tertaut ke catatan sumber aktif dan menyimpan nilai lama serta nilai baru. Catatan pada periode tertutup tetap dilindungi; koreksi periode berjalan hanya tersedia untuk rentang yang belum ditutup dan tidak bertumpang-tindih dengan snapshot. Jika koreksi stok membuat jumlah diskon lama tidak lagi valid, sistem menandainya belum diketahui agar perlu diperiksa.
         </p>
         <form onSubmit={handleCorrection} style={{ display: "grid", gap: "9px" }}>
-          <label><span style={labelStyle}>Periode yang dikoreksi</span>
+          <label><span style={labelStyle}>Rentang catatan</span>
             <select value={correctionPeriodId} onChange={e => { setCorrectionPeriodId(e.target.value); setTargetId(""); }} required style={inputStyle}>
-              <option value="">Pilih periode tertutup</option>
-              {closedPeriods.map(period => <option key={period.id} value={period.id}>{new Date(period.periodStart).toLocaleDateString("id-ID")} – {new Date(period.periodEnd).toLocaleDateString("id-ID")}</option>)}
+              <option value="">Pilih rentang</option>
+              <option value="OPEN_RANGE" disabled={!rangeValid || !periodComplete || overlap}>
+                Periode belum ditutup · {periodStart} – {periodEnd}
+              </option>
+              {closedPeriods.map(period => <option key={period.id} value={period.id}>{new Date(period.periodStart).toLocaleDateString("id-ID")} – {new Date(period.periodEnd).toLocaleDateString("id-ID")} · Ditutup</option>)}
             </select>
+            {overlap && correctionPeriodId === "OPEN_RANGE" && <span role="alert" style={{ color: "var(--red)", fontSize: "11px" }}>Rentang aktif bertumpang-tindih dengan periode yang sudah ditutup.</span>}
+            {!periodComplete && correctionPeriodId === "OPEN_RANGE" && <span role="alert" style={{ color: "var(--amber)", fontSize: "11px" }}>Rentang aktif harus berakhir pada hari ini atau tanggal sebelumnya.</span>}
           </label>
           <label><span style={labelStyle}>Jenis catatan</span>
             <select value={correctionType} onChange={e => { setCorrectionType(e.target.value as CorrectionType); setTargetId(""); }} style={inputStyle}>
@@ -351,9 +388,14 @@ export function PeriodManagementPanel({ payload, catalog, serverDataLoaded, onSa
               {availableTargets.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
             </select>
           </label>
-          {targetRecord && <div style={{ padding: "9px", background: "var(--canvas)", borderRadius: "9px", fontSize: "11px" }}>
+          {targetRecord && <div style={{ padding: "10px", background: "var(--canvas)", border: "1px solid var(--line)", borderRadius: "10px", fontSize: "11px", display: "grid", gap: "5px" }}>
             <strong>Nilai saat ini: {String(currentValue)}</strong>
-            {targetInsidePeriod ? <span style={{ color: "var(--green)", marginLeft: "6px" }}>Dalam periode</span> : <span style={{ color: "var(--red)", marginLeft: "6px" }}>Di luar periode</span>}
+            <span style={{ color: targetInsidePeriod && sourceEvent ? "var(--green)" : "var(--red)", fontWeight: 800 }}>
+              {targetInsidePeriod ? "Catatan berada dalam periode" : "Catatan di luar periode"}
+            </span>
+            {sourceEvent
+              ? <span>Terhubung ke catatan sumber #{sourceEvent.seq}{selectedPeriod?.isClosed ? " · periode tertutup" : " · periode berjalan"}</span>
+              : <span style={{ color: "var(--red)", fontWeight: 800 }}>Referensi sumber tidak tersedia. Koreksi tidak dapat disimpan.</span>}
           </div>}
           <label><span style={labelStyle}>{correctionType === "STOCK_COUNT" ? "Sisa fisik baru (pcs)" : correctionType === "OTHER_INCOME" ? "Nominal per satuan baru (Rupiah)" : "Nominal baru (Rupiah)"}</span>
             <input inputMode="numeric" value={correctedValue} onChange={e => setCorrectedValue(e.target.value.replace(/[^0-9]/g, ""))} placeholder="Masukkan nilai koreksi" required style={inputStyle} />
@@ -361,7 +403,7 @@ export function PeriodManagementPanel({ payload, catalog, serverDataLoaded, onSa
           <label><span style={labelStyle}>Alasan koreksi</span>
             <textarea value={reason} onChange={e => setReason(e.target.value)} minLength={3} maxLength={300} required rows={2} placeholder="Jelaskan alasan koreksi" style={{ ...inputStyle, minHeight: "72px", resize: "vertical" }} />
           </label>
-          <button type="submit" disabled={!serverDataLoaded || busy || !selectedPeriod || !targetRecord || !targetInsidePeriod || reason.trim().length < 3 || correctedValue === ""}
+          <button type="submit" disabled={!serverDataLoaded || busy || !selectedPeriod || !targetRecord || !targetInsidePeriod || !sourceEvent || reason.trim().length < 3 || correctedValue === ""}
             style={{ minHeight: "44px", borderRadius: "10px", background: "var(--blue)", color: "#fff", fontWeight: 900, border: "1.5px solid var(--ink)" }}>
             {busy ? "Menyimpan..." : "Simpan koreksi sebagai event baru"}
           </button>
@@ -370,9 +412,13 @@ export function PeriodManagementPanel({ payload, catalog, serverDataLoaded, onSa
           <strong style={{ fontSize: "12px" }}>Riwayat koreksi</strong>
           {payload.corrections.slice().sort((a,b) => Date.parse(b.occurredAt)-Date.parse(a.occurredAt)).map(item => (
             <div key={item.id} style={{ padding: "9px 0", borderBottom: "1px solid var(--line)", fontSize: "11px" }}>
-              <strong>{item.targetType} · {item.targetId}</strong>
+              <strong>{item.targetType.replaceAll("_", " ")} · {item.targetId}</strong>
               <div style={{ fontSize: "10px", marginTop: "3px" }}>
                 {correctionValue(item.previousValueJson, item.targetType)} <span style={{ color: "var(--muted)" }}>→</span> <strong>{correctionValue(item.newValueJson, item.targetType)}</strong>
+              </div>
+              <div style={{ color: "var(--blue)", fontWeight: 800 }}>
+                {item.sourceSeq ? `Terhubung ke catatan sumber #${item.sourceSeq}` : "Koreksi lama · referensi sumber belum tersedia"}
+                {item.relatedSourceEventIds?.length ? ` · ${item.relatedSourceEventIds.length} catatan terkait` : ""}
               </div>
               <div style={{ color: "var(--muted)" }}>{item.reason}</div>
             </div>

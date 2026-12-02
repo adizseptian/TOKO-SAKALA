@@ -24,6 +24,150 @@ describe("TOKO MODE shared interaction contract", () => {
     expect(cssSource).toContain("backdrop-filter: none !important");
   });
 
+  it("keeps the mobile primary action visibly labeled", () => {
+    expect(appSource).toContain('aria-label="Catat"');
+    expect(appSource).toContain('<span className="dock-center-label">Catat</span>');
+    expect(cssSource).toContain(".dock-center-label");
+  });
+
+  it("keeps infrastructure and device diagnostics out of owner-facing navigation", () => {
+    expect(appSource).not.toContain("Penyimpanan Server Neon");
+    expect(appSource).not.toContain("Terhubung ke Neon");
+    expect(appSource).not.toContain("ID: {deviceId.substring");
+  });
+
+  it("uses business language for the handover screen", () => {
+    expect(appSource).toContain("{currentScreen === 'setoran' && 'Setoran Karyawan'}");
+    expect(appSource).not.toContain("TOKO MODE v2.1");
+  });
+
+  it("uses a task-first home priority panel without decorative finance ornaments", () => {
+    expect(appSource).toContain("home-priority-panel");
+    expect(appSource).toContain("Sisa setoran perlu diterima");
+    expect(cssSource).toContain(".home-priority-panel");
+    expect(appSource).not.toContain("Guilloche Watermark");
+    expect(appSource).not.toContain("Audit Siap");
+    expect(appSource).not.toContain("Terverifikasi Lengkap");
+  });
+
+  it("keeps the cash handover values and statuses separate", () => {
+    expect(appSource).toContain("Penjualan kotor terhitung");
+    expect(appSource).toContain("Uang siap setoran");
+    expect(appSource).toContain("Uang diterima pemilik");
+    expect(appSource).toContain("MENUNGGU SETORAN");
+    expect(appSource).toContain("PERLU DIPERIKSA");
+    expect(appSource).toContain("COCOK");
+    expect(appSource).toContain("BELUM COCOK");
+    expect(cssSource).toContain(".slip-sales-reference");
+    expect(cssSource).toContain(".slip-reconcile-content");
+  });
+
+  it("does not offer payload rollback for committed financial records", () => {
+    expect(appSource).not.toContain("handleUndoSave");
+    expect(appSource).not.toContain("Urungkan (Undo)");
+    expect(appSource).not.toContain("previousPayload");
+    expect(appSource).not.toContain("previousSnapshot");
+  });
+
+  it("does not expose direct delete actions for financial history", () => {
+    expect(appSource).not.toContain("Hapus Catatan Ini");
+    expect(appSource).not.toContain("handleDeleteRecord");
+    expect(appSource).not.toContain("deleteAction:");
+  });
+
+  it("does not use violet as an interface accent", () => {
+    expect(appSource).not.toContain("'purple'");
+    expect(appSource).not.toContain("#f3e8ff");
+    expect(cssSource).not.toContain(".jewel-plate.purple");
+    expect(cssSource).not.toContain("#7e22ce");
+  });
+
+  it("links each new correction to an active immutable source event", () => {
+    const panel = readFileSync(resolve(process.cwd(), "src/components/PeriodManagementPanel.tsx"), "utf8");
+    const resolver = readFileSync(resolve(process.cwd(), "src/domain/correction-source.ts"), "utf8");
+    expect(panel).toContain("findActiveCorrectionSourceEvent");
+    expect(panel).toContain("sourceEventId: sourceEvent.id");
+    expect(panel).toContain("sourceSeq: sourceEvent.seq");
+    expect(panel).toContain("Referensi sumber tidak tersedia");
+    expect(panel).toContain("relatedSourceEventIds");
+    expect(panel).toContain("!sourceEvent");
+    expect(resolver).toContain("supersedes_event_id");
+  });
+
+  it("allows corrections in open ranges without overlapping a closed snapshot", () => {
+    const panel = readFileSync(resolve(process.cwd(), "src/components/PeriodManagementPanel.tsx"), "utf8");
+    expect(panel).toContain('correctionPeriodId === "OPEN_RANGE"');
+    expect(panel).toContain("!rangeValid || !periodComplete || overlap");
+    expect(panel).toContain("selectedPeriod.isClosed ? { closedPeriodId: selectedPeriod.id } : {}");
+    expect(panel).toContain("Rentang aktif bertumpang-tindih");
+    expect(panel).toContain("Periode belum ditutup");
+  });
+
+  it("shows correction events and Prive in the financial history", () => {
+    expect(appSource).toContain("docPayload.corrections || []");
+    expect(appSource).toContain("type: 'koreksi'");
+    expect(appSource).toContain("type: 'prive'");
+    expect(appSource).toContain("'prive', 'koreksi'");
+    expect(appSource).toContain("Catatan sumber");
+  });
+
+  it("uses the selected date range for report totals and the range end for store position", () => {
+    expect(appSource).toContain("calculatePeriodSummary(docPayload, catalogList, ringkasanRange.start, ringkasanRange.end)");
+    expect(appSource).toContain("runStoreFinancialEngine(docPayload, catalogList, ringkasanRange.end)");
+    expect(appSource).toContain("ringkasanData.grossSales");
+    expect(appSource).toContain("laporanAsOfEngine.cashInHand");
+  });
+
+  it("keeps unknown modal and blank opening stock distinct from zero", () => {
+    expect(appSource).toContain("Modal belum diketahui");
+    expect(appSource).toContain("newModalPerPcs === null");
+    expect(appSource).toContain("isFilled ? `${count} pcs` : 'Belum diisi'");
+    expect(appSource).toContain("inputMode=\"numeric\"");
+  });
+
+  it("disables server-changing actions when the data is unavailable", () => {
+    expect(appSource).toContain("disabled={!serverDataLoaded || !syncStatus.isOnline || checkedCount === 0}");
+    expect(appSource).toContain("disabled={!serverDataLoaded || !syncStatus.isOnline}");
+  });
+
+  it("shows calculated stock sales and owner withdrawals in history", () => {
+    expect(appSource).toContain("const relatedSale = (docPayload.salesRecords || []).find");
+    expect(appSource).toContain("Terjual dihitung");
+    expect(appSource).toContain("Pengambilan pemilik (prive)");
+    expect(appSource).toContain("typeLabel: 'Prive'");
+  });
+
+  it("does not expose internal event UUIDs in correction history details", () => {
+    expect(appSource).toContain("Catatan sumber #");
+    expect(appSource).toContain("Event #");
+    expect(appSource).not.toContain("correction.sourceEventId || 'ID belum tersedia'");
+  });
+
+  it("labels cumulative post-cost profit separately from selected-period totals", () => {
+    expect(appSource).toContain("Laba Setelah Modal (Kumulatif)");
+    expect(appSource).toContain("bukan laba selama rentang Hari/Minggu/Bulan/Tahun yang dipilih");
+    expect(appSource).toContain("Belum dapat dihitung");
+    expect(appSource).not.toContain("laporanAsOfEngine.labaSetelahModal?.min ?? 0");
+  });
+
+  it("uses neutral settings language and hides obsolete backup claims", () => {
+    expect(appSource).toContain("Pengaturan</span>");
+    expect(appSource).not.toContain("Pengaturan & Cadangan");
+    expect(appSource).not.toContain("cloud & data contoh");
+  });
+
+  it("labels opening stock separately from follow-up sales calculation", () => {
+    expect(appSource).toContain("Simpan Stok Awal");
+    expect(appSource).toContain("Simpan & Hitung Penjualan");
+    expect(appSource).toContain("stockActionLabel");
+  });
+
+  it("keeps discount stock counts whole-number and within calculated sales", () => {
+    expect(appSource).toContain('step="1"');
+    expect(appSource).toContain("discountSoldVal > calculatedSoldUnits");
+    expect(appSource).toContain("tidak boleh melebihi");
+  });
+
   it("keeps high-frequency screen labels on the 12px readability token", () => {
     expect(cssSource).toContain("Keep high-frequency task labels readable");
     expect(cssSource).toContain("font-size: var(--type-meta-size) !important;");
