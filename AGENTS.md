@@ -1,19 +1,46 @@
-# Coding Agent Rules — TOKO SAKALA TOKO MODE
+# Coding Agent Rules — TOKO SAKALA
 
-Before making any change, read `DESIGN.md`, `docs/redesign/G3_SCREEN_BLUEPRINT_v2.1.md`, `docs/redesign/G4_VISUAL_SYSTEM_v2.1.md`, `docs/redesign/G5_IMPLEMENTATION_QA_v2.1.md`, `docs/redesign/REFERENCE_RESEARCH_DECISIONS_v2.0.md`, `docs/redesign/IMPLEMENTATION_STATUS_v0.5.1.md`, and `docs/DECISION_REGISTER.md`.
+Before changing code, read:
+- `README.md`
+- `docs/ARCHITECTURE_CLOUD_RUN_NEON.md`
+- `docs/DECISION_REGISTER.md`
+- `docs/UX_GATE.md`
+- `docs/specs/01_PRD.md`
+- `docs/specs/05_APPFLOW.md`
+- `docs/specs/13_BACKEND_SCHEMA.md`
 
-## Non-negotiable product rules
-- Mobile-first at 320–430 CSS px; desktop is an enhancement, not the source workflow.
-- Active visual direction is TOKO MODE: `#FFFDF6` paper, `#20211F` ink, `#FF5A1F` orange, `#D7FA4A` lime, `#2958E8` cobalt. Never reintroduce the old Field Ledger palette as active styling.
-- User-facing language is Indonesian and beginner-friendly.
+## Architecture invariants
+
+- Active stack: React + TypeScript + Vite + PWA, Node.js + TypeScript API, Google Cloud Run target, Neon PostgreSQL as the only transaction database.
+- No Cloudflare Worker, Wrangler, Supabase transaction store, IndexedDB ledger, browser database or offline write queue.
+- Browser code calls same-origin `/api/*`; it must never connect directly to Neon.
+- `NEON_DATABASE_URL` and `TOKO_OWNER_API_KEY` are server-only secrets. Never place them in `VITE_*`, source files, docs, logs, prompts or frontend bundles.
+- All database access stays in `apps/server`. Business rules stay in `packages/core`. UI components do not implement parallel financial formulas.
+- PWA service worker may cache static shell/assets only. All API/auth/ledger responses are network-only.
+- Neon event history is append-only. A correction must link the exact source event and source sequence. Closed period snapshots are immutable.
+- All tests and migrations use a dedicated Neon test branch, never production fixtures or destructive production queries.
+
+## Product rules
+
+- Preserve TOKO MODE visual language and mobile-first usability.
+- Indonesian labels are concise and beginner-friendly.
 - Blank, zero, unknown, incomplete, preview and confirmed values are distinct.
-- Never add unlike quantities (pcs, kg, porsi, liters, etc.) into a single physical total. Keep quantities grouped by unit.
-- Never equate a selling-price value with modal or profit.
+- Keep physical units separate. Never add unlike units into one total.
+- Moving Average values known-cost stock only. Unknown modal remains unknown, never fake zero.
 - Sales, received money, cash available and expected employee handover are separate concepts.
-- UI preview is not a saved transaction. Do not activate save controls, database access, auth, reports/exports or AI integration as part of a visual-only patch.
-- AI defaults OFF. No model/network call is implemented; never add a client-side API key.
-- No fake financial figures or success copy that implies a server-confirmed write.
-- Do not replace the build system, change frameworks, or rewrite all of `App.tsx` for a visual adjustment without explicit request and reviewable diff.
+- Deposit deficits carry forward; do not silently forgive previous shortages.
+- AI/OCR remain advisory and OFF by default. No model may commit transactions or replace the deterministic engine.
+- Do not add deletion/rollback shortcuts to the immutable ledger. Use linked corrections or approved void events.
 
-## Verification requirement
-For code changes run `npm run scan:secrets`, `npm run test`, and `npm run build`, and report the actual outputs. For UI changes test at 320, 360, 390, 430, 768, 1024 and 1440 CSS px; check horizontal overflow, fixed bottom-nav overlap/safe area, keyboard, focus, 44×44 touch targets, long Indonesian copy/Rupiah strings, light/dark themes, and reduced motion. If a test cannot run, state why; do not claim PASS.
+## Verification
+
+For every code change, run the narrow test first, then:
+- `bun run typecheck`
+- `bun run lint`
+- `bun run test`
+- `bun run build`
+- `bun run check:contrast`
+- `bun run scan:secrets`
+- `bun run test:e2e` when browser or transaction flows are affected
+
+Report the actual results. Never claim PASS if the check did not run. For visual changes, test 320, 360, 390, 430, 768, 1024 and 1440 CSS px, overflow, touch targets, focus, keyboard, large Rupiah values, long Indonesian labels and reduced motion.
