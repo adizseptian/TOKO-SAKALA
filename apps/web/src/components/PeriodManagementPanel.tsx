@@ -50,6 +50,7 @@ export function PeriodManagementPanel({ payload, ledgerEvents, catalog, serverDa
   const [periodStart, setPeriodStart] = useState(dateInput(monday));
   const [periodEnd, setPeriodEnd] = useState(dateInput(sunday));
   const [busy, setBusy] = useState(false);
+  const [showCloseConfirm, setShowCloseConfirm] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [correctionPeriodId, setCorrectionPeriodId] = useState("");
   const [correctionType, setCorrectionType] = useState<CorrectionType>("EXPENSE");
@@ -181,7 +182,8 @@ export function PeriodManagementPanel({ payload, ledgerEvents, catalog, serverDa
         isLocked: true,
       };
       const saved = await onSave({ ...payload, closedPeriods: [...closedPeriods, snapshot] }, "Periode berhasil ditutup");
-      if (!saved) setFormError("Periode belum tersimpan. Periksa koneksi dan coba lagi.");
+      if (saved) setShowCloseConfirm(false);
+      else setFormError("Periode belum tersimpan. Periksa koneksi dan coba lagi.");
     } catch (error) {
       setFormError(error instanceof Error ? error.message : "Periode gagal ditutup.");
     } finally {
@@ -343,10 +345,38 @@ export function PeriodManagementPanel({ payload, ledgerEvents, catalog, serverDa
         {!serverDataLoaded && <p role="status" style={{ color: "var(--muted)", fontSize: "12px", marginTop: "8px" }}>Menunggu data server siap dimuat.</p>}
         {overlap && <p role="alert" style={{ color: "var(--red)", fontSize: "12px", marginTop: "8px" }}>Periode bertumpang tindih dengan periode yang sudah ditutup.</p>}
         {endEngine && endEngine.certainty !== "PASTI" && <p role="alert" style={{ color: "var(--amber)", fontSize: "12px", marginTop: "8px" }}>Angka periode belum pasti. Selesaikan pemeriksaan sebelum penutupan.</p>}
-        <button type="button" disabled={!serverDataLoaded || busy || !summary || !endEngine || !rangeValid || !periodComplete || overlap || endEngine.certainty !== "PASTI"} onClick={handleClosePeriod}
+        <button type="button" disabled={!serverDataLoaded || busy || !summary || !endEngine || !rangeValid || !periodComplete || overlap || endEngine.certainty !== "PASTI"} onClick={() => setShowCloseConfirm(true)}
           style={{ width: "100%", minHeight: "46px", marginTop: "12px", borderRadius: "10px", background: "var(--orange)", color: "#20211f", fontWeight: 900, border: "1.5px solid var(--ink)", boxShadow: "0 2px 0 var(--ink)" }}>
           {busy ? "Memproses..." : "Tutup dan kunci periode"}
         </button>
+        {showCloseConfirm && (
+          <div role="dialog" aria-modal="true" aria-labelledby="period-confirm-title"
+            style={{ position: "fixed", inset: 0, zIndex: 10000, background: "rgba(0,0,0,.58)", display: "grid", placeItems: "center", padding: "16px" }}>
+            <div style={{ width: "100%", maxWidth: "440px", background: "var(--paper)", color: "var(--ink)", border: "1.5px solid var(--ink)", borderRadius: "16px", padding: "18px", boxShadow: "0 4px 0 var(--ink)" }}>
+              <h3 id="period-confirm-title" style={{ fontSize: "16px", fontWeight: 900, margin: "0 0 8px" }}>Konfirmasi penutupan periode</h3>
+              <p style={{ fontSize: "12px", color: "var(--muted)", margin: "0 0 12px" }}>
+                {new Date(periodStart + "T00:00:00").toLocaleDateString("id-ID")} – {new Date(periodEnd + "T00:00:00").toLocaleDateString("id-ID")}
+              </p>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", fontSize: "11px", padding: "10px", borderRadius: "10px", background: "var(--canvas)" }}>
+                <div><span style={labelStyle}>Penjualan</span><strong>{money(summary?.grossSales.min ?? 0)}</strong></div>
+                <div><span style={labelStyle}>Pengeluaran laci</span><strong>{money(summary?.expensesLaciTotal ?? 0)}</strong></div>
+                <div><span style={labelStyle}>Setoran diterima</span><strong>{money(summary?.depositsTotal ?? 0)}</strong></div>
+                <div><span style={labelStyle}>Selisih setoran</span><strong>{money(summary?.depositDiscrepancy ?? 0)}</strong></div>
+              </div>
+              <p style={{ fontSize: "11px", lineHeight: 1.5, margin: "12px 0" }}>
+                Setelah disimpan, snapshot periode ini dikunci dan tidak dapat diedit. Perubahan berikutnya harus dibuat sebagai koreksi baru yang tertaut ke catatan sumber.
+              </p>
+              <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", justifyContent: "flex-end" }}>
+                <button type="button" className="btn btn-paper" disabled={busy} onClick={() => setShowCloseConfirm(false)}
+                  style={{ minHeight: "44px", padding: "8px 12px" }}>Kembali periksa</button>
+                <button type="button" className="btn btn-primary" disabled={busy || !serverDataLoaded || !summary || !endEngine || !rangeValid || !periodComplete || overlap || endEngine.certainty !== "PASTI"}
+                  onClick={handleClosePeriod} style={{ minHeight: "44px", padding: "8px 12px" }}>
+                  {busy ? "Menyimpan..." : "Ya, tutup dan kunci"}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
         {closedPeriods.length > 0 && <div style={{ marginTop: "14px" }}>
           <strong style={{ fontSize: "12px" }}>Periode yang sudah ditutup</strong>
           {closedPeriods.slice().sort((a,b) => Date.parse(b.periodStart)-Date.parse(a.periodStart)).map(period => (
