@@ -106,18 +106,18 @@ Labels:
 ### DR-014: Integrasi Mesin Hitung Finansial Tunggal via engineBridge (LOCKED)
 - **Status**: LOCKED (Mengatasi temuan UI/UX audit 2 November 2026).
 - **Isi Keputusan**:
-  - Seluruh perhitungan finansial toko (modal rata-rata bergerak, dua kolam modal known vs unknown, rentang kepastian PASTI/PERLU_DIPERIKSA/BELUM_DIKETAHUI, dan estimasi uang kas siap setor) wajib diproses melalui pure function `calculate()` di `src/engine/v1/calculate.ts`.
-  - Dilarang membuat logika perhitungan keuangan ad-hoc atau angka statis terpisah di komponen UI. Modul `src/engine/v1/engineBridge.ts` menjadi satu-satunya adaptor penerjemah payload dokumen menjadi kejadian domain.
+  - Seluruh perhitungan finansial toko (modal rata-rata bergerak, dua kolam modal known vs unknown, rentang kepastian PASTI/PERLU_DIPERIKSA/BELUM_DIKETAHUI, dan estimasi uang kas siap setor) wajib diproses melalui pure function `calculate()` di `packages/core/src/engine/v1/calculate.ts`.
+  - Dilarang membuat logika perhitungan keuangan ad-hoc atau angka statis terpisah di komponen UI. Modul `packages/core/src/engine/v1/engineBridge.ts` menjadi satu-satunya adaptor penerjemah payload dokumen menjadi kejadian domain.
 - **Alasan**: Menegakkan prinsip inti PRD "Satu engine untuk semua" dan memastikan angka uang dihitung dari kejadian nyata toko.
 
-### DR-015: Perhitungan Penjualan Riil Cek Sisa Stok & Pola Pembatalan Undo (LOCKED)
-- **Status**: LOCKED.
-- **Isi Keputusan**:
-  - Penjualan wajib dihitung dari selisih fisik cek stok: `terjual = stok_tersedia - sisa_fisik`.
-  - Jika `sisa_fisik < stok_tersedia`, sistem otomatis mencatat `SalesRecord` riil yang menghasilkan omzet dan modal barang terjual (HPP).
-  - Jika `sisa_fisik > stok_tersedia`, sistem tidak pernah membuat penjualan negatif; kelebihan dicatat sebagai penyesuaian stok dan ditandai `PERLU_DIPERIKSA`.
-  - Setiap penyimpanan cek sisa stok dan setoran wajib menampilkan dialog konfirmasi hasil dan menyediakan tombol **Urungkan (Undo)** yang mengembalikan snapshot payload sebelum transaksi.
-- **Alasan**: Mencegah salah hitung kasir dan memberi ketenangan pikiran kepada pengguna warung saat terjadi kesalahan input.
+### DR-015: Perhitungan Penjualan Riil Cek Sisa Stok (PARTIALLY SUPERSEDED by DR-020)
+- **Status**: Aturan penjualan dari cek stok dan larangan penjualan negatif tetap berlaku. Pola Undo dengan rollback payload tidak lagi menjadi perilaku transaksi tersimpan.
+- **Isi Keputusan Aktif**:
+  - Penjualan diturunkan dari selisih fisik cek stok yang sah: `terjual = stok_tersedia - sisa_fisik`.
+  - Jika `sisa_fisik < stok_tersedia`, engine menghitung penjualan dan modal barang terjual.
+  - Jika `sisa_fisik > stok_tersedia`, sistem tidak membuat penjualan negatif; anomali tetap perlu diperiksa.
+  - Setelah event tersimpan, perubahan harus mengikuti koreksi/void append-only yang terhubung; jangan mengembalikan snapshot payload seolah event asal tidak pernah terjadi.
+- **Alasan perubahan Undo**: Menjaga event history immutable dan mencegah satu perangkat menghapus jejak commit yang sudah tercatat di ledger.
 
 ### DR-016: Struktur Laporan Keuangan Berjenjang Multi-Lapisan (LOCKED)
 - **Status**: LOCKED.
@@ -131,16 +131,43 @@ Labels:
 
 ---
 
-### DR-017: Arsitektur Produksi — Neon sebagai Sumber Data Tunggal dan Cloudflare Worker sebagai Gateway (LOCKED)
-- **Status**: LOCKED. Menggantikan DR-011, DR-012, dan DR-013 sebagai keputusan arsitektur produksi.
+### DR-017: Arsitektur Produksi — Neon dan Cloudflare Worker (SUPERSEDED by DR-019)
+- **Status**: SUPERSEDED. Keputusan ini adalah catatan historis, bukan arsitektur aktif.
+- **Isi Keputusan Historis**:
+  - Neon PostgreSQL ditetapkan sebagai satu-satunya sumber data transaksi.
+  - Cloudflare Worker `toko-sakala` sebelumnya menjadi gateway database.
+  - Browser tidak boleh memegang kredensial database; tidak ada IndexedDB ledger atau offline write queue.
+- **Alasan historis**: Menjaga satu sumber data dan mencegah konflik sinkronisasi.
+- **Pengganti aktif**: DR-019 menetapkan Node.js API pada Google Cloud Run sebagai gateway database. Neon tetap menjadi satu-satunya database transaksi.
+
+### DR-019: Arsitektur Produksi — Tanpa Worker. Tetap Neon. (ACTIVE TARGET)
+- **Status**: ACTIVE TARGET untuk konsolidasi repository dan pengembangan berikutnya. Menggantikan DR-017 pada batas runtime dan hosting; tidak mengubah Neon sebagai sumber data.
 - **Isi Keputusan**:
-  - Aplikasi aktif adalah web app mobile-first yang berjalan online.
-  - **Neon PostgreSQL adalah satu-satunya sumber data transaksi dan state utama.**
-  - **Cloudflare Worker `toko-sakala` adalah satu-satunya pintu akses database.** Browser tidak boleh memegang kredensial database atau terhubung langsung ke Neon.
-  - Browser hanya menyimpan state antarmuka sementara. Tidak ada IndexedDB sebagai database transaksi alternatif, offline write queue, atau sinkronisasi Supabase.
-  - Aksi finansial memerlukan sesi pemilik yang valid, respons Worker yang berhasil, dan pemuatan ulang event stream otoritatif.
-  - Uji integrasi wajib memakai lingkungan/branch database uji terisolasi. Data produksi tidak boleh menjadi fixture atau target uji destruktif.
-- **Alasan**: Menjaga satu sumber kebenaran, mencegah dua versi ledger, dan menghindari konflik sinkronisasi.
+  - **Development & testing** menggunakan Google AI Studio Build Mode sebagai pusat pengembangan UI, kode, preview, dan testing. GitHub tetap menjadi source of truth.
+  - **Hosting aplikasi dan backend** menggunakan Google Cloud Run Starter Tier apabila akun Google memenuhi syarat dan kuota/layanan yang dibutuhkan tersedia.
+  - **Frontend** adalah React + TypeScript + Vite, mobile-first, responsive, dan PWA.
+  - **Backend** adalah Node.js + TypeScript untuk API, sesi pemilik, autentikasi/otorisasi, validasi, keamanan, idempotensi dan error handling.
+  - **Business logic engine** berada di `packages/core`: stok, known/unknown modal, Moving Average, setoran, period close, correction, certainty dan reports.
+  - **Database access layer** menggunakan SQL, Neon serverless driver, connection pooling dan transaksi/fungsi PostgreSQL atomik.
+  - **Neon PostgreSQL Free tetap menjadi satu-satunya database transaksi dan histori**. Browser tidak boleh terhubung langsung ke Neon atau menyimpan ledger alternatif.
+  - **Cloudflare Worker/Wrangler tidak digunakan** sebagai runtime, gateway, deployment target, atau jalur akses database.
+  - PWA service worker hanya boleh menyimpan shell/aset statis. Semua `/api/*` network-only.
+  - `NEON_DATABASE_URL` dan `TOKO_OWNER_API_KEY` hanya tersedia di server runtime/Secret Manager; tidak boleh muncul dalam bundle frontend atau variabel `VITE_*`.
+  - Repository menggunakan GitHub Free dengan `main` sebagai single source of truth; fitur dikembangkan melalui branch dan pull request dengan quality gate.
+- **Batas biaya dan eligibility**: Google Cloud Starter Tier bukan jaminan bahwa semua akun memiliki akses. Kelayakan, service list, kuota, region dan ketentuan Google harus diverifikasi sebelum deploy. Neon memiliki kuota/ketentuan tersendiri.
+- **Alasan**: Menyatukan frontend dan API pada satu layanan Node.js yang dikelola, menghilangkan satu lapisan Worker, mempertahankan satu sumber data Neon, dan menjaga kredensial tetap server-side.
+
+### DR-020: Koreksi Append-only dan Pemulihan Hasil Commit (LOCKED)
+- **Status**: LOCKED untuk alur transaksi online pada target arsitektur DR-019.
+- **Isi Keputusan**:
+  - Event transaksi yang telah tersimpan tidak boleh dihapus atau di-rollback dengan mengganti payload sebelumnya.
+  - Koreksi baru wajib membawa `sourceEventId` dan `sourceSeq`, serta menautkan `supersedes_event_id` ke event asal aktif yang tepat.
+  - Validasi harus memastikan source event ada, jenis/target cocok, urutan sama, dan referensi tidak menunjuk event sumber yang sudah digantikan.
+  - Koreksi pada rentang tanggal lampau yang belum ditutup tidak membutuhkan `closedPeriodId`.
+  - Koreksi terhadap event yang masuk snapshot tertutup harus menyebut ID snapshot yang benar; snapshot historis tetap immutable.
+  - Jika respons commit ambigu, aplikasi membaca ulang ledger otoritatif dan mengklasifikasikan hasil. Tidak ada retry otomatis untuk batch parsial/konflik; pencatatan dikunci sampai data konsisten dimuat ulang.
+  - Diagnostik transaksi hanya boleh menyimpan metadata operasional aman di memori sesi, bukan payload transaksi, event ID, credential atau token.
+- **Alasan**: Menjamin koreksi bisa diaudit hingga event asal, mencegah data hilang karena retry/rollback, dan menjaga laporan periode tertutup.
 
 ### DR-018: Lingkup Pembayaran — Tunai Saja (LOCKED)
 - **Status**: LOCKED. Non-tunai tidak termasuk dalam ruang lingkup produk saat ini.
@@ -160,10 +187,10 @@ Labels:
 
 ## STATUS LINGKUNGAN PENGUJIAN & VERIFIKASI (VERIFICATION STATUS)
 
-- `npm run scan:secrets`: **PASS** (0 secret terdeteksi di kode frontend).
-- `npm run test` (vitest): **PASS** (15 test files, 64 unit & integration tests lulus 100%).
-- `npm run build` (tsc & vite): **PASS** (Clean Build, 0 error kompilasi).
-- Headless Playwright script: **TERSEDIA** (`tests/playwright/transactions.spec.ts`, dapat dijalankan dengan `npx playwright test` di lingkungan yang memiliki binari browser Chromium).
+- Verifikasi historis pada bagian ini berasal dari baseline starter lama; hasilnya tidak membuktikan konsolidasi Cloud Run saat ini.
+- Quality gate konsolidasi wajib dicatat pada PR/CI branch terbaru, bukan diwarisi dari angka tes starter lama.
+- Typecheck, lint, test, build, contrast dan Playwright pada workspace baru berstatus NOT VERIFIED sampai CI branch konsolidasi selesai.
+- Playwright tersedia; jalankan terhadap Node/Vite lokal dan, secara terpisah, terhadap Cloud Run test service sebelum cutover.
 
 ## Change policy
 

@@ -2,8 +2,8 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-const appSource = readFileSync(resolve(process.cwd(), "src/App.tsx"), "utf8");
-const cssSource = readFileSync(resolve(process.cwd(), "src/styles.css"), "utf8");
+const appSource = readFileSync(resolve(process.cwd(), "apps/web/src/App.tsx"), "utf8");
+const cssSource = readFileSync(resolve(process.cwd(), "apps/web/src/styles.css"), "utf8");
 
 describe("TOKO MODE shared interaction contract", () => {
   it("gives every custom role=button surface Enter and Space activation", () => {
@@ -83,8 +83,8 @@ describe("TOKO MODE shared interaction contract", () => {
   });
 
   it("links each new correction to an active immutable source event", () => {
-    const panel = readFileSync(resolve(process.cwd(), "src/components/PeriodManagementPanel.tsx"), "utf8");
-    const resolver = readFileSync(resolve(process.cwd(), "src/domain/correction-source.ts"), "utf8");
+    const panel = readFileSync(resolve(process.cwd(), "apps/web/src/components/PeriodManagementPanel.tsx"), "utf8");
+    const resolver = readFileSync(resolve(process.cwd(), "packages/core/src/domain/correction-source.ts"), "utf8");
     expect(panel).toContain("findActiveCorrectionSourceEvent");
     expect(panel).toContain("sourceEventId: sourceEvent.id");
     expect(panel).toContain("sourceSeq: sourceEvent.seq");
@@ -95,7 +95,7 @@ describe("TOKO MODE shared interaction contract", () => {
   });
 
   it("allows corrections in open ranges without overlapping a closed snapshot", () => {
-    const panel = readFileSync(resolve(process.cwd(), "src/components/PeriodManagementPanel.tsx"), "utf8");
+    const panel = readFileSync(resolve(process.cwd(), "apps/web/src/components/PeriodManagementPanel.tsx"), "utf8");
     expect(panel).toContain('correctionPeriodId === "OPEN_RANGE"');
     expect(panel).toContain("!rangeValid || !periodComplete || overlap");
     expect(panel).toContain("selectedPeriod.isClosed ? { closedPeriodId: selectedPeriod.id } : {}");

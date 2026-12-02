@@ -1,5 +1,5 @@
 {
   "name": "TOKO SAKALA",
-  "description": "Starter webapp pencatatan stok dan keuangan toko. Asisten AI nonaktif secara default.",
+  "description": "TOKO SAKALA — Mobile-first retail ledger with React PWA, Node.js API and Neon PostgreSQL. Google AI Studio Build Mode is the development workspace.",
   "requestFramePermissions": []
 }

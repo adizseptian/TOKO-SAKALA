@@ -4,7 +4,7 @@ import type { TokoSakalaPayload } from '@/storage/types';
 import { migrateLegacyPayload } from '@/storage/types';
 
 describe('Uji Penerimaan Alur Uang & Aturan Bisnis (Section 5)', () => {
-  it('menghitung skenario golden penerimaan: Penjualan 564.000, Biaya laci 34.000, Belanja 489.000, Modal terjual 451.200', () => {
+  it('menghitung skenario golden dengan modal stok yang terbukti dari pembelian sebelumnya', () => {
     const catalog: CatalogProduct[] = [
       {
         id: 'prod-a',
@@ -53,6 +53,15 @@ describe('Uji Penerimaan Alur Uang & Aturan Bisnis (Section 5)', () => {
         },
       ],
       purchaseRecords: [
+        {
+          id: 'purch-opening-known',
+          occurredAt: '2026-11-01T07:00:00.000Z',
+          productId: 'prod-a',
+          packs: 10,
+          unitsPerPack: 10,
+          totalCost: 451200, // 100 pcs stok tersedia, modal diketahui dari pembelian sebelumnya
+          sourceMoney: 'PRIBADI', // pembelian pribadi tidak mengurangi kas setoran toko
+        },
         {
           id: 'purch-1',
           occurredAt: '2026-11-02T11:00:00.000Z',
@@ -125,8 +134,9 @@ describe('Uji Penerimaan Alur Uang & Aturan Bisnis (Section 5)', () => {
     // Uang di tangan = Setoran diterima (530.000) - Belanja dari setoran (489.000) - Penarikan pribadi (0) = 41.000
     expect(summary.cashInHand).toBe(41000);
 
-    // Sisa dana belanja = Modal kembali (451.200) - Total belanja (489.000) = -37.800 (diambil dari untung)
-    expect(summary.remainingShoppingBudget).toBe(-37800);
+    // Total belanja kumulatif = 451.200 (pembelian pribadi sebelumnya) + 489.000 (setoran).
+    // Modal kembali yang diketahui 451.200; selisih kebutuhan belanja = -489.000.
+    expect(summary.remainingShoppingBudget).toBe(-489000);
   });
 
   it('memigrasi data lama STORE -> SETORAN (belanja), STORE -> LACI (biaya), PERSONAL -> PRIBADI', () => {

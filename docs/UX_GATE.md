@@ -1,47 +1,50 @@
-# UX Gate — Production Online Application
+# UX Gate — React + Node.js + Neon
 
-This gate applies to the current production architecture: mobile-first web UI → Cloudflare Worker → Neon PostgreSQL.
+This gate applies to the online mobile-first architecture: React PWA → Node.js API on Cloud Run → Neon PostgreSQL.
 
-## Data and transaction integrity
-- [ ] No browser-side transaction database or hidden offline write queue.
-- [ ] When the Worker/API is unavailable, financial writes remain disabled and no success state is shown.
-- [ ] The UI reloads the authoritative event stream after a successful write.
-- [ ] Every transaction confirmation reflects a successful server response.
+## Data integrity
+
+- [ ] No IndexedDB transaction database or hidden offline write queue.
+- [ ] When API/Neon is unavailable, financial writes remain disabled; no false success state.
+- [ ] After save, reload authoritative ledger events.
+- [ ] Ambiguous writes are classified by server read-back; partial/conflicting outcomes never blindly retry.
+- [ ] Corrections link to exact source event ID and sequence.
+- [ ] Past-but-unclosed dates can be corrected without a fabricated closed snapshot ID.
+- [ ] Corrections inside closed snapshots point to the exact snapshot.
+- [ ] Closed snapshots remain immutable.
 - [ ] Unknown values remain distinct from confirmed zero.
-- [ ] No sample or fabricated transaction is shown as production data.
-- [ ] Cash-only behavior is consistent; no non-cash payment fields, controls, or totals are presented.
+- [ ] Cash-only behavior is consistent.
 
-## Information and calculations
-- [ ] Each money value has a clear label and period.
-- [ ] Setoran breakdown reconciles exactly to the financial engine output.
-- [ ] Sales, discounts, other income, drawer expenses, received handover, and difference are distinct.
-- [ ] The UI does not calculate a second version of business formulas.
-- [ ] Closed-period snapshots remain immutable.
-- [ ] Corrections are appended and linked to the period and source record.
+## Business logic and reporting
 
-## Usability
-- [ ] Main screen shows no more than five key numbers/statuses.
-- [ ] One primary action is obvious on each screen.
-- [ ] Forms use concise Indonesian labels and direct examples.
-- [ ] Preview is labelled “Pratinjau — belum disimpan”.
-- [ ] Validation errors appear beside the relevant field and preserve user input.
-- [ ] Unknown, blank, zero, and confirmed values have distinct presentations.
-- [ ] Status uses text/icon as well as color.
-- [ ] Every control works or is visibly disabled with a reason.
+- [ ] `packages/core` is the single calculation engine for preview, persistence validation, dashboard and reports.
+- [ ] Moving Average values known-modal units only; unknown stock remains separate.
+- [ ] Unpaid deposit deficit carries forward.
+- [ ] Period summary and cumulative cash values are clearly distinguished.
+- [ ] No financial formula is duplicated in UI components.
 
-## Toko Mode visual consistency
-- [ ] `src/styles.css` is the source of visual tokens.
-- [ ] `DESIGN.md` is the single visual direction: Toko Mode (orange, lime, charcoal, blue).
-- [ ] No competing Field Ledger, Deep Teal, or Warm Ivory design direction remains active.
-- [ ] Shared controls use the same typography, spacing, border, radius, and state tokens.
-- [ ] No decorative card or motion reduces readability.
+## Interaction and visual
+
+- [ ] Primary action is clear on each screen.
+- [ ] Indonesian wording is concise and everyday.
+- [ ] Preview is clearly marked “Belum disimpan”.
+- [ ] Closing a period requires a final confirmation showing its date range and key totals.
+- [ ] Correction history displays source record, before/after, reason and related events.
+- [ ] TOKO MODE is the active visual system.
 
 ## Responsive and accessibility
-- [ ] Test 320, 360, 390, 430, 768, 1024, 1280, and 1440 CSS px.
-- [ ] No unintended horizontal page overflow.
-- [ ] Touch targets are at least 44×44 CSS px.
-- [ ] Focus-visible, keyboard, contrast, and reduced-motion states are checked.
-- [ ] Long Indonesian labels, large Rupiah values, blank fields, and Rp0 are tested.
 
-## Evidence rule
-A checkbox is checked only when a reproducible test, screenshot, or code-level assertion supports it. “Implemented” is not the same as “tested”. Production database writes must never be used as test fixtures.
+- [ ] Test 320, 360, 390, 430, 768, 1024, 1280 and 1440 px widths.
+- [ ] No unintended horizontal overflow.
+- [ ] Touch targets are at least 44×44 CSS px.
+- [ ] Keyboard, focus-visible, contrast and reduced-motion behavior are checked.
+- [ ] Large Rupiah values and long Indonesian labels are readable.
+
+## PWA and security
+
+- [ ] Service worker caches static shell/assets only.
+- [ ] All `/api/*` routes are network-only and never cached.
+- [ ] No database credentials appear in frontend bundle.
+- [ ] Owner key and database URL are server-side secrets only.
+
+A gate is complete only with a reproducible test, assertion, or QA evidence. A passing unit test is not proof of a Cloud Run or Neon integration.

@@ -100,12 +100,10 @@ describe('UJI OTOMATIS DATA CONTOH 1 MINGGU PENUH (26 OKT – 1 NOV 2026)', () =
     // Engine evaluasi pada Minggu 1 Nov 2026 23:59
     const summaryAll = runStoreFinancialEngine(samplePayload, SAMPLE_PRODUCTS, '2026-11-01T23:59:59Z');
 
-    // Sisa disetor = Setoran seharusnya - Setoran diterima sebelumnya
-    // Setoran diterima = 1.660.500 + 2.067.100 = 3.727.600
-    // Setoran seharusnya kumulatif = (P1: 1.660.500) + (P2: 2.072.100) + (Minggu: 20.000 - 10.000 = 10.000)
-    // = 3.742.600 (sebelum dikurangi selisih)
-    // Sisa disetor pada periode berjalan adalah 10.000 (dari jasa Minggu 20.000 - biaya laci 10.000)
-    expect(summaryAll.remainingDeposit).toBe(10000);
+    // Kekurangan periode 2 (Rp5.000) tetap terbawa ke periode berjalan.
+    // Kewajiban baru Minggu = jasa Rp20.000 - biaya laci Rp10.000 = Rp10.000.
+    // Sisa disetor berjalan = kekurangan lama Rp5.000 + kewajiban baru Rp10.000.
+    expect(summaryAll.remainingDeposit).toBe(15000);
   });
 
   it('5. Minggu Penuh 26 Okt – 1 Nov: Semua Angka Harapan Golden', () => {

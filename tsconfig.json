@@ -2,7 +2,11 @@
   "compilerOptions": {
     "target": "ES2022",
     "useDefineForClassFields": true,
-    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
     "allowJs": false,
     "skipLibCheck": true,
     "strict": true,
@@ -14,11 +18,33 @@
     "isolatedModules": true,
     "verbatimModuleSyntax": true,
     "jsx": "react-jsx",
-    "types": ["vite/client", "vitest/globals", "node"],
+    "types": [
+      "vite/client",
+      "vitest/globals",
+      "node"
+    ],
     "baseUrl": ".",
     "ignoreDeprecations": "6.0",
-    "paths": { "@/*": ["src/*"]
+    "paths": {
+      "@/domain/*": [
+        "packages/core/src/domain/*"
+      ],
+      "@/engine/*": [
+        "packages/core/src/engine/*"
+      ],
+      "@/storage/types": [
+        "packages/core/src/storage/types.ts"
+      ],
+      "@/*": [
+        "apps/web/src/*"
+      ]
     }
   },
-  "include": ["src", "tests", "vite.config.ts"]
+  "include": [
+    "apps/web/src",
+    "packages/core/src",
+    "tests",
+    "vite.config.ts",
+    "playwright.config.ts"
+  ]
 }

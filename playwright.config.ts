@@ -12,7 +12,7 @@ export default defineConfig({
     ...devices["Desktop Chrome"],
   },
   webServer: process.env.TOKO_E2E_BASE_URL ? undefined : {
-    command: "npm run dev -- --host 127.0.0.1",
+    command: "npm run dev",
     url: "http://127.0.0.1:3000",
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

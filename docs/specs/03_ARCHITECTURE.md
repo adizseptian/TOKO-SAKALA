@@ -1,85 +1,60 @@
-> **Catatan adaptasi v0.2.0:** starter untuk Google AI Studio saat ini adalah UI React + Vite dan belum mempunyai backend transaksi. Diagram/konsep arsitektur dalam dokumen ini adalah tujuan arsitektur bisnis/produksi yang perlu diselaraskan dengan adapter Google AI Studio, bukan pernyataan bahwa backend sudah dibuat. Tidak ada transaksi yang persisten. Lihat `../GOOGLE_AI_STUDIO_ADAPTER.md`.
-
 # 03 — Architecture TOKO SAKALA
 
-**Status:** arsitektur logis yang disepakati untuk implementasi lokal; detail periode/early-close dan gerbang data nyata masih menunggu bukti/lock final.
+**Status:** Target architecture of the consolidated repository — Tanpa Worker. Tetap Neon.
 
-## 1. Arsitektur konseptual
+## 1. Runtime diagram
 
 ```text
-Browser UI (form + preview)
-        │
-        ▼
-Next.js Server Actions / Server Components
-        │  validate input (Zod)
-        │  recalculate (shared pure engine)
-        ▼
-Repository / DB adapter (server-only)
-        │
-        ▼
-PostgreSQL RPC transaction
-  ├── command / idempotency
-  ├── append-only event header + typed detail
-  ├── audit/version/correction link
-  └── period-close snapshot (atomic)
-
-Engine (pure TypeScript)
-  events + price histories + asOf + policy version
-        └──> numbers + certainty + explanation tree
+Google AI Studio Build Mode — development / preview / test
+                  │ GitHub import
+                  ▼
+GitHub Free — main is the single source of truth
+                  │ container build
+                  ▼
+Google Cloud Run Starter Tier — one service / same origin
+  ├── React + TypeScript + Vite + PWA (apps/web)
+  └── Node.js + TypeScript API (apps/server)
+        ├── owner session / authentication / authorization
+        ├── schema validation and request security
+        ├── business engine (packages/core)
+        └── SQL / connection pooling / PostgreSQL transactions
+                         │
+                         ▼
+                 Neon PostgreSQL Free
+                 append-only ledger and snapshots
 ```
 
-## 2. Batas lapisan
+Tidak ada Cloudflare Worker. Browser tidak pernah memegang database credential dan tidak menyimpan transaksi lokal sebagai sumber data alternatif.
 
-1. **Presentation:** form, dashboard, navigation, status, preview. Tidak boleh memuat rumus bisnis penting.
-2. **Domain contract:** tipe event, schema Zod, status kepastian, aturan validasi bentuk payload.
-3. **Calculation engine:** pure functions; menentukan stok tersedia/terjual, modal moving-average, penjualan, hasil, uang, setoran dan explanations.
-4. **Application/server:** mengautentikasi konteks aplikasi lokal secara teknis, validasi ulang, membaca data, membuat command ID, memanggil RPC, menerjemahkan errors.
-5. **Database:** sumber event historis, constraints, append-only enforcement, idempotency, transaksi atomik, close snapshot.
-6. **Ops:** migration, secret scan, backup, restore, test, runbook.
+## 2. Layers
 
-## 3. Single source of truth
+1. **Presentation:** React UI, navigation, forms, preview, dashboard and reports.
+2. **Domain contract:** event schemas, certainty, source-event references and correction rules.
+3. **Business engine:** stock, known/unknown cost pools, Moving Average, cash, deposits, period close, correction and report calculations.
+4. **Application/server:** Node API, owner session, authorization, Zod validation, idempotency and optimistic sequence handling.
+5. **Database access:** Neon serverless driver, SQL, pooling and atomic PostgreSQL functions.
+6. **Database:** Neon as the only durable store of events, receipts, audit history and period snapshots.
+7. **Operations:** versioned migrations, secret injection, test branch, backups, restore and CI.
 
-- Kejadian faktual dan histori harga merupakan sumber data utama.
-- Angka turunan dihitung engine; jangan menyimpan salinan yang bisa berbeda kecuali snapshot historis saat periode ditutup.
-- Snapshot menyimpan hasil dan versi engine yang membuatnya, untuk menjaga laporan historis.
-- `command_id` mencegah submit ulang menggandakan event.
-- PostgreSQL menolak pelanggaran yang kritis meskipun UI atau engine salah.
+## 3. Read path
 
-## 4. Aliran read
+`Node API -> Neon event stream -> typed domain events -> packages/core -> view model -> React UI`.
 
-`Route -> server loader -> repository -> typed rows -> pure engine -> view model -> UI`.
+## 4. Write path
 
-View model menyimpan angka, certainty, dan explanation tree. Komponen UI tidak memutuskan status cocok berdasarkan hitungan mandiri.
+`React draft -> schema validation -> preview -> owner confirmation -> Node API validation -> atomic PostgreSQL command -> authoritative ledger read-back -> success state`.
 
-## 5. Aliran write
+A request being sent is not proof of a saved transaction. Ambiguous writes require authoritative read-back. Partial/conflicting outcomes are never blindly retried.
 
-`User input -> draft -> Zod -> preview engine -> show preview -> confirm -> Server Action validation -> engine calculation -> RPC transaction -> reload authoritative state -> success confirmation`.
+## 5. Single source of truth
 
-Semua perubahan multi-event yang menjadi satu command (misalnya masukan AI kelak) harus all-or-nothing. Retry memakai ID command sama. Jika hash/payload berbeda untuk ID sama, tolak sebagai penggunaan ID yang tidak sah.
+- Neon is the only durable transaction database.
+- Event history is append-only; corrections identify exact source events.
+- Closed period snapshots are immutable.
+- One deterministic engine calculates preview, persistence validation, dashboard and reports.
+- The PWA service worker caches static shell/assets only; `/api/*` is network-only.
+- No secret, privileged database connection or Neon driver belongs in the frontend.
 
-## 6. Invarians arsitektur
+## 6. Cloud Run runtime
 
-- Tidak ada direct write database dari browser.
-- Tidak ada secret di browser.
-- Tidak ada perhitungan bisnis di komponen.
-- Tidak ada event yang diam-diam ditimpa.
-- Tidak ada laporan historical dihitung dengan versi engine terbaru jika snapshot versi lama menjadi sumber resmi.
-- Semua urutan dan waktu eksplisit; tidak memakai wall-clock tersembunyi di engine.
-- UI menampilkan certainty, bukan menyembunyikan bagian yang belum diketahui.
-- Koneksi gagal = tidak ada klaim penyimpanan berhasil.
-
-## 7. Data dan akses
-
-Arsitektur awal mengasumsikan satu toko dan satu operator lokal. Multi-tenant/multiuser tidak termasuk. `toko_id` tetap bisa hadir untuk FK dan isolasi data, tetapi tidak boleh dipasarkan sebagai sistem multi-user aman tanpa identity model. Server DB role dibatasi pada operasi yang dibutuhkan; event ditulis melalui RPC saja.
-
-## 8. Periode dan snapshot
-
-Penutupan harus memiliki optimistic version (`input_max_seq`/sequence), lock/race protection, snapshot, serta rentang periode yang tervalidasi dalam satu transaksi. Bentuk periode kalender vs early-close segment adalah titik tunggu: arsitektur mendukung validasi yang diputuskan tetapi tidak boleh mengimplementasikan dua interpretasi.
-
-## 9. Keputusan evolusi
-
-AI/OCR, parser, smart-restock, dan insight adalah adapter di atas domain engine; tidak ada yang boleh menjadi sumber perhitungan sendiri. AI/OCR hanya menghasilkan draft yang harus melewati validasi, preview, dan konfirmasi manusia.
-
-## 10. Ancaman dan batas
-
-Aplikasi tanpa login di localhost tidak melindungi dari orang yang memakai sesi OS yang sama, malware, atau ekstensi browser berbahaya. Binding localhost, Host guard, secret isolation, DB grants/RLS, dan tidak mempublikasikan app mengurangi risiko, tetapi bukan pengganti autentikasi. Perlu keputusan arsitektur baru sebelum akses jaringan/remote.
+Node listens on `0.0.0.0` and uses the platform-provided `PORT`. `NEON_DATABASE_URL` and `TOKO_OWNER_API_KEY` are server-side secrets. Cloud Run deployment is a separate release operation and is not performed by this repository consolidation.
