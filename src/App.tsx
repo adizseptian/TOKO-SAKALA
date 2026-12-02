@@ -8,6 +8,8 @@ import {
   Info, ArrowUpDown, Printer, Pencil, Coins, ReceiptText, Banknote, Scale,
   LayoutDashboard, Boxes, ArrowLeftRight, TrendingUp, TrendingDown, ArrowUpRight, ArrowDownRight
 } from 'lucide-react';
+import { readEvents, appendEventsBatch, toLedgerEvent, checkApiReady, checkOwnerSession, createOwnerSession, endOwnerSession, ApiError } from '@/api/client';
+import { payloadToEvents, eventsToPayload } from '@/domain/eventMapper';
 import { ModalForm } from '@/components/ModalForm';
 import { calculatePurchasePreview } from '@/engine/v1/purchase-preview';
 import {
@@ -19,18 +21,11 @@ import {
   type DateRangePeriodSummary,
 } from '@/engine/v1/engineBridge';
 import {
-  googleAuth,
-  GoogleDriveAdapter,
-  IndexedDBAdapter,
-  SupabaseAdapter,
-  SyncEngine,
   createDefaultPayload,
   migrateLegacyPayload,
   seedSampleData,
   removeSampleData,
   SAMPLE_SEED_ID,
-  type AuthState,
-  type BackupMetadata,
   type TokoSakalaPayload,
   type PurchaseRecord,
   type ExpenseRecord,
@@ -38,13 +33,7 @@ import {
   type OwnerWithdrawalRecord,
   type OtherIncomeRecord,
   type StockMovementRecord,
-  type SyncEngineStatus,
 } from '@/storage';
-import {
-  signInOwnerWithOtp,
-  signOutOwner,
-  getCurrentOwnerUser,
-} from '@/auth/supabaseClient';
 
 type PrimaryTab = 'beranda' | 'catat' | 'stok' | 'setoran' | 'lainnya';
 type Screen = PrimaryTab | 'biaya' | 'laporan' | 'riwayat' | 'barang' | 'asisten' | 'pengaturan';
@@ -94,6 +83,13 @@ export default function App() {
 
   // Single validated business data payload from schema
   const [docPayload, setDocPayload] = useState<TokoSakalaPayload>(() => createDefaultPayload());
+  const [serverDataLoaded, setServerDataLoaded] = useState(false);
+  const [ownerSessionChecked, setOwnerSessionChecked] = useState(false);
+  const [ownerAuthenticated, setOwnerAuthenticated] = useState(false);
+  const [ownerKeyInput, setOwnerKeyInput] = useState('');
+  const [ownerAuthBusy, setOwnerAuthBusy] = useState(false);
+  const [ownerAuthError, setOwnerAuthError] = useState<string | null>(null);
+  const [lastLoadedSeq, setLastLoadedSeq] = useState(0);
 
   // Dynamic Catalog: Merges default catalog and user-added custom products from docPayload
   const catalogList = useMemo<ProductItem[]>(() => {
@@ -111,9 +107,7 @@ export default function App() {
       discountPerUnit: p.discountPerUnit ?? null,
       isSample: p.isSample ?? false,
     }));
-    const customIds = new Set(custom.map(c => c.id));
-    const defaults = INITIAL_CATALOG.filter(d => !customIds.has(d.id));
-    return [...defaults, ...custom];
+    return custom;
   }, [docPayload.products]);
 
   // Pure Financial Engine: Menghitung modal bergerak, laba kotor, kas siap setor, dan sisa stok
@@ -353,43 +347,13 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
     previousPayload?: TokoSakalaPayload;
   } | null>(null);
 
-  // Storage Adapters: Offline-First (IndexedDB), Cloud Sync (Supabase), dan Cloud Backup (Google Drive)
-  const [localIndexedDB] = useState(() => new IndexedDBAdapter());
-  const [supabaseAdapter] = useState(() => new SupabaseAdapter());
-  const [syncEngine] = useState(() => new SyncEngine(localIndexedDB, supabaseAdapter));
-  const [syncStatus, setSyncStatus] = useState<SyncEngineStatus>(() => syncEngine.getStatus());
+  // Status jaringan saja; tidak ada database lokal atau antrean transaksi offline.
+  const [syncStatus, setSyncStatus] = useState({
+    isOnline: typeof navigator !== 'undefined' ? navigator.onLine : false,
+    isSyncing: false, pendingCount: 0, lastSyncedAt: null as string | null, lastError: null as string | null,
+  });
 
-  const [driveAdapter] = useState(() => new GoogleDriveAdapter({
-    getAccessToken: () => googleAuth.getValidAccessToken(),
-    userEmail: googleAuth.getUserInfo()?.email || '',
-  }));
-
-  const [authState, setAuthState] = useState<AuthState>(googleAuth.getAuthState());
-  const [authError, setAuthError] = useState<string | null>(googleAuth.getErrorMessage());
-  const [userInfo, setUserInfo] = useState(googleAuth.getUserInfo());
-  const [dataVersion, setDataVersion] = useState<number>(0);
-  const [checksumStatus, setChecksumStatus] = useState<'VALID' | 'CORRUPT' | 'UNCHECKED'>('UNCHECKED');
-  const [lastBackupTime, setLastBackupTime] = useState<string>('Belum ada cadangan');
-  const [backups, setBackups] = useState<BackupMetadata[]>([]);
-  const [isBackingUp, setIsBackingUp] = useState<boolean>(false);
-  const [isCheckingConnection, setIsCheckingConnection] = useState<boolean>(false);
-  const [showRestoreModal, setShowRestoreModal] = useState<boolean>(false);
-  const [showConfigModal, setShowConfigModal] = useState<boolean>(false);
-  const [showSupabaseModal, setShowSupabaseModal] = useState<boolean>(false);
-  const [clientIdInput, setClientIdInput] = useState<string>(googleAuth.getClientId() || '');
-  const [supabaseUrlInput, setSupabaseUrlInput] = useState<string>(() => supabaseAdapter.getCredentials().url || 'https://dvznpniodskujfbdznnv.supabase.co');
-  const [supabaseKeyInput, setSupabaseKeyInput] = useState<string>(() => supabaseAdapter.getCredentials().anonKey || '');
-  const [storageQuota, setStorageQuota] = useState<{ usageBytes: number; limitBytes?: number } | null>(null);
-  const [supabaseUser, setSupabaseUser] = useState<{ email?: string } | null>(null);
-  const [isSendingOtp, setIsSendingOtp] = useState<boolean>(false);
-
-  useEffect(() => {
-    getCurrentOwnerUser().then(u => {
-      if (u) setSupabaseUser({ email: u.email });
-    }).catch(() => {});
-  }, []);
-
-  // Device ID stabil untuk mencegah duplikasi mutasi antar-perangkat
+  // Device ID stabil untuk identifikasi perangkat pada permintaan server.
   const [deviceId] = useState<string>(() => {
     if (typeof localStorage !== 'undefined') {
       let id = localStorage.getItem('toko_sakala_device_id');
@@ -402,227 +366,116 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
     return 'device-primary';
   });
 
-  // Inisialisasi awal dokumen toko secara Offline-First dari IndexedDB
+
   useEffect(() => {
-    localIndexedDB.requestPersistentStorage().catch(() => {});
-
-    localIndexedDB.loadData().then(doc => {
-      const migrated = migrateLegacyPayload(doc.payload);
-      setDocPayload(migrated);
-      setDataVersion(doc.dataVersion);
-      setChecksumStatus('VALID');
-    }).catch(err => {
-      console.warn('Inisialisasi IndexedDB lokal:', err);
-    });
-
-    const unsubSync = syncEngine.subscribe(status => {
-      setSyncStatus(status);
-    });
-    syncEngine.start(30000);
-
+    const updateNetwork = () => setSyncStatus(status => ({
+      ...status,
+      isOnline: typeof navigator !== 'undefined' ? navigator.onLine : false,
+    }));
+    window.addEventListener('online', updateNetwork);
+    window.addEventListener('offline', updateNetwork);
+    updateNetwork();
     return () => {
-      unsubSync();
-      syncEngine.stop();
+      window.removeEventListener('online', updateNetwork);
+      window.removeEventListener('offline', updateNetwork);
     };
-  }, [localIndexedDB, syncEngine]);
+  }, []);
 
-  // Subscribe ke status otentikasi Google Identity Services
   useEffect(() => {
-    const unsubscribe = googleAuth.subscribe((state, err) => {
-      setAuthState(state);
-      setAuthError(err || null);
-      const user = googleAuth.getUserInfo();
-      if (user) {
-        setUserInfo(user);
-      }
-    });
-
-    // Jika Google Drive terhubung, sinkronkan daftar cadangan dan status kuota
-    if (googleAuth.getAuthState() === 'CONNECTED') {
-      driveAdapter.loadData().then(doc => {
-        // Jika data Drive lebih mutakhir daripada lokal, sinkronkan
-        if (doc.dataVersion > dataVersion) {
-          const migrated = migrateLegacyPayload(doc.payload);
-          setDocPayload(migrated);
-          setDataVersion(doc.dataVersion);
-          setChecksumStatus('VALID');
-        }
-      }).catch(err => {
-        console.warn('Gagal memuat dokumen Google Drive:', err);
-      });
-
-      driveAdapter.testConnection().then(conn => {
-        if (conn.ok && conn.storageQuota) {
-          setStorageQuota(conn.storageQuota);
-        }
-      }).catch(() => {});
-
-      driveAdapter.listBackups().then(b => {
-        if (b.length > 0) {
-          setBackups(b);
-          setLastBackupTime(new Date(b[0].createdAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB');
-        }
-      }).catch(() => {});
+    if (catalogList.length > 0 && !catalogList.some(product => product.id === selectedProduct.id)) {
+      setSelectedProduct(catalogList[0]);
     }
+  }, [catalogList, selectedProduct.id]);
 
-    return () => unsubscribe();
-  }, [driveAdapter, dataVersion]);
-
-  const handleConnectGoogle = async () => {
-    if (authState === 'UNCONFIGURED') {
-      setShowConfigModal(true);
-      return;
+  useEffect(() => {
+    if (catalogList.length > 0 && !catalogList.some(product => product.id === damageProductId)) {
+      setDamageProductId(catalogList[0].id);
     }
-    try {
-      showToast('Membuka jendela otorisasi Google...');
-      await googleAuth.requestAccessToken(false);
-      showToast('Otorisasi Google Drive berhasil!');
-      
+  }, [catalogList, damageProductId]);
+
+  const fetchAuthoritativeSnapshot = async (): Promise<{ payload: TokoSakalaPayload; lastSeq: number }> => {
+    if (!(await checkApiReady())) throw new Error('API atau koneksi Neon belum siap');
+    const remote = await readEvents();
+    return {
+      payload: eventsToPayload(remote.map(toLedgerEvent)),
+      lastSeq: remote.reduce((max, event) => Math.max(max, Number(event.seq)), 0),
+    };
+  };
+
+  // Verify the owner session before reading any business data from Neon.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      setSyncStatus(s => ({ ...s, isSyncing: true, lastError: null }));
       try {
-        const doc = await driveAdapter.loadData();
-        setDocPayload(doc.payload);
-        setDataVersion(doc.dataVersion);
-        setChecksumStatus('VALID');
-      } catch (loadErr) {
-        console.warn('Gagal memuat data setelah otorisasi:', loadErr);
+        const authenticated = await checkOwnerSession();
+        if (cancelled) return;
+        if (authenticated) {
+          const snapshot = await fetchAuthoritativeSnapshot();
+          if (cancelled) return;
+          setDocPayload(snapshot.payload);
+          setLastLoadedSeq(snapshot.lastSeq);
+          setServerDataLoaded(true);
+          setOwnerAuthenticated(true);
+          setSyncStatus(s => ({ ...s, isSyncing: false, lastSyncedAt: new Date().toISOString(), lastError: null }));
+        } else {
+          setOwnerAuthenticated(false);
+          setSyncStatus(s => ({ ...s, isSyncing: false, lastError: null }));
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setOwnerAuthenticated(false);
+          const message = error instanceof Error ? error.message : 'Gagal memuat data server';
+          setSyncStatus(s => ({ ...s, isSyncing: false, lastError: message }));
+          showToast(`Koneksi data gagal: ${message}`);
+        }
+      } finally {
+        if (!cancelled) setOwnerSessionChecked(true);
       }
+    })();
+    return () => { cancelled = true; };
+  }, []);
 
-      const conn = await driveAdapter.testConnection();
-      if (conn.ok && conn.storageQuota) {
-        setStorageQuota(conn.storageQuota);
-      }
-      const driveBackups = await driveAdapter.listBackups();
-      if (driveBackups.length > 0) {
-        setBackups(driveBackups);
-        setLastBackupTime(new Date(driveBackups[0].createdAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB');
-      }
-    } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'Otorisasi Google gagal.');
-    }
-  };
-
-  const handleDisconnectGoogle = async () => {
-    await googleAuth.disconnect();
-    await driveAdapter.disconnect();
-    setStorageQuota(null);
-    showToast('Sesi Google Drive telah diputuskan.');
-  };
-
-  const handleTestConnection = async () => {
-    setIsCheckingConnection(true);
+  const handleOwnerLogin = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!ownerKeyInput.trim() || ownerAuthBusy) return;
+    setOwnerAuthBusy(true);
+    setOwnerAuthError(null);
     try {
-      const conn = await driveAdapter.testConnection();
-      if (conn.ok) {
-        const usageMb = conn.storageQuota ? (conn.storageQuota.usageBytes / (1024 * 1024)).toFixed(2) : '0';
-        setStorageQuota(conn.storageQuota ?? null);
-        showToast(`Koneksi aktif! (${conn.email} • Terpakai: ${usageMb} MB)`);
-      } else {
-        showToast(`Koneksi gagal: ${conn.error}`);
-      }
-    } catch (err) {
-      showToast(`Kesalahan: ${err instanceof Error ? err.message : 'Koneksi gagal'}`);
+      await createOwnerSession(ownerKeyInput.trim());
+      const snapshot = await fetchAuthoritativeSnapshot();
+      setDocPayload(snapshot.payload);
+      setLastLoadedSeq(snapshot.lastSeq);
+      setServerDataLoaded(true);
+      setOwnerAuthenticated(true);
+      setOwnerKeyInput('');
+      setSyncStatus(s => ({ ...s, isSyncing: false, lastSyncedAt: new Date().toISOString(), lastError: null }));
+    } catch (error) {
+      const message = error instanceof ApiError
+        ? error.code === 'INVALID_OWNER_CREDENTIALS' ? 'Kunci pemilik tidak valid.' : error.code
+        : error instanceof Error ? error.message : 'Autentikasi gagal.';
+      setOwnerAuthError(message);
+      setOwnerAuthenticated(false);
+      setSyncStatus(s => ({ ...s, isSyncing: false, lastError: message }));
     } finally {
-      setIsCheckingConnection(false);
+      setOwnerSessionChecked(true);
+      setOwnerAuthBusy(false);
     }
   };
 
-  const handleSyncCloudNow = async () => {
-    showToast('Menjalankan sinkronisasi dua arah...');
-    const res = await syncEngine.syncNow();
-    if (res.success) {
-      const freshDoc = await localIndexedDB.loadData();
-      setDocPayload(freshDoc.payload);
-      setDataVersion(freshDoc.dataVersion);
-      showToast(`Sinkronisasi selesai! ${res.syncedCount} mutasi dikirim${res.pulledUpdate ? ', pembaruan cloud diterapkan' : ''}.`);
-    } else {
-      showToast(`Status sinkronisasi: ${res.error || 'Gagal tersinkron'}`);
-    }
-  };
-
-  const handleSaveSupabaseConfig = () => {
-    const url = supabaseUrlInput.trim();
-    const key = supabaseKeyInput.trim();
-    if (!url || !key) {
-      showToast('URL dan Anon Key Supabase tidak boleh kosong.');
-      return;
-    }
-    supabaseAdapter.setRuntimeCredentials(url, key);
-    setShowSupabaseModal(false);
-    showToast('Konfigurasi Supabase tersimpan! Mencoba sinkronisasi...');
-    syncEngine.syncNow().catch(() => {});
-  };
-
-  const handleResetSupabaseConfig = () => {
-    supabaseAdapter.clearRuntimeCredentials();
-    setSupabaseUrlInput('');
-    setSupabaseKeyInput('');
-    setSupabaseUser(null);
-    setShowSupabaseModal(false);
-    showToast('Kredensial Supabase telah di-reset.');
-  };
-
-  const handleSendMagicLink = async () => {
-    if (!supabaseAdapter.isConfigured()) {
-      showToast('Konfigurasi URL dan Anon Key Supabase terlebih dahulu.');
-      return;
-    }
-    setIsSendingOtp(true);
+  const handleOwnerLogout = async () => {
     try {
-      const res = await signInOwnerWithOtp('adizseptian@gmail.com');
-      if (res.success) {
-        showToast('Tautan masuk (Magic Link) berhasil dikirim ke adizseptian@gmail.com! Silakan periksa email Anda.');
-      } else {
-        showToast(`Gagal: ${res.error}`);
-      }
-    } finally {
-      setIsSendingOtp(false);
-    }
-  };
-
-  const handleSignOutSupabase = async () => {
-    await signOutOwner();
-    setSupabaseUser(null);
-    showToast('Telah keluar dari sesi Supabase Auth.');
-  };
-
-  const handleExportJson = async () => {
-    try {
-      const jsonStr = await localIndexedDB.exportAsJson();
-      const blob = new Blob([jsonStr], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `toko-sakala-data-v${dataVersion}-${new Date().toISOString().split('T')[0]}.json`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      showToast('Cadangan file JSON berhasil diunduh!');
-    } catch (err) {
-      showToast(`Gagal mengekspor file: ${err instanceof Error ? err.message : 'Error'}`);
-    }
-  };
-
-  const handleImportJsonFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    try {
-      showToast('Membaca file cadangan JSON...');
-      const text = await file.text();
-      const res = await localIndexedDB.importFromJson(text);
-      if (res.success) {
-        const freshDoc = await localIndexedDB.loadData();
-        setDocPayload(freshDoc.payload);
-        setDataVersion(freshDoc.dataVersion);
-        setChecksumStatus('VALID');
-        showToast(`Data berhasil dipulihkan dari file JSON (v${freshDoc.dataVersion})!`);
-      } else {
-        showToast(`Impor gagal: ${res.error}`);
-      }
-    } catch (err) {
-      showToast(`Gagal membaca file: ${err instanceof Error ? err.message : 'Error'}`);
-    } finally {
-      e.target.value = '';
+      await endOwnerSession();
+      setOwnerAuthenticated(false);
+      setServerDataLoaded(false);
+      setDocPayload(createDefaultPayload());
+      setLastLoadedSeq(0);
+      setOwnerKeyInput('');
+      setOwnerAuthError(null);
+      setCurrentScreen('beranda');
+      showToast('Sesi pemilik ditutup');
+    } catch {
+      showToast('Sesi belum dapat ditutup. Periksa koneksi lalu coba lagi.');
     }
   };
 
@@ -630,44 +483,75 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
     nextPayload: TokoSakalaPayload,
     successTitle: string
   ): Promise<boolean> => {
+    if (!navigator.onLine) {
+      showToast('Tidak ada koneksi internet. Transaksi belum disimpan.');
+      return false;
+    }
+    if (!serverDataLoaded) {
+      showToast('Data server belum berhasil dimuat. Coba muat ulang aplikasi.');
+      return false;
+    }
+    setSyncStatus(s => ({ ...s, isSyncing: true, lastError: null }));
     try {
-      // 1. Simpan ke IndexedDB lokal (offline-first menjamin persistensi langsung di browser)
-      const idempotencyKey = `tx-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`;
-      const localRes = await localIndexedDB.saveData(nextPayload, dataVersion > 0 ? dataVersion : undefined, {
-        idempotencyKey,
-        deviceId,
-      });
-      if (!localRes.success) {
-        showToast(`Gagal menyimpan ke penyimpanan lokal: ${localRes.error}`);
+      const remote = await readEvents();
+      const remoteLastSeq = remote.reduce((max, event) => Math.max(max, Number(event.seq)), 0);
+      if (remoteLastSeq !== lastLoadedSeq) {
+        const latestPayload = eventsToPayload(remote.map(toLedgerEvent));
+        setDocPayload(latestPayload);
+        setLastLoadedSeq(remoteLastSeq);
+        setSyncStatus(s => ({ ...s, isSyncing: false, lastSyncedAt: new Date().toISOString(), lastError: 'Data berubah dari perangkat lain' }));
+        showToast('Data berubah dari perangkat lain. Data terbaru dimuat; periksa lalu ulangi tindakan.');
         return false;
       }
-
-      setDocPayload(nextPayload);
-      setDataVersion(localRes.dataVersion);
-      setChecksumStatus('VALID');
-
-      // 2. Jika Supabase dikonfigurasi & perangkat online, sinkronkan otomatis
-      if (supabaseAdapter.isConfigured() && (typeof navigator === 'undefined' || navigator.onLine)) {
-        syncEngine.syncNow().then(syncRes => {
-          if (syncRes.success) {
-            showToast(`${successTitle} tersimpan di IndexedDB & tersinkron ke Supabase (v${localRes.dataVersion})!`);
-          } else {
-            showToast(`${successTitle} tersimpan di IndexedDB lokal (v${localRes.dataVersion}). Menunggu jaringan/sinkronisasi.`);
-          }
-        }).catch(() => {
-          showToast(`${successTitle} tersimpan di IndexedDB lokal (v${localRes.dataVersion})!`);
-        });
-      } else if (authState === 'CONNECTED') {
-        // Jika Google Drive terhubung, kirim juga salinan ke Google Drive
-        driveAdapter.saveData(nextPayload, localRes.dataVersion).catch(() => {});
-        showToast(`${successTitle} tersimpan ke IndexedDB & Google Drive (v${localRes.dataVersion})!`);
-      } else {
-        showToast(`${successTitle} berhasil disimpan ke IndexedDB lokal (v${localRes.dataVersion})!`);
+      const previous = docPayload;
+      const existingIds = new Set(remote.map(event => event.id));
+      const outgoing = payloadToEvents(nextPayload, previous).filter(event => !existingIds.has(event.id));
+      if (outgoing.length > 0) {
+        await appendEventsBatch(lastLoadedSeq, outgoing.map(event => ({
+          id: event.id,
+          kind: event.kind,
+          occurredAt: event.occurredAt,
+          occurredPrecision: event.occurredPrecision ?? (event.occurredAt === null ? 'NOT_APPLICABLE' : 'INSTANT'),
+          idempotencyKey: event.idempotencyKey,
+          payload: event.payload,
+          supersedesEventId: event.supersedesEventId ?? null,
+        })));
       }
-
+      const verifiedRemote = await readEvents();
+      const verifiedPayload = eventsToPayload(verifiedRemote.map(toLedgerEvent));
+      const verifiedLastSeq = verifiedRemote.reduce((max, event) => Math.max(max, Number(event.seq)), 0);
+      setDocPayload(verifiedPayload);
+      setLastLoadedSeq(verifiedLastSeq);
+      setSyncStatus(s => ({ ...s, isSyncing: false, lastSyncedAt: new Date().toISOString(), lastError: null }));
+      showToast(`${successTitle} tersimpan di server`);
       return true;
-    } catch (err) {
-      showToast(`Gagal: ${err instanceof Error ? err.message : 'Kesalahan jaringan'}`);
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401 && error.code === 'OWNER_SESSION_REQUIRED') {
+        setOwnerAuthenticated(false);
+        setServerDataLoaded(false);
+        setDocPayload(createDefaultPayload());
+        setLastLoadedSeq(0);
+        setOwnerAuthError('Sesi pemilik berakhir. Masuk kembali untuk melanjutkan.');
+        setSyncStatus(s => ({ ...s, isSyncing: false, lastError: 'Sesi pemilik berakhir' }));
+        showToast('Sesi pemilik berakhir. Silakan masuk kembali.');
+        return false;
+      }
+      if (error instanceof ApiError && error.status === 409 && error.code === 'SEQUENCE_CONFLICT') {
+        try {
+          const latest = await readEvents();
+          setDocPayload(eventsToPayload(latest.map(toLedgerEvent)));
+          setLastLoadedSeq(latest.reduce((max, event) => Math.max(max, Number(event.seq)), 0));
+          setSyncStatus(s => ({ ...s, isSyncing: false, lastSyncedAt: new Date().toISOString(), lastError: 'Data berubah dari perangkat lain' }));
+          showToast('Data berubah dari perangkat lain. Data terbaru dimuat; periksa lalu ulangi tindakan.');
+        } catch {
+          setSyncStatus(s => ({ ...s, isSyncing: false, lastError: 'Konflik data dan gagal memuat ulang' }));
+          showToast('Terjadi konflik data. Muat ulang aplikasi sebelum mencoba lagi.');
+        }
+        return false;
+      }
+      const message = error instanceof Error ? error.message : 'Gagal menyimpan transaksi';
+      setSyncStatus(s => ({ ...s, isSyncing: false, lastError: message }));
+      showToast(`Gagal menyimpan: ${message}`);
       return false;
     }
   };
@@ -1320,62 +1204,6 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
     }
   };
 
-  const handleManualBackup = async () => {
-    if (authState !== 'CONNECTED') {
-      showToast('Hubungkan akun Google Drive terlebih dahulu.');
-      return;
-    }
-    setIsBackingUp(true);
-    try {
-      const meta = await driveAdapter.createBackup('Cadangan Manual Pengguna');
-      setBackups(prev => [meta, ...prev]);
-      setLastBackupTime(new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB');
-      showToast(`Cadangan Google Drive tersimpan: ${meta.fileName}`);
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Gagal membuat cadangan ke Google Drive.');
-    } finally {
-      setIsBackingUp(false);
-    }
-  };
-
-  const handleRestoreBackup = async (backupId: string) => {
-    try {
-      showToast('Memulihkan cadangan & mengamankan snapshot...');
-      const res = await driveAdapter.restoreBackup(backupId);
-      if (res.success) {
-        // Finding 8: Muat ulang dokumen ke seluruh state aplikasi
-        const freshDoc = await driveAdapter.loadData();
-        setDocPayload(freshDoc.payload);
-        setDataVersion(freshDoc.dataVersion);
-        setChecksumStatus('VALID');
-        setShowRestoreModal(false);
-        showToast(`Data berhasil dipulihkan ke versi v${freshDoc.dataVersion}! Seluruh state aplikasi telah dimuat ulang.`);
-      } else {
-        showToast(`Pemulihan gagal: ${res.error}`);
-      }
-    } catch (err) {
-      showToast(`Gagal: ${err instanceof Error ? err.message : 'Kesalahan pemulihan'}`);
-    }
-  };
-
-  const handleSaveClientId = () => {
-    const val = clientIdInput.trim();
-    if (!val) {
-      showToast('Client ID tidak boleh kosong.');
-      return;
-    }
-    googleAuth.setClientId(val);
-    setShowConfigModal(false);
-    showToast('OAuth Client ID tersimpan di sesi peramban.');
-  };
-
-  const handleResetClientId = () => {
-    googleAuth.clearRuntimeClientId();
-    setClientIdInput('');
-    setShowConfigModal(false);
-    showToast('Client ID di-reset ke nilai bawaan.');
-  };
-
   const showToast = (msg: string) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 3500);
@@ -1837,6 +1665,40 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
 
   return (
     <div className="shell" data-theme={theme}>
+      {!ownerSessionChecked || !ownerAuthenticated ? (
+        <div role="dialog" aria-modal="true" aria-labelledby="owner-auth-title" style={{
+          position: 'fixed', inset: 0, zIndex: 20000, display: 'grid', placeItems: 'center',
+          padding: '24px', background: 'rgba(15, 23, 42, 0.88)', backdropFilter: 'blur(12px)'
+        }}>
+          <form onSubmit={handleOwnerLogin} style={{
+            width: '100%', maxWidth: '380px', padding: '26px', borderRadius: '20px',
+            background: '#fff', color: '#172033', boxShadow: '0 24px 80px rgba(0,0,0,.28)'
+          }}>
+            <div style={{ width: '48px', height: '48px', borderRadius: '14px', background: '#fff1e8', color: '#ea580c', display: 'grid', placeItems: 'center', marginBottom: '18px' }}>
+              <KeyRound size={23} />
+            </div>
+            <h1 id="owner-auth-title" style={{ margin: '0 0 8px', fontSize: '21px', fontWeight: 900 }}>Akses Pemilik TOKO SAKALA</h1>
+            {!ownerSessionChecked ? (
+              <p style={{ margin: 0, color: '#64748b', fontSize: '13px' }}>Memeriksa sesi keamanan...</p>
+            ) : (
+              <>
+                <p style={{ margin: '0 0 18px', color: '#64748b', fontSize: '13px', lineHeight: 1.5 }}>Masukkan kunci pemilik untuk membuka data toko. Kunci tidak disimpan di perangkat.</p>
+                <label htmlFor="owner-api-key" style={{ display: 'block', marginBottom: '7px', fontSize: '12px', fontWeight: 800 }}>Kunci akses pemilik</label>
+                <input id="owner-api-key" type="password" autoComplete="current-password" value={ownerKeyInput}
+                  onChange={e => setOwnerKeyInput(e.target.value)} required
+                  style={{ width: '100%', minHeight: '48px', boxSizing: 'border-box', border: '1px solid #cbd5e1', borderRadius: '10px', padding: '0 12px', fontSize: '15px' }}
+                  placeholder="Masukkan kunci akses" />
+                {ownerAuthError && <p role="alert" style={{ color: '#b91c1c', fontSize: '12px', margin: '10px 0 0' }}>{ownerAuthError}</p>}
+                <button type="submit" disabled={ownerAuthBusy || !ownerKeyInput.trim()} style={{
+                  width: '100%', minHeight: '48px', marginTop: '16px', border: 0, borderRadius: '10px',
+                  background: '#ea580c', color: '#fff', fontWeight: 850, fontSize: '14px', opacity: ownerAuthBusy ? .7 : 1
+                }}>{ownerAuthBusy ? 'Memverifikasi...' : 'Masuk ke TOKO SAKALA'}</button>
+              </>
+            )}
+          </form>
+        </div>
+      ) : null}
+
       {/* Accessibility skip link */}
       <a href="#main" className="skip">Lewati ke konten utama</a>
 
@@ -1940,13 +1802,10 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                 ? 'Menyinkronkan...'
                 : syncStatus.pendingCount > 0
                 ? 'Menunggu sinkronisasi'
-                : supabaseAdapter.isConfigured()
-                ? 'Tersinkronisasi'
-                : 'Tersimpan (lokal)'}
+                : serverDataLoaded ? 'Terhubung ke Neon' : 'API belum terhubung'}
             </span>
           </div>
           <span style={{ fontSize: '10px', color: 'var(--muted)', display: 'block', marginTop: '4px' }}>
-            Versi Data: {dataVersion === 0 ? '—' : `v${dataVersion}`} • SHA-256 {checksumStatus === 'VALID' ? 'Valid' : 'Belum Diperiksa'}
           </span>
           <span style={{ fontSize: '9px', color: 'var(--muted)', display: 'block', marginTop: '2px' }}>
             ID: {deviceId.substring(0, 16)}
@@ -1983,9 +1842,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                     ? 'Sinkron...'
                     : syncStatus.pendingCount > 0
                     ? 'Menunggu'
-                    : supabaseAdapter.isConfigured()
-                    ? 'Tersinkron'
-                    : 'Lokal'}
+                    : serverDataLoaded ? 'Terhubung' : 'API belum terhubung'}
                 </span>
               </div>
             </div>
@@ -5364,241 +5221,52 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
               </div>
             </div>
 
-            {/* SEKSI 2: CADANGAN & SINKRONISASI */}
+            {/* SEKSI 2: STATUS PENYIMPANAN SERVER */}
             <div>
-              <div className="settings-section-label">
-                <span>Cadangan & Sinkronisasi</span>
-                <span style={{ fontSize: '10px', fontWeight: 700, textTransform: 'none', letterSpacing: 0 }}>
-                  {syncStatus.isOnline ? 'Online' : 'Offline'}
-                </span>
-              </div>
+              <div className="settings-section-label"><span>Penyimpanan Data</span><span style={{ fontSize: '10px', fontWeight: 700, textTransform: 'none', letterSpacing: 0 }}>{syncStatus.isOnline ? 'Online' : 'Offline'}</span></div>
               <div className="menu-inset-group" style={{ marginBottom: 0 }}>
-                {/* Sub-blok A: Penyimpanan Perangkat */}
                 <div className="settings-row-item">
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0, flex: 1 }}>
-                    <div className="menu-inset-icon orange">
-                      <Database size={18} />
-                    </div>
-                    <div className="menu-inset-text">
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <span className="settings-status-dot ok" />
-                        <span className="menu-inset-title">Penyimpanan Perangkat</span>
-                      </div>
-                      <span className="menu-inset-meta">
-                        {checksumStatus === 'VALID' ? 'Data terverifikasi' : 'Tersimpan lokal'}
-                        {dataVersion > 0 ? ` · v${dataVersion}` : ''}
-                        {syncStatus.pendingCount > 0 ? ` · ${syncStatus.pendingCount} tertunda` : ''}
-                      </span>
-                    </div>
+                  <div className="menu-inset-icon orange"><Server size={18} /></div>
+                  <div className="menu-inset-text">
+                    <span className="menu-inset-title">Neon melalui Cloudflare Worker</span>
+                    <span className="menu-inset-meta">
+                      {serverDataLoaded
+                        ? 'Terhubung · data dibaca dari server dan transaksi dapat disimpan'
+                        : syncStatus.isSyncing
+                        ? 'Menghubungkan ke API dan Neon...'
+                        : syncStatus.lastError
+                        ? `Gagal terhubung · ${syncStatus.lastError}`
+                        : 'Belum terverifikasi · periksa koneksi API'}
+                    </span>
                   </div>
                 </div>
-                <div className="settings-action-strip">
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    onClick={handleExportJson}
-                    style={{ flex: 1, minHeight: '44px', fontSize: '12px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
-                  >
-                    <Download size={15} />
-                    <span>Unduh JSON</span>
-                  </button>
-                  <label
-                    className="btn btn-paper"
-                    style={{
-                      flex: 1,
-                      minHeight: '44px',
-                      fontSize: '12px',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      cursor: 'pointer',
-                      gap: '6px'
-                    }}
-                  >
-                    <Upload size={15} />
-                    <span>Pulihkan JSON</span>
-                    <input
-                      type="file"
-                      accept=".json,application/json"
-                      onChange={handleImportJsonFile}
-                      style={{ display: 'none' }}
-                    />
-                  </label>
-                </div>
-
-                {/* Sub-blok B: Cloud Supabase */}
-                <div className="settings-row-item">
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0, flex: 1 }}>
-                    <div className="menu-inset-icon blue">
-                      <Server size={18} />
-                    </div>
-                    <div className="menu-inset-text">
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <span className={`settings-status-dot ${supabaseAdapter.isConfigured() ? (syncStatus.lastError ? 'err' : 'ok') : 'idle'}`} />
-                        <span className="menu-inset-title">Cloud Supabase</span>
-                      </div>
-                      <span className="menu-inset-meta">
-                        {supabaseAdapter.isConfigured()
-                          ? (syncStatus.lastSyncedAt
-                              ? `Tersinkron ${new Date(syncStatus.lastSyncedAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })} WIB`
-                              : 'Terkonfigurasi · Siap sinkron')
-                          : 'Belum dikonfigurasi'}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-                {syncStatus.lastError && (
-                  <div style={{ padding: '8px 16px', background: '#ffebe6', color: '#900', fontSize: '11px', borderBottom: '1px solid rgba(32, 33, 31, 0.08)' }}>
-                    <strong>Catatan Sinkronisasi:</strong> {syncStatus.lastError}
-                  </div>
-                )}
-                <div className="settings-action-strip">
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    onClick={handleSyncCloudNow}
-                    disabled={syncStatus.isSyncing}
-                    style={{ flex: 1, minHeight: '44px', fontSize: '12px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
-                  >
-                    <RefreshCw size={15} className={syncStatus.isSyncing ? 'spin' : ''} />
-                    <span>{syncStatus.isSyncing ? 'Menyinkronkan...' : 'Sinkronkan Sekarang'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-paper"
-                    onClick={() => setShowSupabaseModal(true)}
-                    style={{ flex: 1, minHeight: '44px', fontSize: '12px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
-                  >
-                    <KeyRound size={15} />
-                    <span>Kredensial Cloud</span>
-                  </button>
-                </div>
-
-                {/* Sub-blok C: Google Drive */}
-                <div className="settings-row-item">
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0, flex: 1 }}>
-                    <div className="menu-inset-icon orange">
-                      <Cloud size={18} />
-                    </div>
-                    <div className="menu-inset-text">
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <span className={`settings-status-dot ${
-                          authState === 'CONNECTED'
-                            ? 'ok'
-                            : authState === 'ERROR'
-                            ? 'err'
-                            : (authState === 'UNCONFIGURED' || authState === 'EXPIRED')
-                            ? 'warn'
-                            : 'idle'
-                        }`} />
-                        <span className="menu-inset-title">Google Drive</span>
-                      </div>
-                      <span className="menu-inset-meta">
-                        {userInfo?.email
-                          ? userInfo.email
-                          : authState === 'CONNECTED'
-                          ? 'Terhubung'
-                          : authState === 'UNCONFIGURED'
-                          ? 'Perlu Client ID'
-                          : authState === 'EXPIRED'
-                          ? 'Sesi kedaluwarsa'
-                          : 'Belum terhubung'}
-                        {lastBackupTime && lastBackupTime !== 'Belum pernah' ? ` · ${lastBackupTime}` : ''}
-                        {storageQuota ? ` · ${(storageQuota.usageBytes / (1024 * 1024)).toFixed(1)} MB` : ''}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-                {authState === 'ERROR' && authError && (
-                  <div style={{ padding: '8px 16px', background: '#ffebe6', color: '#900', fontSize: '11px', display: 'flex', alignItems: 'center', gap: '6px', borderBottom: '1px solid rgba(32, 33, 31, 0.08)' }}>
-                    <XCircle size={14} style={{ flexShrink: 0 }} />
-                    <span><strong>Gagal Otorisasi:</strong> {authError}</span>
-                  </div>
-                )}
-                {authState === 'EXPIRED' && (
-                  <div style={{ padding: '8px 16px', background: 'var(--amber-pale)', color: 'var(--ink)', fontSize: '11px', borderBottom: '1px solid rgba(32, 33, 31, 0.08)' }}>
-                    Sesi Google kedaluwarsa. Hubungkan ulang untuk melanjutkan cadangan Drive.
-                  </div>
-                )}
-                <div className="settings-action-strip">
-                  {authState === 'CONNECTED' ? (
-                    <>
-                      <button
-                        type="button"
-                        className="btn btn-primary"
-                        onClick={handleManualBackup}
-                        disabled={isBackingUp}
-                        style={{ flex: '1 1 100%', minHeight: '44px', fontSize: '12px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
-                      >
-                        <HardDrive size={15} />
-                        <span>{isBackingUp ? 'Membuat Cadangan...' : 'Cadangkan ke Drive'}</span>
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-paper"
-                        onClick={() => setShowRestoreModal(true)}
-                        style={{ flex: 1, minHeight: '44px', fontSize: '12px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '5px' }}
-                      >
-                        <History size={15} />
-                        <span>Pulihkan ({backups.length})</span>
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-paper"
-                        onClick={handleTestConnection}
-                        disabled={isCheckingConnection}
-                        style={{ flex: 1, minHeight: '44px', fontSize: '12px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '5px' }}
-                      >
-                        <RefreshCw size={15} className={isCheckingConnection ? 'spin' : ''} />
-                        <span>{isCheckingConnection ? 'Menguji...' : 'Tes Sambungan'}</span>
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-paper"
-                        onClick={handleDisconnectGoogle}
-                        style={{ flex: '1 1 100%', minHeight: '44px', fontSize: '12px', color: 'var(--red)', borderColor: '#ffd0c4' }}
-                      >
-                        Putuskan Sesi Google Drive
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        className="btn btn-primary"
-                        onClick={handleConnectGoogle}
-                        disabled={authState === 'CONNECTING'}
-                        style={{ flex: 1, minHeight: '44px', fontSize: '12px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
-                      >
-                        <Cloud size={15} />
-                        <span>
-                          {authState === 'CONNECTING'
-                            ? 'Membuka...'
-                            : authState === 'UNCONFIGURED'
-                            ? 'Konfigurasi Google Client ID'
-                            : authState === 'EXPIRED'
-                            ? 'Otorisasi Ulang Akun'
-                            : 'Hubungkan Google Drive'}
-                        </span>
-                      </button>
-                      {authState !== 'UNCONFIGURED' && (
-                        <button
-                          type="button"
-                          className="btn btn-paper"
-                          onClick={() => setShowConfigModal(true)}
-                          style={{ minHeight: '44px', fontSize: '12px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '5px', padding: '0 12px' }}
-                        >
-                          <KeyRound size={14} />
-                          <span>Ubah Client ID</span>
-                        </button>
-                      )}
-                    </>
-                  )}
+                <div style={{ padding: '12px 16px', fontSize: '11px', lineHeight: 1.5, color: 'var(--muted)' }}>
+                  {serverDataLoaded
+                    ? 'Neon adalah sumber data utama. Transaksi dikirim melalui Cloudflare Worker dan diverifikasi kembali dari server.'
+                    : 'Status server belum terverifikasi. Aplikasi akan menampilkan status aktif setelah berhasil membaca data melalui Cloudflare Worker.'}
                 </div>
               </div>
             </div>
 
-            {/* SEKSI 3: DATA CONTOH & PRIVASI */}
+            {/* SEKSI 3: KEAMANAN AKSES */}
+            <div>
+              <div className="settings-section-label"><span>Keamanan Akses</span></div>
+              <div className="menu-inset-group" style={{ marginBottom: 0 }}>
+                <div className="settings-row-item">
+                  <div className="menu-inset-icon dark"><ShieldCheck size={18} /></div>
+                  <div className="menu-inset-text">
+                    <span className="menu-inset-title">Sesi pemilik aktif</span>
+                    <span className="menu-inset-meta">Sesi berakhir otomatis setelah masa berlaku keamanan habis</span>
+                  </div>
+                  <button type="button" className="btn btn-paper" onClick={handleOwnerLogout}
+                    style={{ minHeight: '42px', fontSize: '12px', padding: '6px 12px', color: 'var(--red)', borderColor: '#ffd0c4' }}>
+                    Keluar
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* SEKSI 4: DATA CONTOH & PRIVASI */}
             <div>
               <div className="settings-section-label">
                 <span>Data Contoh Simulasi</span>
@@ -5658,518 +5326,10 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
 
             <div className="pro-hint-bar" style={{ justifyContent: 'center', padding: '2px 8px 4px' }}>
               <ShieldCheck size={14} color="var(--orange)" />
-              <span>Data tersimpan lokal di perangkat · Asisten AI nonaktif default</span>
+              <span>Sesi pemilik terlindungi · Neon menjadi sumber data utama</span>
             </div>
 
-            {/* Modal Dialog Pulihkan Cadangan (Restore) */}
-            {showRestoreModal && (
-              <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="restore-title" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', display: 'grid', placeItems: 'center', zIndex: 9999, padding: '16px' }}>
-                <div className="form-card" style={{ maxWidth: '420px', width: '100%', maxHeight: '90vh', overflowY: 'auto' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                    <h3 id="restore-title" className="form-card-title" style={{ margin: 0 }}>Daftar Cadangan Google Drive</h3>
-                    <button
-                      type="button"
-                      onClick={() => setShowRestoreModal(false)}
-                      style={{ padding: '6px 10px', minHeight: '44px', minWidth: '44px', fontWeight: 900 }}
-                      aria-label="Tutup dialog"
-                    >
-                      ✕
-                    </button>
-                  </div>
 
-                  <div style={{ padding: '10px', background: 'var(--blue-pale)', borderRadius: '8px', border: '1px solid var(--blue)', fontSize: '11px', color: 'var(--ink)', marginBottom: '14px' }}>
-                    <strong>Proteksi Pemulihan Otomatis:</strong>
-                    <p style={{ marginTop: '2px' }}>
-                      Sebelum data ditimpa, sistem akan secara otomatis menyimpan snapshot pengaman data saat ini.
-                    </p>
-                  </div>
-
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '16px' }}>
-                    {backups.map(b => (
-                      <div
-                        key={b.id}
-                        style={{
-                          padding: '10px',
-                          border: '1.5px solid var(--line)',
-                          borderRadius: '8px',
-                          background: 'var(--paper)',
-                        }}
-                      >
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                          <div>
-                            <strong style={{ fontSize: '12px', display: 'block' }}>{b.fileName}</strong>
-                            <span style={{ fontSize: '11px', color: 'var(--muted)' }}>
-                              Versi {b.dataVersion} • {b.byteSize} bytes • {b.label ?? 'Cadangan'}
-                            </span>
-                          </div>
-                          <button
-                            type="button"
-                            className="btn btn-paper"
-                            onClick={() => handleRestoreBackup(b.id)}
-                            style={{ minHeight: '44px', padding: '6px 12px', fontSize: '11px' }}
-                          >
-                            Pulihkan
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-
-                  <button
-                    type="button"
-                    className="btn btn-paper"
-                    onClick={() => setShowRestoreModal(false)}
-                    style={{ minHeight: '44px', width: '100%' }}
-                  >
-                    Tutup
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* Modal Dialog Konfigurasi OAuth Client ID & Origins */}
-            {showConfigModal && (
-              <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="oauth-config-title" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', display: 'grid', placeItems: 'center', zIndex: 9999, padding: '16px' }}>
-                <div className="form-card" style={{ maxWidth: '440px', width: '100%', maxHeight: '90vh', overflowY: 'auto' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <KeyRound size={20} color="var(--orange)" />
-                      <h3 id="oauth-config-title" className="form-card-title" style={{ margin: 0 }}>Konfigurasi Google OAuth 2.0</h3>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setShowConfigModal(false)}
-                      style={{ padding: '6px 10px', minHeight: '44px', minWidth: '44px', fontWeight: 900 }}
-                      aria-label="Tutup dialog konfigurasi"
-                    >
-                      ✕
-                    </button>
-                  </div>
-
-                  <p style={{ fontSize: '12px', color: 'var(--muted)', marginBottom: '14px', lineHeight: '1.4' }}>
-                    Aplikasi ini menggunakan Google Identity Services (GIS) sisi peramban untuk mengakses Google Drive tanpa server perantara berbayar (Anggaran <strong>Rp0</strong>).
-                  </p>
-
-                  {/* Authorized JavaScript Origin Card */}
-                  <div style={{ padding: '10px 12px', background: 'var(--paper)', border: '1.5px solid var(--line)', borderRadius: '8px', marginBottom: '14px' }}>
-                    <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--ink)', display: 'block' }}>
-                      1. Authorized JavaScript Origin Anda:
-                    </span>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '6px' }}>
-                      <code style={{ fontSize: '11px', background: 'var(--cream)', padding: '6px 8px', borderRadius: '4px', flex: 1, overflowX: 'auto', border: '1px solid var(--line)' }}>
-                        {typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000'}
-                      </code>
-                      <button
-                        type="button"
-                        className="btn btn-paper"
-                        onClick={() => {
-                          if (typeof navigator !== 'undefined' && navigator.clipboard) {
-                            navigator.clipboard.writeText(window.location.origin);
-                            showToast('Origin disalin ke clipboard!');
-                          }
-                        }}
-                        style={{ minHeight: '36px', padding: '0 10px', fontSize: '11px', whiteSpace: 'nowrap' }}
-                      >
-                        Salin
-                      </button>
-                    </div>
-                    <span style={{ fontSize: '10px', color: 'var(--muted)', display: 'block', marginTop: '4px' }}>
-                      Tempelkan URL ini di Google Cloud Console pada kolom <em>Authorized JavaScript origins</em>.
-                    </span>
-                  </div>
-
-                  {/* Input Client ID */}
-                  <div style={{ marginBottom: '14px' }}>
-                    <label htmlFor="cfg-client-id" style={{ display: 'block', fontSize: '11px', fontWeight: 800, marginBottom: '4px' }}>
-                      2. OAuth 2.0 Web Client ID:
-                    </label>
-                    <input
-                      id="cfg-client-id"
-                      type="text"
-                      className="field-input"
-                      placeholder="Contoh: 123456789-xxx.apps.googleusercontent.com"
-                      value={clientIdInput}
-                      onChange={(e) => setClientIdInput(e.target.value)}
-                      style={{ fontSize: '12px', width: '100%', boxSizing: 'border-box' }}
-                    />
-                    <span style={{ fontSize: '10px', color: 'var(--muted)', display: 'block', marginTop: '4px' }}>
-                      Client ID bersifat publik dan aman disimpan di frontend. Jangan pernah membagikan atau memasukkan Client Secret.
-                    </span>
-                  </div>
-
-                  {/* Info Scope */}
-                  <div style={{ padding: '8px 10px', background: 'var(--blue-pale)', border: '1px solid var(--blue)', borderRadius: '6px', fontSize: '10px', color: 'var(--ink)', marginBottom: '16px' }}>
-                    <strong>Scope Minimum:</strong> <code>https://www.googleapis.com/auth/drive.file</code> (Aplikasi hanya membaca dan menulis file data miliknya sendiri).
-                  </div>
-
-                  {/* Modal Action Buttons */}
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                    <button
-                      type="button"
-                      className="btn btn-primary"
-                      onClick={handleSaveClientId}
-                      style={{ minHeight: '44px', width: '100%' }}
-                    >
-                      Simpan Client ID
-                    </button>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-                      <button
-                        type="button"
-                        className="btn btn-paper"
-                        onClick={handleResetClientId}
-                        style={{ minHeight: '40px', fontSize: '11px' }}
-                      >
-                        Hapus / Reset
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-paper"
-                        onClick={() => setShowConfigModal(false)}
-                        style={{ minHeight: '40px', fontSize: '11px' }}
-                      >
-                        Batal
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Modal Dialog: Konfigurasi Supabase Cloud */}
-            {showSupabaseModal && (
-              <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="supabase-modal-title" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', display: 'grid', placeItems: 'center', zIndex: 9999, padding: '16px' }}>
-                <div className="form-card" style={{ maxWidth: '440px', width: '100%', maxHeight: '90vh', overflowY: 'auto' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <Server size={20} color="var(--blue)" />
-                      <h3 id="supabase-modal-title" className="form-card-title" style={{ margin: 0 }}>Konfigurasi Supabase Cloud</h3>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setShowSupabaseModal(false)}
-                      style={{ padding: '6px 10px', minHeight: '44px', minWidth: '44px', fontWeight: 900 }}
-                      aria-label="Tutup dialog Supabase"
-                    >
-                      ✕
-                    </button>
-                  </div>
-
-                  <p style={{ fontSize: '12px', color: 'var(--muted)', marginBottom: '14px', lineHeight: '1.4' }}>
-                    Gunakan tier gratis Supabase (PostgreSQL Rp0) untuk sinkronisasi data antar-perangkat secara otomatis. Data tetap tersimpan secara aman di browser (Offline-First) dan diselaraskan ke basis data cloud Anda.
-                  </p>
-
-                  <div style={{ marginBottom: '12px' }}>
-                    <label htmlFor="cfg-sb-url" style={{ display: 'block', fontSize: '11px', fontWeight: 800, marginBottom: '4px' }}>
-                      1. Project URL Supabase:
-                    </label>
-                    <input
-                      id="cfg-sb-url"
-                      type="url"
-                      className="field-input"
-                      placeholder="https://xyzcompany.supabase.co"
-                      value={supabaseUrlInput}
-                      onChange={(e) => setSupabaseUrlInput(e.target.value)}
-                      style={{ fontSize: '12px', width: '100%', boxSizing: 'border-box' }}
-                    />
-                  </div>
-
-                  <div style={{ marginBottom: '14px' }}>
-                    <label htmlFor="cfg-sb-key" style={{ display: 'block', fontSize: '11px', fontWeight: 800, marginBottom: '4px' }}>
-                      2. Public Anon Key:
-                    </label>
-                    <input
-                      id="cfg-sb-key"
-                      type="text"
-                      className="field-input"
-                      placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-                      value={supabaseKeyInput}
-                      onChange={(e) => setSupabaseKeyInput(e.target.value)}
-                      style={{ fontSize: '12px', width: '100%', boxSizing: 'border-box' }}
-                    />
-                    <span style={{ fontSize: '10px', color: 'var(--muted)', display: 'block', marginTop: '4px' }}>
-                      Kunci publik anon aman digunakan di sisi peramban dengan Row Level Security.
-                    </span>
-                  </div>
-
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                    <button
-                      type="button"
-                      className="btn btn-primary"
-                      onClick={handleSaveSupabaseConfig}
-                      style={{ minHeight: '44px', width: '100%' }}
-                    >
-                      Simpan Kredensial Supabase
-                    </button>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-                      <button
-                        type="button"
-                        className="btn btn-paper"
-                        onClick={handleResetSupabaseConfig}
-                        style={{ minHeight: '40px', fontSize: '11px' }}
-                      >
-                        Hapus / Reset
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-paper"
-                        onClick={() => setShowSupabaseModal(false)}
-                        style={{ minHeight: '40px', fontSize: '11px' }}
-                      >
-                        Batal
-                      </button>
-                    </div>
-                  </div>
-
-                  <div style={{ marginTop: '14px', padding: '10px 12px', background: 'var(--paper)', borderRadius: '8px', border: '1px solid var(--line)' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                      <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--ink)' }}>
-                        Otorisasi Pemilik (Supabase Auth):
-                      </span>
-                      {supabaseUser ? (
-                        <span style={{ fontSize: '10px', background: '#eafbe7', color: '#1a7f37', padding: '2px 6px', borderRadius: '4px', fontWeight: 700 }}>
-                          ✓ Aktif
-                        </span>
-                      ) : (
-                        <span style={{ fontSize: '10px', color: 'var(--muted)' }}>
-                          Sesi Kunci Anon
-                        </span>
-                      )}
-                    </div>
-                    {supabaseUser ? (
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <span style={{ fontSize: '11px', color: 'var(--ink)', fontWeight: 700 }}>{supabaseUser.email}</span>
-                        <button
-                          type="button"
-                          className="btn btn-paper"
-                          onClick={handleSignOutSupabase}
-                          style={{ minHeight: '32px', fontSize: '10px', padding: '2px 8px' }}
-                        >
-                          Keluar
-                        </button>
-                      </div>
-                    ) : (
-                      <div>
-                        <p style={{ fontSize: '10px', color: 'var(--muted)', margin: '0 0 8px 0', lineHeight: '1.4' }}>
-                          Kirim tautan masuk Magic Link (tanpa sandi) ke akun <strong>adizseptian@gmail.com</strong> untuk sinkronisasi terotorisasi RLS.
-                        </p>
-                        <button
-                          type="button"
-                          className="btn btn-paper"
-                          disabled={isSendingOtp}
-                          onClick={handleSendMagicLink}
-                          style={{ minHeight: '36px', fontSize: '11px', width: '100%', padding: '4px 8px' }}
-                        >
-                          {isSendingOtp ? 'Mengirim...' : '✉️ Kirim Magic Link Masuk ke adizseptian@gmail.com'}
-                        </button>
-                      </div>
-                    )}
-                  </div>
-
-                  <div style={{ marginTop: '16px', paddingTop: '12px', borderTop: '1px dashed var(--line)' }}>
-                    <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--ink)', display: 'block', marginBottom: '6px' }}>
-                      Skrip SQL Migrasi Database Supabase:
-                    </span>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px', marginBottom: '6px' }}>
-                      <button
-                        type="button"
-                        className="btn btn-paper"
-                        onClick={() => {
-                          const sql001 = `-- TOKO SAKALA: Skrip Migrasi 001 (Tabel Dokumen & Cadangan)
-CREATE TABLE IF NOT EXISTS public.toko_documents (
-  id text PRIMARY KEY,
-  data_version bigint NOT NULL DEFAULT 1,
-  checksum text NOT NULL,
-  content jsonb NOT NULL,
-  updated_at timestamptz NOT NULL DEFAULT now()
-);
-
-ALTER TABLE public.toko_documents ADD COLUMN IF NOT EXISTS data_version bigint DEFAULT 1;
-ALTER TABLE public.toko_documents ADD COLUMN IF NOT EXISTS version bigint DEFAULT 1;
-
-CREATE TABLE IF NOT EXISTS public.toko_backups (
-  id text PRIMARY KEY,
-  file_name text NOT NULL,
-  data_version bigint NOT NULL DEFAULT 1,
-  version bigint NOT NULL DEFAULT 1,
-  checksum text NOT NULL,
-  content text NOT NULL,
-  label text,
-  created_at timestamptz NOT NULL DEFAULT now()
-);
-
-ALTER TABLE public.toko_backups ADD COLUMN IF NOT EXISTS data_version bigint DEFAULT 1;
-ALTER TABLE public.toko_backups ADD COLUMN IF NOT EXISTS version bigint DEFAULT 1;
-
-ALTER TABLE public.toko_documents ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.toko_backups ENABLE ROW LEVEL SECURITY;
-
-DROP POLICY IF EXISTS "Allow owner read and write toko_documents" ON public.toko_documents;
-CREATE POLICY "Allow owner read and write toko_documents" ON public.toko_documents FOR ALL USING (true) WITH CHECK (true);
-
-DROP POLICY IF EXISTS "Allow owner read and write toko_backups" ON public.toko_backups;
-CREATE POLICY "Allow owner read and write toko_backups" ON public.toko_backups FOR ALL USING (true) WITH CHECK (true);
-
-GRANT ALL ON TABLE public.toko_documents TO anon, authenticated, service_role;
-GRANT ALL ON TABLE public.toko_backups TO anon, authenticated, service_role;
-NOTIFY pgrst, 'reload schema';`;
-                          navigator.clipboard.writeText(sql001);
-                          showToast('Skrip Migrasi 001 (toko_documents) berhasil disalin!');
-                        }}
-                        style={{ minHeight: '36px', fontSize: '10px', padding: '4px 6px' }}
-                      >
-                        📋 Salin SQL 001 (Dokumen)
-                      </button>
-
-                      <button
-                        type="button"
-                        className="btn btn-paper"
-                        onClick={() => {
-                          const sql002 = `-- TOKO SAKALA: Skrip Migrasi 002 (Tabel Domain: Produk, Stok, Belanja, Penjualan, Biaya, Setoran, Sync)
-CREATE TABLE IF NOT EXISTS public.products (
-  product_id text PRIMARY KEY,
-  name text NOT NULL,
-  category text NOT NULL DEFAULT 'Makanan',
-  unit text NOT NULL DEFAULT 'pcs',
-  pack_size integer NOT NULL DEFAULT 1,
-  cost_per_pack numeric NOT NULL DEFAULT 0,
-  selling_price_per_unit numeric NOT NULL DEFAULT 0,
-  icon text DEFAULT '📦',
-  created_at timestamptz NOT NULL DEFAULT now()
-);
-
-CREATE TABLE IF NOT EXISTS public.stock_movements (
-  id text PRIMARY KEY,
-  product_id text REFERENCES public.products(product_id) ON DELETE CASCADE,
-  change integer NOT NULL,
-  unit text NOT NULL DEFAULT 'pcs',
-  movement_type text NOT NULL DEFAULT 'MANUAL',
-  note text,
-  user_id uuid REFERENCES auth.users(id),
-  created_at timestamptz NOT NULL DEFAULT now()
-);
-
-CREATE TABLE IF NOT EXISTS public.purchases (
-  id text PRIMARY KEY,
-  product_id text REFERENCES public.products(product_id) ON DELETE CASCADE,
-  quantity integer NOT NULL,
-  units_per_pack integer NOT NULL DEFAULT 1,
-  total numeric NOT NULL,
-  source_money text NOT NULL DEFAULT 'STORE',
-  user_id uuid REFERENCES auth.users(id),
-  created_at timestamptz NOT NULL DEFAULT now()
-);
-
-CREATE TABLE IF NOT EXISTS public.sales (
-  id text PRIMARY KEY,
-  product_id text REFERENCES public.products(product_id) ON DELETE CASCADE,
-  quantity integer NOT NULL,
-  unit_price numeric NOT NULL,
-  total numeric NOT NULL,
-  source_payment text NOT NULL DEFAULT 'CASH',
-  user_id uuid REFERENCES auth.users(id),
-  created_at timestamptz NOT NULL DEFAULT now()
-);
-
-CREATE TABLE IF NOT EXISTS public.expenses (
-  id text PRIMARY KEY,
-  description text NOT NULL,
-  amount numeric NOT NULL,
-  source_money text NOT NULL DEFAULT 'STORE',
-  user_id uuid REFERENCES auth.users(id),
-  created_at timestamptz NOT NULL DEFAULT now()
-);
-
-CREATE TABLE IF NOT EXISTS public.deposits (
-  id text PRIMARY KEY,
-  expected_amount numeric NOT NULL,
-  received_amount numeric NOT NULL,
-  discrepancy numeric NOT NULL DEFAULT 0,
-  note text,
-  occurred_at timestamptz NOT NULL DEFAULT now(),
-  user_id uuid REFERENCES auth.users(id),
-  created_at timestamptz NOT NULL DEFAULT now()
-);
-
-CREATE TABLE IF NOT EXISTS public.periods (
-  id text PRIMARY KEY,
-  start_date date NOT NULL,
-  end_date date,
-  is_closed boolean NOT NULL DEFAULT false,
-  closed_at timestamptz,
-  notes text,
-  created_at timestamptz NOT NULL DEFAULT now()
-);
-
-CREATE TABLE IF NOT EXISTS public.sync_events (
-  id text PRIMARY KEY,
-  item_type text NOT NULL,
-  item_id text NOT NULL,
-  action text NOT NULL,
-  idempotency_key text UNIQUE,
-  device_id text,
-  synced boolean NOT NULL DEFAULT true,
-  user_id uuid REFERENCES auth.users(id),
-  created_at timestamptz NOT NULL DEFAULT now()
-);
-
-CREATE TABLE IF NOT EXISTS public.backup_registry (
-  id text PRIMARY KEY,
-  file_name text NOT NULL,
-  data_version integer NOT NULL DEFAULT 1,
-  byte_size bigint NOT NULL DEFAULT 0,
-  checksum text NOT NULL,
-  description text,
-  storage_path text,
-  user_id uuid REFERENCES auth.users(id),
-  backup_time timestamptz NOT NULL DEFAULT now()
-);
-
-ALTER TABLE public.products ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.stock_movements ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.purchases ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.sales ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.expenses ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.deposits ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.periods ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.sync_events ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.backup_registry ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY "Products access" ON public.products FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Stock movements access" ON public.stock_movements FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Purchases access" ON public.purchases FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Sales access" ON public.sales FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Expenses access" ON public.expenses FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Deposits access" ON public.deposits FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Periods access" ON public.periods FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Sync events access" ON public.sync_events FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Backup registry access" ON public.backup_registry FOR ALL USING (true) WITH CHECK (true);
-
-GRANT ALL ON TABLE public.products TO anon, authenticated, service_role;
-GRANT ALL ON TABLE public.stock_movements TO anon, authenticated, service_role;
-GRANT ALL ON TABLE public.purchases TO anon, authenticated, service_role;
-GRANT ALL ON TABLE public.sales TO anon, authenticated, service_role;
-GRANT ALL ON TABLE public.expenses TO anon, authenticated, service_role;
-GRANT ALL ON TABLE public.deposits TO anon, authenticated, service_role;
-GRANT ALL ON TABLE public.periods TO anon, authenticated, service_role;
-GRANT ALL ON TABLE public.sync_events TO anon, authenticated, service_role;
-GRANT ALL ON TABLE public.backup_registry TO anon, authenticated, service_role;
-
-NOTIFY pgrst, 'reload schema';`;
-                          navigator.clipboard.writeText(sql002);
-                          showToast('Skrip Migrasi 002 (Domain Tables) berhasil disalin!');
-                        }}
-                        style={{ minHeight: '36px', fontSize: '10px', padding: '4px 6px' }}
-                      >
-                        📋 Salin SQL 002 (Domain)
-                      </button>
-                    </div>
-                    <p style={{ fontSize: '10px', color: 'var(--muted)', margin: 0, lineHeight: '1.4' }}>
-                      Jalankan skrip di atas (klik Run) di menu <strong>SQL Editor</strong> dashboard Supabase Anda (<code>dvznpniodskujfbdznnv.supabase.co</code>) untuk mengaktifkan seluruh tabel dan RLS.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )}
           </div>
         )}
       </main>
