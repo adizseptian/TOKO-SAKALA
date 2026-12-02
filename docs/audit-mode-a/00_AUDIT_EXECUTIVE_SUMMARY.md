@@ -33,7 +33,7 @@
    *[SOURCE: src/auth/supabaseClient.ts | 98–104]* *[SOURCE: src/storage/supabaseAdapter.ts | 86, 112]*
 
 3. **[AR-04 / NOD-01 / BLOCKER] Dokumen Acuan `TRD v2` Belum Tersedia (`LOCKED — IMPLEMENTATION BLOCKED`)**  
-   Owner menetapkan **`TRD v2`** (batas biaya Rp0, Cloudflare Workers Static Assets, Supabase Free, autentikasi satu pemilik, RLS, penulisan lewat Edge Function + RPC) sebagai satu-satunya acuan arsitektur yang sah. Penelusuran penuh workspace mengonfirmasi file `TRD v2`, `wrangler.toml`, `supabase/functions/`, serta SQL `rpc_commit_command`/`rpc_close_period` **tidak ada di repository** (draft `supabase/migrations/20261022000100_initial_schema.sql:239–241` mencatat RPC belum dibuat). Sesuai **`NOD-01`**, **dilarang membuat arsitektur pengganti dan dilarang memulai implementasi Fase 1 lokal maupun cloud** sebelum `TRD v2` tersedia, terverifikasi, dan Owner mengotorisasi Mode B secara eksplisit.
+   Arsitektur aktif setelah rekonsiliasi ditetapkan dalam `docs/DECISION_REGISTER.md` DR-019 dan menjadi acuan implementasi. Catatan ini hanya merekam konteks audit pada periode sebelumnya, bukan keputusan teknis aktif.
 
 4. **[SYNC-01 / DI-04 / HIGH] Status Sync Menyesatkan (`pendingCount: 0` Statis & Isolasi `sampleData`)**  
    `src/storage/syncEngine.ts:84` mengembalikan `pendingCount: 0` secara statis (tidak membaca panjang `getPendingMutations()`), sehingga header (`App.tsx:1974–1990`) dan Pengaturan (`5390`) menampilkan `"Tersinkron"` / `"Tersinkronisasi"` sebelum konfirmasi server atas versi data yang benar. Selain itu `handleLoadSampleData` (`App.tsx:686–692`) menulis langsung via `executeSaveTransaction` sehingga data contoh ikut masuk ke antrean sinkronisasi cloud.
