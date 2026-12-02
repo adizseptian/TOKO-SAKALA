@@ -56,6 +56,15 @@ describe("correction source references", () => {
     expect(findActiveCorrectionSourceEvent(events, "PURCHASE", "other-id")).toBeNull();
   });
 
+  it("resolves stock-count corrections only to CHECK_ADJUSTMENT movements", () => {
+    const events = [
+      source({ id: "stock-loss", kind: "stock_movement", payload: { id: "stock-1", type: "LOSS_DAMAGE" } }),
+      source({ id: "stock-check", kind: "stock_movement", payload: { id: "stock-1", type: "CHECK_ADJUSTMENT" } }),
+    ];
+    expect(findActiveCorrectionSourceEvent(events, "STOCK_COUNT", "stock-1")?.id)
+      .toBe("stock-check");
+  });
+
   it("returns an active related sale event only when it exists", () => {
     const sale = source({
       id: "sale-event-1",
