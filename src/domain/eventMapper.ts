@@ -70,7 +70,13 @@ export function payloadToEvents(input: TokoSakalaPayload, previous?: TokoSakalaP
   for (const x of p.ownerWithdrawals) out.push(make("owner_withdrawal", x.id, OwnerWithdrawalRecordSchema.parse(x), x.occurredAt));
   for (const x of p.otherIncomes) out.push(make("other_income", x.id, OtherIncomeRecordSchema.parse(x), x.occurredAt));
   for (const x of p.closedPeriods) out.push(make("period_closed", x.id, ClosedPeriodSchema.parse(x), x.closedAt));
-  for (const x of p.corrections) out.push(make("correction", x.id, CorrectionRecordSchema.parse(x), x.occurredAt));
+  for (const x of p.corrections) {
+    const correction = CorrectionRecordSchema.parse(x);
+    const event = make("correction", correction.id, correction, correction.occurredAt);
+    out.push(correction.sourceEventId
+      ? { ...event, supersedesEventId: correction.sourceEventId }
+      : event); // Legacy corrections remain readable; new corrections always carry a source link.
+  }
   const closedPeriodsSorted = [...p.closedPeriods].sort((a, b) => Date.parse(a.periodStart) - Date.parse(b.periodStart));
   for (let i = 1; i < closedPeriodsSorted.length; i++) {
     if (Date.parse(closedPeriodsSorted[i].periodStart) <= Date.parse(closedPeriodsSorted[i - 1].periodEnd)) {
@@ -121,6 +127,37 @@ export function payloadToEvents(input: TokoSakalaPayload, previous?: TokoSakalaP
  */
 export function eventsToPayload(events: readonly LedgerEvent[]): TokoSakalaPayload {
   const checked = events.map(e => LedgerEventSchema.parse(e)).sort((a,b) => a.seq - b.seq);
+  const eventById = new Map(checked.map(event => [event.id, event]));
+  const sourceKindByCorrectionType: Record<string, string> = {
+    PURCHASE: "purchase",
+    EXPENSE: "expense",
+    DEPOSIT: "deposit",
+    STOCK_COUNT: "stock_movement",
+    OTHER_INCOME: "other_income",
+    OWNER_WITHDRAWAL: "owner_withdrawal",
+  };
+  for (const correctionEvent of checked.filter(event => event.kind === "correction")) {
+    const correction = CorrectionRecordSchema.parse(correctionEvent.payload);
+    if (!correction.sourceEventId) {
+      if (correctionEvent.supersedesEventId) {
+        throw new Error(`CORRECTION_SOURCE_LINK_MISMATCH:${correction.id}`);
+      }
+      continue; // Historical legacy correction without source metadata.
+    }
+    if (correctionEvent.supersedesEventId !== correction.sourceEventId) {
+      throw new Error(`CORRECTION_SOURCE_LINK_MISMATCH:${correction.id}`);
+    }
+    const source = eventById.get(correction.sourceEventId);
+    if (!source) throw new Error(`CORRECTION_SOURCE_EVENT_NOT_FOUND:${correction.sourceEventId}`);
+    if (source.kind !== sourceKindByCorrectionType[correction.targetType] ||
+        String(source.payload.id ?? "") !== correction.targetId ||
+        (correction.targetType === "STOCK_COUNT" && source.payload.type !== "CHECK_ADJUSTMENT")) {
+      throw new Error(`CORRECTION_SOURCE_TARGET_MISMATCH:${correction.id}`);
+    }
+    if (source.seq !== correction.sourceSeq) {
+      throw new Error(`CORRECTION_SOURCE_SEQUENCE_MISMATCH:${correction.id}`);
+    }
+  }
   const seenIds = new Map<string, string>();
   const seenSeq = new Set<number>();
   const duplicateEventIds = new Set(
