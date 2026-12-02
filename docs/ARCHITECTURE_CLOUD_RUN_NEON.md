@@ -24,7 +24,7 @@ Neon PostgreSQL Free — durable event ledger, receipts,
 immutable period snapshots, audit/history
 ```
 
-Tidak ada Cloudflare Worker pada runtime aktif. Browser memanggil same-origin Node API; browser tidak pernah menerima koneksi database.
+Browser memanggil same-origin Node API; browser tidak pernah menerima koneksi database.
 
 ## Komponen
 
