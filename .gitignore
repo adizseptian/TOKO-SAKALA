@@ -8,10 +8,5 @@ coverage/
 .DS_Store
 Thumbs.db
 *.log
-.aistudio/
-public/assets/aistudio/*.mp4
-
-# Cloudflare Worker local secrets
-.dev.vars
-.dev.vars.*
-!.dev.vars.example
+test-results/
+playwright-report/
