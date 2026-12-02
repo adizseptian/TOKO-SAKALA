@@ -25,6 +25,17 @@ const EventInputSchema = z.object({
 }).superRefine((event, ctx) => {
   if (event.occurredAt === null && event.occurredPrecision !== "NOT_APPLICABLE") ctx.addIssue({ code: "custom", path: ["occurredPrecision"], message: "Null occurredAt requires NOT_APPLICABLE" });
   if (event.occurredAt !== null && event.occurredPrecision === "NOT_APPLICABLE") ctx.addIssue({ code: "custom", path: ["occurredPrecision"], message: "NOT_APPLICABLE requires null occurredAt" });
+  if (event.kind === "correction") {
+    const sourceEventId = event.payload.sourceEventId;
+    if (typeof sourceEventId !== "string" || sourceEventId.length === 0 ||
+        event.supersedesEventId !== sourceEventId) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["supersedesEventId"],
+        message: "Correction must link supersedesEventId to payload.sourceEventId.",
+      });
+    }
+  }
 });
 const BatchInputSchema = z.object({ expectedLastSeq: z.number().int().nonnegative().safe(), events: z.array(EventInputSchema).min(1).max(200) });
 
@@ -187,7 +198,10 @@ export default {
           "TS_CLOSED_PERIOD_INVALID", "TS_CLOSED_PERIOD_INVALID_RANGE", "TS_CLOSED_PERIOD_IMMUTABLE",
           "TS_CLOSED_PERIOD_OVERLAP", "TS_CORRECTION_PERIOD_REQUIRED", "TS_CORRECTION_PERIOD_NOT_FOUND",
           "TS_CORRECTION_TARGET_NOT_FOUND", "TS_CORRECTION_TARGET_OUTSIDE_PERIOD",
-          "TS_CORRECTION_HISTORY_IMMUTABLE",
+          "TS_CORRECTION_HISTORY_IMMUTABLE", "TS_CORRECTION_SOURCE_REQUIRED",
+          "TS_CORRECTION_SOURCE_LINK_MISMATCH", "TS_CORRECTION_SOURCE_EVENT_NOT_FOUND",
+          "TS_CORRECTION_SOURCE_TARGET_MISMATCH", "TS_CORRECTION_SOURCE_SEQUENCE_MISMATCH",
+          "TS_CORRECTION_DUPLICATE_SOURCE", "TS_CORRECTION_CLOSED_PERIOD_REFERENCE_REQUIRED",
         ].find(code => message.includes(code));
         if (integrityConflict) return json({ ok: false, error: integrityConflict }, 409);
         if (message.includes("TS_SEQUENCE_CONFLICT")) return json({ ok: false, error: "SEQUENCE_CONFLICT" }, 409);
@@ -270,7 +284,10 @@ export default {
           "TS_CLOSED_PERIOD_INVALID", "TS_CLOSED_PERIOD_INVALID_RANGE", "TS_CLOSED_PERIOD_IMMUTABLE",
           "TS_CLOSED_PERIOD_OVERLAP", "TS_CORRECTION_PERIOD_REQUIRED", "TS_CORRECTION_PERIOD_NOT_FOUND",
           "TS_CORRECTION_TARGET_NOT_FOUND", "TS_CORRECTION_TARGET_OUTSIDE_PERIOD",
-          "TS_CORRECTION_HISTORY_IMMUTABLE",
+          "TS_CORRECTION_HISTORY_IMMUTABLE", "TS_CORRECTION_SOURCE_REQUIRED",
+          "TS_CORRECTION_SOURCE_LINK_MISMATCH", "TS_CORRECTION_SOURCE_EVENT_NOT_FOUND",
+          "TS_CORRECTION_SOURCE_TARGET_MISMATCH", "TS_CORRECTION_SOURCE_SEQUENCE_MISMATCH",
+          "TS_CORRECTION_DUPLICATE_SOURCE", "TS_CORRECTION_CLOSED_PERIOD_REFERENCE_REQUIRED",
         ].find(code => message.includes(code));
         if (integrityConflict) return json({ ok: false, error: integrityConflict }, 409);
         if (message.includes("TS_IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD")) {
