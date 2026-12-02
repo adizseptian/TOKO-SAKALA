@@ -11,7 +11,7 @@ Dokumen ini menjadi acuan UI/UX terkini. Detail visual yang lebih lama tetap dap
 - The product is an online, mobile-first application. The mobile layout is authoritative; desktop is an expanded workspace, not a separate product.
 - Frontend implementation uses React and TypeScript. The interface communicates only with the application API. It must not know database credentials, SQL roles, or provider-specific internals.
 - The current target backend is Node.js/TypeScript and Neon PostgreSQL is the single transaction database. The API is the only gateway to that database.
-- The UI must not expose Cloudflare Worker, Neon, Node.js, SQL, migration, sequence number, or infrastructure diagnostics as ordinary user-facing language.
+- The UI must not expose backend, database, SQL, migration, sequence number, or infrastructure diagnostics as ordinary user-facing language.
 - One owner accesses the store through the owner session. Never display the secret key after entry and never write it into browser storage.
 - No offline transaction mode, IndexedDB transaction database, local transaction mirror, or background write queue. When connectivity or API availability is lost, all server-changing actions are disabled. An unsubmitted form may remain in current page memory only; warn before navigation, refresh, or closing when it would be lost.
 - No non-cash payment controls, fields, totals, labels, filters, or report categories. Record and reconcile cash-only operations.
