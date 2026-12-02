@@ -20,6 +20,7 @@ export const ProductSchema = z.object({
 
 export const AppEventSchema = z.discriminatedUnion("type", [
   EventBase.extend({ type: z.literal("opening_stock"), productId: z.string().min(1), units: QuantitySchema, unitCost: RupiahSchema.optional() }),
+  EventBase.extend({ type: z.literal("stock_in"), productId: z.string().min(1), units: QuantitySchema.refine(v => v > 0) }),
   EventBase.extend({ type: z.literal("purchase"), productId: z.string().min(1), packs: QuantitySchema.refine(v => v > 0), unitsPerPack: QuantitySchema.refine(v => v > 0), totalCost: RupiahSchema, sourceMoney: MoneySourceSchema }),
   EventBase.extend({ type: z.literal("stock_check"), productId: z.string().min(1), observedUnits: QuantitySchema }),
   EventBase.extend({ type: z.literal("loss"), productId: z.string().min(1), reason: z.enum(["DAMAGE", "USED", "UNKNOWN"]), units: QuantitySchema.refine(v => v > 0) }),
