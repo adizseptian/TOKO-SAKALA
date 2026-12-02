@@ -1,102 +1,45 @@
-/**
- * TOKO SAKALA — Playwright End-to-End Test Suite
- * Skenario Pengujian:
- * 1. Simpan Transaksi Offline -> Tersimpan di IndexedDB lokal dengan status "Tersimpan (lokal)"
- * 2. Transisi Online -> Sinkronisasi mutasi outbox ke Supabase tanpa duplikasi (idempotency key)
- * 3. Cadangan & Pemulihan -> Snapshot pengaman dibuat otomatis sebelum memulihkan data
- */
+import { test, expect } from "@playwright/test";
 
-import { test, expect } from '@playwright/test';
-
-test.describe('TOKO SAKALA Offline-First Storage & Transaction Workflow', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/');
-    // Tunggu aplikasi termuat penuh
-    await expect(page.locator('text=TOKO SAKALA')).toBeVisible();
+test.describe("TOKO SAKALA owner access shell", () => {
+  test("shows owner authentication before exposing store data", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "Akses Pemilik TOKO SAKALA" })).toBeVisible();
+    await expect(page.getByLabel("Kunci akses pemilik")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Masuk ke TOKO SAKALA" })).toBeDisabled();
   });
 
-  test('TC-01: Simpan pembelian belanja secara offline-first ke IndexedDB', async ({ page }) => {
-    // Navigasi ke menu Catat Belanja
-    const catatBtn = page.locator('text=Catat Belanja').first();
-    await catatBtn.click();
-
-    // Pilih produk pertama
-    const productCard = page.locator('.product-select-card').first();
-    await productCard.click();
-
-    // Isi jumlah belanja
-    const qtyInput = page.locator('#p-qty');
-    await qtyInput.fill('3');
-
-    // Tekan tombol Simpan
-    const saveBtn = page.locator('button:has-text("Simpan Pembelian Belanja")');
-    await saveBtn.click();
-
-    // Verifikasi toast notifikasi muncul dan menampilkan informasi tersimpan
-    const toast = page.locator('.toast-notice');
-    await expect(toast).toBeVisible();
-    await expect(toast).toContainText('tersimpan');
-
-    // Periksa status data di layar Pengaturan
-    const lainnyaBtn = page.locator('text=Lainnya').first();
-    await lainnyaBtn.click();
-    const pengaturanCard = page.locator('text=Pengaturan & Tema');
-    await pengaturanCard.click();
-
-    // Periksa status IndexedDB aktif
-    await expect(page.locator('text=IndexedDB Aktif')).toBeVisible();
-    await expect(page.locator('text=SHA-256 Valid')).toBeVisible();
+  test("does not expose transaction screens before an owner session exists", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Akses Pemilik TOKO SAKALA" })).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveAttribute("aria-modal", "true");
+    await expect(page.getByLabel("Kunci akses pemilik")).toHaveAttribute("type", "password");
+    await expect(page.getByRole("navigation", { name: "Navigasi Bawah" })).toHaveCount(0);
+    await expect(page.getByText("Halo, Juragan")).toHaveCount(0);
+    await expect(page.getByText("Aktivitas Kasir Terbaru")).toHaveCount(0);
   });
 
-  test('TC-02: Dialog pemilihan tanggal dan nominal menggunakan modal internal tanpa prompt()', async ({ page }) => {
-    // Navigasi ke Setoran Karyawan
-    const setoranBtn = page.locator('text=Setoran').first();
-    await setoranBtn.click();
-
-    // Buka modal ubah tanggal
-    const ubahTanggalBtn = page.locator('text=Ubah Tanggal');
-    await ubahTanggalBtn.click();
-
-    // Verifikasi modal tanggal internal terbuka
-    const modalTanggal = page.locator('text=Pilih Tanggal Setoran');
-    await expect(modalTanggal).toBeVisible();
-
-    // Tekan tombol Hari ini
-    const hariIniBtn = page.locator('button:has-text("Hari ini")');
-    await hariIniBtn.click();
-    await expect(modalTanggal).not.toBeVisible();
-
-    // Buka modal ubah nominal
-    const ubahNominalBtn = page.locator('text=Ubah Nominal');
-    await ubahNominalBtn.click();
-
-    // Verifikasi modal nominal internal terbuka
-    const modalNominal = page.locator('text=Ubah Uang Diterima');
-    await expect(modalNominal).toBeVisible();
-
-    // Masukkan nominal baru
-    const inputNominal = page.locator('#custom-amount');
-    await inputNominal.fill('1500000');
-    const simpanNominalBtn = page.locator('button:has-text("Simpan Nominal")');
-    await simpanNominalBtn.click();
-
-    // Verifikasi nilai uang fisik ter-update
-    await expect(page.locator('text=Rp 1.500.000')).toBeVisible();
-  });
-
-  test('TC-03: Ekspor file cadangan JSON dan proteksi pemulihan aman', async ({ page }) => {
-    // Buka layar Pengaturan
-    await page.goto('/');
-    const lainnyaBtn = page.locator('text=Lainnya').first();
-    await lainnyaBtn.click();
-    const pengaturanCard = page.locator('text=Pengaturan & Tema');
-    await pengaturanCard.click();
-
-    // Verifikasi tombol unduh JSON tersedia
-    const unduhJsonBtn = page.locator('button:has-text("Unduh JSON")');
-    await expect(unduhJsonBtn).toBeVisible();
-
-    // Verifikasi kartu Supabase cloud tersedia
-    await expect(page.locator('text=Sinkronisasi Cloud Supabase')).toBeVisible();
+  test("owner access screen stays within all required responsive widths", async ({ page }, testInfo) => {
+    for (const width of [320, 360, 390, 430, 768, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto("/");
+      const dialog = page.getByRole("dialog");
+      await expect(dialog).toBeVisible();
+      const geometry = await page.evaluate(() => ({
+        document: document.documentElement.scrollWidth,
+        body: document.body.scrollWidth,
+      }));
+      expect(geometry.document, `document overflow at ${width}px`).toBeLessThanOrEqual(width);
+      expect(geometry.body, `body overflow at ${width}px`).toBeLessThanOrEqual(width);
+      const bounds = await dialog.boundingBox();
+      expect(bounds, `dialog missing at ${width}px`).not.toBeNull();
+      expect(bounds!.x, `dialog left edge outside viewport at ${width}px`).toBeGreaterThanOrEqual(0);
+      expect(bounds!.x + bounds!.width, `dialog right edge outside viewport at ${width}px`).toBeLessThanOrEqual(width + 1);
+      const input = await page.getByLabel("Kunci akses pemilik").boundingBox();
+      const submit = await page.getByRole("button", { name: "Masuk ke TOKO SAKALA" }).boundingBox();
+      expect(input?.height ?? 0, "password input touch target").toBeGreaterThanOrEqual(44);
+      expect(submit?.height ?? 0, "login button touch target").toBeGreaterThanOrEqual(44);
+      await page.screenshot({ path: testInfo.outputPath(`owner-access-${width}.png`), fullPage: true });
+    }
   });
 });

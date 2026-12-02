@@ -71,6 +71,12 @@ export function payloadToEvents(input: TokoSakalaPayload, previous?: TokoSakalaP
   for (const x of p.otherIncomes) out.push(make("other_income", x.id, OtherIncomeRecordSchema.parse(x), x.occurredAt));
   for (const x of p.closedPeriods) out.push(make("period_closed", x.id, ClosedPeriodSchema.parse(x), x.closedAt));
   for (const x of p.corrections) out.push(make("correction", x.id, CorrectionRecordSchema.parse(x), x.occurredAt));
+  const closedPeriodsSorted = [...p.closedPeriods].sort((a, b) => Date.parse(a.periodStart) - Date.parse(b.periodStart));
+  for (let i = 1; i < closedPeriodsSorted.length; i++) {
+    if (Date.parse(closedPeriodsSorted[i].periodStart) <= Date.parse(closedPeriodsSorted[i - 1].periodEnd)) {
+      throw new Error("CLOSED_PERIOD_OVERLAP: closed periods cannot overlap");
+    }
+  }
   if (previous) {
     const groups = [
       ["product", previous.products, p.products],
@@ -91,13 +97,19 @@ export function payloadToEvents(input: TokoSakalaPayload, previous?: TokoSakalaP
         }
       }
     }
-    const currentClosed = new Set(p.closedPeriods.map(x => x.id));
-    if (previous.closedPeriods.some(x => !currentClosed.has(x.id))) {
-      throw new Error("CLOSED_PERIOD_IMMUTABLE: closed periods cannot be removed");
+    const currentClosed = new Map(p.closedPeriods.map(x => [x.id, x]));
+    for (const prior of previous.closedPeriods) {
+      const current = currentClosed.get(prior.id);
+      if (!current || stable(current) !== stable(prior)) {
+        throw new Error("CLOSED_PERIOD_IMMUTABLE: closed periods cannot be removed or changed");
+      }
     }
-    const currentCorrections = new Set(p.corrections.map(x => x.id));
-    if (previous.corrections.some(x => !currentCorrections.has(x.id))) {
-      throw new Error("CORRECTION_HISTORY_IMMUTABLE: corrections cannot be removed");
+    const currentCorrections = new Map(p.corrections.map(x => [x.id, x]));
+    for (const prior of previous.corrections) {
+      const current = currentCorrections.get(prior.id);
+      if (!current || stable(current) !== stable(prior)) {
+        throw new Error("CORRECTION_HISTORY_IMMUTABLE: corrections cannot be removed or changed");
+      }
     }
   }
   out.push(make("settings_updated", "current", AppSettingsSchema.parse(p.settings), null));
@@ -160,6 +172,10 @@ export function eventsToPayload(events: readonly LedgerEvent[]): TokoSakalaPaylo
         if (stable(collections.closedPeriods.get(key)) !== stable(value)) throw new Error(`CLOSED_PERIOD_IMMUTABLE:${key}`);
         continue;
       }
+      if (bucket === "corrections" && collections.corrections.has(key)) {
+        if (stable(collections.corrections.get(key)) !== stable(value)) throw new Error(`CORRECTION_HISTORY_IMMUTABLE:${key}`);
+        continue;
+      }
       collections[bucket].set(key, value);
     }
   }
@@ -170,4 +186,84 @@ export function eventsToPayload(events: readonly LedgerEvent[]): TokoSakalaPaylo
     ownerWithdrawals:[...collections.ownerWithdrawals.values()], otherIncomes:[...collections.otherIncomes.values()],
     closedPeriods:[...collections.closedPeriods.values()], corrections:[...collections.corrections.values()], settings,
   });
+}
+
+
+/** Prepare immutable events for append. Historical IDs are skipped only when they
+ * still represent the current projection. If a prior value is being restored after
+ * a later version/removal, emit a new transition event that supersedes the latest
+ * event for that entity. The transition key is deterministic for safe retries.
+ */
+export function prepareEventsForAppend(
+  candidates: readonly LedgerEvent[],
+  remoteEvents: readonly LedgerEvent[]
+): LedgerEvent[] {
+  const entityKey = (event: LedgerEvent): string => {
+    if (event.kind === "record_removed") {
+      return `record:${String(event.payload.targetType)}:${String(event.payload.id)}`;
+    }
+    if (event.kind === "product_removed") return `record:product:${String(event.payload.id)}`;
+    if (event.kind === "settings_updated") return "settings:current";
+    const entityId = event.payload.id;
+    if (typeof entityId === "string") {
+      const targetType: Record<string, string> = {
+        product_upsert: "product", stock_movement: "stockMovement", purchase: "purchase",
+        sale: "sale", expense: "expense", deposit: "deposit",
+        owner_withdrawal: "ownerWithdrawal", other_income: "otherIncome",
+        period_closed: "closedPeriod", correction: "correction",
+      };
+      return `record:${targetType[event.kind] || event.kind}:${entityId}`;
+    }
+    return `event:${event.id}`;
+  };
+  const existingIds = new Set(remoteEvents.map(event => event.id));
+  const latestByEntity = new Map<string, LedgerEvent>();
+  for (const event of [...remoteEvents].sort((a, b) => a.seq - b.seq)) {
+    if (event.kind !== "duplicate_marked") latestByEntity.set(entityKey(event), event);
+  }
+
+  const outgoing: LedgerEvent[] = [];
+  for (const candidate of candidates) {
+    const key = entityKey(candidate);
+    const latest = latestByEntity.get(key);
+    if (!existingIds.has(candidate.id)) {
+      const next = latest && !(latest.kind === candidate.kind &&
+        stable(latest.payload) === stable(candidate.payload) &&
+        latest.occurredAt === candidate.occurredAt)
+        ? { ...candidate, supersedesEventId: latest.id }
+        : candidate;
+      outgoing.push(next);
+      existingIds.add(next.id);
+      latestByEntity.set(key, next);
+      continue;
+    }
+
+    if (latest && latest.kind === candidate.kind &&
+      stable(latest.payload) === stable(candidate.payload) &&
+      latest.occurredAt === candidate.occurredAt) {
+      continue;
+    }
+
+    // An old deterministic event ID is present, but it is no longer the current
+    // projection (for example a price was changed and then restored).
+    if (!latest) continue;
+    const transition = stableHash({
+      entity: key,
+      supersedesEventId: latest.id,
+      targetEventId: candidate.id,
+      targetPayload: candidate.payload,
+      occurredAt: candidate.occurredAt,
+    });
+    const revision: LedgerEvent = {
+      ...candidate,
+      id: `${candidate.kind}:revision:${transition}`,
+      idempotencyKey: `ts:revision:${transition}`,
+      supersedesEventId: latest.id,
+    };
+    if (existingIds.has(revision.id)) continue;
+    outgoing.push(revision);
+    existingIds.add(revision.id);
+    latestByEntity.set(key, revision);
+  }
+  return outgoing;
 }

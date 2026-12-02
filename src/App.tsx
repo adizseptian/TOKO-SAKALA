@@ -9,8 +9,9 @@ import {
   LayoutDashboard, Boxes, ArrowLeftRight, TrendingUp, TrendingDown, ArrowUpRight, ArrowDownRight
 } from 'lucide-react';
 import { readEvents, appendEventsBatch, toLedgerEvent, checkApiReady, checkOwnerSession, createOwnerSession, endOwnerSession, ApiError } from '@/api/client';
-import { payloadToEvents, eventsToPayload } from '@/domain/eventMapper';
+import { payloadToEvents, eventsToPayload, prepareEventsForAppend } from '@/domain/eventMapper';
 import { ModalForm } from '@/components/ModalForm';
+import { PeriodManagementPanel } from '@/components/PeriodManagementPanel';
 import { calculatePurchasePreview } from '@/engine/v1/purchase-preview';
 import {
   runStoreFinancialEngine,
@@ -504,8 +505,10 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
         return false;
       }
       const previous = docPayload;
-      const existingIds = new Set(remote.map(event => event.id));
-      const outgoing = payloadToEvents(nextPayload, previous).filter(event => !existingIds.has(event.id));
+      const outgoing = prepareEventsForAppend(
+        payloadToEvents(nextPayload, previous),
+        remote.map(toLedgerEvent)
+      );
       if (outgoing.length > 0) {
         await appendEventsBatch(lastLoadedSeq, outgoing.map(event => ({
           id: event.id,
@@ -1668,37 +1671,39 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
       {!ownerSessionChecked || !ownerAuthenticated ? (
         <div role="dialog" aria-modal="true" aria-labelledby="owner-auth-title" style={{
           position: 'fixed', inset: 0, zIndex: 20000, display: 'grid', placeItems: 'center',
-          padding: '24px', background: 'rgba(15, 23, 42, 0.88)', backdropFilter: 'blur(12px)'
+          padding: '16px', background: 'rgba(32, 33, 31, 0.84)'
         }}>
           <form onSubmit={handleOwnerLogin} style={{
-            width: '100%', maxWidth: '380px', padding: '26px', borderRadius: '20px',
-            background: '#fff', color: '#172033', boxShadow: '0 24px 80px rgba(0,0,0,.28)'
+            width: '100%', maxWidth: '380px', boxSizing: 'border-box', padding: '24px',
+            border: '1.5px solid var(--ink)', borderRadius: '18px',
+            background: 'var(--paper)', color: 'var(--ink)', boxShadow: '0 2px 0 var(--ink)'
           }}>
-            <div style={{ width: '48px', height: '48px', borderRadius: '14px', background: '#fff1e8', color: '#ea580c', display: 'grid', placeItems: 'center', marginBottom: '18px' }}>
+            <div style={{ width: '48px', height: '48px', borderRadius: '12px', background: 'var(--canvas)', color: 'var(--orange)', display: 'grid', placeItems: 'center', marginBottom: '18px' }}>
               <KeyRound size={23} />
             </div>
-            <h1 id="owner-auth-title" style={{ margin: '0 0 8px', fontSize: '21px', fontWeight: 900 }}>Akses Pemilik TOKO SAKALA</h1>
+            <h1 id="owner-auth-title" style={{ margin: '0 0 8px', fontSize: '21px', fontWeight: 900, color: 'var(--ink)' }}>Akses Pemilik TOKO SAKALA</h1>
             {!ownerSessionChecked ? (
-              <p style={{ margin: 0, color: '#64748b', fontSize: '13px' }}>Memeriksa sesi keamanan...</p>
+              <p style={{ margin: 0, color: 'var(--muted)', fontSize: '13px' }}>Memeriksa sesi keamanan...</p>
             ) : (
               <>
-                <p style={{ margin: '0 0 18px', color: '#64748b', fontSize: '13px', lineHeight: 1.5 }}>Masukkan kunci pemilik untuk membuka data toko. Kunci tidak disimpan di perangkat.</p>
-                <label htmlFor="owner-api-key" style={{ display: 'block', marginBottom: '7px', fontSize: '12px', fontWeight: 800 }}>Kunci akses pemilik</label>
+                <p style={{ margin: '0 0 18px', color: 'var(--muted)', fontSize: '13px', lineHeight: 1.5 }}>Masukkan kunci pemilik untuk membuka data toko. Kunci tidak disimpan di perangkat.</p>
+                <label htmlFor="owner-api-key" style={{ display: 'block', marginBottom: '7px', fontSize: '12px', fontWeight: 800, color: 'var(--ink)' }}>Kunci akses pemilik</label>
                 <input id="owner-api-key" type="password" autoComplete="current-password" value={ownerKeyInput}
                   onChange={e => setOwnerKeyInput(e.target.value)} required
-                  style={{ width: '100%', minHeight: '48px', boxSizing: 'border-box', border: '1px solid #cbd5e1', borderRadius: '10px', padding: '0 12px', fontSize: '15px' }}
+                  style={{ width: '100%', minHeight: '48px', boxSizing: 'border-box', border: '1.5px solid var(--line)', borderRadius: '10px', padding: '0 12px', fontSize: '15px', background: 'var(--paper)', color: 'var(--ink)' }}
                   placeholder="Masukkan kunci akses" />
-                {ownerAuthError && <p role="alert" style={{ color: '#b91c1c', fontSize: '12px', margin: '10px 0 0' }}>{ownerAuthError}</p>}
+                {ownerAuthError && <p role="alert" style={{ color: 'var(--red)', fontSize: '12px', margin: '10px 0 0' }}>{ownerAuthError}</p>}
                 <button type="submit" disabled={ownerAuthBusy || !ownerKeyInput.trim()} style={{
-                  width: '100%', minHeight: '48px', marginTop: '16px', border: 0, borderRadius: '10px',
-                  background: '#ea580c', color: '#fff', fontWeight: 850, fontSize: '14px', opacity: ownerAuthBusy ? .7 : 1
+                  width: '100%', minHeight: '48px', marginTop: '16px', border: '1.5px solid var(--ink)', borderRadius: '10px',
+                  background: 'var(--orange)', color: '#20211f', fontWeight: 850, fontSize: '14px',
+                  boxShadow: '0 2px 0 var(--ink)', opacity: ownerAuthBusy ? .7 : 1
                 }}>{ownerAuthBusy ? 'Memverifikasi...' : 'Masuk ke TOKO SAKALA'}</button>
               </>
             )}
           </form>
         </div>
-      ) : null}
-
+      ) : (
+        <>
       {/* Accessibility skip link */}
       <a href="#main" className="skip">Lewati ke konten utama</a>
 
@@ -1780,7 +1785,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
         </nav>
 
         <div className="rail-footer">
-          <strong>Penyimpanan Offline-First</strong>
+          <strong>Penyimpanan Server Neon</strong>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '4px' }}>
             <span style={{
               display: 'inline-block',
@@ -3647,13 +3652,21 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
 
                           setDetailModal({
                             title: 'Setoran Seharusnya',
-                            formula: 'Penjualan riil − Biaya dari laci',
+                            formula: 'Kewajiban setoran kumulatif − nilai seharusnya pada setoran sebelumnya',
                             rows: [
-                              { label: 'Penjualan riil', value: `+Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.grossSales.min)}` },
-                              { label: 'Biaya laci toko', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.expensesLaci)}`, isNegative: true },
-                              { label: 'Setoran seharusnya', value: `Rp ${new Intl.NumberFormat('id-ID').format(expectedAmount)}`, isHighlight: true },
+                              { label: 'Penjualan sebelum diskon', value: `+Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.grossSales.min)}` },
+                              { label: 'Potongan diskon (batas atas)', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.discountTotal.max)}`, isNegative: true },
+                              { label: 'Penjualan setelah diskon', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.untungKotor.min)}` },
+                              { label: 'Pemasukan lain', value: `+Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.otherIncomeTotal)}` },
+                              { label: 'Pengeluaran dari laci', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.expensesLaci)}`, isNegative: true },
+                              { label: 'Kewajiban setoran kumulatif', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.cumulativeExpectedDeposit)}` },
+                              { label: 'Setoran seharusnya sebelumnya', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.previousExpectedTotal)}`, isNegative: true },
+                              { label: 'Kewajiban baru periode berjalan', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.runningExpectedDeposit)}` },
+                              ...(storeSummary.hasNewDepositDue || storeSummary.previousExpectedTotal === 0
+                                ? [{ label: 'Setoran seharusnya saat ini', value: `Rp ${new Intl.NumberFormat('id-ID').format(expectedAmount)}`, isHighlight: true }]
+                                : [{ label: 'Acuan setoran terakhir (tidak ada kewajiban baru)', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.lastDepositExpectedAmount)}`, isHighlight: true }]),
                             ],
-                            note: 'Biaya dari laci kasir mengurangi uang yang wajib diserahkan karyawan.',
+                            note: 'Setoran berjalan dihitung dari kewajiban kumulatif dikurangi nilai seharusnya yang sudah tercatat pada setoran sebelumnya. Jika tidak ada kewajiban baru, nominal setoran terakhir hanya ditampilkan sebagai acuan.',
                             showItemsLink: breakdown.length > 0,
                             itemsBreakdown: breakdown,
                           });
@@ -3664,6 +3677,11 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                     <div className="slip-target-amount tabular-nums">
                       Rp {new Intl.NumberFormat('id-ID').format(expectedAmount)}
                     </div>
+                    {!storeSummary.hasNewDepositDue && storeSummary.previousExpectedTotal > 0 && (
+                      <p style={{ fontSize: '10px', color: 'var(--muted)', marginTop: '4px' }}>
+                        Tidak ada kewajiban baru. Nilai terakhir hanya sebagai acuan.
+                      </p>
+                    )}
                   </div>
 
                   {/* Column 2: Uang Fisik Diterima with Direct Tactile Input */}
@@ -4535,13 +4553,21 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   className="laporan-row-btn"
                   onClick={() => setDetailModal({
                     title: 'Setoran Seharusnya',
-                    formula: 'Untung Kotor + pemasukan lain − pengeluaran uang laci',
+                    formula: 'Kewajiban setoran kumulatif − setoran seharusnya sebelumnya',
                     rows: [
-                      { label: 'Untung kotor', value: `+Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.untungKotor.min)}` },
+                      { label: 'Penjualan sebelum diskon', value: `+Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.grossSales.min)}` },
+                      { label: 'Potongan diskon (batas atas)', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.discountTotal.max)}`, isNegative: true },
+                      { label: 'Penjualan setelah diskon', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.untungKotor.min)}` },
                       { label: 'Pemasukan lain', value: `+Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.otherIncomeTotal)}` },
                       { label: 'Pengeluaran uang laci', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.expensesLaci)}`, isNegative: true },
-                      { label: 'Setoran seharusnya', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.expectedDeposit)}`, isHighlight: true },
+                      { label: 'Kewajiban setoran kumulatif', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.cumulativeExpectedDeposit)}` },
+                      { label: 'Setoran seharusnya sebelumnya', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.previousExpectedTotal)}`, isNegative: true },
+                      { label: 'Kewajiban baru periode berjalan', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.runningExpectedDeposit)}` },
+                      ...(storeSummary.hasNewDepositDue || storeSummary.previousExpectedTotal === 0
+                        ? [{ label: 'Setoran seharusnya saat ini', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.expectedDeposit)}`, isHighlight: true }]
+                        : [{ label: 'Acuan setoran terakhir (tidak ada kewajiban baru)', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.lastDepositExpectedAmount)}`, isHighlight: true }]),
                     ],
+                    note: 'Setoran periode berjalan adalah kewajiban kumulatif setelah dikurangi nilai seharusnya pada setoran sebelumnya. Jika tidak ada kewajiban baru, nominal setoran terakhir hanya menjadi acuan.',
                   })}
                 >
                   <span className="laporan-row-name">Setoran Seharusnya</span>
@@ -4808,6 +4834,12 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   <span className="laporan-row-info-hint" aria-hidden="true"><Info size={12} strokeWidth={2.5} /></span>
                 </div>
               </button>
+              <PeriodManagementPanel
+                payload={docPayload}
+                catalog={catalogList}
+                serverDataLoaded={serverDataLoaded}
+                onSave={executeSaveTransaction}
+              />
             </div>
           );
         })()}
@@ -7050,7 +7082,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                 type="button"
                 className="btn btn-primary"
                 onClick={handleSaveAllCartPurchases}
-                style={{ width: '100%', height: '48px', fontSize: '14px', fontWeight: 900, background: 'var(--orange)', color: '#fff' }}
+                style={{ width: '100%', height: '48px', fontSize: '14px', fontWeight: 900, background: 'var(--orange)', color: '#20211f' }}
               >
                 Simpan semua
               </button>
@@ -7325,7 +7357,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
               fontSize: '13px',
               fontWeight: 900,
               background: 'var(--orange)',
-              color: '#fff',
+              color: '#20211f',
               borderRadius: '10px',
             }}
           >
@@ -7389,6 +7421,8 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
           </button>
         </div>
       </nav>
+        </>
+      )}
     </div>
   );
 }

@@ -71,8 +71,18 @@ export interface StoreFinancialSummary {
   /** Untung Bersih = Untung Kotor − semua pengeluaran toko + pemasukan lain */
   untungBersih: { min: number; max: number } | null;
   netProfit: { min: number; max: number } | null;
-  /** Setoran kas yang seharusnya diserahkan (Untung Kotor + pemasukan lain − pengeluaran uang laci) */
+  /** Setoran yang harus diserahkan pada periode berjalan; jika tidak ada kewajiban baru, nilai terakhir dipakai sebagai acuan. */
   expectedDeposit: number;
+  /** Kewajiban setoran kumulatif sebelum dikurangi setoran periode sebelumnya. */
+  cumulativeExpectedDeposit: number;
+  /** Akumulasi expectedAmount dari setoran yang sudah tercatat. */
+  previousExpectedTotal: number;
+  /** Kewajiban setoran baru setelah dikurangi expectedAmount periode sebelumnya. */
+  runningExpectedDeposit: number;
+  /** Nilai expectedAmount pada setoran terakhir, untuk acuan saat tidak ada kewajiban baru. */
+  lastDepositExpectedAmount: number;
+  /** True jika ada kewajiban setoran baru sejak setoran sebelumnya. */
+  hasNewDepositDue: boolean;
   /** Total setoran yang sudah diterima dari karyawan */
   totalDeposits: number;
   /** Sisa disetor (Setoran seharusnya - Setoran diterima sebelumnya) */
@@ -112,7 +122,7 @@ export interface StoreFinancialSummary {
 }
 
 /**
- * Mengubah data dokumen persistensi TOKO SAKALA (IndexedDB/Supabase)
+ * Mengubah payload hasil proyeksi event ledger Neon TOKO SAKALA
  * menjadi urutan kejadian domain (AppEvent[]) yang valid dan memanggil mesin hitung calculate().
  */
 export function buildEngineInputFromPayload(
@@ -405,21 +415,23 @@ export function runStoreFinancialEngine(
   const totalDeposits = engineOutput.totals.totalDeposits;
 
   // Setoran seharusnya periode berjalan (sejak setoran terakhir disimpan)
+  const previousExpectedTotal = previousDeposits.reduce((sum, d) => sum + (d.expectedAmount ?? 0), 0);
+  const runningExpectedDeposit = Math.max(0, cumulativeExpectedDeposit - previousExpectedTotal);
+  const lastDepositExpectedAmount = previousDeposits.length
+    ? previousDeposits[previousDeposits.length - 1].expectedAmount
+    : 0;
+  const hasNewDepositDue = runningExpectedDeposit > 0;
   let expectedDeposit = cumulativeExpectedDeposit;
   let remainingDeposit = Math.max(0, cumulativeExpectedDeposit - totalDeposits);
 
   if (previousDeposits.length > 0) {
-    const previousExpectedTotal = previousDeposits.reduce((sum, d) => sum + (d.expectedAmount ?? 0), 0);
-    const runningExpected = Math.max(0, cumulativeExpectedDeposit - previousExpectedTotal);
-
-    if (runningExpected > 0) {
-      // Ada transaksi baru di periode berjalan (misal: Minggu setelah setoran Sabtu)
-      expectedDeposit = runningExpected;
-      remainingDeposit = runningExpected;
+    if (hasNewDepositDue) {
+      // Ada transaksi baru sejak setoran terakhir.
+      expectedDeposit = runningExpectedDeposit;
+      remainingDeposit = runningExpectedDeposit;
     } else {
-      // Tidak ada sisa yang belum disetor di periode berjalan
-      const lastDep = previousDeposits[previousDeposits.length - 1];
-      expectedDeposit = lastDep.expectedAmount;
+      // Tidak ada kewajiban baru; nilai setoran terakhir hanya menjadi acuan.
+      expectedDeposit = lastDepositExpectedAmount;
       remainingDeposit = 0;
     }
   }
@@ -527,6 +539,11 @@ export function runStoreFinancialEngine(
     untungBersih,
     netProfit,
     expectedDeposit,
+    cumulativeExpectedDeposit,
+    previousExpectedTotal,
+    runningExpectedDeposit,
+    lastDepositExpectedAmount,
+    hasNewDepositDue,
     totalDeposits,
     remainingDeposit,
     depositDiscrepancy,
@@ -585,7 +602,10 @@ export interface DateRangePeriodSummary {
   depositsCount: number;
   depositsTotal: number;
   expensesTotal: number;
+  expensesLaciTotal: number;
   otherIncomeTotal: number;
+  expectedDeposit: number;
+  depositDiscrepancy: number;
   untungBersih: { min: number; max: number };
 }
 
@@ -615,6 +635,9 @@ export function calculatePeriodSummary(
     return t >= startMs && t <= endMs;
   });
   const expensesTotal = exps.reduce((sum, e) => sum + e.amount, 0);
+  const expensesLaciTotal = exps
+    .filter(e => e.sourceMoney === "LACI" || (e.sourceMoney as any) === "STORE")
+    .reduce((sum, e) => sum + e.amount, 0);
 
   // 3. Pemasukan lain dalam rentang
   const incs = (payload.otherIncomes || []).filter((i) => {
@@ -738,6 +761,8 @@ export function calculatePeriodSummary(
     min: untungKotor.min - expensesTotal + otherIncomeTotal,
     max: untungKotor.max - expensesTotal + otherIncomeTotal,
   };
+  const expectedDeposit = Math.max(0, untungKotor.min + otherIncomeTotal - expensesLaciTotal);
+  const depositDiscrepancy = depositsTotal - expectedDeposit;
 
   return {
     grossSales,
@@ -746,7 +771,10 @@ export function calculatePeriodSummary(
     depositsCount,
     depositsTotal,
     expensesTotal,
+    expensesLaciTotal,
     otherIncomeTotal,
+    expectedDeposit,
+    depositDiscrepancy,
     untungBersih,
   };
 }

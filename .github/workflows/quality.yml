@@ -1,0 +1,101 @@
+name: TOKO SAKALA Quality Gate
+
+on:
+  pull_request:
+    branches:
+      - mode-b/trd-v2-final
+  push:
+    branches:
+      - mode-b/trd-v2-final
+      - fix/p1-ui-transaction-integrity
+
+permissions:
+  contents: read
+  checks: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+      - name: Secret scan
+        run: bun run scan:secrets
+      - name: Unit tests and production build
+        run: bun run check
+      - name: Install Chromium
+        run: bunx playwright install --with-deps chromium
+      - name: Browser smoke tests
+        run: bun run test:e2e
+      - name: Wait for this branch's Cloudflare Preview build
+        if: github.event_name == 'push' && (github.ref_name == 'fix/p1-ui-transaction-integrity' || github.ref_name == 'fix/consistent-mobile-ui-ux')
+        env:
+          PREVIEW_URL: ${{ github.ref_name == 'fix/p1-ui-transaction-integrity' && 'https://fix-p1-ui-transaction-integrity-toko-sakala.adizseptian.workers.dev' || 'https://fix-consistent-mobile-ui-ux-toko-sakala.adizseptian.workers.dev' }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          node --input-type=module <<'NODE'
+          const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+          const apiUrl = `https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/commits/${process.env.GITHUB_SHA}/check-runs?per_page=100`;
+          const headers = {
+            accept: "application/vnd.github+json",
+            authorization: `Bearer ${process.env.GITHUB_TOKEN}`,
+            "x-github-api-version": "2022-11-28"
+          };
+          let buildReady = false;
+          for (let attempt = 1; attempt <= 36; attempt += 1) {
+            const response = await fetch(apiUrl, { headers, cache: "no-store" });
+            if (!response.ok) throw new Error(`GitHub checks API returned HTTP ${response.status}`);
+            const payload = await response.json();
+            const check = (payload.check_runs || []).find((item) => item.name === "Workers Builds: toko-sakala");
+            if (check?.status === "completed") {
+              if (check.conclusion !== "success") {
+                throw new Error(`Cloudflare Preview build finished with conclusion: ${check.conclusion}`);
+              }
+              buildReady = true;
+              console.log(`Cloudflare Preview build passed for ${process.env.GITHUB_SHA.slice(0, 8)}.`);
+              break;
+            }
+            console.log(`Waiting for Cloudflare Preview build (${attempt}/36).`);
+            await delay(10000);
+          }
+          if (!buildReady) throw new Error("Timed out waiting for the Cloudflare Preview build.");
+          let previewReady = false;
+          for (let attempt = 1; attempt <= 12; attempt += 1) {
+            try {
+              const response = await fetch(`${process.env.PREVIEW_URL}/`, {
+                cache: "no-store",
+                signal: AbortSignal.timeout(10000)
+              });
+              if (response.ok) {
+                previewReady = true;
+                console.log(`Cloudflare Preview responds with HTTP ${response.status}.`);
+                break;
+              }
+              console.log(`Preview returned HTTP ${response.status} (${attempt}/12).`);
+            } catch (error) {
+              console.log(`Preview not reachable yet (${attempt}/12): ${error instanceof Error ? error.name : "network error"}`);
+            }
+            await delay(5000);
+          }
+          if (!previewReady) throw new Error("Cloudflare branch Preview did not become available.");
+          NODE
+      - name: Playwright smoke tests on deployed Cloudflare Preview
+        if: github.event_name == 'push' && (github.ref_name == 'fix/p1-ui-transaction-integrity' || github.ref_name == 'fix/consistent-mobile-ui-ux')
+        env:
+          TOKO_E2E_BASE_URL: ${{ github.ref_name == 'fix/p1-ui-transaction-integrity' && 'https://fix-p1-ui-transaction-integrity-toko-sakala.adizseptian.workers.dev' || 'https://fix-consistent-mobile-ui-ux-toko-sakala.adizseptian.workers.dev' }}
+        run: bun run test:e2e
+      - name: Upload browser QA evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: toko-sakala-browser-qa
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 14

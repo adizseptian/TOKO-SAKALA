@@ -78,8 +78,8 @@ Labels:
   - Catatan sesi audit masa lalu tidak boleh dihapus pada sesi baru, melainkan ditambahkan secara berurutan dengan stempel waktu dan ID sesi unik.
 - **Alasan**: Memastikan integritas rekam jejak teknis, akuntabilitas keputusan arsitektur, dan kepatuhan terhadap aturan bisnis.
 
-### DR-011: Arsitektur Penyimpanan Offline-First — IndexedDB Lokal + Supabase PostgreSQL Sync + Google Drive / JSON Backup (LOCKED)
-- **Status**: LOCKED (Menggantikan DR-008 & DR-009).
+### DR-011: Arsitektur Penyimpanan Offline-First — IndexedDB Lokal + Supabase PostgreSQL Sync + Google Drive / JSON Backup (SUPERSEDED by DR-017)
+- **Status**: SUPERSEDED. Keputusan historis ini tidak lagi menjadi arsitektur aktif.
 - **Isi Keputusan**:
   - **Penyimpanan Primer**: Menggunakan **IndexedDB** di peramban pengguna sebagai penyimpanan lokal *offline-first*. Seluruh transaksi (belanja, stok, setoran, biaya toko) disimpan seketika ke IndexedDB tanpa bergantung pada ketersediaan koneksi internet. Menggunakan `navigator.storage.persist()` untuk mencegah penghapusan otomatis oleh peramban.
   - **Sinkronisasi Cloud & Idempotensi**: Menggunakan **Supabase PostgreSQL** (Free Tier Rp0) untuk sinkronisasi otomatis dua-arah ketika perangkat sedang online melalui antrean mutasi outbox (`outbox_queue`). Setiap mutasi dilengkapi `idempotencyKey` dan `deviceId` untuk mencegah duplikasi data transaksi.
@@ -88,16 +88,16 @@ Labels:
   - **Safe Snapshot Enforcement**: Pemulihan data baik dari Google Drive maupun file JSON mewajibkan snapshot pengaman otomatis sebelum menimpa data aktif. Jika pembuatan snapshot pengaman gagal, seluruh alur restore otomatis dibatalkan.
 - **Alasan**: Memastikan warung/toko tetap dapat beroperasi tanpa jeda saat sinyal internet lambat atau mati, data tersinkron antar-perangkat saat online, dengan biaya operasional tetap Rp0.
 
-### DR-012: Skema Multi-Tabel Domain Supabase & Autentikasi Pemilik Tunggal via Supabase Auth (LOCKED)
-- **Status**: LOCKED (Melengkapi DR-011).
+### DR-012: Skema Multi-Tabel Domain Supabase & Autentikasi Pemilik Tunggal via Supabase Auth (SUPERSEDED by DR-017)
+- **Status**: SUPERSEDED. Migrasi Supabase dan Supabase Auth bukan bagian dari arsitektur aktif.
 - **Isi Keputusan**:
   - **Skema Database Relasional**: Disiapkan migrasi SQL `migrations/001_create_toko_documents.sql` (tabel dokumen agregat `toko_documents` dan `toko_backups`) dan `migrations/002_create_domain_tables.sql` (tabel domain relasional: `products`, `stock_movements`, `purchases`, `sales`, `expenses`, `deposits`, `periods`, `sync_events`, `backup_registry`).
   - **Row Level Security (RLS)**: Diaktifkan pada seluruh tabel dengan kebijakan granular yang mengizinkan akses penuh bagi pemilik tunggal (`adizseptian@gmail.com`) baik via Supabase Auth OTP (authenticated `auth.uid()`) maupun sesi publik anon key.
   - **Autentikasi Pemilik**: Menggunakan Supabase Auth Magic Link (bebas sandi) ke email pemilik resmi `adizseptian@gmail.com`.
 - **Alasan**: Memberikan fleksibilitas query relasional SQL untuk analisis laporan masa depan sembari menjaga integritas skema dan keamanan akses berbasis baris (RLS).
 
-### DR-013: Otorisasi & Persetujuan Resmi Eksekusi Migrasi Database Cloud (MIGRATION 001 & 002) (LOCKED)
-- **Status**: LOCKED (Disetujui secara eksplisit oleh pemilik toko melalui perintah `SETUJUI SEMUA MIGRASI`).
+### DR-013: Otorisasi & Persetujuan Resmi Eksekusi Migrasi Database Cloud (MIGRATION 001 & 002) (SUPERSEDED by DR-017)
+- **Status**: SUPERSEDED. Persetujuan migrasi historis ini tidak mengizinkan perubahan pada database Neon aktif dan tidak menjadi otorisasi untuk eksekusi ulang.
 - **Isi Keputusan**:
   - Seluruh berkas migrasi database Supabase (`migrations/001_create_toko_documents.sql` dan `migrations/002_create_domain_tables.sql`) telah lolos audit keamanan (0 secret, RLS aktif, zero destructive drop, idempotent `CREATE TABLE IF NOT EXISTS`) dan disahkan statusnya dari `PENDING_USER_APPROVAL` menjadi `APPROVED_BY_OWNER`.
   - Prosedur eksekusi DDL difasilitasi dengan tombol *one-click copy* di UI modal Supabase toko untuk pengeksekusian di Supabase SQL Editor proyek `dvznpniodskujfbdznnv.supabase.co`.
@@ -130,6 +130,25 @@ Labels:
 - **Alasan**: Mencegah pencampuran antara laba toko, arus kas, dan barang fisik.
 
 ---
+
+### DR-017: Arsitektur Produksi — Neon sebagai Sumber Data Tunggal dan Cloudflare Worker sebagai Gateway (LOCKED)
+- **Status**: LOCKED. Menggantikan DR-011, DR-012, dan DR-013 sebagai keputusan arsitektur produksi.
+- **Isi Keputusan**:
+  - Aplikasi aktif adalah web app mobile-first yang berjalan online.
+  - **Neon PostgreSQL adalah satu-satunya sumber data transaksi dan state utama.**
+  - **Cloudflare Worker `toko-sakala` adalah satu-satunya pintu akses database.** Browser tidak boleh memegang kredensial database atau terhubung langsung ke Neon.
+  - Browser hanya menyimpan state antarmuka sementara. Tidak ada IndexedDB sebagai database transaksi alternatif, offline write queue, atau sinkronisasi Supabase.
+  - Aksi finansial memerlukan sesi pemilik yang valid, respons Worker yang berhasil, dan pemuatan ulang event stream otoritatif.
+  - Uji integrasi wajib memakai lingkungan/branch database uji terisolasi. Data produksi tidak boleh menjadi fixture atau target uji destruktif.
+- **Alasan**: Menjaga satu sumber kebenaran, mencegah dua versi ledger, dan menghindari konflik sinkronisasi.
+
+### DR-018: Lingkup Pembayaran — Tunai Saja (LOCKED)
+- **Status**: LOCKED. Non-tunai tidak termasuk dalam ruang lingkup produk saat ini.
+- **Isi Keputusan**:
+  - Seluruh transaksi penjualan dan rekonsiliasi setoran memakai alur tunai.
+  - Tidak ada metode pembayaran non-tunai, field non-tunai, event non-tunai, total non-tunai, atau rumus pengurang penjualan tunai.
+  - Formula setoran menggunakan angka penjualan, diskon, pemasukan lain, dan pengeluaran yang bersumber dari laci sesuai engine tunggal.
+- **Alasan**: Menjaga UI, model data, dan perhitungan sesuai proses operasional toko yang telah diputuskan.
 
 ## PENDING / NOT FINAL — reconcile before full implementation
 

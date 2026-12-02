@@ -1,7 +1,7 @@
 ---
 name: TOKO SAKALA — TOKO MODE
-version: 2.0.0
-status: design direction for prototype review
+version: 2.1.0
+status: active production design direction
 platforms: [mobile-first web app, responsive desktop]
 principles: [task-first, retail-native, bright-functional, honest-finance, accessible]
 ---

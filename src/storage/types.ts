@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { RupiahSchema, QuantitySchema } from '@/domain/event';
 
 /**
- * TOKO SAKALA — Storage & Google Drive Data Contract v1.0
+ * TOKO SAKALA — Neon Event Projection Data Contract v1.1
  * 
  * Prinsip:
  * 1. Integer Rupiah only (non-negative).
@@ -124,15 +124,29 @@ export const ClosedPeriodSchema = z.object({
   totalSales: RupiahSchema,
   totalExpenses: RupiahSchema,
   totalDeposits: RupiahSchema,
+  discountTotal: RupiahSchema.optional(),
+  salesAfterDiscount: RupiahSchema.optional(),
+  otherIncomeTotal: RupiahSchema.optional(),
+  expensesLaciTotal: RupiahSchema.optional(),
+  expectedDeposit: RupiahSchema.optional(),
+  depositDiscrepancy: z.number().int().safe().optional(),
+  certainty: z.enum(["PASTI", "PERLU_DIPERIKSA", "BELUM_DIKETAHUI"]).optional(),
   finalCashBalance: z.number().int().safe(),
   isLocked: z.literal(true), // Periode yang ditutup tidak boleh diedit diam-diam
+}).superRefine((period, ctx) => {
+  const start = Date.parse(period.periodStart);
+  const end = Date.parse(period.periodEnd);
+  const closedAt = Date.parse(period.closedAt);
+  if (start >= end) ctx.addIssue({ code: "custom", path: ["periodEnd"], message: "Akhir periode harus setelah awal periode." });
+  if (closedAt < end) ctx.addIssue({ code: "custom", path: ["closedAt"], message: "Periode hanya dapat ditutup setelah tanggal akhirnya." });
 });
 
 export const CorrectionRecordSchema = z.object({
   id: z.string().min(1),
   occurredAt: z.string().datetime({ offset: true }),
-  targetType: z.enum(['PURCHASE', 'EXPENSE', 'DEPOSIT', 'STOCK_COUNT']),
+  targetType: z.enum(['PURCHASE', 'EXPENSE', 'DEPOSIT', 'STOCK_COUNT', 'OTHER_INCOME', 'OWNER_WITHDRAWAL']),
   targetId: z.string().min(1),
+  closedPeriodId: z.string().min(1).optional(),
   reason: z.string().trim().min(3).max(300),
   previousValueJson: z.string(),
   newValueJson: z.string(),

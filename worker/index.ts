@@ -14,7 +14,7 @@ const EventInputSchema = z.object({
   kind: z.enum([
     "opening_stock", "purchase", "stock_check", "loss", "expense",
     "other_income", "deposit", "cash_adjustment", "price_change",
-    "no_sales_statement", "discount", "non_cash_sale", "correction",
+    "no_sales_statement", "discount", "correction",
     "product_upsert", "product_removed", "record_removed", "stock_movement", "sale", "owner_withdrawal", "period_closed", "settings_updated", "duplicate_marked"
   ]),
   occurredAt: z.string().datetime({ offset: true }).nullable(),
@@ -174,6 +174,13 @@ export default {
         return json({ ok: true, ...result }, result.duplicate ? 200 : 201);
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
+        const integrityConflict = [
+          "TS_CLOSED_PERIOD_INVALID", "TS_CLOSED_PERIOD_INVALID_RANGE", "TS_CLOSED_PERIOD_IMMUTABLE",
+          "TS_CLOSED_PERIOD_OVERLAP", "TS_CORRECTION_PERIOD_REQUIRED", "TS_CORRECTION_PERIOD_NOT_FOUND",
+          "TS_CORRECTION_TARGET_NOT_FOUND", "TS_CORRECTION_TARGET_OUTSIDE_PERIOD",
+          "TS_CORRECTION_HISTORY_IMMUTABLE",
+        ].find(code => message.includes(code));
+        if (integrityConflict) return json({ ok: false, error: integrityConflict }, 409);
         if (message.includes("TS_SEQUENCE_CONFLICT")) return json({ ok: false, error: "SEQUENCE_CONFLICT" }, 409);
         if (message.includes("TS_IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD")) return json({ ok: false, error: "IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD" }, 409);
         if (message.includes("TS_STORE_NOT_INITIALIZED")) return json({ ok: false, error: "STORE_NOT_INITIALIZED" }, 503);
@@ -250,6 +257,13 @@ export default {
         }, result.duplicate ? 200 : 201);
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
+        const integrityConflict = [
+          "TS_CLOSED_PERIOD_INVALID", "TS_CLOSED_PERIOD_INVALID_RANGE", "TS_CLOSED_PERIOD_IMMUTABLE",
+          "TS_CLOSED_PERIOD_OVERLAP", "TS_CORRECTION_PERIOD_REQUIRED", "TS_CORRECTION_PERIOD_NOT_FOUND",
+          "TS_CORRECTION_TARGET_NOT_FOUND", "TS_CORRECTION_TARGET_OUTSIDE_PERIOD",
+          "TS_CORRECTION_HISTORY_IMMUTABLE",
+        ].find(code => message.includes(code));
+        if (integrityConflict) return json({ ok: false, error: integrityConflict }, 409);
         if (message.includes("TS_IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD")) {
           return json({ ok: false, error: "IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD" }, 409);
         }

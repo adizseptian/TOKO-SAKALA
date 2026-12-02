@@ -1,17 +1,65 @@
 # TOKO SAKALA — Cloudflare Workers + Neon
-Active platform: online mobile-first web application. React + Vite + TypeScript frontend; Cloudflare Workers API; Neon PostgreSQL central database.
-Browser requests same-origin /api/* only. Browser must never connect directly to Neon. NEON_DATABASE_URL is a server-side Cloudflare Worker secret, never a VITE_* variable, source file, client bundle, or Git value.
+
+**Status: arsitektur produksi aktif.** Aplikasi adalah web app mobile-first yang berjalan online.
+
+## Batas arsitektur
+
+```
+Browser (React + Vite + TypeScript)
+        │ same-origin /api/*
+        ▼
+Cloudflare Worker: toko-sakala
+        │ server-side NEON_DATABASE_URL
+        ▼
+Neon PostgreSQL — schema toko_sakala
+```
+
+- Neon PostgreSQL adalah satu-satunya sumber data transaksi dan state utama.
+- Cloudflare Worker adalah satu-satunya gateway database.
+- Browser tidak boleh terhubung langsung ke Neon atau menerima kredensial database.
+- Tidak ada IndexedDB transaction database, local write queue, atau Supabase sync pada alur transaksi aktif.
+- Aplikasi mendukung pembayaran tunai saja.
 
 ## Worker routes
-- GET /api/health: liveness.
-- GET /api/ready: Neon SELECT 1 readiness check.
-- Other /api/* routes return 404 until secure domain commands are implemented.
 
-## Current persistence boundary
-The UI save handler is deliberately blocked and reports that Neon transaction persistence is not ready. Existing IndexedDB support is retained only for legacy data import/export compatibility, not as the online system of record.
+| Method | Route | Access / behavior |
+|---|---|---|
+| GET | `/api/health` | Public liveness |
+| GET | `/api/ready` | Public dependency/schema readiness |
+| GET | `/api/auth/session` | Checks owner session |
+| POST | `/api/auth/session` | Validates owner key and sets secure HttpOnly session cookie |
+| DELETE | `/api/auth/session` | Clears owner session |
+| GET | `/api/v1/events` | Owner session required; reads ordered ledger events |
+| POST | `/api/v1/events` | Owner session required; appends one validated event |
+| POST | `/api/v1/events/batch` | Owner session required; atomic batch append with expected sequence |
 
-## Before enabling business transactions
-Implement owner access protection, least-privilege Neon role, atomic command transactions, idempotency, optimistic concurrency, event validation, period-close snapshots, linked corrections, and tested backup/restore.
+Transaction routes validate payloads, use idempotency keys, and rely on database append functions for append-only persistence and sequence conflict protection. The browser reloads the authoritative ledger after a confirmed write.
+
+## Secrets
+
+- `NEON_DATABASE_URL`: Cloudflare Worker secret only.
+- `TOKO_OWNER_API_KEY`: Cloudflare Worker secret only.
+- Never place either secret in `VITE_*`, frontend source, build output, or Git.
+- Do not request or paste owner credentials into chat.
+
+## Local development
+
+```bash
+bun install
+cp .dev.vars.example .dev.vars
+# Populate local-only values in .dev.vars.
+bun run build
+bun run dev:worker
+```
+
+## Verification and safety
+
+- Unit, build, secret-scan, contrast, and browser smoke tests run in GitHub Actions.
+- Authenticated Worker/Neon integration tests must use a dedicated test branch/environment.
+- Production transaction data is never a test fixture.
+- No destructive QA or cleanup is run against production.
+- Successful UI state is shown only after a server-confirmed write.
 
 ## Preserved business rules
-Moving Average; unknown cost is not zero; stock difference is not automatically sales; purchases are inventory; profit, cash received, shop cash and physical deposits remain distinct; closed periods and snapshots are immutable; corrections are linked append-only records; pure domain calculation remains authoritative.
+
+Moving Average; unknown cost is not zero; stock discrepancy is not automatically a sale; purchases are inventory; profit, cash received, shop cash and physical deposits remain distinct; closed periods are immutable; corrections are appended and linked; one financial engine is authoritative.
