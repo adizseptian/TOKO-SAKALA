@@ -168,21 +168,39 @@ export function buildEngineInputFromPayload(
   const sortedMovements = [...(payload.stockMovements || [])].sort(
     (a, b) => Date.parse(a.occurredAt) - Date.parse(b.occurredAt)
   );
+  const purchaseMovementMatches = new Map<string, number>();
+  for (const purchase of payload.purchaseRecords || []) {
+    const key = `${purchase.productId}|${Date.parse(purchase.occurredAt)}|${purchase.packs * purchase.unitsPerPack}`;
+    purchaseMovementMatches.set(key, (purchaseMovementMatches.get(key) || 0) + 1);
+  }
 
   for (const mov of sortedMovements) {
-    if (mov.type === 'CHECK_ADJUSTMENT') {
-      const prod = catalog.find((c) => c.id === mov.productId);
+    if (mov.type === 'IN_PURCHASE') {
+      // Normal purchases already have a cost-bearing PurchaseRecord. Only create
+      // an unknown-cost stock receipt when the movement has no matching record.
+      const key = `${mov.productId}|${Date.parse(mov.occurredAt)}|${mov.quantity}`;
+      const matches = purchaseMovementMatches.get(key) || 0;
+      const representedByPurchase = matches > 0;
+      if (representedByPurchase) purchaseMovementMatches.set(key, matches - 1);
+      productHasBaseline.add(mov.productId);
+      if (!representedByPurchase && mov.quantity > 0) {
+        events.push({
+          id: mov.id,
+          seq: 0,
+          occurredAt: mov.occurredAt,
+          type: 'stock_in',
+          productId: mov.productId,
+          units: mov.quantity,
+        });
+      }
+    } else if (mov.type === 'CHECK_ADJUSTMENT') {
       const hasPurchasesBefore = (payload.purchaseRecords || []).some(
         (pr) => pr.productId === mov.productId && Date.parse(pr.occurredAt) <= Date.parse(mov.occurredAt)
       );
 
-      // Jika belum ada pembelian dan belum ada baseline, kejadian pertama ini adalah stok awal (opening_stock)
+      // A physical opening count proves quantity, not historical modal.
+      // Keep its cost unknown; catalog defaults are not evidence of acquisition cost.
       if (!productHasBaseline.has(mov.productId) && !hasPurchasesBefore) {
-        const unitCost =
-          prod && prod.costPerPack !== null && prod.packSize > 0
-            ? Math.floor(prod.costPerPack / prod.packSize)
-            : undefined;
-
         events.push({
           id: mov.id,
           seq: 0,
@@ -190,7 +208,6 @@ export function buildEngineInputFromPayload(
           type: 'opening_stock',
           productId: mov.productId,
           units: mov.quantity,
-          unitCost,
         });
         productHasBaseline.add(mov.productId);
       } else {
@@ -278,11 +295,12 @@ export function buildEngineInputFromPayload(
       switch (type) {
         case 'opening_stock': return 1;
         case 'purchase': return 2;
-        case 'loss': return 3;
-        case 'stock_check': return 4;
-        case 'other_income': return 5;
-        case 'expense': return 5;
-        case 'deposit': return 6;
+        case 'stock_in': return 3;
+        case 'loss': return 4;
+        case 'stock_check': return 5;
+        case 'other_income': return 6;
+        case 'expense': return 6;
+        case 'deposit': return 7;
         default: return 9;
       }
     };
@@ -416,25 +434,20 @@ export function runStoreFinancialEngine(
 
   // Setoran seharusnya periode berjalan (sejak setoran terakhir disimpan)
   const previousExpectedTotal = previousDeposits.reduce((sum, d) => sum + (d.expectedAmount ?? 0), 0);
-  const runningExpectedDeposit = Math.max(0, cumulativeExpectedDeposit - previousExpectedTotal);
+  // Kewajiban berjalan harus dikurangi uang yang benar-benar diterima,
+  // bukan nominal target pada setoran sebelumnya. Dengan begitu kekurangan
+  // setoran lama tetap terbawa ke periode berikutnya.
+  const runningExpectedDeposit = Math.max(0, cumulativeExpectedDeposit - totalDeposits);
   const lastDepositExpectedAmount = previousDeposits.length
     ? previousDeposits[previousDeposits.length - 1].expectedAmount
     : 0;
   const hasNewDepositDue = runningExpectedDeposit > 0;
-  let expectedDeposit = cumulativeExpectedDeposit;
-  let remainingDeposit = Math.max(0, cumulativeExpectedDeposit - totalDeposits);
-
-  if (previousDeposits.length > 0) {
-    if (hasNewDepositDue) {
-      // Ada transaksi baru sejak setoran terakhir.
-      expectedDeposit = runningExpectedDeposit;
-      remainingDeposit = runningExpectedDeposit;
-    } else {
-      // Tidak ada kewajiban baru; nilai setoran terakhir hanya menjadi acuan.
-      expectedDeposit = lastDepositExpectedAmount;
-      remainingDeposit = 0;
-    }
-  }
+  const expectedDeposit = hasNewDepositDue
+    ? runningExpectedDeposit
+    : previousDeposits.length > 0
+      ? lastDepositExpectedAmount
+      : cumulativeExpectedDeposit;
+  const remainingDeposit = runningExpectedDeposit;
 
   // Selisih = Diterima - Seharusnya
   const depositDiscrepancy = totalDeposits - cumulativeExpectedDeposit;
@@ -565,34 +578,16 @@ export function runStoreFinancialEngine(
 }
 
 /**
- * Mengambil modal per pcs terbaru suatu produk:
- * 1. Dari belanja bernota paling mutakhir (totalCost ÷ pcs masuk).
- * 2. Atau dari modal produk awal jika ada.
- * 3. Null jika belum diketahui.
+ * Mengambil biaya rata-rata bergerak per pcs dari ledger yang sama dengan ringkasan utama.
+ * Nilai null berarti belum ada unit dengan modal yang dapat dibuktikan.
  */
-export function getProductLatestUnitCost(
+export function getProductAverageUnitCost(
   productId: string,
   payload: TokoSakalaPayload,
   catalog: CatalogProduct[]
 ): number | null {
-  const purchases = (payload.purchaseRecords || [])
-    .filter((p) => p.productId === productId && p.totalCost > 0)
-    .sort((a, b) => Date.parse(b.occurredAt) - Date.parse(a.occurredAt));
-
-  if (purchases.length > 0) {
-    const latest = purchases[0];
-    const totalPcs = latest.packs * latest.unitsPerPack;
-    if (totalPcs > 0) {
-      return Math.round(latest.totalCost / totalPcs);
-    }
-  }
-
-  const prod = catalog.find((c) => c.id === productId);
-  if (prod && prod.costPerPack !== null && prod.costPerPack !== undefined && prod.packSize > 0) {
-    return Math.floor(prod.costPerPack / prod.packSize);
-  }
-
-  return null;
+  const engine = calculate(buildEngineInputFromPayload(payload, catalog));
+  return engine.products.find((product) => product.productId === productId)?.latestUnitCost ?? null;
 }
 
 export interface DateRangePeriodSummary {
