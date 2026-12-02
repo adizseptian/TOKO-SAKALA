@@ -5388,7 +5388,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                         ? 'Perlu memuat data terbaru'
                         : lastTransactionDiagnostic.outcome === 'NOT_SAVED' || lastTransactionDiagnostic.outcome === 'RECOVERY_NOT_COMMITTED'
                         ? 'Belum tersimpan'
-                        : 'Perlu pemeriksaan'}>
+                        : 'Perlu pemeriksaan'}
                     </strong>
                     <span style={{ color: 'var(--muted)' }}>{lastTransactionDiagnostic.stage}</span>
                     <span>{lastTransactionDiagnostic.summary}</span>
