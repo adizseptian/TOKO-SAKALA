@@ -7,7 +7,7 @@ import {
   type RestoreResult,
   TokoSakalaDocumentSchema,
   TokoSakalaPayloadSchema,
-} from './types';
+} from '@/storage/types';
 import { type StorageAdapter, createDefaultPayload } from './storageAdapter';
 import { computeSha256, verifyChecksum } from './checksum';
 
