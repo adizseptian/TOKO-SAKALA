@@ -11,7 +11,7 @@ Last reviewed: 2026-12-02
 - Business logic: `packages/core`.
 - Database: Neon PostgreSQL Free as single source of transaction data.
 - Source control: GitHub Free.
-- Cloudflare Worker and Wrangler: removed from the target architecture.
+- Backend runtime: Node.js + TypeScript on Google Cloud Run.
 
 ## Consolidation state
 
@@ -19,7 +19,7 @@ Last reviewed: 2026-12-02
 - [x] PR #6 audited, not merged raw.
 - [x] Selected P0/P1 from PR #6 ported: Moving Average/known-vs-unknown cost, unpaid deposit carry-forward, ambiguous write recovery/read-back, safe diagnostics and period-close confirmation.
 - [x] Root source modularized into `apps/web`, `apps/server`, `packages/core`.
-- [x] Worker/Wrangler runtime files and workflows removed from consolidation branch.
+- [x] Retired deployment configuration and provider-specific automation removed from the active branch.
 - [x] Node API target and PWA static shell added.
 
 | Gate | Scope | Current status |
