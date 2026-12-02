@@ -44,6 +44,7 @@ export function findActiveCorrectionSourceEvent(
     .filter((event) =>
       event.kind === kind &&
       String(event.payload.id ?? "") === targetId &&
+      (type !== "STOCK_COUNT" || event.payload.type === "CHECK_ADJUSTMENT") &&
       !supersededIds.has(event.id),
     )
     .sort((a, b) => b.seq - a.seq);
