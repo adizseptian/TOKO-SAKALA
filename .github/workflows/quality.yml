@@ -10,6 +10,7 @@ on:
       - fix/p1-ui-transaction-integrity
       - fix/consistent-mobile-ui-ux
       - uiux/refresh-current-business-rules
+      - fix/correction-source-link-open-period
 
 permissions:
   contents: read
