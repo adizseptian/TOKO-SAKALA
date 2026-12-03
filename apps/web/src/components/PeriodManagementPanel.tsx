@@ -34,9 +34,9 @@ const correctionValue = (json: string, type: string) => {
       : type === "DEPOSIT" ? "receivedAmount"
       : type === "OTHER_INCOME" ? "nominal" : "quantity";
     const value = record[field];
-    return typeof value === "number" ? (type === "STOCK_COUNT" ? `${value} pcs` : money(value)) : String(value ?? "—");
+    return typeof value === "number" ? (type === "STOCK_COUNT" ? `${value} pcs` : money(value)) : String(value ?? "Kosong");
   } catch {
-    return "—";
+    return "Kosong";
   }
 };
 
@@ -57,6 +57,18 @@ export function PeriodManagementPanel({ payload, ledgerEvents, catalog, serverDa
   const [targetId, setTargetId] = useState("");
   const [reason, setReason] = useState("");
   const [correctedValue, setCorrectedValue] = useState("");
+
+  useEffect(() => {
+    if (!showCloseConfirm) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setShowCloseConfirm(false);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [showCloseConfirm]);
 
   const start = localDate(periodStart);
   const end = endOfLocalDate(periodEnd);
@@ -302,32 +314,32 @@ export function PeriodManagementPanel({ payload, ledgerEvents, catalog, serverDa
 
   const panelStyle: React.CSSProperties = {
     background: "var(--paper)", border: "1.5px solid var(--ink)", borderRadius: "16px",
-    padding: "14px", boxShadow: "0 2px 0 var(--ink)", color: "var(--ink)",
+    padding: "16px", boxShadow: "var(--shadow)", color: "var(--ink)",
   };
   const labelStyle: React.CSSProperties = {
-    display: "block", fontSize: "11px", fontWeight: 850, marginBottom: "5px", color: "var(--muted)",
+    display: "block", fontSize: "12px", fontWeight: 800, marginBottom: "5px", color: "var(--muted)",
   };
   const inputStyle: React.CSSProperties = {
     width: "100%", minHeight: "44px", border: "1.5px solid var(--line)", borderRadius: "10px",
-    padding: "8px 10px", background: "var(--paper)", color: "var(--ink)", font: "inherit",
+    padding: "8px 11px", background: "var(--surface-elevated)", color: "var(--ink)", font: "inherit",
   };
 
   return (
-    <section aria-labelledby="period-management-title" style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+    <section aria-labelledby="period-management-title" style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
       <div style={panelStyle}>
         <div style={{ display: "flex", justifyContent: "space-between", gap: "12px", alignItems: "center", marginBottom: "10px" }}>
           <div>
             <h2 id="period-management-title" style={{ fontSize: "16px", fontWeight: 900 }}>Penutupan Periode</h2>
-            <p style={{ fontSize: "11px", color: "var(--muted)", marginTop: "3px" }}>Snapshot periode dikunci dan tidak berubah setelah disimpan.</p>
+            <p style={{ fontSize: "12px", color: "var(--muted)", marginTop: "3px" }}>Kunci laporan periode yang selesai agar angkanya tetap utuh.</p>
           </div>
-          <span style={{ fontSize: "10px", fontWeight: 900, background: "var(--lime)", color: "var(--ink)", padding: "5px 8px", borderRadius: "8px" }}>TUNAI</span>
+          <span style={{ fontSize: "11px", fontWeight: 900, background: "var(--lime)", color: "#20211f", padding: "5px 9px", borderRadius: "8px", border: "1px solid var(--ink)", flexShrink: 0 }}>TUNAI</span>
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "8px" }}>
           <label><span style={labelStyle}>Mulai periode</span><input aria-label="Mulai periode" type="date" value={periodStart} onChange={e => setPeriodStart(e.target.value)} style={inputStyle} /></label>
           <label><span style={labelStyle}>Akhir periode</span><input aria-label="Akhir periode" type="date" value={periodEnd} onChange={e => setPeriodEnd(e.target.value)} style={inputStyle} /></label>
         </div>
         {summary && endEngine && (
-          <div style={{ marginTop: "12px", borderTop: "1px solid var(--line)", paddingTop: "10px", display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
+          <div style={{ marginTop: "12px", borderTop: "1px solid var(--line)", paddingTop: "10px", display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px", fontVariantNumeric: "tabular-nums" }}>
             <div><span style={labelStyle}>Penjualan</span><strong>{money(summary.grossSales.min)}</strong></div>
             <div><span style={labelStyle}>Diskon</span><strong>-{money(summary.discountTotal.max)}</strong></div>
             <div><span style={labelStyle}>Pemasukan lain</span><strong>{money(summary.otherIncomeTotal)}</strong></div>
@@ -338,39 +350,48 @@ export function PeriodManagementPanel({ payload, ledgerEvents, catalog, serverDa
             <div><span style={labelStyle}>Saldo kas akhir kumulatif</span><strong>{money(endEngine.engineOutput.totals.storeCashAfterDeposits.min - endEngine.discountTotal.max)}</strong></div>
           </div>
         )}
-        <p style={{ fontSize: "10px", color: "var(--muted)", marginTop: "9px", lineHeight: 1.45 }}>
-          Saldo kas akhir menggunakan proyeksi mesin hitung sampai akhir tanggal periode (kumulatif sejak awal pencatatan), bukan hanya arus kas dalam rentang tersebut.
+        <p style={{ fontSize: "12px", color: "var(--muted)", marginTop: "9px", lineHeight: 1.45 }}>
+          Saldo kas akhir dihitung menyeluruh sampai tanggal akhir periode.
         </p>
         {!rangeValid && <p role="alert" style={{ color: "var(--red)", fontSize: "12px", marginTop: "8px" }}>Tanggal akhir harus sama atau setelah tanggal mulai.</p>}
         {!serverDataLoaded && <p role="status" style={{ color: "var(--muted)", fontSize: "12px", marginTop: "8px" }}>Menunggu data server siap dimuat.</p>}
         {overlap && <p role="alert" style={{ color: "var(--red)", fontSize: "12px", marginTop: "8px" }}>Periode bertumpang tindih dengan periode yang sudah ditutup.</p>}
         {endEngine && endEngine.certainty !== "PASTI" && <p role="alert" style={{ color: "var(--amber)", fontSize: "12px", marginTop: "8px" }}>Angka periode belum pasti. Selesaikan pemeriksaan sebelum penutupan.</p>}
-        <button type="button" disabled={!serverDataLoaded || busy || !summary || !endEngine || !rangeValid || !periodComplete || overlap || endEngine.certainty !== "PASTI"} onClick={() => setShowCloseConfirm(true)}
-          style={{ width: "100%", minHeight: "46px", marginTop: "12px", borderRadius: "10px", background: "var(--orange)", color: "#20211f", fontWeight: 900, border: "1.5px solid var(--ink)", boxShadow: "0 2px 0 var(--ink)" }}>
+        <button type="button" className="btn btn-primary" disabled={!serverDataLoaded || busy || !summary || !endEngine || !rangeValid || !periodComplete || overlap || endEngine.certainty !== "PASTI"} onClick={() => setShowCloseConfirm(true)}
+          style={{ width: "100%", minHeight: "48px", marginTop: "12px" }}>
           {busy ? "Memproses..." : "Tutup dan kunci periode"}
         </button>
         {showCloseConfirm && (
-          <div role="dialog" aria-modal="true" aria-labelledby="period-confirm-title"
-            style={{ position: "fixed", inset: 0, zIndex: 10000, background: "rgba(0,0,0,.58)", display: "grid", placeItems: "center", padding: "16px" }}>
-            <div style={{ width: "100%", maxWidth: "440px", background: "var(--paper)", color: "var(--ink)", border: "1.5px solid var(--ink)", borderRadius: "16px", padding: "18px", boxShadow: "0 4px 0 var(--ink)" }}>
-              <h3 id="period-confirm-title" style={{ fontSize: "16px", fontWeight: 900, margin: "0 0 8px" }}>Konfirmasi penutupan periode</h3>
+          <div
+            className="modal-backdrop"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="period-confirm-title"
+            onClick={(e) => { if (e.target === e.currentTarget && !busy) setShowCloseConfirm(false); }}
+          >
+            <div className="form-card modal-sheet-card" style={{ maxWidth: "440px" }}>
+              <div className="sheet-handle modal-mobile-handle" aria-hidden="true" />
+              <div className="modal-sheet-header">
+                <h3 id="period-confirm-title" className="form-card-title" style={{ margin: 0 }}>Konfirmasi penutupan periode</h3>
+                <button type="button" className="modal-close-btn" disabled={busy} onClick={() => setShowCloseConfirm(false)} aria-label="Tutup dialog">✕</button>
+              </div>
               <p style={{ fontSize: "12px", color: "var(--muted)", margin: "0 0 12px" }}>
                 {new Date(periodStart + "T00:00:00").toLocaleDateString("id-ID")} – {new Date(periodEnd + "T00:00:00").toLocaleDateString("id-ID")}
               </p>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", fontSize: "11px", padding: "10px", borderRadius: "10px", background: "var(--canvas)" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", fontSize: "12px", padding: "10px", borderRadius: "10px", background: "var(--canvas)", fontVariantNumeric: "tabular-nums" }}>
                 <div><span style={labelStyle}>Penjualan</span><strong>{money(summary?.grossSales.min ?? 0)}</strong></div>
                 <div><span style={labelStyle}>Pengeluaran laci</span><strong>{money(summary?.expensesLaciTotal ?? 0)}</strong></div>
                 <div><span style={labelStyle}>Setoran diterima</span><strong>{money(summary?.depositsTotal ?? 0)}</strong></div>
                 <div><span style={labelStyle}>Selisih setoran</span><strong>{money(summary?.depositDiscrepancy ?? 0)}</strong></div>
               </div>
-              <p style={{ fontSize: "11px", lineHeight: 1.5, margin: "12px 0" }}>
-                Setelah disimpan, snapshot periode ini dikunci dan tidak dapat diedit. Perubahan berikutnya harus dibuat sebagai koreksi baru yang tertaut ke catatan sumber.
+              <p style={{ fontSize: "12px", lineHeight: 1.5, margin: "12px 0", color: "var(--muted)" }}>
+                Setelah dikunci, laporan ini tidak bisa diubah. Salah catat tetap bisa dikoreksi sebagai catatan baru.
               </p>
               <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", justifyContent: "flex-end" }}>
                 <button type="button" className="btn btn-paper" disabled={busy} onClick={() => setShowCloseConfirm(false)}
-                  style={{ minHeight: "44px", padding: "8px 12px" }}>Kembali periksa</button>
+                  style={{ flex: 1, minHeight: "44px" }}>Kembali periksa</button>
                 <button type="button" className="btn btn-primary" disabled={busy || !serverDataLoaded || !summary || !endEngine || !rangeValid || !periodComplete || overlap || endEngine.certainty !== "PASTI"}
-                  onClick={handleClosePeriod} style={{ minHeight: "44px", padding: "8px 12px" }}>
+                  onClick={handleClosePeriod} style={{ flex: 1, minHeight: "44px" }}>
                   {busy ? "Menyimpan..." : "Ya, tutup dan kunci"}
                 </button>
               </div>
@@ -378,9 +399,9 @@ export function PeriodManagementPanel({ payload, ledgerEvents, catalog, serverDa
           </div>
         )}
         {closedPeriods.length > 0 && <div style={{ marginTop: "14px" }}>
-          <strong style={{ fontSize: "12px" }}>Periode yang sudah ditutup</strong>
+          <strong style={{ fontSize: "12.5px" }}>Periode yang sudah ditutup</strong>
           {closedPeriods.slice().sort((a,b) => Date.parse(b.periodStart)-Date.parse(a.periodStart)).map(period => (
-            <div key={period.id} style={{ display: "flex", justifyContent: "space-between", gap: "10px", padding: "9px 0", borderBottom: "1px solid var(--line)", fontSize: "11px" }}>
+            <div key={period.id} style={{ display: "flex", justifyContent: "space-between", gap: "10px", padding: "9px 0", borderBottom: "1px solid var(--line)", fontSize: "12px", fontVariantNumeric: "tabular-nums" }}>
               <span>{new Date(period.periodStart).toLocaleDateString("id-ID")} – {new Date(period.periodEnd).toLocaleDateString("id-ID")}</span>
               <strong>{money(period.totalSales)}</strong>
             </div>
@@ -389,9 +410,9 @@ export function PeriodManagementPanel({ payload, ledgerEvents, catalog, serverDa
       </div>
 
       <div style={panelStyle}>
-        <h2 style={{ fontSize: "15px", fontWeight: 900 }}>Koreksi Catatan</h2>
-        <p style={{ fontSize: "11px", color: "var(--muted)", margin: "4px 0 12px" }}>
-          Koreksi membuat event baru yang tertaut ke catatan sumber aktif dan menyimpan nilai lama serta nilai baru. Catatan pada periode tertutup tetap dilindungi; koreksi periode berjalan hanya tersedia untuk rentang yang belum ditutup dan tidak bertumpang-tindih dengan snapshot. Jika koreksi stok membuat jumlah diskon lama tidak lagi valid, sistem menandainya belum diketahui agar perlu diperiksa.
+        <h2 style={{ fontSize: "16px", fontWeight: 900 }}>Koreksi Catatan</h2>
+        <p style={{ fontSize: "12px", color: "var(--muted)", margin: "4px 0 12px", lineHeight: 1.45 }}>
+          Perbaiki nominal atau jumlah tanpa menghapus catatan lama.
         </p>
         <form onSubmit={handleCorrection} style={{ display: "grid", gap: "9px" }}>
           <label><span style={labelStyle}>Rentang catatan</span>
@@ -412,7 +433,7 @@ export function PeriodManagementPanel({ payload, ledgerEvents, catalog, serverDa
               <option value="OWNER_WITHDRAWAL">Pengambilan pemilik</option><option value="STOCK_COUNT">Cek sisa stok</option>
             </select>
           </label>
-          <label><span style={labelStyle}>ID catatan sumber</span>
+          <label><span style={labelStyle}>Catatan yang dikoreksi</span>
             <select value={targetId} onChange={e => setTargetId(e.target.value)} required style={inputStyle}>
               <option value="">Pilih catatan pada periode ini</option>
               {availableTargets.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
@@ -434,23 +455,23 @@ export function PeriodManagementPanel({ payload, ledgerEvents, catalog, serverDa
             <textarea value={reason} onChange={e => setReason(e.target.value)} minLength={3} maxLength={300} required rows={2} placeholder="Jelaskan alasan koreksi" style={{ ...inputStyle, minHeight: "72px", resize: "vertical" }} />
           </label>
           <button type="submit" disabled={!serverDataLoaded || busy || !selectedPeriod || !targetRecord || !targetInsidePeriod || !sourceEvent || reason.trim().length < 3 || correctedValue === ""}
-            style={{ minHeight: "44px", borderRadius: "10px", background: "var(--blue)", color: "#fff", fontWeight: 900, border: "1.5px solid var(--ink)" }}>
-            {busy ? "Menyimpan..." : "Simpan koreksi sebagai event baru"}
+            style={{ minHeight: "48px", borderRadius: "12px", background: "var(--blue)", color: "#fffdf6", fontWeight: 900, border: "1.5px solid var(--ink)", boxShadow: "var(--shadow)" }}>
+            {busy ? "Menyimpan..." : "Simpan koreksi sebagai catatan baru"}
           </button>
         </form>
-        {payload.corrections.length > 0 && <div style={{ marginTop: "12px" }}>
-          <strong style={{ fontSize: "12px" }}>Riwayat koreksi</strong>
+        {payload.corrections.length > 0 && <div style={{ marginTop: "14px" }}>
+          <strong style={{ fontSize: "12.5px" }}>Riwayat koreksi</strong>
           {payload.corrections.slice().sort((a,b) => Date.parse(b.occurredAt)-Date.parse(a.occurredAt)).map(item => (
-            <div key={item.id} style={{ padding: "9px 0", borderBottom: "1px solid var(--line)", fontSize: "11px" }}>
-              <strong>{item.targetType.replaceAll("_", " ")} · {item.targetId}</strong>
-              <div style={{ fontSize: "10px", marginTop: "3px" }}>
+            <div key={item.id} style={{ padding: "10px 0", borderBottom: "1px solid var(--line)", fontSize: "12px", fontVariantNumeric: "tabular-nums" }}>
+              <strong>{item.targetType.replaceAll("_", " ")}</strong>
+              <div style={{ fontSize: "11.5px", marginTop: "3px" }}>
                 {correctionValue(item.previousValueJson, item.targetType)} <span style={{ color: "var(--muted)" }}>→</span> <strong>{correctionValue(item.newValueJson, item.targetType)}</strong>
               </div>
-              <div style={{ color: "var(--blue)", fontWeight: 800 }}>
+              <div style={{ color: "var(--blue)", fontWeight: 800, fontSize: "11px", marginTop: "2px" }}>
                 {item.sourceSeq ? `Terhubung ke catatan sumber #${item.sourceSeq}` : "Koreksi lama · referensi sumber belum tersedia"}
                 {item.relatedSourceEventIds?.length ? ` · ${item.relatedSourceEventIds.length} catatan terkait` : ""}
               </div>
-              <div style={{ color: "var(--muted)" }}>{item.reason}</div>
+              <div style={{ color: "var(--muted)", fontSize: "11.5px", marginTop: "2px" }}>{item.reason}</div>
             </div>
           ))}
         </div>}

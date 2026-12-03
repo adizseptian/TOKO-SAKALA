@@ -58,19 +58,40 @@ function json(res: ServerResponse, status: number, payload: unknown, headers: Re
 }
 
 function getRequestUrl(request: IncomingMessage): URL {
+  const forwarded = Array.isArray(request.headers.forwarded) ? request.headers.forwarded[0] : request.headers.forwarded;
   const forwardedProto = request.headers["x-forwarded-proto"];
-  const protocol = (Array.isArray(forwardedProto) ? forwardedProto[0] : forwardedProto)?.split(",")[0]?.trim()
-    || "http";
+  const protoHeader = (Array.isArray(forwardedProto) ? forwardedProto[0] : forwardedProto)?.split(",")[0]?.trim();
+  const forwardedMatchProto = typeof forwarded === "string" ? forwarded.match(/\bproto=([^;,\s]+)/i)?.[1] : undefined;
+  const protocol = protoHeader || forwardedMatchProto || (isHttpsRequest(request) ? "https" : "http");
   const forwardedHost = request.headers["x-forwarded-host"];
-  const host = (Array.isArray(forwardedHost) ? forwardedHost[0] : forwardedHost)?.split(",")[0]?.trim()
-    || request.headers.host
-    || "localhost";
+  const hostHeader = (Array.isArray(forwardedHost) ? forwardedHost[0] : forwardedHost)?.split(",")[0]?.trim();
+  const forwardedMatchHost = typeof forwarded === "string" ? forwarded.match(/\bhost=([^;,\s]+)/i)?.[1]?.replace(/^"|"$/g, "") : undefined;
+  const host = hostHeader || forwardedMatchHost || request.headers.host || "localhost";
   return new URL(request.url || "/", `${protocol}://${host}`);
 }
 
 function originAllowed(request: IncomingMessage, url: URL): boolean {
   const origin = request.headers.origin;
-  return !origin || origin === url.origin;
+  if (!origin) return true;
+  if (origin === url.origin) return true;
+  try {
+    const parsedOrigin = new URL(origin);
+    if (parsedOrigin.host === url.host && parsedOrigin.protocol === "https:") return true;
+    const isLoopbackHost = url.hostname === "127.0.0.1" || url.hostname === "localhost" || url.hostname === "::1";
+    const secFetchSite = request.headers["sec-fetch-site"];
+    if (isLoopbackHost && secFetchSite === "same-origin") {
+      const referer = request.headers.referer;
+      if (!referer) return true;
+      try {
+        return new URL(referer).origin === parsedOrigin.origin;
+      } catch {
+        return false;
+      }
+    }
+    return false;
+  } catch {
+    return false;
+  }
 }
 
 async function readJsonBody(request: IncomingMessage, maxBytes: number): Promise<unknown> {
@@ -383,8 +404,16 @@ async function serveStatic(request: IncomingMessage, res: ServerResponse, url: U
 }
 
 type MiddlewareHandler = (req: IncomingMessage, res: ServerResponse, next: () => void) => void;
+interface ViteController {
+  middlewares: MiddlewareHandler;
+  close: () => Promise<void>;
+}
 
-async function createViteMiddleware(): Promise<MiddlewareHandler | null> {
+let shuttingDown = false;
+let viteController: ViteController | null = null;
+let viteInitError: Error | null = null;
+
+async function createViteController(): Promise<ViteController | null> {
   if (process.env.NODE_ENV === "production") return null;
   const { createServer: createViteServer } = await import("vite");
   const vite = await createViteServer({
@@ -392,17 +421,38 @@ async function createViteMiddleware(): Promise<MiddlewareHandler | null> {
     server: {
       middlewareMode: true,
       hmr: false,
+      ws: false,
     },
     appType: "spa",
   });
-  return vite.middlewares;
+  if (shuttingDown) {
+    await vite.close().catch(() => undefined);
+    return null;
+  }
+  return {
+    middlewares: vite.middlewares,
+    close: () => vite.close(),
+  };
 }
 
-async function route(
-  request: IncomingMessage,
-  res: ServerResponse,
-  viteMiddlewares: MiddlewareHandler | null,
-): Promise<void> {
+let vitePromise: Promise<ViteController | null> | null = null;
+
+function getVitePromise(): Promise<ViteController | null> {
+  if (vitePromise) return vitePromise;
+  vitePromise = createViteController()
+    .then((controller) => {
+      viteController = controller;
+      return controller;
+    })
+    .catch((error: unknown) => {
+      viteInitError = error instanceof Error ? error : new Error(String(error));
+      console.error("Failed to initialize Vite dev middleware:", viteInitError);
+      return null;
+    });
+  return vitePromise;
+}
+
+async function route(request: IncomingMessage, res: ServerResponse): Promise<void> {
   let url: URL;
   try { url = getRequestUrl(request); }
   catch { return json(res, 400, { ok: false, error: "INVALID_URL" }); }
@@ -461,35 +511,80 @@ async function route(
   }
   if (url.pathname.startsWith("/api/")) return json(res, 404, { ok: false, error: "NOT_FOUND" });
 
-  if (viteMiddlewares) {
-    viteMiddlewares(request, res, () => {
-      void serveStatic(request, res, url);
-    });
-    return;
+  if (process.env.NODE_ENV !== "production") {
+    const vite = viteController ?? (await getVitePromise());
+    if (vite) {
+      vite.middlewares(request, res, () => {
+        void serveStatic(request, res, url);
+      });
+      return;
+    }
+    if (viteInitError) {
+      return json(res, 503, { ok: false, error: "DEV_SERVER_INIT_FAILED" });
+    }
   }
   return serveStatic(request, res, url);
 }
 
-const port = Number(process.env.PORT || 3000);
+function readCliArg(flag: string): string | undefined {
+  const args = process.argv.slice(2);
+  for (let index = 0; index < args.length; index += 1) {
+    const entry = args[index];
+    if (entry === flag) return args[index + 1];
+    if (entry.startsWith(`${flag}=`)) return entry.slice(flag.length + 1);
+  }
+  return undefined;
+}
+
+const port = Number(process.env.PORT?.trim() || readCliArg("--port")?.trim() || 3000);
 if (!Number.isInteger(port) || port < 1 || port > 65_535) {
   throw new Error("PORT must be an integer between 1 and 65535.");
 }
-
-const viteMiddlewares = await createViteMiddleware();
+const host = process.env.HOST?.trim() || readCliArg("--host")?.trim() || "0.0.0.0";
 
 const server = createServer((request, response) => {
-  void route(request, response, viteMiddlewares).catch(() => {
+  void route(request, response).catch(() => {
     if (!response.headersSent) json(response, 500, { ok: false, error: "INTERNAL_SERVER_ERROR" });
     else response.destroy();
   });
 });
 
-server.listen(port, "0.0.0.0", () => {
-  console.log(`TOKO SAKALA server listening on port ${port}`);
+server.on("error", (error) => {
+  console.error("TOKO SAKALA server error:", error);
+  process.exit(1);
 });
+
+server.listen(port, host, () => {
+  console.log(`TOKO SAKALA server listening on http://${host}:${port}`);
+  if (process.env.NODE_ENV !== "production") {
+    setImmediate(() => {
+      if (!shuttingDown) void getVitePromise();
+    });
+  }
+});
+
+async function shutdown(): Promise<void> {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  const forceExit = setTimeout(() => process.exit(0), 1_500);
+  forceExit.unref();
+  try {
+    server.closeIdleConnections?.();
+    await new Promise<void>((resolveClose) => {
+      server.close(() => resolveClose());
+      server.closeAllConnections?.();
+    });
+    if (viteController) {
+      await viteController.close().catch(() => undefined);
+    }
+  } finally {
+    clearTimeout(forceExit);
+    process.exit(0);
+  }
+}
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.on(signal, () => {
-    server.close(() => process.exit(0));
+    void shutdown();
   });
 }

@@ -12,10 +12,13 @@ import { RupiahSchema, QuantitySchema } from '@/domain/event';
  * 5. Checksum SHA-256 memverifikasi keutuhan data terhadap manipulasi atau kerusakan.
  */
 
+export const PRODUCT_CATEGORIES = ['Makanan', 'Minuman', 'Snack', 'Seduhan', 'Rokok', 'Lainnya'] as const;
+export type ProductCategory = (typeof PRODUCT_CATEGORIES)[number];
+
 export const StorageProductSchema = z.object({
   id: z.string().min(1),
   name: z.string().trim().min(1).max(120),
-  category: z.enum(['Makanan', 'Minuman', 'Rokok', 'Lainnya']),
+  category: z.enum(PRODUCT_CATEGORIES),
   unit: z.string().trim().min(1).max(30),
   packSize: QuantitySchema.refine((v) => v > 0, 'Ukuran kemasan minimal 1'),
   costPerPack: RupiahSchema.nullable().optional(), // Nullable: modal tidak diketahui tetap null, bukan 0

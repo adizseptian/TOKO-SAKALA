@@ -16,6 +16,13 @@ export function isHttpsRequest(request: IncomingMessage): boolean {
     ?.trim()
     ?.toLowerCase();
   if (proto === "https") return true;
+  const forwarded = request.headers.forwarded;
+  const forwardedValue = Array.isArray(forwarded) ? forwarded[0] : forwarded;
+  if (typeof forwardedValue === "string" && /\bproto=https\b/i.test(forwardedValue)) return true;
+  const origin = request.headers.origin;
+  if (typeof origin === "string" && origin.toLowerCase().startsWith("https://")) return true;
+  const referer = request.headers.referer;
+  if (typeof referer === "string" && referer.toLowerCase().startsWith("https://")) return true;
   if (proto === "http") return false;
   return Boolean((request.socket as { encrypted?: boolean } | undefined)?.encrypted);
 }

@@ -78,4 +78,34 @@ describe('Product Catalog & Unit Conversion Logic (Phase 06 & Phase 07)', () => 
     expect(isDuplicate('INDOMIE GORENG')).toBe(true);
     expect(isDuplicate('Indomie Ayam Bawang')).toBe(false);
   });
+
+  it('TC-PROD-05: Mendukung kategori Snack & Seduhan serta diskon hari tertentu opsional', () => {
+    const seduhan = StorageProductSchema.parse({
+      id: 'prod-teajus',
+      name: 'Tea Jus Melati',
+      category: 'Seduhan',
+      unit: 'Renceng (10 pcs)',
+      packSize: 10,
+      costPerPack: 8000,
+      sellingPricePerUnit: 1500,
+      icon: '🧋',
+      discountDay: 'Jumat',
+      discountPerUnit: 500,
+    });
+    const snack = StorageProductSchema.parse({
+      id: 'prod-chitato',
+      name: 'Chitato 68g',
+      category: 'Snack',
+      unit: 'Pack (10 pcs)',
+      packSize: 10,
+      costPerPack: 75000,
+      sellingPricePerUnit: 9000,
+      icon: '🍿',
+    });
+
+    expect(seduhan.category).toBe('Seduhan');
+    expect(seduhan.discountDay).toBe('Jumat');
+    expect(seduhan.discountPerUnit).toBe(500);
+    expect(snack.category).toBe('Snack');
+  });
 });

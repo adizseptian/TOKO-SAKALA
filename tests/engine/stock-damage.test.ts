@@ -35,6 +35,9 @@ describe("barang rusak stock integrity", () => {
     const summary = runStoreFinancialEngine(payload, catalog, "2026-11-28T23:59:59.999Z");
     expect(summary.stockByProduct.get("mie")?.availableUnits).toBe(71);
     expect(summary.damageLossTotal).toBe(4000);
+    expect(summary.expectedDeposit).toBe(0);
+    expect(summary.labaSetelahModal?.min).toBe(0);
+    expect(summary.labaSetelahModalDanRusak?.min).toBe(-4000);
   });
 
   it("counts legacy IN_PURCHASE movements without inventing a modal", () => {

@@ -1,12 +1,12 @@
 import type { AppEvent, Product } from '@/domain/event';
 import type { EngineInput, EngineOutput } from '@/engine/contract';
 import { calculate } from '@/engine/v1/calculate';
-import type { TokoSakalaPayload, StorageProduct } from '@/storage/types';
+import type { TokoSakalaPayload, ProductCategory } from '@/storage/types';
 
 export interface CatalogProduct {
   id: string;
   name: string;
-  category: 'Makanan' | 'Minuman' | 'Rokok' | 'Lainnya';
+  category: ProductCategory;
   unit: string;
   packSize: number;
   costPerPack: number | null;
@@ -59,6 +59,8 @@ export interface StoreFinancialSummary {
   modalKembali: number;
   /** Laba setelah modal = Untung Bersih - modal barang terjual (hanya di Laporan) */
   labaSetelahModal: { min: number; max: number } | null;
+  /** Laba setelah modal dan rugi barang rusak = Laba Setelah Modal - nilai modal barang rusak */
+  labaSetelahModalDanRusak: { min: number; max: number } | null;
   grossProfit: { min: number; max: number } | null;
   /** Total seluruh biaya operasional toko */
   expensesTotal: number;
@@ -111,6 +113,8 @@ export interface StoreFinancialSummary {
   totalAvailableUnits: number;
   /** Nilai aset barang fisik di toko menurut modal yang diketahui */
   knownInventoryValue: number;
+  /** Nilai jual seluruh stok tersedia jika habis terjual (Σ stok tersedia × harga jual satuan) */
+  totalRetailInventoryValue: number;
   /** Map sisa stok per produk menurut catatan */
   stockByProduct: Map<string, {
     availableUnits: number;
@@ -422,6 +426,12 @@ export function runStoreFinancialEngine(
     max: untungBersih.max - cogsKnown,
   };
 
+  // Laba akhir setelah modal dan rugi modal barang rusak
+  const labaSetelahModalDanRusak = {
+    min: labaSetelahModal.min - damageLossTotal,
+    max: labaSetelahModal.max - damageLossTotal,
+  };
+
   // Setoran seharusnya kumulatif = Untung Kotor + pemasukan lain − pengeluaran yang dibayar uang laci
   const cumulativeExpectedDeposit = Math.max(0, untungKotor.min + otherIncomeTotal - expensesLaci);
 
@@ -508,6 +518,8 @@ export function runStoreFinancialEngine(
 
   let totalAvailableUnits = 0;
   let knownInventoryValue = 0;
+  let totalRetailInventoryValue = 0;
+  const sellingPriceById = new Map(catalog.map((c) => [c.id, c.sellingPricePerUnit]));
   const stockByProduct = new Map<
     string,
     {
@@ -522,6 +534,8 @@ export function runStoreFinancialEngine(
   engineOutput.products.forEach((p) => {
     totalAvailableUnits += p.availableUnits;
     knownInventoryValue += p.knownInventoryValue;
+    const unitSellPrice = sellingPriceById.get(p.productId) ?? 0;
+    totalRetailInventoryValue += p.availableUnits * unitSellPrice;
     const checkCount = (payload.stockMovements || []).filter(
       (m) => m.productId === p.productId && m.type === 'CHECK_ADJUSTMENT'
     ).length;
@@ -544,6 +558,7 @@ export function runStoreFinancialEngine(
     cogsKnown,
     modalKembali,
     labaSetelahModal,
+    labaSetelahModalDanRusak,
     grossProfit,
     expensesTotal,
     expensesLaci,
@@ -573,6 +588,7 @@ export function runStoreFinancialEngine(
     reviewReason,
     totalAvailableUnits,
     knownInventoryValue,
+    totalRetailInventoryValue,
     stockByProduct,
   };
 }

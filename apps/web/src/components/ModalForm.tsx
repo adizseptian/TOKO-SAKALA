@@ -10,25 +10,28 @@ export interface ModalFormProps {
 }
 
 /**
- * ModalForm — Komponen Modal Dialog Formulir Standar TOKO MODE
- * Menggantikan penggunaan window.prompt() secara menyeluruh.
- * Mendukung navigasi keyboard:
- * - Tombol Escape untuk menutup modal
- * - Fokus otomatis pada elemen input pertama saat terbuka
- * - Sentuhan ramah mobile dengan target sentuh minimal 44x44px
+ * ModalForm: Komponen dialog/bottom-sheet standar TOKO SAKALA.
+ * - Mobile (< 760px): tampil sebagai bottom sheet dengan safe-area padding
+ * - Desktop (>= 760px): dialog terpusat
+ * - Mendukung Escape untuk menutup, scroll lock, dan pemulihan fokus otomatis
  */
 export function ModalForm({
   isOpen,
   title,
   onClose,
   children,
-  maxWidth = '420px',
+  maxWidth = '440px',
   ariaLabelledBy = 'modal-form-title',
 }: ModalFormProps) {
   const modalRef = useRef<HTMLDivElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (!isOpen) return;
+
+    previousFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -39,7 +42,6 @@ export function ModalForm({
 
     window.addEventListener('keydown', handleKeyDown);
 
-    // Fokus ke elemen interaktif pertama
     const timeoutId = setTimeout(() => {
       if (modalRef.current) {
         const focusable = modalRef.current.querySelectorAll<HTMLElement>(
@@ -49,11 +51,13 @@ export function ModalForm({
           focusable[0].focus();
         }
       }
-    }, 50);
+    }, 40);
 
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
       clearTimeout(timeoutId);
+      document.body.style.overflow = prevOverflow;
+      previousFocusRef.current?.focus();
     };
   }, [isOpen, onClose]);
 
@@ -70,55 +74,21 @@ export function ModalForm({
           onClose();
         }
       }}
-      style={{
-        position: 'fixed',
-        inset: 0,
-        background: 'rgba(0, 0, 0, 0.65)',
-        display: 'grid',
-        placeItems: 'center',
-        zIndex: 9999,
-        padding: '16px',
-        overflowY: 'auto',
-      }}
     >
       <div
         ref={modalRef}
-        className="form-card"
-        style={{
-          maxWidth,
-          width: '100%',
-          maxHeight: '90vh',
-          overflowY: 'auto',
-          margin: 'auto',
-        }}
+        className="form-card modal-sheet-card"
+        style={{ maxWidth }}
       >
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            marginBottom: '14px',
-            borderBottom: '1px solid var(--line)',
-            paddingBottom: '10px',
-          }}
-        >
+        <div className="sheet-handle modal-mobile-handle" aria-hidden="true" />
+        <div className="modal-sheet-header">
           <h3 id={ariaLabelledBy} className="form-card-title" style={{ margin: 0 }}>
             {title}
           </h3>
           <button
             type="button"
+            className="modal-close-btn"
             onClick={onClose}
-            style={{
-              padding: '6px 12px',
-              minHeight: '44px',
-              minWidth: '44px',
-              fontWeight: 900,
-              background: 'transparent',
-              border: '1.5px solid var(--line)',
-              borderRadius: '6px',
-              cursor: 'pointer',
-              color: 'var(--ink)',
-            }}
             aria-label="Tutup dialog"
           >
             ✕
