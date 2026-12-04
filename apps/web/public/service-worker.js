@@ -1,5 +1,12 @@
-const CACHE_NAME = "toko-sakala-shell-v1";
-const APP_SHELL = ["/", "/manifest.webmanifest"];
+const CACHE_NAME = "toko-sakala-shell-v3";
+const APP_SHELL = [
+  "/",
+  "/manifest.webmanifest",
+  "/icons/toko-sakala.svg",
+  "/icons/pwa-192x192.png",
+  "/icons/pwa-512x512.png",
+  "/icons/apple-touch-icon.png",
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

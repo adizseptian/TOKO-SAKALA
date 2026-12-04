@@ -13,13 +13,13 @@ Dokumen induk ini menggabungkan seluruh skill yang diunduh di `docs/skills/` ke 
 
 | Fase | Fokus Utama | Skill Acuan di `docs/skills/` |
 |---|---|---|
-| **Fase 0** | Disiplin Kerja, Perencanaan, Debug & Verifikasi | `superpowers/*`, `google-skills/*` |
-| **Fase 1** | Arsitektur, Selera Visual & Ergonomi Mobile | `ui-ux-pro-max`, `taste-skill`, `design-intelligence`, `ux-onboarding`, `expo-mobile/expo-native-ui` (penerus `building-native-ui`), `expo-mobile/expo-design-system`, `expo-mobile/expo-router`, `expo-mobile/expo-ui` |
+| **Fase 0** | Efisiensi, Audit Rancangan, Disiplin Kerja & Verifikasi | `google-skills/elephant-goldfish`, `ponytail`, `superpowers/*`, `google-skills/*`, `ecc-architect`, `ecc-tdd`, `ecc-reviewer` |
+| **Fase 1** | Arsitektur, Selera Visual & Ergonomi Mobile | `anthropic-frontend-design`, `anthropic-theme-factory`, `ui-ux-pro-max`, `taste-skill`, `design-intelligence`, `ux-onboarding`, `expo-mobile/expo-native-ui` (penerus `building-native-ui`), `expo-mobile/expo-design-system`, `expo-mobile/expo-router`, `expo-mobile/expo-ui`, `community-mobile-pwa/*` |
 | **Fase 2** | Presisi Komponen, CRO & Anti-Slop | `interface-design`, `unslop`, `anti-slop`, `vercel-composition-patterns`, `ux-form-page-cro` |
-| **Fase 3** | Performa Mobile/Web, React Native & Aksesibilitas | `vercel-web-design`, `vercel-react-best-practices`, `vercel-react-native`, `callstack-rn/*`, `ecc-frontend-a11y`, `ecc-frontend-patterns` |
+| **Fase 3** | Performa Mobile/Web, React Native & Aksesibilitas | `vercel-web-design`, `vercel-react-best-practices`, `vercel-react-native`, `callstack-rn/*`, `ecc-frontend-a11y`, `ecc-frontend-patterns`, `community-mobile-pwa/progressive-web-app` |
 | **Fase 4** | Fisika Sentuh & Gerak Mikro | `emil-design-eng`, `motion-design-skill`, `expo-mobile/expo-animation` |
 | **Fase 5** | Pemolesan Akhir & Microcopy Toko | `impeccable`, `ux-microcopy` |
-| **Fase 6** | Uji Viewport Mobile & Desktop + Bukti Penyelesaian | `agent-browser`, `superpowers/verification-before-completion`, `callstack-rn/agent-device`, `callstack-rn/dogfood` |
+| **Fase 6** | Uji Viewport Mobile & Desktop + Bukti Penyelesaian | `agent-browser`, `superpowers/verification-before-completion`, `ecc-reviewer`, `callstack-rn/agent-device`, `callstack-rn/dogfood` |
 
 ---
 
@@ -28,13 +28,16 @@ Dokumen induk ini menggabungkan seluruh skill yang diunduh di `docs/skills/` ke 
 **Tujuan:** Menjamin setiap perubahan diawali perencanaan terukur, eksekusi terdisiplin (TDD, debugging sistematis), keamanan Cloud/Google SDK, dan verifikasi berbasis bukti nyata sebelum klaim selesai.
 
 - **Sumber Skill:**
+  - `docs/skills/google-skills/elephant-goldfish/SKILL.md` — efisiensi alur agentic, audit rancangan ringkas, dan pemeliharaan konteks terstruktur sebelum eksekusi.
+  - `docs/skills/ponytail/SKILL.md` — audit kualitas rancangan, alur antarmuka, dan deteksi kompleksitas berlebih.
+  - `docs/skills/ecc-architect/SKILL.md`, `docs/skills/ecc-tdd/SKILL.md`, & `docs/skills/ecc-reviewer/SKILL.md` — arsitektur modul, alur TDD penguncian rumus, dan tinjauan kode akhir.
   - `docs/skills/superpowers/using-superpowers/SKILL.md` — alur pemilihan skill wajib sebelum eksekusi.
   - `docs/skills/superpowers/brainstorming/SKILL.md` & `docs/skills/superpowers/writing-plans/SKILL.md` — penyusunan rancangan sebelum implementasi.
   - `docs/skills/superpowers/executing-plans/SKILL.md`, `docs/skills/superpowers/subagent-driven-development/SKILL.md`, `docs/skills/superpowers/dispatching-parallel-agents/SKILL.md` — eksekusi terstruktur.
   - `docs/skills/superpowers/test-driven-development/SKILL.md` & `docs/skills/superpowers/systematic-debugging/SKILL.md` — disiplin red-green-refactor dan investigasi akar masalah.
   - `docs/skills/superpowers/requesting-code-review/SKILL.md`, `docs/skills/superpowers/receiving-code-review/SKILL.md`, `docs/skills/superpowers/finishing-a-development-branch/SKILL.md`, `docs/skills/superpowers/using-git-worktrees/SKILL.md`, `docs/skills/superpowers/writing-skills/SKILL.md`, `docs/skills/superpowers/diagnosing-superpowers/SKILL.md`.
-  - `docs/skills/google-skills/` (222 skill ekosistem Google Cloud, Cloud Run, IAM, AlloyDB/SQL, Gemini/Vertex, Web Auth & SDK — gunakan sesuai konteks tugas, misalnya `google-cloud-solution-n-tier-serverless-web-app/SKILL.md`, `google-cloud-waf-security/SKILL.md`, `google-cloud-waf-reliability/SKILL.md`, `finding-google-skills/SKILL.md`).
-- **Gerbang Keluar Fase 0:** Rencana disepakati, batasan `AGENTS.md` (single-origin `/api/*`, Neon ledger append-only, secret server-only) terpetakan, dan skenario uji didefinisikan sebelum menulis kode produksi.
+  - `docs/skills/google-skills/` (223 skill ekosistem Google Cloud, Cloud Run, IAM, AlloyDB/SQL, Gemini/Vertex, Web Auth & SDK — gunakan sesuai konteks tugas, termasuk `elephant-goldfish/SKILL.md`, `google-cloud-solution-n-tier-serverless-web-app/SKILL.md`, `google-cloud-waf-security/SKILL.md`, `google-cloud-waf-reliability/SKILL.md`, `finding-google-skills/SKILL.md`).
+- **Gerbang Keluar Fase 0:** Rencana disepakati, batasan `AGENTS.md` (single-origin `/api/*`, Neon ledger append-only, secret server-only) terpetakan, rumus bisnis terkunci uji unit, dan skenario uji didefinisikan sebelum mengubah UI.
 
 ---
 
@@ -43,6 +46,8 @@ Dokumen induk ini menggabungkan seluruh skill yang diunduh di `docs/skills/` ke 
 **Tujuan:** Menetapkan hierarki visual, tata letak ergonomi mobile satu tangan (thumb-zone, bottom dock, bottom sheet, safe-area), dan alur onboarding pemilik toko yang langsung dipahami tanpa menjelaskan cara kerja sistem.
 
 - **Sumber Skill:**
+  - `docs/skills/anthropic-frontend-design/SKILL.md` & `docs/skills/anthropic-theme-factory/SKILL.md` — standar rancangan Figma-grade, kohesi tema terang/gelap, dan disiplin komposisi antarmuka.
+  - `docs/skills/community-mobile-pwa/progressive-web-app/SKILL.md`, `mobile-design/SKILL.md`, `mobile-native/SKILL.md`, `mobile-developer/SKILL.md`, & `mobile-friendly-test/SKILL.md` — ergonomi sentuh, bottom sheet, gestur, dan standar standalone PWA.
   - `docs/skills/ui-ux-pro-max/SKILL.md` — riset sistem desain, palet, tipografi, dan kepadatan informasi.
   - `docs/skills/taste-skill/SKILL.md` — standar estetika, ritme spasi, proporsi kartu, dan penolakan pola klise.
   - `docs/skills/design-intelligence/SKILL.md` — keputusan desain produk bernilai guna tinggi dan konsistensi hierarki.

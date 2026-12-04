@@ -1,6 +1,41 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#FFFDF6"/>
-  <rect x="42" y="42" width="428" height="428" rx="88" fill="#FF5A1F"/>
-  <path d="M126 157h260v57H292v198h-72V214h-94z" fill="#FFFDF6"/>
-  <path d="M292 157h92v57h-92z" fill="#D7FA4A"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="sakalaChromaticBg" x1="48" y1="36" x2="464" y2="476" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E40AF" />
+      <stop offset="56%" stop-color="#0F766E" />
+      <stop offset="100%" stop-color="#0D9488" />
+    </linearGradient>
+    <radialGradient id="sakalaGlassAura" cx="0.24" cy="0.18" r="0.72">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.30" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="sakalaSpecularRing" x1="64" y1="40" x2="448" y2="472" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.58" />
+      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.14" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.30" />
+    </linearGradient>
+  </defs>
+
+  <!-- Outer Chromatic Bento Glass Squircle -->
+  <rect x="24" y="24" width="464" height="464" rx="112" fill="url(#sakalaChromaticBg)" />
+  <rect x="24" y="24" width="464" height="464" rx="112" fill="url(#sakalaGlassAura)" />
+  <rect x="26" y="26" width="460" height="460" rx="110" stroke="url(#sakalaSpecularRing)" stroke-width="4" />
+
+  <!-- Frosted Inner Bento Tile -->
+  <rect x="84" y="92" width="344" height="328" rx="68" fill="#FFFFFF" fill-opacity="0.14" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="3" />
+
+  <!-- Storefront Awning Bar + TS Bento Monogram -->
+  <path
+    d="M144 166C144 156.059 152.059 148 162 148H350C359.941 148 368 156.059 368 166V182C368 191.941 359.941 200 350 200H162C152.059 200 144 191.941 144 182V166Z"
+    fill="#D7FA4A"
+  />
+  <path
+    d="M214 236H164V262H206V356H236V262H278V236H214Z"
+    fill="#FFFDF6"
+  />
+  <path
+    d="M348 258C348 242.536 335.464 230 320 230C304.536 230 292 242.536 292 258C292 271.561 301.644 278.423 317.752 283.149L324.48 285.15C333.596 287.861 337.5 291.023 337.5 297.2C337.5 304.47 330.72 309.5 320.5 309.5C310.713 309.5 303.757 305.055 300.625 297.5L280.5 306.5C285.851 322.582 301.215 333 321 333C344.748 333 361 318.926 361 296.5C361 278.795 349.493 269.67 330.654 264.185L323.598 262.132C316.038 259.932 312.5 257.429 312.5 252.6C312.5 247.372 316.716 244.2 323 244.2C329.349 244.2 333.896 247.175 336.4 252.5L348 258Z"
+    fill="#FFFDF6"
+  />
+  <circle cx="348" cy="350" r="14" fill="#D7FA4A" />
 </svg>

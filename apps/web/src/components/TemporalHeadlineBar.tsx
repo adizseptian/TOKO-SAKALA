@@ -1,0 +1,265 @@
+import { useState } from 'react';
+import { Calendar, ChevronLeft, ChevronRight, Clock, RotateCcw } from 'lucide-react';
+import { ResponsiveSheet } from './ResponsiveSheet';
+import { toLocalDateKey } from '@/utils/localDate';
+
+export interface TemporalHeadlineBarProps {
+  /** Null or 'LIVE' indicates real-time mode; otherwise ISO timestamp for historical/custom point in time */
+  selectedAsOfIso: string | null;
+  onChangeAsOfIso: (nextIso: string | null) => void;
+  /** Optional label prefix, e.g., "Posisi Data" or "Tanggal Nota" */
+  contextLabel?: string;
+  /** Optional fallback live clock timestamp passed by parent */
+  liveNowIso: string;
+}
+
+function formatWibDateParts(iso: string): {
+  fullDateLabel: string;
+  timeWibLabel: string;
+  dateKey: string;
+  timeInputVal: string;
+} {
+  const parsed = new Date(iso);
+  const target = Number.isNaN(parsed.getTime()) ? new Date() : parsed;
+
+  const weekday = new Intl.DateTimeFormat('id-ID', {
+    weekday: 'long',
+    timeZone: 'Asia/Jakarta',
+  }).format(target);
+  const day = new Intl.DateTimeFormat('id-ID', {
+    day: 'numeric',
+    timeZone: 'Asia/Jakarta',
+  }).format(target);
+  const month = new Intl.DateTimeFormat('id-ID', {
+    month: 'short',
+    timeZone: 'Asia/Jakarta',
+  }).format(target);
+  const year = new Intl.DateTimeFormat('id-ID', {
+    year: 'numeric',
+    timeZone: 'Asia/Jakarta',
+  }).format(target);
+  const hhmm = new Intl.DateTimeFormat('id-ID', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+    timeZone: 'Asia/Jakarta',
+  })
+    .format(target)
+    .replace('.', ':');
+
+  // Local Jakarta date key YYYY-MM-DD and HH:MM
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+    timeZone: 'Asia/Jakarta',
+  }).formatToParts(target);
+
+  const getPart = (t: string) => parts.find((p) => p.type === t)?.value || '00';
+  const dateKey = `${getPart('year')}-${getPart('month')}-${getPart('day')}`;
+  const hourVal = getPart('hour') === '24' ? '00' : getPart('hour');
+  const timeInputVal = `${hourVal}:${getPart('minute')}`;
+
+  return {
+    fullDateLabel: `${weekday}, ${day} ${month} ${year}`,
+    timeWibLabel: `${hhmm} WIB`,
+    dateKey,
+    timeInputVal,
+  };
+}
+
+export function TemporalHeadlineBar({
+  selectedAsOfIso,
+  onChangeAsOfIso,
+  contextLabel,
+  liveNowIso,
+}: TemporalHeadlineBarProps) {
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const isLive = selectedAsOfIso === null;
+  const effectiveIso = selectedAsOfIso ?? liveNowIso;
+  const formatted = formatWibDateParts(effectiveIso);
+
+  const [draftDate, setDraftDate] = useState(formatted.dateKey);
+  const [draftTime, setDraftTime] = useState(formatted.timeInputVal);
+
+  const openPickerSheet = () => {
+    setDraftDate(formatted.dateKey);
+    setDraftTime(formatted.timeInputVal);
+    setSheetOpen(true);
+  };
+
+  const shiftDays = (deltaDays: number) => {
+    const baseMs = Date.parse(effectiveIso);
+    const safeMs = Number.isFinite(baseMs) ? baseMs : Date.now();
+    const shifted = new Date(safeMs + deltaDays * 86_400_000);
+    // Keep end-of-day (23:59 WIB) when shifting backwards from live to show complete snapshot of that day
+    if (deltaDays < 0 && isLive) {
+      shifted.setHours(23, 59, 0, 0);
+    }
+    const nowMs = Date.now();
+    if (shifted.getTime() >= nowMs - 60_000 && deltaDays > 0) {
+      onChangeAsOfIso(null);
+      return;
+    }
+    onChangeAsOfIso(shifted.toISOString());
+  };
+
+  const applyDraft = () => {
+    const cleanDate = draftDate || toLocalDateKey();
+    const cleanTime = /^\d{2}:\d{2}$/.test(draftTime) ? draftTime : '23:59';
+    // Construct WIB (+07:00) timestamp explicitly
+    const isoCandidate = `${cleanDate}T${cleanTime}:00+07:00`;
+    const parsedMs = Date.parse(isoCandidate);
+    if (!Number.isFinite(parsedMs)) {
+      setSheetOpen(false);
+      return;
+    }
+    const nowMs = Date.now();
+    if (parsedMs >= nowMs - 30_000) {
+      onChangeAsOfIso(null);
+    } else {
+      onChangeAsOfIso(new Date(parsedMs).toISOString());
+    }
+    setSheetOpen(false);
+  };
+
+  return (
+    <>
+      <section
+        className={`temporal-headline-bar ${isLive ? 'is-live' : 'is-history'}`}
+        aria-label={contextLabel ? `${contextLabel}: ${formatted.fullDateLabel}` : 'Waktu data toko'}
+      >
+        <div className="temporal-headline-top">
+          <span className={`temporal-status-pill ${isLive ? 'live' : 'history'}`}>
+            <span className="temporal-status-dot" aria-hidden="true" />
+            <span>{isLive ? 'LIVE (Real-Time)' : 'DATA RIWAYAT'}</span>
+          </span>
+          {contextLabel && <span className="temporal-context-label">{contextLabel}</span>}
+          {!isLive && (
+            <button
+              type="button"
+              className="temporal-reset-live-btn"
+              onClick={() => onChangeAsOfIso(null)}
+            >
+              <RotateCcw size={12} />
+              <span>Kembali Live</span>
+            </button>
+          )}
+        </div>
+
+        <div className="temporal-headline-main">
+          <button
+            type="button"
+            className="temporal-nav-btn"
+            onClick={() => shiftDays(-1)}
+            aria-label="Mundur 1 hari"
+          >
+            <ChevronLeft size={18} strokeWidth={2.4} />
+          </button>
+
+          <button
+            type="button"
+            className="temporal-date-trigger"
+            onClick={openPickerSheet}
+            aria-label={`Ubah tanggal dan jam (${formatted.fullDateLabel} ${formatted.timeWibLabel})`}
+          >
+            <span className="temporal-date-text tabular-nums">{formatted.fullDateLabel}</span>
+            <span className="temporal-time-chip tabular-nums">
+              <Clock size={12} aria-hidden="true" />
+              <span>{formatted.timeWibLabel}</span>
+            </span>
+          </button>
+
+          <button
+            type="button"
+            className="temporal-nav-btn"
+            onClick={() => shiftDays(1)}
+            disabled={isLive}
+            aria-label="Maju 1 hari"
+          >
+            <ChevronRight size={18} strokeWidth={2.4} />
+          </button>
+        </div>
+      </section>
+
+      <ResponsiveSheet
+        open={sheetOpen}
+        onOpenChange={setSheetOpen}
+        title="Pilih Waktu Data (Time-Travel)"
+        description="Lihat kondisi stok, belanja, dan riwayat toko pada tanggal serta jam tertentu."
+      >
+        <div className="temporal-sheet-presets">
+          <button
+            type="button"
+            className={`temporal-preset-btn ${isLive ? 'active' : ''}`}
+            aria-pressed={isLive}
+            onClick={() => {
+              onChangeAsOfIso(null);
+              setSheetOpen(false);
+            }}
+          >
+            <span className="temporal-preset-title">Sekarang · LIVE</span>
+            <span className="temporal-preset-sub">Data paling baru real-time</span>
+          </button>
+
+          <button
+            type="button"
+            className="temporal-preset-btn"
+            onClick={() => {
+              const y = new Date(Date.now() - 86_400_000);
+              y.setHours(23, 59, 0, 0);
+              onChangeAsOfIso(y.toISOString());
+              setSheetOpen(false);
+            }}
+          >
+            <span className="temporal-preset-title">Akhir Kemarin</span>
+            <span className="temporal-preset-sub">Posisi pukul 23:59 WIB</span>
+          </button>
+        </div>
+
+        <div className="temporal-sheet-inputs">
+          <div className="field-group">
+            <label htmlFor="temporal-date-input" className="field-label">
+              <Calendar size={13} style={{ verticalAlign: 'text-bottom', marginRight: 4 }} />
+              Tanggal
+            </label>
+            <input
+              id="temporal-date-input"
+              type="date"
+              max={toLocalDateKey()}
+              className="field-input tabular-nums"
+              value={draftDate}
+              onChange={(e) => setDraftDate(e.target.value)}
+            />
+          </div>
+
+          <div className="field-group">
+            <label htmlFor="temporal-time-input" className="field-label">
+              <Clock size={13} style={{ verticalAlign: 'text-bottom', marginRight: 4 }} />
+              Jam (WIB)
+            </label>
+            <input
+              id="temporal-time-input"
+              type="time"
+              className="field-input tabular-nums"
+              value={draftTime}
+              onChange={(e) => setDraftTime(e.target.value)}
+            />
+          </div>
+        </div>
+
+        <div className="temporal-sheet-actions">
+          <button type="button" className="btn btn-primary" onClick={applyDraft}>
+            Terapkan Waktu Ini
+          </button>
+          <button type="button" className="btn btn-paper" onClick={() => setSheetOpen(false)}>
+            Batal
+          </button>
+        </div>
+      </ResponsiveSheet>
+    </>
+  );
+}
