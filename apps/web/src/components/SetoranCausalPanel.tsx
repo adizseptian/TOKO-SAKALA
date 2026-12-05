@@ -1,0 +1,518 @@
+import { useMemo, useState } from 'react';
+import {
+  ChevronDown,
+  ChevronUp,
+  Plus,
+  ReceiptText,
+  Sparkles,
+  Trash2,
+} from 'lucide-react';
+import {
+  runStoreFinancialEngine,
+  type CatalogProduct,
+  type StoreFinancialSummary,
+} from '@/engine/v1/engineBridge';
+import { findClosedPeriodForDate } from '@/domain/correction-helpers';
+import type { DepositCycleSummary } from '@/domain/deposit-cycles';
+import type { TokoSakalaPayload } from '@/storage/types';
+
+export interface SetoranCausalPanelProps {
+  activeCycle: DepositCycleSummary | null;
+  storeSummary: StoreFinancialSummary;
+  docPayload: TokoSakalaPayload;
+  catalog: CatalogProduct[];
+  canMutate: boolean;
+  isSyncing: boolean;
+  onOpenCekStok: () => void;
+  onOpenBiayaScreen: (tab: 'PENGELUARAN' | 'PEMASUKAN') => void;
+  onQuickSaveExpense: (params: {
+    description: string;
+    amount: number;
+    sourceMoney: 'LACI' | 'PRIBADI';
+  }) => Promise<boolean>;
+  onQuickSaveIncome: (params: {
+    name: string;
+    nominal: number;
+    quantity: number;
+  }) => Promise<boolean>;
+  onRequestCancelRecord: (
+    targetType: 'EXPENSE' | 'OTHER_INCOME',
+    targetId: string,
+    label: string,
+    occurredAt: string,
+  ) => void;
+}
+
+const fmt = (n: number): string => new Intl.NumberFormat('id-ID').format(Math.trunc(n));
+
+function formatRupiahDigits(val: string): string {
+  const clean = val.replace(/\D/g, '');
+  if (!clean) return '';
+  return new Intl.NumberFormat('id-ID').format(Number(clean));
+}
+
+function parseRupiahDigits(val: string): number {
+  return Number(val.replace(/\D/g, '')) || 0;
+}
+
+export function SetoranCausalPanel({
+  activeCycle,
+  storeSummary,
+  docPayload,
+  catalog,
+  canMutate,
+  isSyncing,
+  onOpenCekStok,
+  onOpenBiayaScreen,
+  onQuickSaveExpense,
+  onQuickSaveIncome,
+  onRequestCancelRecord,
+}: SetoranCausalPanelProps) {
+  const [activeDrawer, setActiveDrawer] = useState<'NONE' | 'BIAYA' | 'JASA'>('NONE');
+  const [showCycleItems, setShowCycleItems] = useState(false);
+
+  // Inline Biaya Draft
+  const [expDesc, setExpDesc] = useState('');
+  const [expAmountStr, setExpAmountStr] = useState('');
+  const [expSource, setExpSource] = useState<'LACI' | 'PRIBADI'>('LACI');
+
+  // Inline Pemasukan / Jasa Draft
+  const [incName, setIncName] = useState('');
+  const [incNominalStr, setIncNominalStr] = useState('');
+  const [incQty, setIncQty] = useState(1);
+
+  const cycleGrossSalesAfterDiscount = useMemo(() => {
+    if (!activeCycle) return Math.max(0, storeSummary.untungKotor.min);
+    return Math.max(0, activeCycle.grossSales - activeCycle.discountTotal.max);
+  }, [activeCycle, storeSummary.untungKotor.min]);
+
+  const cycleExpenses = activeCycle?.expensesList ?? [];
+  const cycleIncomes = activeCycle?.otherIncomesList ?? [];
+  const cycleLaciExpenses = cycleExpenses.filter((e) => e.sourceMoney === 'LACI');
+  const cycleOtherExpenses = cycleExpenses.filter((e) => e.sourceMoney !== 'LACI');
+  const operationalEntryCount = cycleExpenses.length + cycleIncomes.length;
+
+  // Live causal preview using the authoritative calculation engine (zero parallel formulas)
+  const previewAfterExpense = useMemo(() => {
+    const amount = parseRupiahDigits(expAmountStr);
+    if (activeDrawer !== 'BIAYA' || amount <= 0) return null;
+    const simulatedPayload: TokoSakalaPayload = {
+      ...docPayload,
+      expenses: [
+        {
+          id: 'preview-exp',
+          occurredAt: new Date().toISOString(),
+          description: expDesc || 'Pratinjau biaya',
+          amount,
+          sourceMoney: expSource,
+        },
+        ...(docPayload.expenses || []),
+      ],
+    };
+    return runStoreFinancialEngine(simulatedPayload, catalog);
+  }, [activeDrawer, expAmountStr, expDesc, expSource, docPayload, catalog]);
+
+  const previewAfterIncome = useMemo(() => {
+    const nominal = parseRupiahDigits(incNominalStr);
+    if (activeDrawer !== 'JASA' || nominal <= 0) return null;
+    const qty = Math.max(1, incQty);
+    const simulatedPayload: TokoSakalaPayload = {
+      ...docPayload,
+      otherIncomes: [
+        {
+          id: 'preview-inc',
+          occurredAt: new Date().toISOString(),
+          name: incName || 'Pratinjau jasa',
+          nominal,
+          quantity: qty,
+          totalAmount: nominal * qty,
+        },
+        ...(docPayload.otherIncomes || []),
+      ],
+    };
+    return runStoreFinancialEngine(simulatedPayload, catalog);
+  }, [activeDrawer, incNominalStr, incQty, incName, docPayload, catalog]);
+
+  const handleSubmitExpense = async () => {
+    const trimmed = expDesc.trim();
+    const amount = parseRupiahDigits(expAmountStr);
+    if (!trimmed || amount <= 0) return;
+    const ok = await onQuickSaveExpense({
+      description: trimmed,
+      amount,
+      sourceMoney: expSource,
+    });
+    if (ok) {
+      setExpDesc('');
+      setExpAmountStr('');
+      setActiveDrawer('NONE');
+    }
+  };
+
+  const handleSubmitIncome = async () => {
+    const trimmed = incName.trim();
+    const nominal = parseRupiahDigits(incNominalStr);
+    if (!trimmed || nominal <= 0) return;
+    const ok = await onQuickSaveIncome({
+      name: trimmed,
+      nominal,
+      quantity: Math.max(1, incQty),
+    });
+    if (ok) {
+      setIncName('');
+      setIncNominalStr('');
+      setIncQty(1);
+      setActiveDrawer('NONE');
+    }
+  };
+
+  const toggleDrawer = (target: 'BIAYA' | 'JASA') => {
+    setActiveDrawer((prev) => (prev === target ? 'NONE' : target));
+  };
+
+  return (
+    <section className="setoran-causal-panel" aria-label="Pembentuk target setoran dan kas operasional">
+      <div className="setoran-causal-header">
+        <div className="setoran-causal-heading">
+          <ReceiptText size={14} color="var(--blue)" />
+          <span>Alur Pembentuk Setoran &amp; Kas</span>
+        </div>
+        <button
+          type="button"
+          className="setoran-causal-link"
+          onClick={() => onOpenBiayaScreen(activeDrawer === 'JASA' ? 'PEMASUKAN' : 'PENGELUARAN')}
+        >
+          Kelola Semua →
+        </button>
+      </div>
+
+      {/* Causal Formula Rows */}
+      <div className="setoran-causal-rows">
+        <div className="setoran-causal-row">
+          <div className="setoran-causal-row-meta">
+            <span>Penjualan cek stok (setelah diskon)</span>
+            {activeCycle && activeCycle.stockChecksCount === 0 && activeCycle.openingUnits + activeCycle.totalPurchaseUnits > 0 && (
+              <button
+                type="button"
+                className="setoran-causal-inline-chip"
+                onClick={onOpenCekStok}
+              >
+                Cek Stok
+              </button>
+            )}
+          </div>
+          <strong className="tabular-nums is-neutral">
+            +Rp {fmt(cycleGrossSalesAfterDiscount)}
+          </strong>
+        </div>
+
+        <div className="setoran-causal-row">
+          <div className="setoran-causal-row-meta">
+            <span>
+              Pemasukan lain / jasa{cycleIncomes.length > 0 ? ` (${cycleIncomes.length})` : ''}
+            </span>
+            <button
+              type="button"
+              className={`setoran-causal-inline-chip ${activeDrawer === 'JASA' ? 'active' : ''}`}
+              aria-pressed={activeDrawer === 'JASA'}
+              onClick={() => toggleDrawer('JASA')}
+            >
+              <Sparkles size={11} />
+              <span>+ Jasa</span>
+            </button>
+          </div>
+          <strong className="tabular-nums is-positive">
+            +Rp {fmt(activeCycle?.otherIncomeTotal ?? storeSummary.otherIncomeTotal)}
+          </strong>
+        </div>
+
+        <div className="setoran-causal-row">
+          <div className="setoran-causal-row-meta">
+            <span>
+              Biaya dari laci kasir{cycleLaciExpenses.length > 0 ? ` (${cycleLaciExpenses.length})` : ''}
+            </span>
+            <button
+              type="button"
+              className={`setoran-causal-inline-chip ${activeDrawer === 'BIAYA' ? 'active' : ''}`}
+              aria-pressed={activeDrawer === 'BIAYA'}
+              onClick={() => toggleDrawer('BIAYA')}
+            >
+              <Plus size={11} />
+              <span>Biaya</span>
+            </button>
+          </div>
+          <strong className="tabular-nums is-negative">
+            −Rp {fmt(activeCycle?.expensesLaci ?? storeSummary.expensesLaci)}
+          </strong>
+        </div>
+
+        {(activeCycle?.expensesOther ?? 0) > 0 && (
+          <div className="setoran-causal-row info-only">
+            <div className="setoran-causal-row-meta">
+              <span>Biaya uang pribadi ({cycleOtherExpenses.length} catatan, info)</span>
+            </div>
+            <span className="tabular-nums">Rp {fmt(activeCycle?.expensesOther ?? 0)}</span>
+          </div>
+        )}
+      </div>
+
+      {/* Inline Quick Entry: Biaya Operasional */}
+      {activeDrawer === 'BIAYA' && (
+        <div className="setoran-causal-inline-form">
+          <div className="slip-drawer-header">
+            <div className="drawer-header-left">
+              <ReceiptText size={14} color="var(--orange)" />
+              <span className="drawer-header-title">Catat Biaya Operasional</span>
+            </div>
+            <button
+              type="button"
+              className="drawer-btn-close"
+              onClick={() => setActiveDrawer('NONE')}
+            >
+              Tutup
+            </button>
+          </div>
+
+          <div className="quick-chips-row" style={{ marginBottom: '8px' }}>
+            {['Kantong kresek', 'Listrik / Token', 'Gas / Es batu'].map((preset) => (
+              <button
+                key={preset}
+                type="button"
+                className={`quick-chip-btn ${expDesc === preset ? 'active' : ''}`}
+                aria-pressed={expDesc === preset}
+                onClick={() => setExpDesc(preset)}
+              >
+                {preset}
+              </button>
+            ))}
+          </div>
+
+          <div className="form-row-pair" style={{ marginBottom: '8px' }}>
+            <div className="field-group">
+              <label htmlFor="setoran-exp-desc" className="field-label">Keperluan</label>
+              <input
+                id="setoran-exp-desc"
+                type="text"
+                className="field-input"
+                placeholder="Misal: Kresek, token listrik"
+                value={expDesc}
+                onChange={(e) => setExpDesc(e.target.value)}
+              />
+            </div>
+            <div className="field-group">
+              <label htmlFor="setoran-exp-amt" className="field-label">Nominal (Rp)</label>
+              <input
+                id="setoran-exp-amt"
+                type="text"
+                inputMode="numeric"
+                className="field-input tabular-nums"
+                placeholder="Rp 0"
+                value={expAmountStr ? `Rp ${formatRupiahDigits(expAmountStr)}` : ''}
+                onChange={(e) => setExpAmountStr(formatRupiahDigits(e.target.value))}
+              />
+            </div>
+          </div>
+
+          <div className="setoran-source-toggle" role="group" aria-label="Sumber dana biaya">
+            <button
+              type="button"
+              className={`setoran-source-pill ${expSource === 'LACI' ? 'active' : ''}`}
+              aria-pressed={expSource === 'LACI'}
+              onClick={() => setExpSource('LACI')}
+            >
+              Uang Laci (Potong Setoran)
+            </button>
+            <button
+              type="button"
+              className={`setoran-source-pill ${expSource === 'PRIBADI' ? 'active' : ''}`}
+              aria-pressed={expSource === 'PRIBADI'}
+              onClick={() => setExpSource('PRIBADI')}
+            >
+              Uang Pribadi (Tanpa Potong)
+            </button>
+          </div>
+
+          {previewAfterExpense !== null && (
+            <div className={`setoran-preview-banner ${expSource === 'LACI' ? 'impact' : 'neutral'}`}>
+              <span>
+                {expSource !== 'LACI'
+                  ? 'Target setoran tetap (biaya pribadi):'
+                  : !previewAfterExpense.hasNewDepositDue && previewAfterExpense.previousExpectedTotal > 0
+                  ? 'Kewajiban baru Rp 0 (acuan terakhir):'
+                  : 'Target setoran akan menjadi:'}
+              </span>
+              <strong className="tabular-nums">Rp {fmt(previewAfterExpense.expectedDeposit)}</strong>
+            </div>
+          )}
+
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={!canMutate || isSyncing || !expDesc.trim() || parseRupiahDigits(expAmountStr) <= 0}
+            onClick={handleSubmitExpense}
+            style={{ width: '100%', minHeight: '44px', fontSize: '13px', fontWeight: 900 }}
+          >
+            {isSyncing ? 'Menyimpan...' : 'Simpan Biaya ke Setoran'}
+          </button>
+        </div>
+      )}
+
+      {/* Inline Quick Entry: Pemasukan Lain / Jasa */}
+      {activeDrawer === 'JASA' && (
+        <div className="setoran-causal-inline-form">
+          <div className="slip-drawer-header">
+            <div className="drawer-header-left">
+              <Sparkles size={14} color="var(--green)" />
+              <span className="drawer-header-title">Catat Pemasukan / Jasa</span>
+            </div>
+            <button
+              type="button"
+              className="drawer-btn-close"
+              onClick={() => setActiveDrawer('NONE')}
+            >
+              Tutup
+            </button>
+          </div>
+
+          <div className="quick-chips-row" style={{ marginBottom: '8px' }}>
+            {['Jasa seduh mie', 'Titip jual', 'Komisi'].map((preset) => (
+              <button
+                key={preset}
+                type="button"
+                className={`quick-chip-btn ${incName === preset ? 'active' : ''}`}
+                aria-pressed={incName === preset}
+                onClick={() => setIncName(preset)}
+              >
+                {preset}
+              </button>
+            ))}
+          </div>
+
+          <div className="field-group" style={{ marginBottom: '8px' }}>
+            <label htmlFor="setoran-inc-name" className="field-label">Nama Pemasukan</label>
+            <input
+              id="setoran-inc-name"
+              type="text"
+              className="field-input"
+              placeholder="Contoh: Jasa seduh mie"
+              value={incName}
+              onChange={(e) => setIncName(e.target.value)}
+            />
+          </div>
+
+          <div className="form-row-pair" style={{ marginBottom: '8px' }}>
+            <div className="field-group">
+              <label htmlFor="setoran-inc-nom" className="field-label">Tarif / Kali (Rp)</label>
+              <input
+                id="setoran-inc-nom"
+                type="text"
+                inputMode="numeric"
+                className="field-input tabular-nums"
+                placeholder="Rp 0"
+                value={incNominalStr ? `Rp ${formatRupiahDigits(incNominalStr)}` : ''}
+                onChange={(e) => setIncNominalStr(formatRupiahDigits(e.target.value))}
+              />
+            </div>
+            <div className="field-group">
+              <label htmlFor="setoran-inc-qty" className="field-label">Jumlah Kali</label>
+              <input
+                id="setoran-inc-qty"
+                type="number"
+                min="1"
+                step="1"
+                inputMode="numeric"
+                className="field-input tabular-nums"
+                value={incQty}
+                onChange={(e) => setIncQty(Math.max(1, parseInt(e.target.value, 10) || 1))}
+              />
+            </div>
+          </div>
+
+          {previewAfterIncome !== null && (
+            <div className="setoran-preview-banner positive">
+              <span>Target setoran akan menjadi:</span>
+              <strong className="tabular-nums">Rp {fmt(previewAfterIncome.expectedDeposit)}</strong>
+            </div>
+          )}
+
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={!canMutate || isSyncing || !incName.trim() || parseRupiahDigits(incNominalStr) <= 0}
+            onClick={handleSubmitIncome}
+            style={{ width: '100%', minHeight: '44px', fontSize: '13px', fontWeight: 900 }}
+          >
+            {isSyncing ? 'Menyimpan...' : 'Simpan Pemasukan ke Setoran'}
+          </button>
+        </div>
+      )}
+
+      {/* Recorded operational entries in current cycle with instant cancel/void */}
+      {operationalEntryCount > 0 && (
+        <div className="setoran-causal-history-toggle">
+          <button
+            type="button"
+            className="setoran-causal-expand-btn"
+            aria-expanded={showCycleItems}
+            onClick={() => setShowCycleItems((prev) => !prev)}
+          >
+            <span>Rincian biaya &amp; jasa siklus ini ({operationalEntryCount})</span>
+            {showCycleItems ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+          </button>
+
+          {showCycleItems && (
+            <div className="setoran-causal-entry-list">
+              {cycleIncomes.map((inc) => {
+                const isClosed = Boolean(findClosedPeriodForDate(docPayload.closedPeriods, inc.occurredAt));
+                return (
+                  <div key={inc.id} className="recorded-entry-row">
+                    <div className="recorded-entry-meta">
+                      <strong>{inc.name} ({inc.quantity}x)</strong>
+                      <span className="recorded-entry-sub tabular-nums">
+                        Pemasukan Jasa · +Rp {fmt(inc.totalAmount)}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      className="recorded-entry-cancel-btn"
+                      disabled={!canMutate || isSyncing || isClosed}
+                      title={isClosed ? 'Terkunci di periode yang ditutup' : 'Batalkan catatan pemasukan'}
+                      onClick={() => onRequestCancelRecord('OTHER_INCOME', inc.id, `${inc.name} (+Rp ${fmt(inc.totalAmount)})`, inc.occurredAt)}
+                    >
+                      <Trash2 size={13} />
+                      <span>{isClosed ? 'Terkunci' : 'Batalkan'}</span>
+                    </button>
+                  </div>
+                );
+              })}
+
+              {cycleExpenses.map((exp) => {
+                const isClosed = Boolean(findClosedPeriodForDate(docPayload.closedPeriods, exp.occurredAt));
+                return (
+                  <div key={exp.id} className="recorded-entry-row">
+                    <div className="recorded-entry-meta">
+                      <strong>{exp.description}</strong>
+                      <span className="recorded-entry-sub tabular-nums">
+                        {exp.sourceMoney === 'LACI' ? 'Uang Laci' : 'Uang Pribadi'} · −Rp {fmt(exp.amount)}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      className="recorded-entry-cancel-btn"
+                      disabled={!canMutate || isSyncing || isClosed}
+                      title={isClosed ? 'Terkunci di periode yang ditutup' : 'Batalkan catatan biaya'}
+                      onClick={() => onRequestCancelRecord('EXPENSE', exp.id, `${exp.description} (−Rp ${fmt(exp.amount)})`, exp.occurredAt)}
+                    >
+                      <Trash2 size={13} />
+                      <span>{isClosed ? 'Terkunci' : 'Batalkan'}</span>
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
