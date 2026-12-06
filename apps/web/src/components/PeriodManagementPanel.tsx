@@ -3,6 +3,7 @@ import { calculatePeriodSummary, runStoreFinancialEngine, type CatalogProduct } 
 import type { TokoSakalaPayload } from "@/storage/types";
 import type { ApiEvent } from "@/api/client";
 import { findActiveCorrectionSourceEvent, findActiveRelatedSaleEvent } from "@/domain/correction-source";
+import { ResponsiveSheet } from "./ResponsiveSheet";
 
 type ClosedPeriod = TokoSakalaPayload["closedPeriods"][number];
 type CorrectionType = "PURCHASE" | "EXPENSE" | "DEPOSIT" | "STOCK_COUNT" | "OTHER_INCOME" | "OWNER_WITHDRAWAL";
@@ -57,18 +58,6 @@ export function PeriodManagementPanel({ payload, ledgerEvents, catalog, serverDa
   const [targetId, setTargetId] = useState("");
   const [reason, setReason] = useState("");
   const [correctedValue, setCorrectedValue] = useState("");
-
-  useEffect(() => {
-    if (!showCloseConfirm) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        setShowCloseConfirm(false);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [showCloseConfirm]);
 
   const start = localDate(periodStart);
   const end = endOfLocalDate(periodEnd);
@@ -361,43 +350,32 @@ export function PeriodManagementPanel({ payload, ledgerEvents, catalog, serverDa
           style={{ width: "100%", minHeight: "48px", marginTop: "12px" }}>
           {busy ? "Memproses..." : "Tutup dan kunci periode"}
         </button>
-        {showCloseConfirm && (
-          <div
-            className="modal-backdrop"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="period-confirm-title"
-            onClick={(e) => { if (e.target === e.currentTarget && !busy) setShowCloseConfirm(false); }}
-          >
-            <div className="form-card modal-sheet-card" style={{ maxWidth: "440px" }}>
-              <div className="sheet-handle modal-mobile-handle" aria-hidden="true" />
-              <div className="modal-sheet-header">
-                <h3 id="period-confirm-title" className="form-card-title" style={{ margin: 0 }}>Konfirmasi penutupan periode</h3>
-                <button type="button" className="modal-close-btn" disabled={busy} onClick={() => setShowCloseConfirm(false)} aria-label="Tutup dialog">✕</button>
-              </div>
-              <p style={{ fontSize: "12px", color: "var(--muted)", margin: "0 0 12px" }}>
-                {new Date(periodStart + "T00:00:00").toLocaleDateString("id-ID")} – {new Date(periodEnd + "T00:00:00").toLocaleDateString("id-ID")}
-              </p>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", fontSize: "12px", padding: "10px", borderRadius: "10px", background: "var(--canvas)", fontVariantNumeric: "tabular-nums" }}>
-                <div><span style={labelStyle}>Penjualan</span><strong>{money(summary?.grossSales.min ?? 0)}</strong></div>
-                <div><span style={labelStyle}>Pengeluaran laci</span><strong>{money(summary?.expensesLaciTotal ?? 0)}</strong></div>
-                <div><span style={labelStyle}>Setoran diterima</span><strong>{money(summary?.depositsTotal ?? 0)}</strong></div>
-                <div><span style={labelStyle}>Selisih setoran</span><strong>{money(summary?.depositDiscrepancy ?? 0)}</strong></div>
-              </div>
-              <p style={{ fontSize: "12px", lineHeight: 1.5, margin: "12px 0", color: "var(--muted)" }}>
-                Setelah dikunci, laporan ini tidak bisa diubah. Salah catat tetap bisa dikoreksi sebagai catatan baru.
-              </p>
-              <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", justifyContent: "flex-end" }}>
-                <button type="button" className="btn btn-paper" disabled={busy} onClick={() => setShowCloseConfirm(false)}
-                  style={{ flex: 1, minHeight: "44px" }}>Kembali periksa</button>
-                <button type="button" className="btn btn-primary" disabled={busy || !serverDataLoaded || !summary || !endEngine || !rangeValid || !periodComplete || overlap || endEngine.certainty !== "PASTI"}
-                  onClick={handleClosePeriod} style={{ flex: 1, minHeight: "44px" }}>
-                  {busy ? "Menyimpan..." : "Ya, tutup dan kunci"}
-                </button>
-              </div>
-            </div>
+        <ResponsiveSheet
+          open={showCloseConfirm}
+          onOpenChange={(open) => {
+            if (!open && !busy) setShowCloseConfirm(false);
+          }}
+          title="Konfirmasi penutupan periode"
+          description={`${new Date(periodStart + "T00:00:00").toLocaleDateString("id-ID")} – ${new Date(periodEnd + "T00:00:00").toLocaleDateString("id-ID")}`}
+        >
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", fontSize: "12px", padding: "12px", borderRadius: "12px", background: "var(--canvas)", border: "1px solid var(--border-hairline)", fontVariantNumeric: "tabular-nums" }}>
+            <div><span style={labelStyle}>Penjualan</span><strong>{money(summary?.grossSales.min ?? 0)}</strong></div>
+            <div><span style={labelStyle}>Pengeluaran laci</span><strong>{money(summary?.expensesLaciTotal ?? 0)}</strong></div>
+            <div><span style={labelStyle}>Setoran diterima</span><strong>{money(summary?.depositsTotal ?? 0)}</strong></div>
+            <div><span style={labelStyle}>Selisih setoran</span><strong>{money(summary?.depositDiscrepancy ?? 0)}</strong></div>
           </div>
-        )}
+          <p style={{ fontSize: "12px", lineHeight: 1.5, margin: 0, color: "var(--muted)" }}>
+            Setelah dikunci, laporan ini tidak bisa diubah. Salah catat tetap bisa dikoreksi sebagai catatan baru.
+          </p>
+          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", justifyContent: "flex-end" }}>
+            <button type="button" className="btn btn-paper" disabled={busy} onClick={() => setShowCloseConfirm(false)}
+              style={{ flex: 1, minHeight: "44px" }}>Kembali periksa</button>
+            <button type="button" className="btn btn-primary" disabled={busy || !serverDataLoaded || !summary || !endEngine || !rangeValid || !periodComplete || overlap || endEngine.certainty !== "PASTI"}
+              onClick={handleClosePeriod} style={{ flex: 1, minHeight: "44px" }}>
+              {busy ? "Menyimpan..." : "Ya, tutup dan kunci"}
+            </button>
+          </div>
+        </ResponsiveSheet>
         {closedPeriods.length > 0 && <div style={{ marginTop: "14px" }}>
           <strong style={{ fontSize: "12.5px" }}>Periode yang sudah ditutup</strong>
           {closedPeriods.slice().sort((a,b) => Date.parse(b.periodStart)-Date.parse(a.periodStart)).map(period => (

@@ -1,10 +1,12 @@
-const CACHE_NAME = "toko-sakala-shell-v3";
+const CACHE_NAME = "toko-sakala-shell-v4";
 const APP_SHELL = [
   "/",
   "/manifest.webmanifest",
+  "/manifest.json",
   "/icons/toko-sakala.svg",
   "/icons/pwa-192x192.png",
   "/icons/pwa-512x512.png",
+  "/icons/pwa-maskable-512x512.png",
   "/icons/apple-touch-icon.png",
 ];
 
@@ -28,28 +30,42 @@ self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
 
-  // The ledger, authentication, and every API response are network-only and never cached.
-  if (request.method !== "GET" || url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
+  // Ledger, auth, and all API responses are strictly network-only and never cached.
+  // Also skip Vite dev module transforms so preview dev server stays fresh.
+  if (
+    request.method !== "GET" ||
+    url.origin !== self.location.origin ||
+    url.pathname.startsWith("/api/") ||
+    url.pathname.startsWith("/@") ||
+    url.pathname.startsWith("/src/") ||
+    url.pathname.startsWith("/node_modules/")
+  ) {
+    return;
+  }
 
   if (request.mode === "navigate") {
     event.respondWith(
       fetch(request).then((response) => {
-        const copy = response.clone();
-        void caches.open(CACHE_NAME).then((cache) => cache.put("/", copy));
+        if (response.ok) {
+          const copy = response.clone();
+          void caches.open(CACHE_NAME).then((cache) => cache.put("/", copy));
+        }
         return response;
       }).catch(async () => (await caches.match("/")) || Response.error()),
     );
     return;
   }
 
-  if (["script", "style", "image", "font"].includes(request.destination)) {
+  if (["script", "style", "image", "font", "manifest"].includes(request.destination)) {
     event.respondWith(
       caches.open(CACHE_NAME).then(async (cache) => {
         const cached = await cache.match(request);
-        const network = fetch(request).then((response) => {
-          if (response.ok && response.type === "basic") void cache.put(request, response.clone());
-          return response;
-        });
+        const network = fetch(request)
+          .then((response) => {
+            if (response.ok && response.type === "basic") void cache.put(request, response.clone());
+            return response;
+          })
+          .catch(() => cached || Response.error());
         return cached || network;
       }),
     );

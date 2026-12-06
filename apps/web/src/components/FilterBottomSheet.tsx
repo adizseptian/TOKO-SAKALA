@@ -15,12 +15,14 @@ export interface FilterBottomSheetProps {
   statusOptions?: FilterOptionItem[];
   selectedStatus?: string;
   onSelectStatus?: (key: string) => void;
-  categoryOptions: string[];
-  selectedCategory: string;
-  onSelectCategory: (cat: string) => void;
+  categoryOptions?: string[];
+  selectedCategory?: string;
+  onSelectCategory?: (cat: string) => void;
   sortOptions?: FilterOptionItem[];
   selectedSort?: string;
   onSelectSort?: (key: string) => void;
+  zIndex?: number;
+  snapPoints?: Array<number | string>;
   onReset: () => void;
 }
 
@@ -38,6 +40,8 @@ export function FilterBottomSheet({
   sortOptions,
   selectedSort,
   onSelectSort,
+  zIndex,
+  snapPoints,
   onReset,
 }: FilterBottomSheetProps) {
   return (
@@ -46,6 +50,8 @@ export function FilterBottomSheet({
       onOpenChange={onOpenChange}
       title={title}
       description="Saring daftar menurut status, kategori barang, dan urutan tampilan."
+      zIndex={zIndex}
+      snapPoints={snapPoints}
     >
       <div className="filter-sheet-sections">
         {statusOptions && statusOptions.length > 0 && onSelectStatus && (
@@ -74,26 +80,28 @@ export function FilterBottomSheet({
           </div>
         )}
 
-        <div className="filter-sheet-section">
-          <div className="filter-sheet-label">Kategori Produk</div>
-          <div className="filter-sheet-pills">
-            {categoryOptions.map((cat) => {
-              const active = selectedCategory === cat;
-              return (
-                <button
-                  key={cat}
-                  type="button"
-                  className={`filter-sheet-pill ${active ? 'active' : ''}`}
-                  aria-pressed={active}
-                  onClick={() => onSelectCategory(cat)}
-                >
-                  <span>{cat}</span>
-                  {active && <Check size={13} strokeWidth={2.8} />}
-                </button>
-              );
-            })}
+        {categoryOptions && categoryOptions.length > 0 && onSelectCategory && (
+          <div className="filter-sheet-section">
+            <div className="filter-sheet-label">Kategori Produk</div>
+            <div className="filter-sheet-pills">
+              {categoryOptions.map((cat) => {
+                const active = selectedCategory === cat;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    className={`filter-sheet-pill ${active ? 'active' : ''}`}
+                    aria-pressed={active}
+                    onClick={() => onSelectCategory(cat)}
+                  >
+                    <span>{cat}</span>
+                    {active && <Check size={13} strokeWidth={2.8} />}
+                  </button>
+                );
+              })}
+            </div>
           </div>
-        </div>
+        )}
 
         {sortOptions && sortOptions.length > 0 && onSelectSort && (
           <div className="filter-sheet-section">

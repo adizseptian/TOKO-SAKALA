@@ -1,15 +1,16 @@
 import { useState } from 'react';
 import { Calendar, ChevronLeft, ChevronRight, Clock, RotateCcw } from 'lucide-react';
+import { toast } from 'sonner';
 import { ResponsiveSheet } from './ResponsiveSheet';
-import { toLocalDateKey } from '@/utils/localDate';
+import { useNativeGestures } from '@/hooks/useNativeGestures';
 
 export interface TemporalHeadlineBarProps {
-  /** Null or 'LIVE' indicates real-time mode; otherwise ISO timestamp for historical/custom point in time */
+  /** Null indicates real-time LIVE mode; otherwise ISO timestamp for historical point in time */
   selectedAsOfIso: string | null;
   onChangeAsOfIso: (nextIso: string | null) => void;
   /** Optional label prefix, e.g., "Posisi Data" or "Tanggal Nota" */
   contextLabel?: string;
-  /** Optional fallback live clock timestamp passed by parent */
+  /** Fallback live clock timestamp passed by parent */
   liveNowIso: string;
 }
 
@@ -47,7 +48,7 @@ function formatWibDateParts(iso: string): {
     .format(target)
     .replace('.', ':');
 
-  // Local Jakarta date key YYYY-MM-DD and HH:MM
+  // Jakarta date key YYYY-MM-DD and HH:MM
   const parts = new Intl.DateTimeFormat('en-CA', {
     year: 'numeric',
     month: '2-digit',
@@ -71,6 +72,13 @@ function formatWibDateParts(iso: string): {
   };
 }
 
+function buildWibIso(dateKey: string, timeHHMM: string): string | null {
+  const cleanTime = /^\d{2}:\d{2}$/.test(timeHHMM) ? timeHHMM : '23:59';
+  const parsedMs = Date.parse(`${dateKey}T${cleanTime}:00+07:00`);
+  if (!Number.isFinite(parsedMs)) return null;
+  return new Date(parsedMs).toISOString();
+}
+
 export function TemporalHeadlineBar({
   selectedAsOfIso,
   onChangeAsOfIso,
@@ -81,6 +89,7 @@ export function TemporalHeadlineBar({
   const isLive = selectedAsOfIso === null;
   const effectiveIso = selectedAsOfIso ?? liveNowIso;
   const formatted = formatWibDateParts(effectiveIso);
+  const todayWibKey = formatWibDateParts(liveNowIso).dateKey;
 
   const [draftDate, setDraftDate] = useState(formatted.dateKey);
   const [draftTime, setDraftTime] = useState(formatted.timeInputVal);
@@ -94,48 +103,68 @@ export function TemporalHeadlineBar({
   const shiftDays = (deltaDays: number) => {
     const baseMs = Date.parse(effectiveIso);
     const safeMs = Number.isFinite(baseMs) ? baseMs : Date.now();
-    const shifted = new Date(safeMs + deltaDays * 86_400_000);
-    // Keep end-of-day (23:59 WIB) when shifting backwards from live to show complete snapshot of that day
-    if (deltaDays < 0 && isLive) {
-      shifted.setHours(23, 59, 0, 0);
-    }
+    const targetParts = formatWibDateParts(new Date(safeMs + deltaDays * 86_400_000).toISOString());
+
+    // When stepping back from LIVE, default to 23:59 WIB so the complete snapshot of that day is shown
+    const targetTime = deltaDays < 0 && isLive ? '23:59' : formatted.timeInputVal;
+    const candidateIso = buildWibIso(targetParts.dateKey, targetTime);
+    if (!candidateIso) return;
+
     const nowMs = Date.now();
-    if (shifted.getTime() >= nowMs - 60_000 && deltaDays > 0) {
+    if (deltaDays > 0 && (Date.parse(candidateIso) >= nowMs - 60_000 || targetParts.dateKey >= todayWibKey)) {
       onChangeAsOfIso(null);
       return;
     }
-    onChangeAsOfIso(shifted.toISOString());
+    onChangeAsOfIso(candidateIso);
   };
 
   const applyDraft = () => {
-    const cleanDate = draftDate || toLocalDateKey();
-    const cleanTime = /^\d{2}:\d{2}$/.test(draftTime) ? draftTime : '23:59';
-    // Construct WIB (+07:00) timestamp explicitly
-    const isoCandidate = `${cleanDate}T${cleanTime}:00+07:00`;
-    const parsedMs = Date.parse(isoCandidate);
-    if (!Number.isFinite(parsedMs)) {
+    const cleanDate = draftDate || todayWibKey;
+    const candidateIso = buildWibIso(cleanDate, draftTime);
+    if (!candidateIso) {
       setSheetOpen(false);
       return;
     }
     const nowMs = Date.now();
-    if (parsedMs >= nowMs - 30_000) {
+    if (Date.parse(candidateIso) >= nowMs - 30_000) {
       onChangeAsOfIso(null);
     } else {
-      onChangeAsOfIso(new Date(parsedMs).toISOString());
+      onChangeAsOfIso(candidateIso);
     }
     setSheetOpen(false);
   };
 
+  const { isPressed, isHolding, gestureProps } = useNativeGestures({
+    swipeThresholdPx: 48,
+    onSwipeRight: () => {
+      shiftDays(-1);
+    },
+    onSwipeLeft: () => {
+      if (!isLive) {
+        shiftDays(1);
+      }
+    },
+    onHold: () => {
+      if (!isLive) {
+        onChangeAsOfIso(null);
+        toast.success('Kembali ke waktu LIVE (Sekarang)');
+      } else {
+        toast.success('Sudah di waktu LIVE (Sekarang)');
+      }
+    },
+  });
+
   return (
     <>
       <section
-        className={`temporal-headline-bar ${isLive ? 'is-live' : 'is-history'}`}
+        className={`temporal-headline-bar native-touch-surface ${isLive ? 'is-live' : 'is-history'} ${isPressed ? 'is-pressing' : ''} ${isHolding ? 'is-holding' : ''}`}
         aria-label={contextLabel ? `${contextLabel}: ${formatted.fullDateLabel}` : 'Waktu data toko'}
+        {...gestureProps}
       >
         <div className="temporal-headline-top">
           <span className={`temporal-status-pill ${isLive ? 'live' : 'history'}`}>
             <span className="temporal-status-dot" aria-hidden="true" />
-            <span>{isLive ? 'LIVE (Real-Time)' : 'DATA RIWAYAT'}</span>
+            <span>{isLive ? 'LIVE' : 'DATA RIWAYAT'}</span>
           </span>
           {contextLabel && <span className="temporal-context-label">{contextLabel}</span>}
           {!isLive && (
@@ -209,9 +238,13 @@ export function TemporalHeadlineBar({
             type="button"
             className="temporal-preset-btn"
             onClick={() => {
-              const y = new Date(Date.now() - 86_400_000);
-              y.setHours(23, 59, 0, 0);
-              onChangeAsOfIso(y.toISOString());
+              const yesterdayWibKey = formatWibDateParts(
+                new Date(Date.now() - 86_400_000).toISOString(),
+              ).dateKey;
+              const yesterdayIso = buildWibIso(yesterdayWibKey, '23:59');
+              if (yesterdayIso) {
+                onChangeAsOfIso(yesterdayIso);
+              }
               setSheetOpen(false);
             }}
           >
@@ -229,7 +262,7 @@ export function TemporalHeadlineBar({
             <input
               id="temporal-date-input"
               type="date"
-              max={toLocalDateKey()}
+              max={todayWibKey}
               className="field-input tabular-nums"
               value={draftDate}
               onChange={(e) => setDraftDate(e.target.value)}

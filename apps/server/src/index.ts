@@ -392,10 +392,14 @@ async function serveStatic(request: IncomingMessage, res: ServerResponse, url: U
     const extension = extname(filePath).toLowerCase();
     const contentType = MIME_TYPES[extension] || "application/octet-stream";
     const isHtml = extension === ".html";
+    const isMutablePwaMeta =
+      relativePath === "service-worker.js" ||
+      extension === ".webmanifest" ||
+      relativePath === "manifest.json";
     res.writeHead(200, {
       ...SECURITY_HEADERS,
       "content-type": contentType,
-      "cache-control": isHtml ? "no-store" : "public, max-age=31536000, immutable",
+      "cache-control": isHtml ? "no-store" : isMutablePwaMeta ? "no-cache" : "public, max-age=31536000, immutable",
     });
     createReadStream(filePath).pipe(res);
   } catch {

@@ -1,106 +1,90 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Check, Pencil, Trash2 } from 'lucide-react';
+import { useNativeGestures } from '@/hooks/useNativeGestures';
 
 export interface SwipeableItemCardProps {
   children: ReactNode;
   onSwipeRight?: () => void;
   rightLabel?: string;
   onQuickEdit?: () => void;
+  editLabel?: string;
   onQuickDelete?: () => void;
   deleteLabel?: string;
+  /** Optional direct swipe-left action (e.g., instant remove with Undo toast) instead of revealing action tray */
+  onDirectSwipeLeft?: () => void;
+  leftHintLabel?: string;
+  /** Fired on 420ms stationary long-press (e.g., enter multi-select mode) */
+  onHold?: () => void;
   disabled?: boolean;
 }
 
 /**
- * Mobile touch/pointer swipe wrapper with clean left/right actions and vertical-scroll lock.
- * Never adds role="button" to containers so keyboard users use inner native controls cleanly.
+ * Mobile touch/pointer swipe & hold wrapper powered by useNativeGestures.
+ * Directional Lock (|dx| > 12px & |dx| > |dy| * 1.5), >64px swipe threshold,
+ * 420ms hold detection with 8px scroll-cancel, and zero role="button" collisions.
  */
 export function SwipeableItemCard({
   children,
   onSwipeRight,
   rightLabel = 'Sudah Dicek ✓',
   onQuickEdit,
+  editLabel = 'Ubah',
   onQuickDelete,
   deleteLabel = 'Hapus',
+  onDirectSwipeLeft,
+  leftHintLabel = 'Hapus',
+  onHold,
   disabled = false,
 }: SwipeableItemCardProps) {
   const [offsetX, setOffsetX] = useState(0);
   const [actionsRevealed, setActionsRevealed] = useState(false);
-  const startRef = useRef<{ x: number; y: number; active: boolean; lockedAxis: 'x' | 'y' | null }>({
-    x: 0,
-    y: 0,
-    active: false,
-    lockedAxis: null,
-  });
 
-  const hasLeftActions = Boolean(onQuickEdit || onQuickDelete);
+  const hasDrawerActions = Boolean(onQuickEdit || onQuickDelete);
+  const hasLeftSwipe = Boolean(onDirectSwipeLeft || hasDrawerActions);
   const hasRightAction = Boolean(onSwipeRight);
 
-  const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
-    if (disabled || (!hasLeftActions && !hasRightAction)) return;
-    const touch = e.touches[0];
-    if (!touch) return;
-    startRef.current = {
-      x: touch.clientX,
-      y: touch.clientY,
-      active: true,
-      lockedAxis: null,
-    };
-  };
-
-  const handleTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
-    if (!startRef.current.active) return;
-    const touch = e.touches[0];
-    if (!touch) return;
-
-    const dx = touch.clientX - startRef.current.x;
-    const dy = touch.clientY - startRef.current.y;
-
-    if (!startRef.current.lockedAxis) {
-      if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) {
-        startRef.current.lockedAxis = 'y';
-        startRef.current.active = false;
-        return;
-      }
-      if (Math.abs(dx) > 14) {
-        startRef.current.lockedAxis = 'x';
-      } else {
-        return;
-      }
-    }
-
-    if (startRef.current.lockedAxis === 'x') {
-      const base = actionsRevealed ? -116 : 0;
+  const { isPressed, gestureProps } = useNativeGestures({
+    disabled: disabled || (!hasLeftSwipe && !hasRightAction && !onHold),
+    swipeThresholdPx: 64,
+    onSwipeMove: (dx) => {
+      if (!hasLeftSwipe && !hasRightAction) return;
+      const base = actionsRevealed && !onDirectSwipeLeft ? -116 : 0;
       const raw = base + dx;
-      const minX = hasLeftActions ? -132 : 0;
-      const maxX = hasRightAction ? 96 : 0;
+      const minX = hasLeftSwipe ? -136 : 0;
+      const maxX = hasRightAction || actionsRevealed ? 104 : 0;
       setOffsetX(Math.max(minX, Math.min(maxX, raw)));
-    }
-  };
-
-  const handleTouchEnd = () => {
-    if (!startRef.current.active) {
-      if (offsetX !== 0 && !actionsRevealed) setOffsetX(0);
-      return;
-    }
-    startRef.current.active = false;
-
-    if (offsetX >= 62 && onSwipeRight) {
-      onSwipeRight();
+    },
+    onSwipeRight: () => {
+      if (actionsRevealed) {
+        setOffsetX(0);
+        setActionsRevealed(false);
+        return;
+      }
+      if (onSwipeRight) {
+        onSwipeRight();
+      }
       setOffsetX(0);
       setActionsRevealed(false);
-      return;
-    }
-
-    if (offsetX <= -54 && hasLeftActions) {
-      setOffsetX(-116);
-      setActionsRevealed(true);
-      return;
-    }
-
-    setOffsetX(0);
-    setActionsRevealed(false);
-  };
+    },
+    onSwipeLeft: () => {
+      if (onDirectSwipeLeft) {
+        setOffsetX(0);
+        setActionsRevealed(false);
+        onDirectSwipeLeft();
+        return;
+      }
+      if (hasDrawerActions) {
+        setOffsetX(-116);
+        setActionsRevealed(true);
+      } else {
+        setOffsetX(0);
+      }
+    },
+    onSwipeCancel: () => {
+      setOffsetX(actionsRevealed ? -116 : 0);
+    },
+    onHold,
+  });
 
   const closeActions = () => {
     setOffsetX(0);
@@ -116,7 +100,16 @@ export function SwipeableItemCard({
         </div>
       )}
 
-      {hasLeftActions && (offsetX < -6 || actionsRevealed) && (
+      {onDirectSwipeLeft && offsetX < -6 && (
+        <div className="swipe-bg-left" aria-hidden="true">
+          <div className="swipe-action-btn delete">
+            <Trash2 size={15} />
+            <span>{leftHintLabel}</span>
+          </div>
+        </div>
+      )}
+
+      {!onDirectSwipeLeft && hasDrawerActions && (offsetX < -6 || actionsRevealed) && (
         <div className="swipe-bg-left">
           {onQuickEdit && (
             <button
@@ -126,10 +119,10 @@ export function SwipeableItemCard({
                 closeActions();
                 onQuickEdit();
               }}
-              aria-label="Ubah cepat"
+              aria-label={`${editLabel} cepat`}
             >
               <Pencil size={15} />
-              <span>Ubah</span>
+              <span>{editLabel}</span>
             </button>
           )}
           {onQuickDelete && (
@@ -150,14 +143,11 @@ export function SwipeableItemCard({
       )}
 
       <div
-        className="swipe-foreground"
+        className={`swipe-foreground ${isPressed && offsetX === 0 ? 'is-pressing' : ''}`}
         style={{
           transform: offsetX !== 0 ? `translate3d(${offsetX}px, 0, 0)` : undefined,
         }}
-        onTouchStart={handleTouchStart}
-        onTouchMove={handleTouchMove}
-        onTouchEnd={handleTouchEnd}
-        onTouchCancel={handleTouchEnd}
+        {...gestureProps}
       >
         {children}
       </div>
