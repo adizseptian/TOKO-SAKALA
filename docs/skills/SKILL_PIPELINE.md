@@ -13,13 +13,13 @@ Dokumen induk ini menggabungkan seluruh skill yang diunduh di `docs/skills/` ke 
 
 | Fase | Fokus Utama | Skill Acuan di `docs/skills/` |
 |---|---|---|
-| **Fase 0** | Efisiensi, Audit Rancangan, Disiplin Kerja & Verifikasi | `google-skills/elephant-goldfish`, `ponytail`, `superpowers/*`, `google-skills/*`, `ecc-architect`, `ecc-tdd`, `ecc-reviewer` |
-| **Fase 1** | Arsitektur, Selera Visual & Ergonomi Mobile | `anthropic-frontend-design`, `anthropic-theme-factory`, `ui-ux-pro-max`, `taste-skill`, `design-intelligence`, `ux-onboarding`, `expo-mobile/expo-native-ui` (penerus `building-native-ui`), `expo-mobile/expo-design-system`, `expo-mobile/expo-router`, `expo-mobile/expo-ui`, `community-mobile-pwa/*` |
+| **Fase 0** | Efisiensi, Audit Rancangan, Disiplin Kerja & Aturan Toko | `sakala-shop-rules`, `google-skills/elephant-goldfish`, `ponytail`, `superpowers/*`, `google-skills/*`, `ecc-architect`, `ecc-tdd`, `ecc-reviewer`, `anthropic-skill-creator` |
+| **Fase 1** | Arsitektur, Selera Visual, Data Neon & Ergonomi Mobile | `neon-official/*`, `anthropic-frontend-design`, `anthropic-theme-factory`, `ui-ux-pro-max`, `taste-skill`, `design-intelligence`, `ux-onboarding`, `expo-mobile/expo-native-ui`, `expo-mobile/expo-design-system`, `expo-mobile/expo-router`, `expo-mobile/expo-ui`, `community-mobile-pwa/*` |
 | **Fase 2** | Presisi Komponen, CRO & Anti-Slop | `interface-design`, `unslop`, `anti-slop`, `vercel-composition-patterns`, `ux-form-page-cro` |
-| **Fase 3** | Performa Mobile/Web, React Native & Aksesibilitas | `vercel-web-design`, `vercel-react-best-practices`, `vercel-react-native`, `callstack-rn/*`, `ecc-frontend-a11y`, `ecc-frontend-patterns`, `community-mobile-pwa/progressive-web-app` |
+| **Fase 3** | Performa Mobile/Web (`0ms` Optimistic + Virtualisasi), RN & A11y | `tanstack/tanstack-query`, `tanstack/tanstack-virtual`, `vercel-web-design`, `vercel-react-best-practices`, `vercel-react-native`, `callstack-rn/*`, `ecc-frontend-a11y`, `ecc-frontend-patterns`, `community-mobile-pwa/progressive-web-app` |
 | **Fase 4** | Fisika Sentuh & Gerak Mikro | `emil-design-eng`, `motion-design-skill`, `expo-mobile/expo-animation` |
-| **Fase 5** | Pemolesan Akhir & Microcopy Toko | `impeccable`, `ux-microcopy` |
-| **Fase 6** | Uji Viewport Mobile & Desktop + Bukti Penyelesaian | `agent-browser`, `superpowers/verification-before-completion`, `ecc-reviewer`, `callstack-rn/agent-device`, `callstack-rn/dogfood` |
+| **Fase 5** | Pemolesan Akhir, Ekspor Dokumen & Microcopy Toko | `impeccable`, `ux-microcopy`, `anthropic-xlsx`, `anthropic-pdf` |
+| **Fase 6** | Uji Property-Based, Viewport Mobile & Desktop + Bukti Penyelesaian | `trailofbits-testing`, `playwright-verify`, `agent-browser`, `superpowers/verification-before-completion`, `ecc-reviewer`, `callstack-rn/agent-device`, `callstack-rn/dogfood` |
 
 ---
 

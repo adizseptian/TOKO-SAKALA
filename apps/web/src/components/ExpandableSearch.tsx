@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Search, X } from 'lucide-react';
+import { X } from 'lucide-react';
+import { SolarSearchIcon } from './icons/SolarIcons';
 
 export interface ExpandableSearchProps {
   value: string;
@@ -48,14 +49,16 @@ export function ExpandableSearch({
         aria-label={ariaLabel}
         title={ariaLabel}
       >
-        <Search size={18} strokeWidth={2.2} />
+        <SolarSearchIcon size={18} />
       </button>
     );
   }
 
   return (
     <div className="expandable-search-bar" role="search">
-      <Search className="expandable-search-icon" size={17} aria-hidden="true" />
+      <span className="expandable-search-icon" aria-hidden="true">
+        <SolarSearchIcon size={17} />
+      </span>
       <input
         ref={inputRef}
         type="text"

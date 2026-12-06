@@ -1,6 +1,8 @@
 import { useState, useMemo, useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type TouchEvent as ReactTouchEvent } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Toaster, toast } from 'sonner';
 import { useNativeGestures } from '@/hooks/useNativeGestures';
+import { TOKO_LEDGER_QUERY_KEY } from '@/lib/queryClient';
 import {
   Bell, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Calendar, ShoppingCart,
   Package, Wallet, FileText, ArrowLeft, SlidersHorizontal, Plus,
@@ -41,7 +43,29 @@ import {
   DuotoneStokIcon,
   InteractiveDeleteIcon,
   InteractiveSaveIcon,
+  QuickActionBelanjaBadge,
+  QuickActionCekStokBadge,
+  QuickActionSetoranBadge,
+  QuickActionBiayaBadge,
+  CategoryBadge25D,
 } from '@/components/DuotoneIcons';
+import {
+  SolarCalendarIcon,
+  SolarFilterIcon,
+} from '@/components/icons/SolarIcons';
+import {
+  OdometerCounter,
+  OdometerStepper,
+  LeafTabs,
+  StrokeChecklist,
+  TideProgress,
+  HoldToConfirm,
+  SwipeToConfirm,
+  SearchableCombobox,
+  TriStateCheckbox,
+  CurrencyInput,
+  VirtualizedCardStack,
+} from '@/components/micro';
 import { PWAInstallButton } from '@/components/PWAInstallButton';
 import { buildDepositCycles, getDepositReadinessStatus } from '@/domain/deposit-cycles';
 import { computeStockIntelligenceSnapshot, type StockIntelligenceBucket } from '@/domain/stock-intelligence';
@@ -264,7 +288,8 @@ export default function App() {
     return () => window.clearInterval(id);
   }, []);
 
-  // Single validated business data payload from schema
+  // Single validated business data payload from schema + TanStack Query 0ms cache
+  const queryClient = useQueryClient();
   const [docPayload, setDocPayload] = useState<TokoSakalaPayload>(() => createDefaultPayload());
   const [ledgerEvents, setLedgerEvents] = useState<ApiEvent[]>([]);
   const [serverDataLoaded, setServerDataLoaded] = useState(false);
@@ -536,7 +561,6 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
 
   // Barang Rusak State (Rusak, Cacat, Dimakan Tikus)
   const [showDamageModal, setShowDamageModal] = useState<boolean>(false);
-  const [showDamageProductSheet, setShowDamageProductSheet] = useState<boolean>(false);
   const [damageProductId, setDamageProductId] = useState<string>('');
   const [damageQty, setDamageQty] = useState<number>(1);
   const [damageReason, setDamageReason] = useState<'rusak' | 'cacat' | 'dimakan tikus'>('rusak');
@@ -696,7 +720,6 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
     showTimelineFilterSheet ||
     showPackPickerSheet ||
     Boolean(selectedCatalogProductDetail) ||
-    showDamageProductSheet ||
     showSavedChecksSheet ||
     showDepositNoteInput ||
     confirmActionSheet
@@ -727,6 +750,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
         if (sessionStatus.ok) {
           const snapshot = await fetchAuthoritativeSnapshot();
           if (cancelled) return;
+          queryClient.setQueryData(TOKO_LEDGER_QUERY_KEY, snapshot);
           setDocPayload(snapshot.payload);
           setLedgerEvents(snapshot.events);
           setLastLoadedSeq(snapshot.lastSeq);
@@ -751,7 +775,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
       }
     })();
     return () => { cancelled = true; };
-  }, []);
+  }, [queryClient]);
 
   const handleOwnerLogin = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -761,6 +785,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
     try {
       await createOwnerSession(ownerKeyInput.trim());
       const snapshot = await fetchAuthoritativeSnapshot();
+      queryClient.setQueryData(TOKO_LEDGER_QUERY_KEY, snapshot);
       setDocPayload(snapshot.payload);
       setLedgerEvents(snapshot.events);
       setLastLoadedSeq(snapshot.lastSeq);
@@ -864,6 +889,16 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
     isSavingRef.current = true;
     finishDiagnostic('IN_PROGRESS', 'Memeriksa data toko terbaru sebelum menyimpan.');
     setSyncStatus(s => ({ ...s, isSyncing: true, lastError: null }));
+
+    // 0ms Optimistic UI via TanStack Query cache & React state before Neon append settles
+    const previousCacheSnapshot = queryClient.getQueryData<{ payload: TokoSakalaPayload; lastSeq: number; events: ApiEvent[] }>(TOKO_LEDGER_QUERY_KEY);
+    void queryClient.cancelQueries({ queryKey: TOKO_LEDGER_QUERY_KEY });
+    queryClient.setQueryData(TOKO_LEDGER_QUERY_KEY, {
+      payload: nextPayload,
+      lastSeq: activeSeq,
+      events: ledgerEvents,
+    });
+    setDocPayload(nextPayload);
 
     try {
       stage = 'Memuat data toko';
@@ -1034,6 +1069,10 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
         }
       }
 
+      if (previousCacheSnapshot) {
+        queryClient.setQueryData(TOKO_LEDGER_QUERY_KEY, previousCacheSnapshot);
+      }
+      setDocPayload(activePayload);
       setSyncStatus(s => ({ ...s, isSyncing: false, lastError: 'Perubahan belum tersimpan' }));
       finishDiagnostic('FAILED', 'Permintaan gagal sebelum simpan selesai. Tidak ada perubahan tersimpan.', sanitizeTransactionFailure(error));
       showToast(`Gagal menyimpan: ${error instanceof Error ? error.message : 'Periksa koneksi lalu coba lagi.'}`);
@@ -3320,7 +3359,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
             onClick={() => setShowKatalogFilterSheet(true)}
             aria-label={`Buka filter katalog (${activeFilterCount} aktif)`}
           >
-            <SlidersHorizontal size={15} />
+            <SolarFilterIcon size={15} active={activeFilterCount > 0} />
             <span>Filter</span>
             {activeFilterCount > 0 && (
               <span className="utility-filter-badge tabular-nums">{activeFilterCount}</span>
@@ -3368,170 +3407,188 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
               {isViewingArchive ? 'Kembali ke Produk Aktif' : 'Reset Filter'}
             </button>
           </div>
-        ) : (
-          <>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              {Array.from(groupedByCategory.entries()).map(([catName, catItems]) => {
-                const accordionKey = `katalog-${catName}`;
-                const isCollapsed = Boolean(collapsedCategories[accordionKey]);
-                return (
-                  <div key={catName} className="category-accordion-group">
-                    <button
-                      type="button"
-                      className="category-accordion-header"
-                      aria-expanded={!isCollapsed}
-                      onClick={() => toggleCategoryAccordion(accordionKey)}
-                    >
-                      <span>{catName}</span>
-                      <span className="category-accordion-meta tabular-nums">
-                        <span>{catItems.length} item</span>
-                        {isCollapsed ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
-                      </span>
-                    </button>
+        ) : (() => {
+          const renderCatalogCard = (prod: ProductItem) => {
+            const stockPool = activeStoreSummary.stockByProduct.get(prod.id);
+            const avail = stockPool?.availableUnits ?? 0;
+            const hasBaseline = hasRecordedStock(prod.id);
+            const unitClean = formatCatalogUnitDisplay(prod.unit, prod.packSize);
+            const isSelected = selectedKatalogIds.has(prod.id);
+            const isRestockedItem = stockIntelligence.restockedProductIds.has(prod.id);
+            const isInactive = prod.active === false;
 
-                    {!isCollapsed && (
-                      <div className="katalog-card-list">
-                        {catItems.map((prod) => {
-                          const stockPool = activeStoreSummary.stockByProduct.get(prod.id);
-                          const avail = stockPool?.availableUnits ?? 0;
-                          const hasBaseline = hasRecordedStock(prod.id);
-                          const unitClean = formatCatalogUnitDisplay(prod.unit, prod.packSize);
-                          const isSelected = selectedKatalogIds.has(prod.id);
-                          const isRestockedItem = stockIntelligence.restockedProductIds.has(prod.id);
-                          const isInactive = prod.active === false;
+            const toggleRowSelect = () => {
+              setSelectedKatalogIds((prev) => {
+                const next = new Set(prev);
+                if (next.has(prod.id)) next.delete(prod.id);
+                else next.add(prod.id);
+                return next;
+              });
+            };
 
-                          const toggleRowSelect = () => {
-                            setSelectedKatalogIds((prev) => {
-                              const next = new Set(prev);
-                              if (next.has(prod.id)) next.delete(prod.id);
-                              else next.add(prod.id);
-                              return next;
-                            });
-                          };
-
-                          return (
-                            <SwipeableItemCard
-                              key={prod.id}
-                              onSwipeRight={
-                                !isInactive
-                                  ? () => quickCheckProductWithUndo(prod.id, prod.name, avail)
-                                  : undefined
-                              }
-                              rightLabel="Sudah Dicek ✓"
-                              onQuickEdit={() => openEditProductModal(prod)}
-                              onQuickDelete={() =>
-                                isInactive
-                                  ? requestReactivateProducts([prod.id], prod.name)
-                                  : requestRemoveProducts([prod.id], prod.name)
-                              }
-                              deleteLabel={isInactive ? 'Aktifkan' : 'Hapus'}
-                              onHold={() => {
-                                setKatalogMultiSelect(true);
-                                setSelectedKatalogIds((prev) => new Set(prev).add(prod.id));
-                                showToast(`Mode pilih aktif (${prod.name})`);
-                              }}
-                            >
-                              <article className={`katalog-card ${isInactive ? 'is-archived' : ''}`}>
-                                {katalogMultiSelect && (
-                                  <input
-                                    type="checkbox"
-                                    className="bulk-select-checkbox"
-                                    checked={isSelected}
-                                    aria-label={`Pilih ${prod.name}`}
-                                    onChange={toggleRowSelect}
-                                  />
-                                )}
-                                <button
-                                  type="button"
-                                  className="katalog-row-main-btn"
-                                  onClick={() => {
-                                    if (katalogMultiSelect) {
-                                      toggleRowSelect();
-                                    } else {
-                                      setSelectedCatalogProductDetail(prod);
-                                    }
-                                  }}
-                                >
-                                  <div className="katalog-card-identity">
-                                    <div className="product-medallion product-thumb-image" aria-hidden="true">
-                                      {prod.icon}
-                                    </div>
-                                    <div className="stock-card-meta">
-                                      <div className="stock-card-title-row">
-                                        <strong className="stock-product-name">{prod.name}</strong>
-                                        {isInactive && (
-                                          <span className="katalog-inactive-badge">Nonaktif</span>
-                                        )}
-                                        {!isInactive && isRestockedItem && (
-                                          <span className="intel-restok-badge">+Restok</span>
-                                        )}
-                                        {prod.isSample && (
-                                          <span className="tag-chip-contoh" style={{ fontSize: '12px', fontWeight: 700, padding: '1px 6px', borderRadius: '6px', flexShrink: 0 }}>
-                                            Contoh
-                                          </span>
-                                        )}
-                                      </div>
-                                      <div className="stock-product-specs">
-                                        <span>{prod.category}</span>
-                                        <span style={{ opacity: 0.4 }}>·</span>
-                                        <span>{unitClean}</span>
-                                      </div>
-                                    </div>
-                                  </div>
-
-                                  <div className="katalog-row-right">
-                                    <span className={`katalog-stock-badge tabular-nums ${!hasBaseline ? 'unrecorded' : avail > 0 ? 'ready' : 'empty'}`}>
-                                      {!hasBaseline ? 'Belum ada stok' : avail > 0 ? `${avail} pcs` : 'Habis'}
-                                    </span>
-                                    <span className="katalog-row-rp tabular-nums">
-                                      Rp {new Intl.NumberFormat('id-ID').format(prod.sellingPricePerUnit)}
-                                    </span>
-                                  </div>
-                                </button>
-                              </article>
-                            </SwipeableItemCard>
-                          );
-                        })}
+            return (
+              <SwipeableItemCard
+                key={prod.id}
+                onSwipeRight={
+                  !isInactive
+                    ? () => quickCheckProductWithUndo(prod.id, prod.name, avail)
+                    : undefined
+                }
+                rightLabel="Sudah Dicek ✓"
+                onQuickEdit={() => openEditProductModal(prod)}
+                onQuickDelete={() =>
+                  isInactive
+                    ? requestReactivateProducts([prod.id], prod.name)
+                    : requestRemoveProducts([prod.id], prod.name)
+                }
+                deleteLabel={isInactive ? 'Aktifkan' : 'Hapus'}
+                onHold={() => {
+                  setKatalogMultiSelect(true);
+                  setSelectedKatalogIds((prev) => new Set(prev).add(prod.id));
+                  showToast(`Mode pilih aktif (${prod.name})`);
+                }}
+              >
+                <article className={`katalog-card ${isInactive ? 'is-archived' : ''}`}>
+                  {katalogMultiSelect && (
+                    <TriStateCheckbox
+                      checked={isSelected}
+                      ariaLabel={`Pilih ${prod.name}`}
+                      onChange={toggleRowSelect}
+                    />
+                  )}
+                  <button
+                    type="button"
+                    className="katalog-row-main-btn"
+                    onClick={() => {
+                      if (katalogMultiSelect) {
+                        toggleRowSelect();
+                      } else {
+                        setSelectedCatalogProductDetail(prod);
+                      }
+                    }}
+                  >
+                    <div className="katalog-card-identity">
+                      <div className="product-medallion product-thumb-image" aria-hidden="true">
+                        {prod.icon}
                       </div>
+                      <div className="stock-card-meta">
+                        <div className="stock-card-title-row">
+                          <strong className="stock-product-name">{prod.name}</strong>
+                          {isInactive && (
+                            <span className="katalog-inactive-badge">Nonaktif</span>
+                          )}
+                          {!isInactive && isRestockedItem && (
+                            <span className="intel-restok-badge">+Restok</span>
+                          )}
+                          {prod.isSample && (
+                            <span className="tag-chip-contoh" style={{ fontSize: '12px', fontWeight: 700, padding: '1px 6px', borderRadius: '6px', flexShrink: 0 }}>
+                              Contoh
+                            </span>
+                          )}
+                        </div>
+                        <div className="stock-product-specs">
+                          <span>{prod.category}</span>
+                          <span style={{ opacity: 0.4 }}>·</span>
+                          <span>{unitClean}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="katalog-row-right">
+                      <span className={`katalog-stock-badge tabular-nums ${!hasBaseline ? 'unrecorded' : avail > 0 ? 'ready' : 'empty'}`}>
+                        {!hasBaseline ? 'Belum ada stok' : avail > 0 ? `${avail} pcs` : 'Habis'}
+                      </span>
+                      <span className="katalog-row-rp tabular-nums">
+                        Rp {new Intl.NumberFormat('id-ID').format(prod.sellingPricePerUnit)}
+                      </span>
+                    </div>
+                  </button>
+                </article>
+              </SwipeableItemCard>
+            );
+          };
+
+          if (filteredProducts.length > 24) {
+            return (
+              <VirtualizedCardStack
+                items={filteredProducts}
+                getKey={(prod) => prod.id}
+                estimateSize={78}
+                gap={8}
+                className="katalog-card-list"
+                renderItem={renderCatalogCard}
+              />
+            );
+          }
+
+          return (
+            <>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                {Array.from(groupedByCategory.entries()).map(([catName, catItems]) => {
+                  const accordionKey = `katalog-${catName}`;
+                  const isCollapsed = Boolean(collapsedCategories[accordionKey]);
+                  return (
+                    <div key={catName} className="category-accordion-group">
+                      <button
+                        type="button"
+                        className="category-accordion-header"
+                        aria-expanded={!isCollapsed}
+                        onClick={() => toggleCategoryAccordion(accordionKey)}
+                      >
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                          <CategoryBadge25D category={catName} size={22} />
+                          <span>{catName}</span>
+                        </span>
+                        <span className="category-accordion-meta tabular-nums">
+                          <span>{catItems.length} item</span>
+                          {isCollapsed ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
+                        </span>
+                      </button>
+
+                      {!isCollapsed && (
+                        <div className="katalog-card-list">
+                          {catItems.map(renderCatalogCard)}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Clean Pagination Bar */}
+              {filteredProducts.length > ITEMS_PER_PAGE && (
+                <div className="pagination-bar" role="navigation" aria-label="Halaman katalog">
+                  <span className="tabular-nums" style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 700 }}>
+                    {pageStart + 1}–{Math.min(pageStart + ITEMS_PER_PAGE, filteredProducts.length)} dari {filteredProducts.length} barang
+                  </span>
+                  <div className="pagination-pages">
+                    {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pageNum) => (
+                      <button
+                        key={pageNum}
+                        type="button"
+                        className={`pagination-page-btn ${safePage === pageNum ? 'active' : ''}`}
+                        onClick={() => setKatalogPage(pageNum)}
+                        aria-current={safePage === pageNum ? 'page' : undefined}
+                      >
+                        {pageNum}
+                      </button>
+                    ))}
+                    {safePage < totalPages && (
+                      <button
+                        type="button"
+                        className="btn btn-paper"
+                        onClick={() => setKatalogPage((p) => Math.min(totalPages, p + 1))}
+                        style={{ minHeight: '44px', padding: '0 14px', fontSize: '12px', fontWeight: 800 }}
+                      >
+                        Muat Berikutnya
+                      </button>
                     )}
                   </div>
-                );
-              })}
-            </div>
-
-            {/* Clean Pagination Bar */}
-            {filteredProducts.length > ITEMS_PER_PAGE && (
-              <div className="pagination-bar" role="navigation" aria-label="Halaman katalog">
-                <span className="tabular-nums" style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 700 }}>
-                  {pageStart + 1}–{Math.min(pageStart + ITEMS_PER_PAGE, filteredProducts.length)} dari {filteredProducts.length} barang
-                </span>
-                <div className="pagination-pages">
-                  {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pageNum) => (
-                    <button
-                      key={pageNum}
-                      type="button"
-                      className={`pagination-page-btn ${safePage === pageNum ? 'active' : ''}`}
-                      onClick={() => setKatalogPage(pageNum)}
-                      aria-current={safePage === pageNum ? 'page' : undefined}
-                    >
-                      {pageNum}
-                    </button>
-                  ))}
-                  {safePage < totalPages && (
-                    <button
-                      type="button"
-                      className="btn btn-paper"
-                      onClick={() => setKatalogPage((p) => Math.min(totalPages, p + 1))}
-                      style={{ minHeight: '44px', padding: '0 14px', fontSize: '12px', fontWeight: 800 }}
-                    >
-                      Muat Berikutnya
-                    </button>
-                  )}
                 </div>
-              </div>
-            )}
-          </>
-        )}
+              )}
+            </>
+          );
+        })()}
 
         {/* Katalog Multi-Select Single-Row Floating Bar */}
         {katalogMultiSelect && selectedKatalogIds.size > 0 && (
@@ -3948,7 +4005,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   onClick={() => setShowRingkasanDatePicker(true)}
                   aria-label="Pilih tanggal ringkasan"
                 >
-                  <Calendar size={13} color="var(--cta-accent)" />
+                  <SolarCalendarIcon size={14} color="var(--cta-accent)" />
                   <span>
                     {new Intl.DateTimeFormat('id-ID', {
                       weekday: 'short',
@@ -3960,26 +4017,19 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
               </div>
               <p className="home-page-subtitle">Pantau kas masuk, sisa stok, dan setoran kasir</p>
 
-              <div className="home-period-pills" role="group" aria-label="Pilih periode ringkasan">
-                {(
-                  [
-                    { key: 'HARI', label: 'Hari' },
-                    { key: 'MINGGU', label: 'Minggu' },
-                    { key: 'BULAN', label: 'Bulan' },
-                    { key: 'TAHUN', label: 'Tahun' },
-                  ] as const
-                ).map(item => (
-                  <button
-                    key={item.key}
-                    type="button"
-                    className={`home-period-pill ${ringkasanPeriod === item.key ? 'active' : ''}`}
-                    aria-pressed={ringkasanPeriod === item.key}
-                    onClick={() => setRingkasanPeriod(item.key)}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
+              <LeafTabs
+                variant="time-filter"
+                layoutId="beranda-time-leaf"
+                ariaLabel="Pilih periode ringkasan"
+                value={ringkasanPeriod}
+                onChange={setRingkasanPeriod}
+                options={[
+                  { id: 'HARI', label: 'Hari' },
+                  { id: 'MINGGU', label: 'Minggu' },
+                  { id: 'BULAN', label: 'Bulan' },
+                  { id: 'TAHUN', label: 'Tahun' },
+                ]}
+              />
 
               {catalogList.length === 0 && (
                 <OnboardingEmptyCard
@@ -4006,7 +4056,10 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   {needsReview ? 'Perkiraan sisa setoran' : 'Sisa setoran perlu diterima'}
                 </div>
                 <div className="home-hero-amount">
-                  {needsReview ? '≈ ' : ''}Rp {new Intl.NumberFormat('id-ID').format(storeSummary.remainingDeposit)}
+                  <OdometerCounter
+                    prefix={needsReview ? '≈ Rp ' : 'Rp '}
+                    value={storeSummary.remainingDeposit}
+                  />
                 </div>
 
                 <div className="home-hero-footer">
@@ -4027,7 +4080,9 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                     })}
                   >
                     <span>Kas Bersih</span>
-                    <strong>Rp {new Intl.NumberFormat('id-ID').format(ringkasanData.untungBersih.min)}</strong>
+                    <strong>
+                      <OdometerCounter prefix="Rp " value={ringkasanData.untungBersih.min} />
+                    </strong>
                   </button>
 
                   <button
@@ -4198,15 +4253,15 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                 </span>
               </button>
 
-              {/* 4 Quick Actions Grid */}
+              {/* 4 Quick Actions Grid (Tier 2: 2.5D 48x48 Dimensional Badges) */}
               <div className="home-quick-grid">
                 <button
                   type="button"
                   className="home-quick-btn"
                   onClick={() => navigateToScreen('catat')}
                 >
-                  <span className="home-quick-icon-box cobalt">
-                    <DuotoneBelanjaIcon size={21} active />
+                  <span className="home-quick-icon-box-25d">
+                    <QuickActionBelanjaBadge size={48} />
                   </span>
                   <span className="home-quick-label">+ Belanja</span>
                 </button>
@@ -4216,8 +4271,8 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   className="home-quick-btn"
                   onClick={() => navigateToScreen('stok')}
                 >
-                  <span className="home-quick-icon-box emerald">
-                    <DuotoneStokIcon size={21} active />
+                  <span className="home-quick-icon-box-25d">
+                    <QuickActionCekStokBadge size={48} />
                   </span>
                   <span className="home-quick-label">Cek Stok</span>
                 </button>
@@ -4227,8 +4282,8 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   className="home-quick-btn"
                   onClick={() => navigateToScreen('setoran')}
                 >
-                  <span className="home-quick-icon-box blue">
-                    <DuotoneSetoranIcon size={21} active />
+                  <span className="home-quick-icon-box-25d">
+                    <QuickActionSetoranBadge size={48} />
                   </span>
                   <span className="home-quick-label">Setoran</span>
                 </button>
@@ -4238,8 +4293,8 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   className="home-quick-btn"
                   onClick={() => navigateToScreen('biaya')}
                 >
-                  <span className="home-quick-icon-box amber">
-                    <DuotoneBiayaIcon size={21} active />
+                  <span className="home-quick-icon-box-25d">
+                    <QuickActionBiayaBadge size={48} />
                   </span>
                   <span className="home-quick-label">Biaya Toko</span>
                 </button>
@@ -4413,24 +4468,40 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
               </div>
 
               {homeActivityMultiSelect && selectedHomeHistoryIds.size > 0 && (() => {
-                const targets: HistoryCancellationTarget[] = allHistoryItems
+                const selectableVisible = allHistoryItems
                   .slice(0, 3)
-                  .filter((it) => selectedHomeHistoryIds.has(it.id) && it.rawId && it.recordType)
+                  .filter((it) => Boolean(it.rawId && it.recordType));
+                const targets: HistoryCancellationTarget[] = selectableVisible
+                  .filter((it) => selectedHomeHistoryIds.has(it.id))
                   .map((it) => ({ id: it.rawId!, recordType: it.recordType! }));
                 if (targets.length === 0) return null;
+                const allSelected = targets.length === selectableVisible.length && selectableVisible.length > 0;
+                const isPartial = targets.length > 0 && targets.length < selectableVisible.length;
                 return (
                   <div className="bulk-select-bar" role="region" aria-label="Aksi hapus aktivitas terpilih">
-                    <span className="bulk-select-count">{targets.length} dipilih</span>
+                    <TriStateCheckbox
+                      checked={allSelected}
+                      indeterminate={isPartial}
+                      ariaLabel="Pilih semua aktivitas terbaru"
+                      label={`${targets.length} dipilih`}
+                      onChange={() => {
+                        if (allSelected) {
+                          setSelectedHomeHistoryIds(new Set());
+                        } else {
+                          setSelectedHomeHistoryIds(new Set(selectableVisible.map((it) => it.id)));
+                        }
+                      }}
+                    />
                     <div className="bulk-select-actions">
-                      <button
-                        type="button"
+                      <HoldToConfirm
+                        label="Hapus Riwayat"
+                        holdingLabel="Tahan..."
+                        holdDurationMs={600}
+                        variant="danger"
                         className="bulk-delete-btn"
                         disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
-                        onClick={() => requestVoidHistoryTargets(targets)}
-                      >
-                        <InteractiveDeleteIcon size={15} active />
-                        <span>Hapus Riwayat</span>
-                      </button>
+                        onConfirm={() => requestVoidHistoryTargets(targets)}
+                      />
                       <button
                         type="button"
                         className="bulk-cancel-btn"
@@ -4889,23 +4960,17 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                           <label style={{ fontSize: '12px', fontWeight: 700 }}>Total nota</label>
                           <span style={{ fontSize: '12px', color: 'var(--muted)' }}>Awalan Rp</span>
                         </div>
-                        <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                          <span style={{ position: 'absolute', left: '12px', fontWeight: 700, fontSize: '13px', color: 'var(--ink)' }}>
-                            Rp
-                          </span>
-                          <input
-                            type="text"
-                            inputMode="numeric"
-                            className="field-input tabular-nums"
-                            style={{ width: '100%', paddingLeft: '38px', fontSize: '14px', fontWeight: 700 }}
-                            placeholder="Contoh: 240.000"
-                            value={formatRupiahInput(cardDraftCostStr)}
-                            onChange={(e) => {
-                              setCardDraftCostStr(e.target.value);
-                              setCardValidationError(null);
-                            }}
-                          />
-                        </div>
+                        <CurrencyInput
+                          value={cardDraftCostStr.replace(/\D/g, '')}
+                          prefix="Rp "
+                          placeholder="Contoh: Rp 240.000"
+                          ariaLabel="Total nota"
+                          className="field-input tabular-nums"
+                          onValueChange={(raw) => {
+                            setCardDraftCostStr(raw ? formatRupiahInput(raw) : '');
+                            setCardValidationError(null);
+                          }}
+                        />
                         {cardValidationError === 'Isi total nota' && (
                           <span style={{ color: 'var(--red)', fontSize: '12px', fontWeight: 700, display: 'block', marginTop: '4px' }}>
                             Isi total nota
@@ -5146,32 +5211,27 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
               }).length;
 
               return (
-                <div className="segmented-tabs-bar" role="tablist" aria-label="Menu Katalog dan Cek Stok" style={{ marginBottom: '12px' }}>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={stokTab === 'KATALOG'}
-                    aria-pressed={stokTab === 'KATALOG'}
-                    className={`segmented-tab-btn ${stokTab === 'KATALOG' ? 'active' : ''}`}
-                    onClick={() => setStokTab('KATALOG')}
-                  >
-                    <Package size={15} />
-                    <span>Katalog ({activeCatalogList.length})</span>
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={stokTab === 'CEK'}
-                    aria-pressed={stokTab === 'CEK'}
-                    className={`segmented-tab-btn ${stokTab === 'CEK' ? 'active' : ''}`}
-                    onClick={() => setStokTab('CEK')}
-                  >
-                    <Boxes size={15} />
-                    <span>Cek Sisa Stok</span>
-                    {needCheckTotal > 0 && (
-                      <span className="tab-count-badge tabular-nums">{needCheckTotal}</span>
-                    )}
-                  </button>
+                <div style={{ marginBottom: '12px' }}>
+                  <LeafTabs
+                    variant="segmented"
+                    layoutId="stok-hub-leaf"
+                    ariaLabel="Menu Katalog dan Cek Stok"
+                    value={stokTab}
+                    onChange={setStokTab}
+                    options={[
+                      {
+                        id: 'KATALOG',
+                        label: `Katalog (${activeCatalogList.length})`,
+                        icon: <Package size={15} />,
+                      },
+                      {
+                        id: 'CEK',
+                        label: 'Cek Sisa Stok',
+                        icon: <Boxes size={15} />,
+                        badge: needCheckTotal > 0 ? needCheckTotal : undefined,
+                      },
+                    ]}
+                  />
                 </div>
               );
             })()}
@@ -5207,7 +5267,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                     onClick={() => setShowStokFilterSheet(true)}
                     aria-label={`Buka filter stok (${stokFilterCount} aktif)`}
                   >
-                    <SlidersHorizontal size={15} />
+                    <SolarFilterIcon size={15} active={stokFilterCount > 0} />
                     <span>Filter</span>
                     {stokFilterCount > 0 && (
                       <span className="utility-filter-badge tabular-nums">{stokFilterCount}</span>
@@ -5310,9 +5370,11 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                       </button>
                     </div>
                   </div>
-                  <div className="audit-laser-track" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`Kemajuan pemeriksaan ${pct}%`}>
-                    <div className="audit-laser-bar" style={{ width: `${pct}%` }} />
-                  </div>
+                  <TideProgress
+                    value={checkedCount}
+                    max={totalCount}
+                    ariaLabel={`Kemajuan pemeriksaan ${pct}%`}
+                  />
                 </div>
               );
             })()}
@@ -5421,6 +5483,276 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                 }
               };
 
+              const renderStockCheckCard = (item: ProductItem) => {
+                const currentAvailable = activeStoreSummary.stockByProduct.get(item.id)?.availableUnits ?? 0;
+                const count = stockCounts[item.id];
+                const isFilled = count !== null && count !== undefined;
+                let previewSold = 0;
+                let previewRevenue = 0;
+
+                if (isFilled) {
+                  const numCount = Number(count);
+                  if (numCount < currentAvailable) {
+                    previewSold = currentAvailable - numCount;
+                    previewRevenue = previewSold * item.sellingPricePerUnit;
+                  }
+                }
+
+                const hasStock = hasRecordedStock(item.id);
+                const isStokAwal = !hasStock;
+                const isCheckedToday = checkedTodayIds.has(item.id);
+                const physicalVal = isFilled ? Number(count) : (isStokAwal ? 0 : currentAvailable);
+                const extraUnits = !isStokAwal && isFilled && physicalVal > currentAvailable
+                  ? physicalVal - currentAvailable
+                  : 0;
+                const isExactMatch = !isStokAwal && isFilled && physicalVal === currentAvailable;
+                const packLabel = extractPackUnitLabel(item.unit);
+                const isRestockedItem = stockIntelligence.restockedProductIds.has(item.id);
+                const isSelected = selectedStokIds.has(item.id);
+
+                return (
+                  <SwipeableItemCard
+                    key={item.id}
+                    onSwipeRight={() => quickCheckProductWithUndo(item.id, item.name, currentAvailable)}
+                    rightLabel="Sudah Dicek ✓"
+                    onQuickEdit={() => openEditProductModal(item)}
+                    onQuickDelete={() => requestRemoveProducts([item.id], item.name)}
+                    deleteLabel="Hapus"
+                    onHold={() => {
+                      setStokMultiSelect(true);
+                      setSelectedStokIds((prev) => new Set(prev).add(item.id));
+                      showToast(`Mode pilih aktif (${item.name})`);
+                    }}
+                  >
+                    <div className={`stock-check-card ${extraUnits > 0 ? 'has-excess' : isExactMatch ? 'is-pas' : ''}`}>
+                      {/* ROW 1: Icon + Product Name + Inline Sisa & Harga + StrokeChecklist */}
+                      <div className="stock-card-row1">
+                        {stokMultiSelect && (
+                          <TriStateCheckbox
+                            checked={isSelected}
+                            ariaLabel={`Pilih ${item.name}`}
+                            onChange={() => {
+                              setSelectedStokIds((prev) => {
+                                const next = new Set(prev);
+                                if (next.has(item.id)) next.delete(item.id);
+                                else next.add(item.id);
+                                return next;
+                              });
+                            }}
+                          />
+                        )}
+                        <button
+                          type="button"
+                          className="stock-card-head-btn"
+                          onClick={() => setSelectedCatalogProductDetail(item)}
+                        >
+                          <div className="product-medallion product-thumb-image" aria-hidden="true">
+                            {item.icon}
+                          </div>
+                          <div className="stock-card-meta">
+                            <div className="stock-card-title-row">
+                              <span className="stock-product-name">{item.name}</span>
+                              {isRestockedItem && (
+                                <span className="intel-restok-badge">+Restok</span>
+                              )}
+                            </div>
+                            <span className="stock-card-inline-sub">
+                              {isStokAwal ? 'Belum ada stok (0 pcs)' : `Sisa ${currentAvailable} pcs`} · Rp {new Intl.NumberFormat('id-ID').format(item.sellingPricePerUnit)}/pcs
+                            </span>
+                          </div>
+                        </button>
+
+                        <StrokeChecklist
+                          checked={isCheckedToday}
+                          label="Dicek ✓"
+                          checkedLabel="Sudah Dicek ✓"
+                          onClick={() => markSingleItemChecked(item)}
+                        />
+                      </div>
+
+                      {/* ROW 2: OdometerStepper + 3 Quick Chips (Pas, Habis, +Restok) */}
+                      <div className="stock-card-row2">
+                        <OdometerStepper
+                          value={isFilled ? count : (isStokAwal ? null : currentAvailable)}
+                          placeholder={isStokAwal ? '0' : String(currentAvailable)}
+                          min={0}
+                          ariaLabel={`Sisa fisik ${item.name}`}
+                          decrementAriaLabel={`Kurangi ${item.name}`}
+                          incrementAriaLabel={`Tambah ${item.name}`}
+                          onStepByButton={(delta) => {
+                            setStockCounts((prev) => ({
+                              ...prev,
+                              [item.id]: Math.max(0, (prev[item.id] ?? (isStokAwal ? 0 : currentAvailable)) + delta),
+                            }));
+                          }}
+                          onChange={(nextVal) => {
+                            setStockCounts((prev) => ({ ...prev, [item.id]: nextVal }));
+                          }}
+                        />
+
+                        <div className="stock-card-quick-row">
+                          {!isStokAwal && currentAvailable > 0 ? (
+                            <>
+                              <button
+                                type="button"
+                                className={`stock-quick-chip ${isExactMatch ? 'active-pas' : ''}`}
+                                aria-label={`Pas (${currentAvailable} pcs)`}
+                                onClick={() => {
+                                  setStockCounts(prev => ({ ...prev, [item.id]: currentAvailable }));
+                                }}
+                              >
+                                <Check size={12} strokeWidth={2.8} />
+                                <span>Pas</span>
+                              </button>
+                              <button
+                                type="button"
+                                className={`stock-quick-chip ${isFilled && Number(count) === 0 ? 'active-zero' : ''}`}
+                                onClick={() => {
+                                  setStockCounts(prev => ({ ...prev, [item.id]: 0 }));
+                                }}
+                              >
+                                Habis
+                              </button>
+                              <button
+                                type="button"
+                                className="stock-quick-chip restok"
+                                onClick={() => openQuickRestokModal(item, extraUnits > 0 ? extraUnits : undefined)}
+                              >
+                                <Plus size={12} strokeWidth={2.8} />
+                                <span>Restok</span>
+                              </button>
+                            </>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                className={`stock-quick-chip ${isFilled && Number(count) === 0 ? 'active-pas' : ''}`}
+                                onClick={() => setStockCounts(prev => ({ ...prev, [item.id]: 0 }))}
+                              >
+                                Isi 0
+                              </button>
+                              {item.packSize > 1 && (
+                                <button
+                                  type="button"
+                                  className="stock-quick-chip"
+                                  aria-label={`Tambah 1 ${packLabel} (${item.packSize} pcs)`}
+                                  onClick={() => setStockCounts(prev => ({
+                                    ...prev,
+                                    [item.id]: (prev[item.id] ?? 0) + item.packSize,
+                                  }))}
+                                >
+                                  +1 {packLabel}
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                className="stock-quick-chip restok"
+                                onClick={() => openQuickRestokModal(item)}
+                              >
+                                <Plus size={12} strokeWidth={2.8} />
+                                <span>Restok</span>
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Live Causal Meta when sold preview is active */}
+                      {!isStokAwal && isFilled && previewSold > 0 && (
+                        <div className="stock-card-live-meta tabular-nums">
+                          <span style={{ color: 'var(--red)', fontWeight: 700 }}>
+                            Terjual {previewSold} pcs
+                          </span>
+                          <span style={{ color: 'var(--green)', fontWeight: 700 }}>
+                            +Rp {new Intl.NumberFormat('id-ID').format(previewRevenue)}
+                          </span>
+                        </div>
+                      )}
+
+                      {/* Causal Restok Bridge when user steps '+' above currentAvailable */}
+                      {extraUnits > 0 && (
+                        <div className="stock-excess-bridge">
+                          <div className="stock-excess-copy">
+                            <strong>Ada tambahan +{extraUnits} pcs?</strong>
+                            <span>Catat sebagai restok agar stok bertambah sah &amp; modal ikut terhitung.</span>
+                          </div>
+                          <div className="stock-excess-actions">
+                            <button
+                              type="button"
+                              className="btn btn-primary"
+                              onClick={() => openQuickRestokModal(item, extraUnits)}
+                              style={{ minHeight: '44px', flex: 1, fontSize: '12.5px', fontWeight: 900 }}
+                            >
+                              + Catat Restok (+{extraUnits} pcs)
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-paper"
+                              onClick={() => setStockCounts(prev => ({ ...prev, [item.id]: currentAvailable }))}
+                              style={{ minHeight: '44px', padding: '0 12px', fontSize: '12px', fontWeight: 800 }}
+                            >
+                              Pas ({currentAvailable})
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Input Terjual saat diskon dengan Perforated Ticket Dash */}
+                      {(() => {
+                        if (!item.discountDay || !item.discountPerUnit) return null;
+                        const prodChecks = (docPayload.stockMovements || [])
+                          .filter(m => m.productId === item.id && m.type === 'CHECK_ADJUSTMENT')
+                          .sort((a, b) => Date.parse(b.occurredAt) - Date.parse(a.occurredAt));
+                        const prevCheckTime = prodChecks[0]?.occurredAt || (docPayload.purchaseRecords || []).filter(pr => pr.productId === item.id)[0]?.occurredAt || new Date(Date.now() - 86400000).toISOString();
+                        const crossedDiscountDay = hasDayInInterval(prevCheckTime, new Date().toISOString(), item.discountDay);
+
+                        if (!crossedDiscountDay) return null;
+
+                        return (
+                          <div className="perforated-ticket-row">
+                            <span style={{ fontSize: '12px', color: 'var(--ink)', fontWeight: 600 }}>
+                              Terjual saat diskon Hari {item.discountDay} <span style={{ color: 'var(--muted)', fontSize: '12px' }}>(−Rp {new Intl.NumberFormat('id-ID').format(item.discountPerUnit)}/pcs)</span>
+                            </span>
+                            <input
+                              type="number"
+                              min="0"
+                              step="1"
+                              inputMode="numeric"
+                              className="stepper-input"
+                              style={{ width: '72px', height: '44px', textAlign: 'center', fontSize: '14px', borderRadius: '10px', border: 'none', background: 'var(--surface-inset)' }}
+                              placeholder="0"
+                              aria-label={`Terjual saat diskon ${item.name}`}
+                              value={discountCounts[item.id] !== undefined && discountCounts[item.id] !== null ? discountCounts[item.id]! : ''}
+                              onChange={(e) => {
+                                const val = e.target.value.trim();
+                                if (val === '') {
+                                  setDiscountCounts(prev => ({ ...prev, [item.id]: null }));
+                                } else if (/^\d+$/.test(val)) {
+                                  setDiscountCounts(prev => ({ ...prev, [item.id]: Number(val) }));
+                                }
+                              }}
+                            />
+                          </div>
+                        );
+                      })()}
+                    </div>
+                  </SwipeableItemCard>
+                );
+              };
+
+              if (filteredCatalog.length > 24) {
+                return (
+                  <VirtualizedCardStack
+                    items={filteredCatalog}
+                    getKey={(item) => item.id}
+                    estimateSize={132}
+                    gap={10}
+                    className="stock-check-list"
+                    renderItem={renderStockCheckCard}
+                  />
+                );
+              }
+
               return (
                 <>
                   <div className="stock-check-list" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
@@ -5435,7 +5767,10 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                             aria-expanded={!isCollapsed}
                             onClick={() => toggleCategoryAccordion(accKey)}
                           >
-                            <span>{catName}</span>
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                              <CategoryBadge25D category={catName} size={22} />
+                              <span>{catName}</span>
+                            </span>
                             <span className="category-accordion-meta tabular-nums">
                               <span>{catItems.length} item</span>
                               {isCollapsed ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
@@ -5444,293 +5779,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
 
                           {!isCollapsed && (
                             <div className="stock-check-grid">
-                              {catItems.map((item) => {
-                                const currentAvailable = activeStoreSummary.stockByProduct.get(item.id)?.availableUnits ?? 0;
-                                const count = stockCounts[item.id];
-                                const isFilled = count !== null && count !== undefined;
-                                let previewSold = 0;
-                                let previewRevenue = 0;
-
-                                if (isFilled) {
-                                  const numCount = Number(count);
-                                  if (numCount < currentAvailable) {
-                                    previewSold = currentAvailable - numCount;
-                                    previewRevenue = previewSold * item.sellingPricePerUnit;
-                                  }
-                                }
-
-                                const hasStock = hasRecordedStock(item.id);
-                                const isStokAwal = !hasStock;
-                                const isCheckedToday = checkedTodayIds.has(item.id);
-                                const physicalVal = isFilled ? Number(count) : (isStokAwal ? 0 : currentAvailable);
-                                const extraUnits = !isStokAwal && isFilled && physicalVal > currentAvailable
-                                  ? physicalVal - currentAvailable
-                                  : 0;
-                                const isExactMatch = !isStokAwal && isFilled && physicalVal === currentAvailable;
-                                const packLabel = extractPackUnitLabel(item.unit);
-                                const isRestockedItem = stockIntelligence.restockedProductIds.has(item.id);
-                                const isSelected = selectedStokIds.has(item.id);
-
-                                return (
-                                  <SwipeableItemCard
-                                    key={item.id}
-                                    onSwipeRight={() => quickCheckProductWithUndo(item.id, item.name, currentAvailable)}
-                                    rightLabel="Sudah Dicek ✓"
-                                    onQuickEdit={() => openEditProductModal(item)}
-                                    onQuickDelete={() => requestRemoveProducts([item.id], item.name)}
-                                    deleteLabel="Hapus"
-                                    onHold={() => {
-                                      setStokMultiSelect(true);
-                                      setSelectedStokIds((prev) => new Set(prev).add(item.id));
-                                      showToast(`Mode pilih aktif (${item.name})`);
-                                    }}
-                                  >
-                                    <div className={`stock-check-card ${extraUnits > 0 ? 'has-excess' : isExactMatch ? 'is-pas' : ''}`}>
-                                      {/* ROW 1: Icon + Product Name + Inline Sisa & Harga + Dicek ✓ */}
-                                      <div className="stock-card-row1">
-                                        {stokMultiSelect && (
-                                          <input
-                                            type="checkbox"
-                                            className="bulk-select-checkbox"
-                                            checked={isSelected}
-                                            aria-label={`Pilih ${item.name}`}
-                                            onChange={() => {
-                                              setSelectedStokIds((prev) => {
-                                                const next = new Set(prev);
-                                                if (next.has(item.id)) next.delete(item.id);
-                                                else next.add(item.id);
-                                                return next;
-                                              });
-                                            }}
-                                          />
-                                        )}
-                                        <button
-                                          type="button"
-                                          className="stock-card-head-btn"
-                                          onClick={() => setSelectedCatalogProductDetail(item)}
-                                        >
-                                          <div className="product-medallion product-thumb-image" aria-hidden="true">
-                                            {item.icon}
-                                          </div>
-                                          <div className="stock-card-meta">
-                                            <div className="stock-card-title-row">
-                                              <span className="stock-product-name">{item.name}</span>
-                                              {isRestockedItem && (
-                                                <span className="intel-restok-badge">+Restok</span>
-                                              )}
-                                            </div>
-                                            <span className="stock-card-inline-sub">
-                                              {isStokAwal ? 'Belum ada stok (0 pcs)' : `Sisa ${currentAvailable} pcs`} · Rp {new Intl.NumberFormat('id-ID').format(item.sellingPricePerUnit)}/pcs
-                                            </span>
-                                          </div>
-                                        </button>
-
-                                        <button
-                                          type="button"
-                                          className={`dicek-toggle-btn ${isCheckedToday ? 'checked' : ''}`}
-                                          aria-pressed={isCheckedToday}
-                                          onClick={() => markSingleItemChecked(item)}
-                                        >
-                                          <DuotoneCheckBadgeIcon size={15} />
-                                          <span>{isCheckedToday ? 'Sudah Dicek ✓' : 'Dicek ✓'}</span>
-                                        </button>
-                                      </div>
-
-                                      {/* ROW 2: Stepper Capsule + 3 Quick Chips (Pas, Habis, +Restok) */}
-                                      <div className="stock-card-row2">
-                                        <div className="stepper-capsule stepper-control">
-                                          <button
-                                            type="button"
-                                            className="stepper-capsule-btn minus stepper-btn"
-                                            aria-label={`Kurangi ${item.name}`}
-                                            onClick={() => {
-                                              setStockCounts(prev => ({
-                                                ...prev,
-                                                [item.id]: Math.max(0, (prev[item.id] ?? (isStokAwal ? 0 : currentAvailable)) - 1)
-                                              }));
-                                            }}
-                                          >
-                                            −
-                                          </button>
-                                          <input
-                                            type="text"
-                                            inputMode="numeric"
-                                            pattern="[0-9]*"
-                                            className="stepper-capsule-input stepper-input"
-                                            aria-label={`Sisa fisik ${item.name}`}
-                                            value={isFilled ? count : (isStokAwal ? '' : currentAvailable)}
-                                            placeholder={isStokAwal ? '0' : String(currentAvailable)}
-                                            onChange={(e) => {
-                                              const val = e.target.value.trim();
-                                              if (val === '') {
-                                                setStockCounts(prev => ({ ...prev, [item.id]: null }));
-                                              } else if (/^\d+$/.test(val)) {
-                                                setStockCounts(prev => ({ ...prev, [item.id]: Number(val) }));
-                                              }
-                                            }}
-                                          />
-                                          <button
-                                            type="button"
-                                            className="stepper-capsule-btn plus stepper-btn"
-                                            aria-label={`Tambah ${item.name}`}
-                                            onClick={() => {
-                                              setStockCounts(prev => ({
-                                                ...prev,
-                                                [item.id]: (prev[item.id] ?? (isStokAwal ? 0 : currentAvailable)) + 1
-                                              }));
-                                            }}
-                                          >
-                                            +
-                                          </button>
-                                        </div>
-
-                                        <div className="stock-card-quick-row">
-                                          {!isStokAwal && currentAvailable > 0 ? (
-                                            <>
-                                              <button
-                                                type="button"
-                                                className={`stock-quick-chip ${isExactMatch ? 'active-pas' : ''}`}
-                                                onClick={() => {
-                                                  setStockCounts(prev => ({ ...prev, [item.id]: currentAvailable }));
-                                                }}
-                                              >
-                                                <Check size={12} strokeWidth={2.8} />
-                                                <span>Pas ({currentAvailable})</span>
-                                              </button>
-                                              <button
-                                                type="button"
-                                                className={`stock-quick-chip ${isFilled && Number(count) === 0 ? 'active-zero' : ''}`}
-                                                onClick={() => {
-                                                  setStockCounts(prev => ({ ...prev, [item.id]: 0 }));
-                                                }}
-                                              >
-                                                Habis
-                                              </button>
-                                              <button
-                                                type="button"
-                                                className="stock-quick-chip restok"
-                                                onClick={() => openQuickRestokModal(item, extraUnits > 0 ? extraUnits : undefined)}
-                                              >
-                                                <Plus size={12} strokeWidth={2.8} />
-                                                <span>Restok</span>
-                                              </button>
-                                            </>
-                                          ) : (
-                                            <>
-                                              <button
-                                                type="button"
-                                                className={`stock-quick-chip ${isFilled && Number(count) === 0 ? 'active-pas' : ''}`}
-                                                onClick={() => setStockCounts(prev => ({ ...prev, [item.id]: 0 }))}
-                                              >
-                                                Isi 0
-                                              </button>
-                                              {item.packSize > 1 && (
-                                                <button
-                                                  type="button"
-                                                  className="stock-quick-chip"
-                                                  onClick={() => setStockCounts(prev => ({
-                                                    ...prev,
-                                                    [item.id]: (prev[item.id] ?? 0) + item.packSize,
-                                                  }))}
-                                                >
-                                                  +1 {packLabel} ({item.packSize})
-                                                </button>
-                                              )}
-                                              <button
-                                                type="button"
-                                                className="stock-quick-chip restok"
-                                                onClick={() => openQuickRestokModal(item)}
-                                              >
-                                                <Plus size={12} strokeWidth={2.8} />
-                                                <span>Restok</span>
-                                              </button>
-                                            </>
-                                          )}
-                                        </div>
-                                      </div>
-
-                                      {/* Live Causal Meta when sold preview is active */}
-                                      {!isStokAwal && isFilled && previewSold > 0 && (
-                                        <div className="stock-card-live-meta tabular-nums">
-                                          <span style={{ color: 'var(--red)', fontWeight: 700 }}>
-                                            Terjual {previewSold} pcs
-                                          </span>
-                                          <span style={{ color: 'var(--green)', fontWeight: 700 }}>
-                                            +Rp {new Intl.NumberFormat('id-ID').format(previewRevenue)}
-                                          </span>
-                                        </div>
-                                      )}
-
-                                      {/* Causal Restok Bridge when user steps '+' above currentAvailable */}
-                                      {extraUnits > 0 && (
-                                        <div className="stock-excess-bridge">
-                                          <div className="stock-excess-copy">
-                                            <strong>Ada tambahan +{extraUnits} pcs?</strong>
-                                            <span>Catat sebagai restok agar stok bertambah sah &amp; modal ikut terhitung.</span>
-                                          </div>
-                                          <div className="stock-excess-actions">
-                                            <button
-                                              type="button"
-                                              className="btn btn-primary"
-                                              onClick={() => openQuickRestokModal(item, extraUnits)}
-                                              style={{ minHeight: '44px', flex: 1, fontSize: '12.5px', fontWeight: 900 }}
-                                            >
-                                              + Catat Restok (+{extraUnits} pcs)
-                                            </button>
-                                            <button
-                                              type="button"
-                                              className="btn btn-paper"
-                                              onClick={() => setStockCounts(prev => ({ ...prev, [item.id]: currentAvailable }))}
-                                              style={{ minHeight: '44px', padding: '0 12px', fontSize: '12px', fontWeight: 800 }}
-                                            >
-                                              Pas ({currentAvailable})
-                                            </button>
-                                          </div>
-                                        </div>
-                                      )}
-
-                                      {/* Input Terjual saat diskon dengan Perforated Ticket Dash */}
-                                      {(() => {
-                                        if (!item.discountDay || !item.discountPerUnit) return null;
-                                        const prodChecks = (docPayload.stockMovements || [])
-                                          .filter(m => m.productId === item.id && m.type === 'CHECK_ADJUSTMENT')
-                                          .sort((a, b) => Date.parse(b.occurredAt) - Date.parse(a.occurredAt));
-                                        const prevCheckTime = prodChecks[0]?.occurredAt || (docPayload.purchaseRecords || []).filter(pr => pr.productId === item.id)[0]?.occurredAt || new Date(Date.now() - 86400000).toISOString();
-                                        const crossedDiscountDay = hasDayInInterval(prevCheckTime, new Date().toISOString(), item.discountDay);
-
-                                        if (!crossedDiscountDay) return null;
-
-                                        return (
-                                          <div className="perforated-ticket-row">
-                                            <span style={{ fontSize: '12px', color: 'var(--ink)', fontWeight: 600 }}>
-                                              Terjual saat diskon Hari {item.discountDay} <span style={{ color: 'var(--muted)', fontSize: '12px' }}>(−Rp {new Intl.NumberFormat('id-ID').format(item.discountPerUnit)}/pcs)</span>
-                                            </span>
-                                            <input
-                                              type="number"
-                                              min="0"
-                                              step="1"
-                                              inputMode="numeric"
-                                              className="stepper-input"
-                                              style={{ width: '72px', height: '44px', textAlign: 'center', fontSize: '14px', borderRadius: '10px', border: 'none', background: 'var(--surface-inset)' }}
-                                              placeholder="0"
-                                              aria-label={`Terjual saat diskon ${item.name}`}
-                                              value={discountCounts[item.id] !== undefined && discountCounts[item.id] !== null ? discountCounts[item.id]! : ''}
-                                              onChange={(e) => {
-                                                const val = e.target.value.trim();
-                                                if (val === '') {
-                                                  setDiscountCounts(prev => ({ ...prev, [item.id]: null }));
-                                                } else if (/^\d+$/.test(val)) {
-                                                  setDiscountCounts(prev => ({ ...prev, [item.id]: Number(val) }));
-                                                }
-                                              }}
-                                            />
-                                          </div>
-                                        );
-                                      })()}
-                                    </div>
-                                  </SwipeableItemCard>
-                                );
-                              })}
+                              {catItems.map(renderStockCheckCard)}
                             </div>
                           )}
                         </div>
@@ -5827,14 +5876,15 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                         Urungkan
                       </button>
                     )}
-                    <button
-                      type="button"
+                    <HoldToConfirm
+                      label="Hapus"
+                      holdingLabel="Tahan..."
+                      holdDurationMs={600}
+                      variant="danger"
                       className="bulk-bar-btn danger"
                       disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
-                      onClick={() => requestRemoveProducts(Array.from(selectedStokIds))}
-                    >
-                      Hapus
-                    </button>
+                      onConfirm={() => requestRemoveProducts(Array.from(selectedStokIds))}
+                    />
                     <button
                       type="button"
                       className="bulk-bar-btn"
@@ -6146,7 +6196,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
 
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
                         <div className="slip-target-amount tabular-nums">
-                          Rp {new Intl.NumberFormat('id-ID').format(expectedAmount)}
+                          <OdometerCounter prefix="Rp " value={expectedAmount} />
                         </div>
                         <span className="setoran-pocket-chevron" aria-hidden="true">
                           <ChevronRight size={16} />
@@ -6195,16 +6245,14 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
 
                       <div className="slip-inline-input-box">
                         <span className="slip-inline-prefix">Rp</span>
-                        <input
+                        <CurrencyInput
                           id="dep-received-amount"
-                          type="text"
-                          inputMode="numeric"
+                          prefix=""
                           className="slip-inline-input tabular-nums"
                           placeholder="0"
-                          value={receivedAmountInput !== null ? formatRupiahInput(receivedAmountInput.toString()) : ''}
-                          onChange={(e) => {
-                            const raw = e.target.value.replace(/\D/g, '');
-                            setReceivedAmountInput(raw === '' ? null : parseRupiahInput(e.target.value));
+                          value={receivedAmountInput ?? ''}
+                          onValueChange={(raw) => {
+                            setReceivedAmountInput(raw === '' ? null : Number(raw));
                           }}
                           onFocus={(e) => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' })}
                         />
@@ -6302,17 +6350,15 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                 </div>
               </div>
 
-              {/* STICKY PRIMARY ACTION BUTTON */}
+              {/* STICKY PRIMARY SETTLEMENT SLIDER */}
               <div className="setoran-sticky-confirm">
-                <button
-                  type="button"
-                  className="btn-save-deposit"
+                <SwipeToConfirm
+                  label="Geser untuk Simpan Setoran"
+                  busyLabel="Menyimpan Setoran..."
+                  isBusy={syncStatus.isSyncing}
                   disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
-                  onClick={handleSaveDeposit}
-                >
-                  <InteractiveSaveIcon size={18} active={syncStatus.isSyncing} />
-                  <span>{syncStatus.isSyncing ? 'Menyimpan...' : 'Konfirmasi & Simpan Setoran'}</span>
-                </button>
+                  onConfirm={handleSaveDeposit}
+                />
               </div>
 
               {/* Compact Chronological History of Deposits */}
@@ -6562,14 +6608,12 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
 
                     <div className="field-group" style={{ marginBottom: '14px' }}>
                       <label htmlFor="b-cost" className="field-label" style={{ fontWeight: 800 }}>Nominal (Rp)</label>
-                      <input
+                      <CurrencyInput
                         id="b-cost"
-                        type="text"
-                        inputMode="numeric"
-                        className="field-input"
+                        value={expenseAmountStr.replace(/\D/g, '')}
                         placeholder="Rp 0"
-                        value={expenseAmountStr ? `Rp ${formatRupiahInput(expenseAmountStr)}` : ''}
-                        onChange={(e) => setExpenseAmountStr(formatRupiahInput(e.target.value))}
+                        className="field-input tabular-nums"
+                        onValueChange={(raw) => setExpenseAmountStr(raw ? formatRupiahInput(raw) : '')}
                         onFocus={(e) => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' })}
                       />
                     </div>
@@ -6624,9 +6668,10 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                       className="btn btn-primary"
                       onClick={handleSaveExpense}
                       disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
-                      style={{ minHeight: '46px', width: '100%', fontSize: '13px', fontWeight: 900 }}
+                      style={{ minHeight: '46px', width: '100%', fontSize: '13px', fontWeight: 900, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
                     >
-                      {syncStatus.isSyncing ? 'Menyimpan...' : 'Simpan Biaya'}
+                      <InteractiveSaveIcon size={17} active={syncStatus.isSyncing} />
+                      <span>{syncStatus.isSyncing ? 'Menyimpan...' : 'Simpan Biaya'}</span>
                     </button>
 
                     {sortedExpenses.length > 0 && (
@@ -6730,14 +6775,12 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                     <div className="form-row-pair" style={{ marginBottom: '12px' }}>
                       <div className="field-group">
                         <label className="field-label" htmlFor="inc-nominal" style={{ fontWeight: 800 }}>Nominal (Rp / kali)</label>
-                        <input
+                        <CurrencyInput
                           id="inc-nominal"
-                          type="text"
-                          inputMode="numeric"
-                          className="field-input"
+                          value={otherIncomeNominalStr.replace(/\D/g, '')}
                           placeholder="Rp 0"
-                          value={otherIncomeNominalStr ? `Rp ${formatRupiahInput(otherIncomeNominalStr)}` : ''}
-                          onChange={(e) => setOtherIncomeNominalStr(formatRupiahInput(e.target.value))}
+                          className="field-input tabular-nums"
+                          onValueChange={(raw) => setOtherIncomeNominalStr(raw ? formatRupiahInput(raw) : '')}
                           onFocus={(e) => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' })}
                         />
                       </div>
@@ -6774,9 +6817,10 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                       className="btn btn-primary"
                       onClick={handleSaveOtherIncome}
                       disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
-                      style={{ minHeight: '46px', width: '100%', fontSize: '13px', fontWeight: 900 }}
+                      style={{ minHeight: '46px', width: '100%', fontSize: '13px', fontWeight: 900, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
                     >
-                      {syncStatus.isSyncing ? 'Menyimpan...' : 'Simpan Pemasukan'}
+                      <InteractiveSaveIcon size={17} active={syncStatus.isSyncing} />
+                      <span>{syncStatus.isSyncing ? 'Menyimpan...' : 'Simpan Pemasukan'}</span>
                     </button>
 
                     {sortedOtherIncomes.length > 0 && (
@@ -7628,11 +7672,15 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                         <span className="utility-filter-badge tabular-nums">{riwayatFilterCount}</span>
                       )}
                     </button>
+                    <span className="tabular-nums" style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 700, whiteSpace: 'nowrap' }}>
+                      {filteredSortedHistory.length} catatan
+                    </span>
                     {riwayatViewMode === 'kartu' && filteredSortedHistory.some((it) => Boolean(it.rawId && it.recordType)) && (
                       <button
                         type="button"
                         className={`home-activity-select-btn ${riwayatMultiSelect ? 'active' : ''}`}
                         aria-pressed={riwayatMultiSelect}
+                        style={{ marginLeft: 'auto' }}
                         onClick={() => {
                           setRiwayatMultiSelect((prev) => !prev);
                           setSelectedRiwayatIds(new Set());
@@ -7641,9 +7689,6 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                         {riwayatMultiSelect ? 'Selesai' : 'Pilih'}
                       </button>
                     )}
-                    <span className="tabular-nums" style={{ marginLeft: 'auto', fontSize: '12px', color: 'var(--muted)', fontWeight: 700 }}>
-                      {filteredSortedHistory.length} catatan
-                    </span>
                   </div>
                 );
               })()}
@@ -7658,7 +7703,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   </p>
                 </div>
               ) : riwayatViewMode === 'kartu' ? (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <div className="home-activity-card riwayat-unified-list">
                   {paginatedItems.map((item) => {
                     const voidTarget: HistoryCancellationTarget | null =
                       item.rawId && item.recordType
@@ -7806,23 +7851,38 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   )}
 
                   {riwayatMultiSelect && selectedRiwayatIds.size > 0 && (() => {
-                    const targets: HistoryCancellationTarget[] = paginatedItems
-                      .filter((it) => selectedRiwayatIds.has(it.id) && it.rawId && it.recordType)
+                    const selectableVisible = paginatedItems.filter((it) => Boolean(it.rawId && it.recordType));
+                    const targets: HistoryCancellationTarget[] = selectableVisible
+                      .filter((it) => selectedRiwayatIds.has(it.id))
                       .map((it) => ({ id: it.rawId!, recordType: it.recordType! }));
                     if (targets.length === 0) return null;
+                    const allSelected = targets.length === selectableVisible.length && selectableVisible.length > 0;
+                    const isPartial = targets.length > 0 && targets.length < selectableVisible.length;
                     return (
                       <div className="bulk-select-bar" role="region" aria-label="Aksi hapus riwayat terpilih">
-                        <span className="bulk-select-count">{targets.length} dipilih</span>
+                        <TriStateCheckbox
+                          checked={allSelected}
+                          indeterminate={isPartial}
+                          ariaLabel="Pilih semua riwayat terlihat"
+                          label={`${targets.length} dipilih`}
+                          onChange={() => {
+                            if (allSelected) {
+                              setSelectedRiwayatIds(new Set());
+                            } else {
+                              setSelectedRiwayatIds(new Set(selectableVisible.map((it) => it.id)));
+                            }
+                          }}
+                        />
                         <div className="bulk-select-actions">
-                          <button
-                            type="button"
+                          <HoldToConfirm
+                            label="Hapus Riwayat"
+                            holdingLabel="Tahan..."
+                            holdDurationMs={600}
+                            variant="danger"
                             className="bulk-delete-btn"
                             disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
-                            onClick={() => requestVoidHistoryTargets(targets)}
-                          >
-                            <InteractiveDeleteIcon size={15} active />
-                            <span>Hapus Riwayat</span>
-                          </button>
+                            onConfirm={() => requestVoidHistoryTargets(targets)}
+                          />
                           <button
                             type="button"
                             className="bulk-cancel-btn"
@@ -8869,12 +8929,12 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                 <div className="new-prod-step-label">
                   <span><span className="new-prod-step-badge">2</span>Kategori &amp; Ikon</span>
                 </div>
-                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '8px' }}>
+                <div className="category-grid-25d" style={{ marginBottom: '8px' }}>
                   {PRODUCT_CATEGORIES.map(cat => (
                     <button
                       key={cat}
                       type="button"
-                      className={`filter-chip ${newProdCategory === cat ? 'active' : ''}`}
+                      className={`category-chip-25d ${newProdCategory === cat ? 'active' : ''}`}
                       aria-pressed={newProdCategory === cat}
                       onClick={() => {
                         setNewProdCategory(cat);
@@ -8887,9 +8947,9 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                           else setNewProdIcon('📦');
                         }
                       }}
-                      style={{ minHeight: '44px', padding: '5px 13px', fontSize: '12px' }}
                     >
-                      {cat}
+                      <CategoryBadge25D category={cat} size={24} />
+                      <span>{cat}</span>
                     </button>
                   ))}
                 </div>
@@ -8966,36 +9026,16 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                       <label htmlFor="np-packs" className="field-label" style={{ fontSize: '12px' }}>
                         Jumlah Kemasan Dibeli
                       </label>
-                      <div className="stepper-capsule stepper-control" style={{ width: '100%', justifyContent: 'space-between' }}>
-                        <button
-                          type="button"
-                          className="stepper-capsule-btn minus stepper-btn"
-                          aria-label="Kurangi jumlah kemasan"
-                          onClick={() => setNewProdPurchasePacks((p) => Math.max(0, p - 1))}
-                        >
-                          −
-                        </button>
-                        <input
-                          id="np-packs"
-                          type="text"
-                          inputMode="numeric"
-                          pattern="[0-9]*"
-                          className="stepper-capsule-input stepper-input"
-                          value={newProdPurchasePacks}
-                          onChange={(e) => {
-                            const val = e.target.value.replace(/\D/g, '');
-                            setNewProdPurchasePacks(val === '' ? 0 : Number(val));
-                          }}
-                        />
-                        <button
-                          type="button"
-                          className="stepper-capsule-btn plus stepper-btn"
-                          aria-label="Tambah jumlah kemasan"
-                          onClick={() => setNewProdPurchasePacks((p) => p + 1)}
-                        >
-                          +
-                        </button>
-                      </div>
+                      <OdometerStepper
+                        id="np-packs"
+                        value={newProdPurchasePacks}
+                        min={0}
+                        allowEmpty={false}
+                        ariaLabel="Jumlah kemasan dibeli"
+                        decrementAriaLabel="Kurangi jumlah kemasan"
+                        incrementAriaLabel="Tambah jumlah kemasan"
+                        onChange={(v) => setNewProdPurchasePacks(v ?? 0)}
+                      />
                     </div>
                   ) : (
                     <div className="field-group">
@@ -9017,18 +9057,15 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                     <label htmlFor="np-packsize" className="field-label" style={{ fontSize: '12px' }}>
                       Isi per Kemasan (pcs)
                     </label>
-                    <input
+                    <OdometerStepper
                       id="np-packsize"
-                      type="text"
-                      inputMode="numeric"
-                      pattern="[0-9]*"
-                      className="field-input tabular-nums"
                       value={newProdPackSize}
-                      onChange={(e) => {
-                        const clean = e.target.value.replace(/\D/g, '');
-                        setNewProdPackSize(clean === '' ? 1 : Math.max(1, Number(clean)));
-                      }}
-                      onFocus={(e) => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+                      min={1}
+                      allowEmpty={false}
+                      ariaLabel="Isi per kemasan (pcs)"
+                      decrementAriaLabel="Kurangi isi per kemasan"
+                      incrementAriaLabel="Tambah isi per kemasan"
+                      onChange={(v) => setNewProdPackSize(Math.max(1, v ?? 1))}
                     />
                   </div>
                 </div>
@@ -9045,14 +9082,12 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                     <label htmlFor="np-sell" className="field-label" style={{ fontSize: '12px' }}>
                       Harga Jual (Rp/pcs) *
                     </label>
-                    <input
+                    <CurrencyInput
                       id="np-sell"
-                      type="text"
-                      inputMode="numeric"
+                      value={newProdSellingPrice.replace(/\D/g, '')}
+                      placeholder="Rp 3.500"
                       className="field-input tabular-nums"
-                      placeholder="3.500"
-                      value={newProdSellingPrice ? formatRupiahInput(newProdSellingPrice) : ''}
-                      onChange={(e) => setNewProdSellingPrice(e.target.value.replace(/\D/g, ''))}
+                      onValueChange={(raw) => setNewProdSellingPrice(raw)}
                       onFocus={(e) => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' })}
                     />
                   </div>
@@ -9061,17 +9096,15 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                     <label htmlFor="np-cost" className="field-label" style={{ fontSize: '12px' }}>
                       Modal/{packLabel} (Rp)
                     </label>
-                    <input
+                    <CurrencyInput
                       id="np-cost"
-                      type="text"
-                      inputMode="numeric"
                       disabled={newProdIsCostUnknown}
+                      value={!newProdIsCostUnknown ? newProdCostPerPack.replace(/\D/g, '') : ''}
+                      placeholder={newProdIsCostUnknown ? 'Belum diketahui' : 'Rp 96.000'}
+                      prefix={newProdIsCostUnknown ? '' : 'Rp '}
                       className="field-input tabular-nums"
-                      placeholder={newProdIsCostUnknown ? 'Belum diketahui' : '96.000'}
-                      value={!newProdIsCostUnknown && newProdCostPerPack ? formatRupiahInput(newProdCostPerPack) : ''}
-                      onChange={(e) => setNewProdCostPerPack(e.target.value.replace(/\D/g, ''))}
+                      onValueChange={(raw) => setNewProdCostPerPack(raw)}
                       onFocus={(e) => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' })}
-                      style={{ opacity: newProdIsCostUnknown ? 0.55 : 1 }}
                     />
                   </div>
                 </div>
@@ -9105,7 +9138,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                       {unitProfit !== null ? (
                         <>
                           <strong style={{ color: unitProfit >= 0 ? 'var(--green)' : 'var(--red)' }}>
-                            Rp {new Intl.NumberFormat('id-ID').format(unitProfit)}/pcs
+                            {unitProfit > 0 ? '+' : unitProfit < 0 ? '-' : ''}Rp {new Intl.NumberFormat('id-ID').format(Math.abs(unitProfit))}/pcs
                           </strong>
                           <InfoButton
                             size={12}
@@ -9379,44 +9412,20 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                 <label htmlFor="qr-qty" className="field-label" style={{ margin: 0 }}>
                   Jumlah Restok ({isKemasan ? packLabel : 'pcs'})
                 </label>
-                <div className="stepper-capsule stepper-control">
-                  <button
-                    type="button"
-                    className="stepper-capsule-btn minus stepper-btn"
-                    aria-label="Kurangi jumlah restok"
-                    onClick={() => {
-                      const next = Math.max(1, quickRestokQty - 1);
-                      setQuickRestokQty(next);
-                      updateQuickCostDefault(next, quickRestokUnit);
-                    }}
-                  >
-                    −
-                  </button>
-                  <input
-                    id="qr-qty"
-                    type="text"
-                    inputMode="numeric"
-                    className="stepper-capsule-input stepper-input"
-                    value={quickRestokQty}
-                    onChange={(e) => {
-                      const next = Math.max(1, Number(e.target.value.replace(/\D/g, '')) || 1);
-                      setQuickRestokQty(next);
-                      updateQuickCostDefault(next, quickRestokUnit);
-                    }}
-                  />
-                  <button
-                    type="button"
-                    className="stepper-capsule-btn plus stepper-btn"
-                    aria-label="Tambah jumlah restok"
-                    onClick={() => {
-                      const next = quickRestokQty + 1;
-                      setQuickRestokQty(next);
-                      updateQuickCostDefault(next, quickRestokUnit);
-                    }}
-                  >
-                    +
-                  </button>
-                </div>
+                <OdometerStepper
+                  id="qr-qty"
+                  value={quickRestokQty}
+                  min={1}
+                  allowEmpty={false}
+                  ariaLabel={`Jumlah Restok (${isKemasan ? packLabel : 'pcs'})`}
+                  decrementAriaLabel="Kurangi jumlah restok"
+                  incrementAriaLabel="Tambah jumlah restok"
+                  onChange={(v) => {
+                    const next = Math.max(1, v ?? 1);
+                    setQuickRestokQty(next);
+                    updateQuickCostDefault(next, quickRestokUnit);
+                  }}
+                />
               </div>
 
               {/* Total Nota & Modal Unknown Toggle */}
@@ -9436,20 +9445,14 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                 </div>
                 {!quickRestokCostUnknown ? (
                   <>
-                    <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                      <span style={{ position: 'absolute', left: '12px', fontWeight: 900, fontSize: '13px', color: 'var(--muted)' }}>Rp</span>
-                      <input
-                        id="qr-cost"
-                        type="text"
-                        inputMode="numeric"
-                        className="field-input"
-                        placeholder="Contoh: 96.000"
-                        value={quickRestokCostStr ? formatRupiahInput(quickRestokCostStr) : ''}
-                        onChange={(e) => setQuickRestokCostStr(e.target.value)}
-                        onFocus={(e) => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' })}
-                        style={{ width: '100%', paddingLeft: '38px', fontWeight: 850, fontVariantNumeric: 'tabular-nums' }}
-                      />
-                    </div>
+                    <CurrencyInput
+                      id="qr-cost"
+                      value={quickRestokCostStr.replace(/\D/g, '')}
+                      placeholder="Contoh: Rp 96.000"
+                      className="field-input tabular-nums"
+                      onValueChange={(raw) => setQuickRestokCostStr(raw)}
+                      onFocus={(e) => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+                    />
                     {newUnitCost !== null && (
                       <div style={{ marginTop: '6px', fontSize: '12px', color: 'var(--muted)', fontWeight: 600 }}>
                         Modal beli batch ini: <strong style={{ color: 'var(--ink)' }}>Rp {new Intl.NumberFormat('id-ID').format(newUnitCost)}/pcs</strong>
@@ -9496,9 +9499,10 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   className="btn btn-primary"
                   onClick={handleSaveQuickRestok}
                   disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
-                  style={{ minHeight: '46px', width: '100%' }}
+                  style={{ minHeight: '46px', width: '100%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
                 >
-                  {syncStatus.isSyncing ? 'Menyimpan...' : `Simpan Restok (+${piecesToAdd} pcs) →`}
+                  <InteractiveSaveIcon size={17} active={syncStatus.isSyncing} />
+                  <span>{syncStatus.isSyncing ? 'Menyimpan...' : `Simpan Restok (+${piecesToAdd} pcs) →`}</span>
                 </button>
                 <button
                   type="button"
@@ -9850,9 +9854,10 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   className="btn btn-primary"
                   onClick={() => handleUpdateSellingPrice(newSellPrice)}
                   disabled={newSellPrice <= 0 || !serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
-                  style={{ minHeight: '44px' }}
+                  style={{ minHeight: '44px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
                 >
-                  {syncStatus.isSyncing ? 'Menyimpan...' : 'Simpan Harga'}
+                  <InteractiveSaveIcon size={16} active={syncStatus.isSyncing} />
+                  <span>{syncStatus.isSyncing ? 'Menyimpan...' : 'Simpan Harga'}</span>
                 </button>
                 <button
                   type="button"
@@ -9911,17 +9916,13 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                 Nominal Ambil Uang (Rp)
               </label>
               <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                <span style={{ position: 'absolute', left: '12px', fontSize: '14px', fontWeight: 700, color: 'var(--muted)' }}>Rp</span>
-                <input
+                <CurrencyInput
                   id="with-amount"
-                  type="text"
-                  inputMode="numeric"
-                  className="field-input"
-                  placeholder="0"
-                  value={withdrawAmountStr ? formatRupiahInput(withdrawAmountStr) : ''}
-                  onChange={(e) => setWithdrawAmountStr(formatRupiahInput(e.target.value))}
+                  value={withdrawAmountStr.replace(/\D/g, '')}
+                  placeholder="Rp 0"
+                  className="field-input tabular-nums"
+                  onValueChange={(raw) => setWithdrawAmountStr(raw ? formatRupiahInput(raw) : '')}
                   onFocus={(e) => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' })}
-                  style={{ paddingLeft: '38px', height: '44px', fontSize: '16px', fontWeight: 700, borderRadius: '12px' }}
                 />
                 {withdrawAmountStr && (
                   <button
@@ -9976,9 +9977,10 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                 className="btn btn-primary"
                 onClick={handleSaveWithdrawal}
                 disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
-                style={{ minHeight: '48px', width: '100%', fontSize: '13.5px', fontWeight: 900, borderRadius: '14px' }}
+                style={{ minHeight: '48px', width: '100%', fontSize: '13.5px', fontWeight: 900, borderRadius: '14px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
               >
-                {syncStatus.isSyncing ? 'Menyimpan...' : 'Simpan Pengambilan Uang'}
+                <InteractiveSaveIcon size={17} active={syncStatus.isSyncing} />
+                <span>{syncStatus.isSyncing ? 'Menyimpan...' : 'Simpan Pengambilan Uang'}</span>
               </button>
               <button
                 type="button"
@@ -10113,9 +10115,10 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                     type="submit"
                     className="btn btn-primary"
                     disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing || !sourceEvent}
-                    style={{ minHeight: '44px', width: '100%' }}
+                    style={{ minHeight: '44px', width: '100%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
                   >
-                    {syncStatus.isSyncing ? 'Menyimpan...' : 'Simpan Koreksi'}
+                    <InteractiveSaveIcon size={16} active={syncStatus.isSyncing} />
+                    <span>{syncStatus.isSyncing ? 'Menyimpan...' : 'Simpan Koreksi'}</span>
                   </button>
                   <button
                     type="button"
@@ -10169,27 +10172,27 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                     <label className="field-label" htmlFor="dmg-prod" style={{ fontSize: '12px', fontWeight: 700 }}>
                       Pilih Barang yang Rusak
                     </label>
-                    <button
-                      type="button"
+                    <SearchableCombobox
                       id="dmg-prod"
-                      className="damage-product-trigger"
-                      onClick={() => setShowDamageProductSheet(true)}
-                    >
-                      <div className="damage-product-trigger-left">
-                        <div className="product-medallion" style={{ width: '36px', height: '36px', fontSize: '18px', borderRadius: '10px' }}>
-                          {selProd?.icon || '📦'}
-                        </div>
-                        <div style={{ minWidth: 0, flex: 1 }}>
-                          <span className="damage-product-trigger-name">
-                            {selProd ? selProd.name : 'Pilih produk'}
-                          </span>
-                          <span className="damage-product-trigger-meta tabular-nums">
-                            {selProd ? (avail <= 0 ? 'Stok habis (0 pcs)' : `Stok tersedia: ${avail} pcs`) : 'Ketuk untuk memilih barang'}
-                          </span>
-                        </div>
-                      </div>
-                      <ChevronDown size={18} color="var(--muted)" />
-                    </button>
+                      value={selProd?.id || ''}
+                      onChange={(val) => {
+                        setDamageProductId(val);
+                        setDamageQty(1);
+                      }}
+                      options={catalogList.map((p) => {
+                        const prodAvail = storeSummary.stockByProduct.get(p.id)?.availableUnits ?? 0;
+                        return {
+                          value: p.id,
+                          label: `${p.icon || '📦'} ${p.name}`,
+                          meta: `${p.category || 'Toko'} · ${prodAvail <= 0 ? 'Habis (0 pcs)' : `${prodAvail} pcs`}`,
+                        };
+                      })}
+                      placeholder="Pilih produk"
+                      sheetTitle="Pilih Barang Rusak"
+                      sheetDescription="Pilih barang yang mengalami kerusakan fisik."
+                      searchPlaceholder="Cari nama barang..."
+                      ariaLabel="Pilih Barang yang Rusak"
+                    />
                   </div>
 
                   {avail <= 0 && (
@@ -10423,7 +10426,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                         gap: '8px',
                       }}
                     >
-                      <ShieldCheck size={18} />
+                      <InteractiveSaveIcon size={18} active={syncStatus.isSyncing} />
                       <span>{syncStatus.isSyncing ? 'Menyimpan...' : 'Simpan Penyesuaian Rusak'}</span>
                     </button>
                     <button
@@ -10586,9 +10589,10 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                 className="btn btn-primary"
                 onClick={handleSaveAllCartPurchases}
                 disabled={!serverDataLoaded || !syncStatus.isOnline}
-                style={{ flex: 1, height: '48px', fontSize: '14px', fontWeight: 800, background: 'var(--cta-accent)', color: '#ffffff' }}
+                style={{ flex: 1, height: '48px', fontSize: '14px', fontWeight: 800, background: 'var(--cta-accent)', color: '#ffffff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
               >
-                Simpan semua
+                <InteractiveSaveIcon size={17} active={syncStatus.isSyncing} />
+                <span>Simpan semua</span>
               </button>
             </div>
           </div>
@@ -10876,73 +10880,26 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
           >
             Batal
           </button>
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={syncStatus.isSyncing}
-            onClick={() => confirmActionSheet?.onConfirm()}
-            style={
-              confirmActionSheet?.tone === 'primary'
-                ? { minHeight: '44px', background: 'var(--blue)', borderColor: 'var(--blue)', color: '#fffdf6' }
-                : { minHeight: '44px', background: 'var(--red)', borderColor: 'var(--red)', color: '#fffdf6' }
-            }
-          >
-            {syncStatus.isSyncing ? 'Menyimpan...' : confirmActionSheet?.confirmLabel || 'Lanjutkan'}
-          </button>
-        </div>
-      </ResponsiveSheet>
-
-      {/* Sheet: Pilih Produk untuk Catat Barang Rusak */}
-      <ResponsiveSheet
-        open={showDamageProductSheet}
-        onOpenChange={setShowDamageProductSheet}
-        title="Pilih Barang Rusak"
-        description="Pilih barang yang mengalami kerusakan fisik."
-        zIndex={12050}
-        snapPoints={[0.68, 0.90]}
-      >
-        <div className="damage-picker-list">
-          {catalogList.map((p) => {
-            const prodAvail = storeSummary.stockByProduct.get(p.id)?.availableUnits ?? 0;
-            const isSel = p.id === damageProductId;
-            return (
-              <button
-                key={p.id}
-                type="button"
-                disabled={prodAvail <= 0}
-                className={`damage-picker-item ${isSel ? 'active' : ''}`}
-                onClick={() => {
-                  setDamageProductId(p.id);
-                  setDamageQty(1);
-                  setShowDamageProductSheet(false);
-                }}
-                style={{ opacity: prodAvail <= 0 ? 0.5 : 1 }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: 1 }}>
-                  <div className="product-medallion" style={{ width: '36px', height: '36px', fontSize: '18px', borderRadius: '10px' }}>
-                    {p.icon}
-                  </div>
-                  <div style={{ minWidth: 0, flex: 1 }}>
-                    <span className="damage-product-trigger-name">{p.name}</span>
-                    <span className="damage-product-trigger-meta">
-                      {p.category || 'Toko'} · {formatCatalogUnitDisplay(p.unit, p.packSize)}
-                    </span>
-                  </div>
-                </div>
-                <span
-                  className="tabular-nums"
-                  style={{
-                    fontSize: '12px',
-                    fontWeight: 700,
-                    color: prodAvail <= 0 ? 'var(--red)' : 'var(--green)',
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  {prodAvail <= 0 ? 'Habis (0 pcs)' : `${prodAvail} pcs`}
-                </span>
-              </button>
-            );
-          })}
+          {confirmActionSheet?.tone === 'primary' ? (
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={syncStatus.isSyncing}
+              onClick={() => confirmActionSheet?.onConfirm()}
+              style={{ minHeight: '44px' }}
+            >
+              {syncStatus.isSyncing ? 'Menyimpan...' : confirmActionSheet?.confirmLabel || 'Lanjutkan'}
+            </button>
+          ) : (
+            <HoldToConfirm
+              label={syncStatus.isSyncing ? 'Menyimpan...' : confirmActionSheet?.confirmLabel || 'Lanjutkan'}
+              holdingLabel="Tahan..."
+              holdDurationMs={600}
+              variant="danger"
+              disabled={syncStatus.isSyncing}
+              onConfirm={() => confirmActionSheet?.onConfirm()}
+            />
+          )}
         </div>
       </ResponsiveSheet>
 
@@ -11257,23 +11214,40 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                 })}
 
                 {savedChecksMultiSelect && selectedSavedCheckIds.size > 0 && (() => {
-                  const targets: HistoryCancellationTarget[] = cycleCheckMovements
-                    .filter((m) => selectedSavedCheckIds.has(m.id) && !findClosedPeriodForDate(docPayload.closedPeriods, m.occurredAt))
+                  const openCycleChecks = cycleCheckMovements.filter(
+                    (m) => !findClosedPeriodForDate(docPayload.closedPeriods, m.occurredAt)
+                  );
+                  const targets: HistoryCancellationTarget[] = openCycleChecks
+                    .filter((m) => selectedSavedCheckIds.has(m.id))
                     .map((m) => ({ id: m.id, recordType: 'stock' }));
                   if (targets.length === 0) return null;
+                  const allSelected = targets.length === openCycleChecks.length && openCycleChecks.length > 0;
+                  const isPartial = targets.length > 0 && targets.length < openCycleChecks.length;
                   return (
                     <div className="bulk-select-bar" role="region" aria-label="Aksi hapus cek tersimpan terpilih" style={{ position: 'sticky', bottom: '0', left: 'auto', transform: 'none', width: '100%' }}>
-                      <span className="bulk-select-count">{targets.length} dipilih</span>
+                      <TriStateCheckbox
+                        checked={allSelected}
+                        indeterminate={isPartial}
+                        ariaLabel="Pilih semua cek tersimpan"
+                        label={`${targets.length} dipilih`}
+                        onChange={() => {
+                          if (allSelected) {
+                            setSelectedSavedCheckIds(new Set());
+                          } else {
+                            setSelectedSavedCheckIds(new Set(openCycleChecks.map((m) => m.id)));
+                          }
+                        }}
+                      />
                       <div className="bulk-select-actions">
-                        <button
-                          type="button"
+                        <HoldToConfirm
+                          label="Hapus Cek"
+                          holdingLabel="Tahan..."
+                          holdDurationMs={600}
+                          variant="danger"
                           className="bulk-delete-btn"
                           disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
-                          onClick={() => requestVoidHistoryTargets(targets)}
-                        >
-                          <InteractiveDeleteIcon size={15} active />
-                          <span>Hapus Cek</span>
-                        </button>
+                          onConfirm={() => requestVoidHistoryTargets(targets)}
+                        />
                         <button
                           type="button"
                           className="bulk-cancel-btn"
@@ -11353,9 +11327,10 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
               type="button"
               className="btn btn-primary"
               onClick={() => setShowDepositNoteInput(false)}
-              style={{ minHeight: '44px', flex: 1 }}
+              style={{ minHeight: '44px', flex: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
             >
-              Simpan Catatan
+              <InteractiveSaveIcon size={17} />
+              <span>Simpan Catatan</span>
             </button>
           </div>
         </div>

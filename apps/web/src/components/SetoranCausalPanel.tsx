@@ -6,7 +6,8 @@ import {
   Plus,
   ReceiptText,
 } from 'lucide-react';
-import { InteractiveDeleteIcon } from './DuotoneIcons';
+import { InteractiveDeleteIcon, InteractiveSaveIcon } from './DuotoneIcons';
+import { CurrencyInput } from './micro';
 import {
   runStoreFinancialEngine,
   type CatalogProduct,
@@ -301,14 +302,12 @@ export function SetoranCausalPanel({
             </div>
             <div className="field-group">
               <label htmlFor="setoran-exp-amt" className="field-label">Nominal (Rp)</label>
-              <input
+              <CurrencyInput
                 id="setoran-exp-amt"
-                type="text"
-                inputMode="numeric"
-                className="field-input tabular-nums"
+                value={expAmountStr.replace(/\D/g, '')}
                 placeholder="Rp 0"
-                value={expAmountStr ? `Rp ${formatRupiahDigits(expAmountStr)}` : ''}
-                onChange={(e) => setExpAmountStr(formatRupiahDigits(e.target.value))}
+                className="field-input tabular-nums"
+                onValueChange={(raw) => setExpAmountStr(raw ? formatRupiahDigits(raw) : '')}
               />
             </div>
           </div>
@@ -350,9 +349,10 @@ export function SetoranCausalPanel({
             className="btn btn-primary"
             disabled={!canMutate || isSyncing || !expDesc.trim() || parseRupiahDigits(expAmountStr) <= 0}
             onClick={handleSubmitExpense}
-            style={{ width: '100%', minHeight: '48px', fontSize: '14px', fontWeight: 600 }}
+            style={{ width: '100%', minHeight: '48px', fontSize: '14px', fontWeight: 600, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
           >
-            {isSyncing ? 'Menyimpan...' : 'Simpan Biaya ke Setoran'}
+            <InteractiveSaveIcon size={17} active={isSyncing} />
+            <span>{isSyncing ? 'Menyimpan...' : 'Simpan Biaya ke Setoran'}</span>
           </button>
         </div>
       )}
@@ -403,14 +403,12 @@ export function SetoranCausalPanel({
           <div className="form-row-pair" style={{ marginBottom: '8px' }}>
             <div className="field-group">
               <label htmlFor="setoran-inc-nom" className="field-label">Tarif / Kali (Rp)</label>
-              <input
+              <CurrencyInput
                 id="setoran-inc-nom"
-                type="text"
-                inputMode="numeric"
-                className="field-input tabular-nums"
+                value={incNominalStr.replace(/\D/g, '')}
                 placeholder="Rp 0"
-                value={incNominalStr ? `Rp ${formatRupiahDigits(incNominalStr)}` : ''}
-                onChange={(e) => setIncNominalStr(formatRupiahDigits(e.target.value))}
+                className="field-input tabular-nums"
+                onValueChange={(raw) => setIncNominalStr(raw ? formatRupiahDigits(raw) : '')}
               />
             </div>
             <div className="field-group">
@@ -440,9 +438,10 @@ export function SetoranCausalPanel({
             className="btn btn-primary"
             disabled={!canMutate || isSyncing || !incName.trim() || parseRupiahDigits(incNominalStr) <= 0}
             onClick={handleSubmitIncome}
-            style={{ width: '100%', minHeight: '48px', fontSize: '14px', fontWeight: 600 }}
+            style={{ width: '100%', minHeight: '48px', fontSize: '14px', fontWeight: 600, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
           >
-            {isSyncing ? 'Menyimpan...' : 'Simpan Pemasukan ke Setoran'}
+            <InteractiveSaveIcon size={17} active={isSyncing} />
+            <span>{isSyncing ? 'Menyimpan...' : 'Simpan Pemasukan ke Setoran'}</span>
           </button>
         </div>
       )}
