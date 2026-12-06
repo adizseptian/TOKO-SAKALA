@@ -25,7 +25,7 @@ interface IntelCardMeta {
   value: string;
   sub: string;
   badge?: string;
-  tone: 'emerald' | 'ink' | 'amber' | 'orange';
+  tone: 'emerald' | 'ink' | 'amber' | 'cobalt';
   icon: ComponentType<DuotoneIconProps>;
 }
 
@@ -113,7 +113,7 @@ export function LiveStockIntelligenceStrip({
         snapshot.leastSoldItems[0]
           ? `Terendah ${snapshot.leastSoldItems[0].unitsSold} pcs (${snapshot.leastSoldItems[0].name.split(' ')[0]})`
           : 'Belum ada penjualan',
-      tone: 'orange',
+      tone: 'cobalt',
       icon: DuotoneLeastSoldIcon,
     },
   ];

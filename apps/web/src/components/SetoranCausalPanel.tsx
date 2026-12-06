@@ -5,8 +5,8 @@ import {
   Plus,
   ReceiptText,
   Sparkles,
-  Trash2,
 } from 'lucide-react';
+import { InteractiveDeleteIcon } from './DuotoneIcons';
 import {
   runStoreFinancialEngine,
   type CatalogProduct,
@@ -261,7 +261,7 @@ export function SetoranCausalPanel({
         <div className="setoran-causal-inline-form">
           <div className="slip-drawer-header">
             <div className="drawer-header-left">
-              <ReceiptText size={14} color="var(--orange)" />
+              <ReceiptText size={14} color="var(--amber)" />
               <span className="drawer-header-title">Catat Biaya Operasional</span>
             </div>
             <button
@@ -479,7 +479,7 @@ export function SetoranCausalPanel({
                       title={isClosed ? 'Terkunci di periode yang ditutup' : 'Batalkan catatan pemasukan'}
                       onClick={() => onRequestCancelRecord('OTHER_INCOME', inc.id, `${inc.name} (+Rp ${fmt(inc.totalAmount)})`, inc.occurredAt)}
                     >
-                      <Trash2 size={13} />
+                      <InteractiveDeleteIcon size={14} />
                       <span>{isClosed ? 'Terkunci' : 'Batalkan'}</span>
                     </button>
                   </div>
@@ -503,7 +503,7 @@ export function SetoranCausalPanel({
                       title={isClosed ? 'Terkunci di periode yang ditutup' : 'Batalkan catatan biaya'}
                       onClick={() => onRequestCancelRecord('EXPENSE', exp.id, `${exp.description} (−Rp ${fmt(exp.amount)})`, exp.occurredAt)}
                     >
-                      <Trash2 size={13} />
+                      <InteractiveDeleteIcon size={14} />
                       <span>{isClosed ? 'Terkunci' : 'Batalkan'}</span>
                     </button>
                   </div>

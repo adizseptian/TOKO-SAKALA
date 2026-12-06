@@ -21,7 +21,7 @@ export function DuotoneBerandaIcon({ size = 20, active = false, className, ...pr
         width="8"
         height="8"
         rx="2.5"
-        fill="var(--duotone-sapphire, #1e40af)"
+        fill="var(--duotone-sapphire, #1d4ed8)"
         fillOpacity={active ? 0.28 : 0.18}
       />
       <rect
@@ -30,7 +30,7 @@ export function DuotoneBerandaIcon({ size = 20, active = false, className, ...pr
         width="8"
         height="8"
         rx="2.5"
-        fill="var(--duotone-emerald, #0d9488)"
+        fill="var(--duotone-emerald, #059669)"
         fillOpacity={active ? 0.34 : 0.22}
       />
       <rect x="3" y="3" width="8" height="8" rx="2.5" stroke="currentColor" strokeWidth="1.85" />
@@ -335,4 +335,238 @@ export function DuotonePackIcon({
 
   // Default: Dus
   return <DuotoneStokIcon size={size} className={className} {...props} />;
+}
+
+export function DuotoneBelanjaIcon({ size = 20, active = false, className, ...props }: DuotoneIconProps) {
+  return (
+    <svg width={size} height={size} className={className} {...DEFAULT_SVG_PROPS} {...props}>
+      <path
+        d="M5.5 7.5H19.5L18.2 16.5C18 17.9 16.8 19 15.4 19H8.8C7.4 19 6.2 17.9 6 16.5L4.8 4.5H3"
+        fill="var(--duotone-sapphire, #1d4ed8)"
+        fillOpacity={active ? 0.26 : 0.16}
+      />
+      <circle cx="9.2" cy="20.5" r="1.4" fill="var(--duotone-emerald, #059669)" />
+      <circle cx="16.2" cy="20.5" r="1.4" fill="var(--duotone-emerald, #059669)" />
+      <path
+        d="M3 4.5H5L6.2 16C6.4 17.4 7.5 18.5 8.9 18.5H16.2C17.6 18.5 18.7 17.5 18.9 16.1L19.8 8H5.6"
+        stroke="currentColor"
+        strokeWidth="1.85"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="9.2" cy="20.7" r="1.2" stroke="currentColor" strokeWidth="1.5" />
+      <circle cx="16.2" cy="20.7" r="1.2" stroke="currentColor" strokeWidth="1.5" />
+    </svg>
+  );
+}
+
+export function DuotoneBiayaIcon({ size = 20, active = false, className, ...props }: DuotoneIconProps) {
+  return (
+    <svg width={size} height={size} className={className} {...DEFAULT_SVG_PROPS} {...props}>
+      <path
+        d="M5.5 3.5H18.5V20.5L15.5 18.7L12 20.5L8.5 18.7L5.5 20.5V3.5Z"
+        fill="var(--duotone-sapphire, #1d4ed8)"
+        fillOpacity={active ? 0.25 : 0.15}
+      />
+      <rect
+        x="8.5"
+        y="7.5"
+        width="7"
+        height="3.2"
+        rx="1.2"
+        fill="var(--duotone-emerald, #059669)"
+        fillOpacity={active ? 0.34 : 0.22}
+      />
+      <path
+        d="M5.5 3.5H18.5V20.5L15.5 18.7L12 20.5L8.5 18.7L5.5 20.5V3.5Z"
+        stroke="currentColor"
+        strokeWidth="1.85"
+        strokeLinejoin="round"
+      />
+      <path d="M8.5 9H15.5" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+      <path d="M8.5 13H13.5" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function DuotonePemasukanIcon({ size = 20, active = false, className, ...props }: DuotoneIconProps) {
+  return (
+    <svg width={size} height={size} className={className} {...DEFAULT_SVG_PROPS} {...props}>
+      <rect
+        x="3.5"
+        y="5.5"
+        width="17"
+        height="13"
+        rx="3.5"
+        fill="var(--duotone-emerald, #059669)"
+        fillOpacity={active ? 0.28 : 0.18}
+      />
+      <circle
+        cx="12"
+        cy="12"
+        r="3.2"
+        fill="var(--duotone-sapphire, #1d4ed8)"
+        fillOpacity={active ? 0.3 : 0.2}
+      />
+      <rect x="3.5" y="5.5" width="17" height="13" rx="3.5" stroke="currentColor" strokeWidth="1.85" />
+      <path d="M12 9.2V14.8M9.2 12H14.8" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function DuotoneLaporanIcon({ size = 20, active = false, className, ...props }: DuotoneIconProps) {
+  return (
+    <svg width={size} height={size} className={className} {...DEFAULT_SVG_PROPS} {...props}>
+      <rect
+        x="4"
+        y="12"
+        width="4"
+        height="8"
+        rx="1.5"
+        fill="var(--duotone-sapphire, #1d4ed8)"
+        fillOpacity={active ? 0.32 : 0.2}
+      />
+      <rect
+        x="10"
+        y="5"
+        width="4"
+        height="15"
+        rx="1.5"
+        fill="var(--duotone-emerald, #059669)"
+        fillOpacity={active ? 0.34 : 0.22}
+      />
+      <rect
+        x="16"
+        y="9"
+        width="4"
+        height="11"
+        rx="1.5"
+        fill="var(--duotone-sapphire, #1d4ed8)"
+        fillOpacity={active ? 0.32 : 0.2}
+      />
+      <rect x="4" y="12" width="4" height="8" rx="1.5" stroke="currentColor" strokeWidth="1.8" />
+      <rect x="10" y="5" width="4" height="15" rx="1.5" stroke="currentColor" strokeWidth="1.8" />
+      <rect x="16" y="9" width="4" height="11" rx="1.5" stroke="currentColor" strokeWidth="1.8" />
+    </svg>
+  );
+}
+
+export function DuotoneRiwayatIcon({ size = 20, active = false, className, ...props }: DuotoneIconProps) {
+  return (
+    <svg width={size} height={size} className={className} {...DEFAULT_SVG_PROPS} {...props}>
+      <circle
+        cx="12"
+        cy="12"
+        r="8.5"
+        fill="var(--duotone-sapphire, #1d4ed8)"
+        fillOpacity={active ? 0.26 : 0.16}
+      />
+      <path
+        d="M12 7.5V12.5L15.5 14.5"
+        stroke="var(--duotone-emerald, #059669)"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M4.2 9.5C5.2 6.1 8.3 3.5 12 3.5C16.7 3.5 20.5 7.3 20.5 12C20.5 16.7 16.7 20.5 12 20.5C8.1 20.5 4.8 17.8 3.8 14.2"
+        stroke="currentColor"
+        strokeWidth="1.85"
+        strokeLinecap="round"
+      />
+      <path d="M3.5 5.5V9.5H7.5" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M12 7.5V12.5L15.2 14.3" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function DuotoneRusakIcon({ size = 20, active = false, className, ...props }: DuotoneIconProps) {
+  return (
+    <svg width={size} height={size} className={className} {...DEFAULT_SVG_PROPS} {...props}>
+      <path
+        d="M12 3.2L20.8 19H3.2L12 3.2Z"
+        fill="currentColor"
+        fillOpacity={active ? 0.26 : 0.16}
+      />
+      <path
+        d="M12 3.2L20.8 19H3.2L12 3.2Z"
+        stroke="currentColor"
+        strokeWidth="1.85"
+        strokeLinejoin="round"
+      />
+      <path d="M12 9.2V13.8" stroke="currentColor" strokeWidth="2.05" strokeLinecap="round" />
+      <circle cx="12" cy="16.5" r="1.05" fill="currentColor" />
+    </svg>
+  );
+}
+
+export function InteractiveSaveIcon({
+  size = 18,
+  active = false,
+  className = '',
+  ...props
+}: DuotoneIconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      className={`sakala-interactive-save ${active ? 'is-active' : ''} ${className}`.trim()}
+      {...DEFAULT_SVG_PROPS}
+      {...props}
+    >
+      <circle cx="12" cy="12" r="9.25" fill="currentColor" fillOpacity="0.18" />
+      <circle cx="12" cy="12" r="9.25" stroke="currentColor" strokeWidth="1.85" />
+      <path
+        className="sakala-save-check"
+        d="M8.3 12.2L10.9 14.8L16.1 9.5"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function InteractiveDeleteIcon({
+  size = 17,
+  active = false,
+  className = '',
+  ...props
+}: DuotoneIconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      className={`sakala-interactive-delete ${active ? 'is-active' : ''} ${className}`.trim()}
+      {...DEFAULT_SVG_PROPS}
+      {...props}
+    >
+      <g className="sakala-trash-lid">
+        <path
+          d="M4.5 7H19.5"
+          stroke="currentColor"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+        />
+        <path
+          d="M9 7V4.8C9 4.2 9.45 3.75 10.05 3.75H13.95C14.55 3.75 15 4.2 15 4.8V7"
+          stroke="currentColor"
+          strokeWidth="1.85"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </g>
+      <path
+        d="M6.5 7.5H17.5L16.75 18.6C16.65 19.65 15.8 20.5 14.75 20.5H9.25C8.2 20.5 7.35 19.65 7.25 18.6L6.5 7.5Z"
+        fill="currentColor"
+        fillOpacity="0.18"
+        stroke="currentColor"
+        strokeWidth="1.85"
+        strokeLinejoin="round"
+      />
+      <path d="M10.2 11V16.6" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+      <path d="M13.8 11V16.6" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+    </svg>
+  );
 }

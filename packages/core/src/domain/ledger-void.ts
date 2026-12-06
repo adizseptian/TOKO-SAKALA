@@ -238,3 +238,229 @@ export function removeProductsCleanly(
     removedSaleCount: (payload.salesRecords || []).length - nextSales.length,
   };
 }
+
+export type HistoryRecordKind =
+  | 'purchase'
+  | 'stock'
+  | 'expense'
+  | 'otherIncome'
+  | 'deposit'
+  | 'ownerWithdrawal';
+
+export interface HistoryCancellationTarget {
+  id: string;
+  recordType: HistoryRecordKind;
+}
+
+export interface RemovedHistoryEntries {
+  purchases: TokoSakalaPayload['purchaseRecords'];
+  stockMovements: TokoSakalaPayload['stockMovements'];
+  salesRecords: TokoSakalaPayload['salesRecords'];
+  expenses: TokoSakalaPayload['expenses'];
+  otherIncomes: NonNullable<TokoSakalaPayload['otherIncomes']>;
+  deposits: TokoSakalaPayload['deposits'];
+  ownerWithdrawals: TokoSakalaPayload['ownerWithdrawals'];
+}
+
+export type HistoryCancellationResult =
+  | {
+      ok: true;
+      nextPayload: TokoSakalaPayload;
+      removedCount: number;
+      removedEntries: RemovedHistoryEntries;
+    }
+  | {
+      ok: false;
+      error: string;
+    };
+
+/**
+ * Membatalkan satu atau beberapa catatan transaksi di periode terbuka secara bersih
+ * dan terintegrasi (misal: membatalkan belanja ikut menghapus stok masuknya,
+ * membatalkan cek stok ikut menghapus penjualan turunannya) lewat proyeksi `record_removed`.
+ */
+export function cancelHistoryEntriesCleanly(
+  payload: TokoSakalaPayload,
+  targets: readonly HistoryCancellationTarget[],
+): HistoryCancellationResult {
+  if (targets.length === 0) {
+    return { ok: false, error: 'Pilih minimal satu catatan riwayat yang akan dihapus.' };
+  }
+
+  const purchaseRemoveIds = new Set<string>();
+  const movementRemoveIds = new Set<string>();
+  const expenseRemoveIds = new Set<string>();
+  const incomeRemoveIds = new Set<string>();
+  const depositRemoveIds = new Set<string>();
+  const withdrawalRemoveIds = new Set<string>();
+  const derivedSaleKeys = new Set<string>();
+
+  const removedPurchases: TokoSakalaPayload['purchaseRecords'] = [];
+  const removedMovements: TokoSakalaPayload['stockMovements'] = [];
+  const removedExpenses: TokoSakalaPayload['expenses'] = [];
+  const removedOtherIncomes: NonNullable<TokoSakalaPayload['otherIncomes']> = [];
+  const removedDeposits: TokoSakalaPayload['deposits'] = [];
+  const removedOwnerWithdrawals: TokoSakalaPayload['ownerWithdrawals'] = [];
+
+  for (const target of targets) {
+    if (!target.id) continue;
+
+    if (target.recordType === 'purchase') {
+      if (purchaseRemoveIds.has(target.id)) continue;
+      const purchase = (payload.purchaseRecords || []).find((p) => p.id === target.id);
+      if (!purchase) continue;
+      if (findClosedPeriodForDate(payload.closedPeriods, purchase.occurredAt)) {
+        return {
+          ok: false,
+          error: 'Catatan belanja berada di periode yang sudah ditutup. Gunakan Tutup & Koreksi di menu Laporan.',
+        };
+      }
+      purchaseRemoveIds.add(purchase.id);
+      removedPurchases.push(purchase);
+      const expectedQty = purchase.packs * purchase.unitsPerPack;
+      const linkedMove = (payload.stockMovements || []).find(
+        (m) =>
+          !movementRemoveIds.has(m.id) &&
+          m.type === 'IN_PURCHASE' &&
+          m.productId === purchase.productId &&
+          m.occurredAt === purchase.occurredAt &&
+          m.quantity === expectedQty,
+      );
+      if (linkedMove) {
+        movementRemoveIds.add(linkedMove.id);
+        removedMovements.push(linkedMove);
+      }
+      continue;
+    }
+
+    if (target.recordType === 'stock') {
+      if (movementRemoveIds.has(target.id)) continue;
+      const mov = (payload.stockMovements || []).find((m) => m.id === target.id);
+      if (!mov) continue;
+      if (findClosedPeriodForDate(payload.closedPeriods, mov.occurredAt)) {
+        return {
+          ok: false,
+          error: 'Catatan stok berada di periode yang sudah ditutup. Gunakan Tutup & Koreksi di menu Laporan.',
+        };
+      }
+      movementRemoveIds.add(mov.id);
+      removedMovements.push(mov);
+      if (mov.type === 'CHECK_ADJUSTMENT') {
+        derivedSaleKeys.add(`${mov.productId}|${mov.occurredAt}`);
+      }
+      continue;
+    }
+
+    if (target.recordType === 'expense') {
+      if (expenseRemoveIds.has(target.id)) continue;
+      const exp = (payload.expenses || []).find((e) => e.id === target.id);
+      if (!exp) continue;
+      if (findClosedPeriodForDate(payload.closedPeriods, exp.occurredAt)) {
+        return {
+          ok: false,
+          error: 'Catatan biaya berada di periode yang sudah ditutup. Gunakan Tutup & Koreksi di menu Laporan.',
+        };
+      }
+      expenseRemoveIds.add(exp.id);
+      removedExpenses.push(exp);
+      continue;
+    }
+
+    if (target.recordType === 'otherIncome') {
+      if (incomeRemoveIds.has(target.id)) continue;
+      const inc = (payload.otherIncomes || []).find((i) => i.id === target.id);
+      if (!inc) continue;
+      if (findClosedPeriodForDate(payload.closedPeriods, inc.occurredAt)) {
+        return {
+          ok: false,
+          error: 'Catatan pemasukan berada di periode yang sudah ditutup. Gunakan Tutup & Koreksi di menu Laporan.',
+        };
+      }
+      incomeRemoveIds.add(inc.id);
+      removedOtherIncomes.push(inc);
+      continue;
+    }
+
+    if (target.recordType === 'deposit') {
+      if (depositRemoveIds.has(target.id)) continue;
+      const dep = (payload.deposits || []).find((d) => d.id === target.id);
+      if (!dep) continue;
+      if (findClosedPeriodForDate(payload.closedPeriods, dep.occurredAt)) {
+        return {
+          ok: false,
+          error: 'Catatan setoran berada di periode yang sudah ditutup. Gunakan Tutup & Koreksi di menu Laporan.',
+        };
+      }
+      depositRemoveIds.add(dep.id);
+      removedDeposits.push(dep);
+      continue;
+    }
+
+    if (target.recordType === 'ownerWithdrawal') {
+      if (withdrawalRemoveIds.has(target.id)) continue;
+      const w = (payload.ownerWithdrawals || []).find((o) => o.id === target.id);
+      if (!w) continue;
+      if (findClosedPeriodForDate(payload.closedPeriods, w.occurredAt)) {
+        return {
+          ok: false,
+          error: 'Catatan prive berada di periode yang sudah ditutup. Gunakan Tutup & Koreksi di menu Laporan.',
+        };
+      }
+      withdrawalRemoveIds.add(w.id);
+      removedOwnerWithdrawals.push(w);
+    }
+  }
+
+  const removedCount =
+    removedPurchases.length +
+    removedMovements.length +
+    removedExpenses.length +
+    removedOtherIncomes.length +
+    removedDeposits.length +
+    removedOwnerWithdrawals.length;
+
+  if (removedCount === 0) {
+    return { ok: false, error: 'Catatan riwayat tidak ditemukan atau tidak dapat dibatalkan.' };
+  }
+
+  const removedSales = (payload.salesRecords || []).filter((s) =>
+    derivedSaleKeys.has(`${s.productId}|${s.occurredAt}`),
+  );
+
+  const nextPayload: TokoSakalaPayload = {
+    ...payload,
+    purchaseRecords: (payload.purchaseRecords || []).filter((p) => !purchaseRemoveIds.has(p.id)),
+    stockMovements: (payload.stockMovements || []).filter((m) => !movementRemoveIds.has(m.id)),
+    salesRecords: (payload.salesRecords || []).filter(
+      (s) => !derivedSaleKeys.has(`${s.productId}|${s.occurredAt}`),
+    ),
+    expenses: (payload.expenses || []).filter((e) => !expenseRemoveIds.has(e.id)),
+    otherIncomes: (payload.otherIncomes || []).filter((i) => !incomeRemoveIds.has(i.id)),
+    deposits: (payload.deposits || []).filter((d) => !depositRemoveIds.has(d.id)),
+    ownerWithdrawals: (payload.ownerWithdrawals || []).filter((w) => !withdrawalRemoveIds.has(w.id)),
+  };
+
+  return {
+    ok: true,
+    nextPayload,
+    removedCount:
+      removedPurchases.length +
+      removedMovements.filter(
+        (m) => !removedPurchases.some((p) => p.productId === m.productId && p.occurredAt === m.occurredAt && m.type === 'IN_PURCHASE'),
+      ).length +
+      removedExpenses.length +
+      removedOtherIncomes.length +
+      removedDeposits.length +
+      removedOwnerWithdrawals.length,
+    removedEntries: {
+      purchases: removedPurchases,
+      stockMovements: removedMovements,
+      salesRecords: removedSales,
+      expenses: removedExpenses,
+      otherIncomes: removedOtherIncomes,
+      deposits: removedDeposits,
+      ownerWithdrawals: removedOwnerWithdrawals,
+    },
+  };
+}
+

@@ -5,7 +5,8 @@ const blocks = [
   { name: "light", selector: ":root", pairs: [
     ["ink on paper", "--ink", "--paper"],
     ["muted on canvas", "--muted", "--canvas"],
-    ["ink on orange action", "#20211f", "--orange"],
+    ["white on emerald CTA", "#ffffff", "--cta-accent"],
+    ["cobalt label on cobalt tint", "--soft-active-fg", "--soft-active-bg"],
     ["ink on lime", "#20211f", "--lime"],
     ["white on blue", "#fffdf6", "--blue"],
     ["success on success surface", "--green", "--green-pale"],
@@ -15,7 +16,8 @@ const blocks = [
   { name: "dark", selector: '[data-theme="dark"]', pairs: [
     ["ink on paper", "--ink", "--paper"],
     ["muted on canvas", "--muted", "--canvas"],
-    ["fixed ink on orange action", "#20211f", "--orange"],
+    ["white on emerald CTA", "#ffffff", "--cta-accent"],
+    ["cobalt label on cobalt tint", "--soft-active-fg", "--soft-active-bg"],
     ["fixed ink on lime", "#20211f", "--lime"],
     ["white on blue", "#fffdf6", "--blue"],
     ["success on success surface", "--green", "--green-pale"],

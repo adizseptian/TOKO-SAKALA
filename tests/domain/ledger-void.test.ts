@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  cancelHistoryEntriesCleanly,
   cancelOperationalRecord,
   cancelStockCheckMovements,
   getProductRemovalImpact,
@@ -217,5 +218,41 @@ describe('ledger-void domain helpers', () => {
 
     const removeRes = removeProductsCleanly(withClosed, ['prod-mie']);
     expect(removeRes.ok).toBe(false);
+  });
+
+  it('cancels batch history entries cleanly including linked purchase IN_PURCHASE and blocks closed periods', () => {
+    const { payload } = makePayloadWithProduct();
+    const res = cancelHistoryEntriesCleanly(payload, [
+      { id: 'pur-1', recordType: 'purchase' },
+      { id: 'exp-laci', recordType: 'expense' },
+    ]);
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+
+    expect(res.removedCount).toBe(2);
+    expect(res.removedEntries.purchases).toHaveLength(1);
+    expect(res.removedEntries.stockMovements.some((m) => m.id === 'mov-buy-1')).toBe(true);
+    expect(res.nextPayload.purchaseRecords).toHaveLength(0);
+    expect(res.nextPayload.stockMovements.some((m) => m.id === 'mov-buy-1')).toBe(false);
+    expect(res.nextPayload.expenses.some((e) => e.id === 'exp-laci')).toBe(false);
+
+    const withClosed: TokoSakalaPayload = {
+      ...payload,
+      closedPeriods: [
+        {
+          id: 'cp-1',
+          periodStart: '2026-12-01T00:00:00.000Z',
+          periodEnd: '2026-12-03T00:00:00.000Z',
+          closedAt: '2026-12-03T01:00:00.000Z',
+          totalSales: 70000,
+          totalExpenses: 15000,
+          totalDeposits: 0,
+          finalCashBalance: 61000,
+          isLocked: true,
+        },
+      ],
+    };
+    const blocked = cancelHistoryEntriesCleanly(withClosed, [{ id: 'pur-1', recordType: 'purchase' }]);
+    expect(blocked.ok).toBe(false);
   });
 });

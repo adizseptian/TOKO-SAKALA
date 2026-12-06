@@ -212,7 +212,7 @@ export function DepositCyclesView({
                 <>
                   <div className="cycle-result-row">
                     <span>Sisa setoran perlu diserahkan</span>
-                    <strong style={{ color: cycle.expectedDeposit > 0 ? 'var(--orange)' : 'var(--green)' }}>
+                    <strong style={{ color: cycle.expectedDeposit > 0 ? 'var(--amber)' : 'var(--green)' }}>
                       Rp {fmt(cycle.expectedDeposit)}
                     </strong>
                   </div>

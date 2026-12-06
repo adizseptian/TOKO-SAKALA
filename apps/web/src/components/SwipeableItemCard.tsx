@@ -1,6 +1,7 @@
-import { useState, type ReactNode } from 'react';
-import { Check, Pencil, Trash2 } from 'lucide-react';
+import { useRef, useState, type ReactNode } from 'react';
+import { Check, Pencil } from 'lucide-react';
 import { useNativeGestures } from '@/hooks/useNativeGestures';
+import { InteractiveDeleteIcon } from './DuotoneIcons';
 
 export interface SwipeableItemCardProps {
   children: ReactNode;
@@ -38,6 +39,7 @@ export function SwipeableItemCard({
 }: SwipeableItemCardProps) {
   const [offsetX, setOffsetX] = useState(0);
   const [actionsRevealed, setActionsRevealed] = useState(false);
+  const hasPulsedRef = useRef(false);
 
   const hasDrawerActions = Boolean(onQuickEdit || onQuickDelete);
   const drawerActionCount = (onQuickEdit ? 1 : 0) + (onQuickDelete ? 1 : 0);
@@ -54,9 +56,19 @@ export function SwipeableItemCard({
       const raw = base + dx;
       const minX = hasLeftSwipe ? -(Math.max(revealedWidth, 96) + 16) : 0;
       const maxX = hasRightAction || actionsRevealed ? 104 : 0;
-      setOffsetX(Math.max(minX, Math.min(maxX, raw)));
+      const next = Math.max(minX, Math.min(maxX, raw));
+      if (next <= -64 && !hasPulsedRef.current) {
+        hasPulsedRef.current = true;
+        if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+          navigator.vibrate(12);
+        }
+      } else if (next > -48) {
+        hasPulsedRef.current = false;
+      }
+      setOffsetX(next);
     },
     onSwipeRight: () => {
+      hasPulsedRef.current = false;
       if (actionsRevealed) {
         setOffsetX(0);
         setActionsRevealed(false);
@@ -69,6 +81,7 @@ export function SwipeableItemCard({
       setActionsRevealed(false);
     },
     onSwipeLeft: () => {
+      hasPulsedRef.current = false;
       if (onDirectSwipeLeft) {
         setOffsetX(0);
         setActionsRevealed(false);
@@ -83,12 +96,14 @@ export function SwipeableItemCard({
       }
     },
     onSwipeCancel: () => {
+      hasPulsedRef.current = false;
       setOffsetX(actionsRevealed ? -revealedWidth : 0);
     },
     onHold,
   });
 
   const closeActions = () => {
+    hasPulsedRef.current = false;
     setOffsetX(0);
     setActionsRevealed(false);
   };
@@ -105,7 +120,7 @@ export function SwipeableItemCard({
       {onDirectSwipeLeft && offsetX < -6 && (
         <div className="swipe-bg-left" aria-hidden="true">
           <div className="swipe-action-btn delete">
-            <Trash2 size={15} />
+            <InteractiveDeleteIcon size={17} active={offsetX <= -36} />
             <span>{leftHintLabel}</span>
           </div>
         </div>
@@ -137,7 +152,7 @@ export function SwipeableItemCard({
               }}
               aria-label={deleteLabel}
             >
-              <Trash2 size={15} />
+              <InteractiveDeleteIcon size={17} active={offsetX <= -36 || actionsRevealed} />
               <span>{deleteLabel}</span>
             </button>
           )}
