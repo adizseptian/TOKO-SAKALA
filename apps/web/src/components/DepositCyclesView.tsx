@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronDown, ChevronUp, History, Package, ShoppingCart, Sparkles } from 'lucide-react';
+import { ChevronDown, ChevronUp, Coins, History, Package, ShoppingCart } from 'lucide-react';
 import type { DepositCycleSummary } from '@/domain/deposit-cycles';
 
 interface DepositCyclesViewProps {
@@ -58,7 +58,7 @@ export function DepositCyclesView({
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+    <div className="cycle-card-list">
       {meaningfulCycles.map((cycle) => {
         const key = `cycle-${cycle.cycleNumber}`;
         const isExpanded = expandedCycleKey === key;
@@ -307,7 +307,7 @@ export function DepositCyclesView({
                     {cycle.otherIncomesList.map((inc) => (
                       <div key={inc.id} className="cycle-detail-item">
                         <span>
-                          <Sparkles size={12} style={{ verticalAlign: 'middle', marginRight: '4px' }} />
+                          <Coins size={12} style={{ verticalAlign: 'middle', marginRight: '4px', color: 'var(--green)' }} />
                           {inc.name} ({inc.quantity}x)
                         </span>
                         <span className="tabular-nums is-positive">+Rp {fmt(inc.totalAmount)}</span>

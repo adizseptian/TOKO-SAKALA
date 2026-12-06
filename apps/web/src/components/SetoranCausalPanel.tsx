@@ -2,9 +2,9 @@ import { useMemo, useState } from 'react';
 import {
   ChevronDown,
   ChevronUp,
+  Coins,
   Plus,
   ReceiptText,
-  Sparkles,
 } from 'lucide-react';
 import { InteractiveDeleteIcon } from './DuotoneIcons';
 import {
@@ -217,7 +217,7 @@ export function SetoranCausalPanel({
               aria-pressed={activeDrawer === 'JASA'}
               onClick={() => toggleDrawer('JASA')}
             >
-              <Sparkles size={12} />
+              <Coins size={13} />
               <span>+ Jasa</span>
             </button>
           </div>
@@ -362,7 +362,7 @@ export function SetoranCausalPanel({
         <div className="setoran-causal-inline-form">
           <div className="slip-drawer-header">
             <div className="drawer-header-left">
-              <Sparkles size={14} color="var(--green)" />
+              <Coins size={14} color="var(--green)" />
               <span className="drawer-header-title">Catat Pemasukan / Jasa</span>
             </div>
             <button

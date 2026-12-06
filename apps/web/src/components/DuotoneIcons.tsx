@@ -519,6 +519,7 @@ export function InteractiveSaveIcon({
       <path
         className="sakala-save-check"
         d="M8.3 12.2L10.9 14.8L16.1 9.5"
+        pathLength={1}
         stroke="currentColor"
         strokeWidth="2.2"
         strokeLinecap="round"

@@ -1,4 +1,4 @@
-import { Boxes, Plus, Sparkles } from 'lucide-react';
+import { Boxes, Database, Plus } from 'lucide-react';
 
 interface OnboardingEmptyCardProps {
   contextTitle?: string;
@@ -62,7 +62,7 @@ export function OnboardingEmptyCard({
           onClick={onLoadSampleData}
           disabled={!canMutate || isBusy}
         >
-          <Sparkles size={16} />
+          <Database size={16} />
           <span>{isBusy ? 'Memuat contoh...' : 'Coba Data Contoh 1 Minggu'}</span>
         </button>
       </div>
