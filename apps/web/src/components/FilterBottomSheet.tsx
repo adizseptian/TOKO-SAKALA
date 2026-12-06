@@ -135,15 +135,16 @@ export function FilterBottomSheet({
             onReset();
             onOpenChange(false);
           }}
-          style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
+          style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px', minHeight: '48px' }}
         >
-          <RotateCcw size={14} />
+          <RotateCcw size={15} />
           <span>Reset Filter</span>
         </button>
         <button
           type="button"
           className="btn btn-primary"
           onClick={() => onOpenChange(false)}
+          style={{ minHeight: '48px' }}
         >
           Terapkan
         </button>

@@ -9,7 +9,7 @@ import {
   CheckCircle2, XCircle, Download, Upload, Undo2,
   Info, ArrowUpDown, Printer, Pencil, Coins, ReceiptText, Scale,
   Boxes, ArrowLeftRight, TrendingUp, TrendingDown, ArrowUpRight, ArrowDownRight,
-  Trash2, CheckSquare, Square, RotateCcw
+  Trash2, CheckSquare, Square, RotateCcw, X, PackageX
 } from 'lucide-react';
 import { readEvents, appendEventsBatch, toLedgerEvent, checkApiReady, checkOwnerSessionStatus, createOwnerSession, endOwnerSession, ApiError, type ApiEvent } from '@/api/client';
 import { classifyTransactionRecovery, type PendingTransactionEvent } from '@/api/transactionRecovery';
@@ -455,6 +455,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
     tone?: 'danger' | 'primary';
     onConfirm: () => void | Promise<void>;
   } | null>(null);
+  const [selectedCatalogProductDetail, setSelectedCatalogProductDetail] = useState<ProductItem | null>(null);
 
   // Quick Restok Modal (terhubung langsung dari Cek Sisa Stok & Katalog)
   const [showQuickRestokModal, setShowQuickRestokModal] = useState<boolean>(false);
@@ -512,6 +513,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
 
   // Barang Rusak State (Rusak, Cacat, Dimakan Tikus)
   const [showDamageModal, setShowDamageModal] = useState<boolean>(false);
+  const [showDamageProductSheet, setShowDamageProductSheet] = useState<boolean>(false);
   const [damageProductId, setDamageProductId] = useState<string>('');
   const [damageQty, setDamageQty] = useState<number>(1);
   const [damageReason, setDamageReason] = useState<'rusak' | 'cacat' | 'dimakan tikus'>('rusak');
@@ -670,6 +672,8 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
     showRiwayatFilterSheet ||
     showTimelineFilterSheet ||
     showPackPickerSheet ||
+    Boolean(selectedCatalogProductDetail) ||
+    showDamageProductSheet ||
     confirmActionSheet
   );
 
@@ -3206,16 +3210,16 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
 
     return (
       <div className="screen-reveal">
-        {/* Ringkasan Katalog & Nilai Stok Real */}
+        {/* Ringkasan Katalog 1 Baris 3 Kolom */}
         <div className="katalog-summary-strip">
           <div className="katalog-summary-cell">
             <span className="katalog-summary-label">Produk</span>
             <strong className="katalog-summary-val tabular-nums">{activeCatalogList.length} jenis</strong>
           </div>
           <div className="katalog-summary-cell">
-            <span className="katalog-summary-label">Stok Tersedia</span>
+            <span className="katalog-summary-label">Tersedia</span>
             <strong className="katalog-summary-val tabular-nums">
-              {stockedItemCount} <span style={{ fontWeight: 650, color: 'var(--muted)', fontSize: '11px' }}>({emptyItemCount} habis)</span>
+              {stockedItemCount} <span style={{ fontWeight: 500, color: 'var(--muted)', fontSize: '12px' }}>({emptyItemCount} habis)</span>
             </strong>
           </div>
           <div className="katalog-summary-cell">
@@ -3319,18 +3323,19 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                           const stockPool = activeStoreSummary.stockByProduct.get(prod.id);
                           const avail = stockPool?.availableUnits ?? 0;
                           const hasBaseline = hasRecordedStock(prod.id);
-                          const breakdown = formatPhysicalBreakdown(avail, prod.packSize, prod.unit);
                           const unitClean = formatCatalogUnitDisplay(prod.unit, prod.packSize);
-                          const avgUnitCost = stockPool?.latestUnitCost
-                            ?? (prod.costPerPack !== null && prod.costPerPack !== undefined && prod.packSize > 0
-                              ? Math.round(prod.costPerPack / prod.packSize)
-                              : null);
-                          const unitProfit = avgUnitCost !== null ? prod.sellingPricePerUnit - avgUnitCost : null;
-                          const stockRetailValue = avail * prod.sellingPricePerUnit;
                           const isSelected = selectedKatalogIds.has(prod.id);
                           const isRestockedItem = stockIntelligence.restockedProductIds.has(prod.id);
                           const isInactive = prod.active === false;
-                          const removalImpact = isInactive ? getProductRemovalImpact(docPayload, prod.id) : null;
+
+                          const toggleRowSelect = () => {
+                            setSelectedKatalogIds((prev) => {
+                              const next = new Set(prev);
+                              if (next.has(prod.id)) next.delete(prod.id);
+                              else next.add(prod.id);
+                              return next;
+                            });
+                          };
 
                           return (
                             <SwipeableItemCard
@@ -3355,24 +3360,27 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                               }}
                             >
                               <article className={`katalog-card ${isInactive ? 'is-archived' : ''}`}>
-                                <div className="katalog-card-head">
+                                {katalogMultiSelect && (
+                                  <input
+                                    type="checkbox"
+                                    className="bulk-select-checkbox"
+                                    checked={isSelected}
+                                    aria-label={`Pilih ${prod.name}`}
+                                    onChange={toggleRowSelect}
+                                  />
+                                )}
+                                <button
+                                  type="button"
+                                  className="katalog-row-main-btn"
+                                  onClick={() => {
+                                    if (katalogMultiSelect) {
+                                      toggleRowSelect();
+                                    } else {
+                                      setSelectedCatalogProductDetail(prod);
+                                    }
+                                  }}
+                                >
                                   <div className="katalog-card-identity">
-                                    {katalogMultiSelect && (
-                                      <input
-                                        type="checkbox"
-                                        className="bulk-select-checkbox"
-                                        checked={isSelected}
-                                        aria-label={`Pilih ${prod.name}`}
-                                        onChange={() => {
-                                          setSelectedKatalogIds((prev) => {
-                                            const next = new Set(prev);
-                                            if (next.has(prod.id)) next.delete(prod.id);
-                                            else next.add(prod.id);
-                                            return next;
-                                          });
-                                        }}
-                                      />
-                                    )}
                                     <div className="product-medallion product-thumb-image" aria-hidden="true">
                                       {prod.icon}
                                     </div>
@@ -3386,7 +3394,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                                           <span className="intel-restok-badge">+Restok</span>
                                         )}
                                         {prod.isSample && (
-                                          <span className="tag-chip-contoh" style={{ fontSize: '10px', fontWeight: 800, padding: '1px 5px', borderRadius: '5px', border: '1px solid var(--border-hairline)', flexShrink: 0 }}>
+                                          <span className="tag-chip-contoh" style={{ fontSize: '12px', fontWeight: 700, padding: '1px 6px', borderRadius: '6px', flexShrink: 0 }}>
                                             Contoh
                                           </span>
                                         )}
@@ -3395,133 +3403,19 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                                         <span>{prod.category}</span>
                                         <span style={{ opacity: 0.4 }}>·</span>
                                         <span>{unitClean}</span>
-                                        {prod.discountDay && prod.discountPerUnit ? (
-                                          <>
-                                            <span style={{ opacity: 0.4 }}>·</span>
-                                            <span className="katalog-discount-inline">
-                                              Diskon {prod.discountDay} −Rp {new Intl.NumberFormat('id-ID').format(prod.discountPerUnit)}
-                                            </span>
-                                          </>
-                                        ) : null}
                                       </div>
                                     </div>
                                   </div>
 
-                                  <span className={`katalog-stock-badge tabular-nums ${!hasBaseline ? 'unrecorded' : avail > 0 ? 'ready' : 'empty'}`}>
-                                    {!hasBaseline ? 'Belum ada stok' : avail > 0 ? `${avail} pcs` : 'Habis'}
-                                  </span>
-                                </div>
-
-                                {/* 3-Kolom Data Riil */}
-                                <div className="katalog-metrics-grid">
-                                  <div className="katalog-metric-cell">
-                                    <span className="katalog-metric-kicker">Stok Nyata</span>
-                                    <strong className="katalog-metric-val tabular-nums">
-                                      {avail} pcs
-                                    </strong>
-                                    <span className="katalog-metric-sub">
-                                      {breakdown ?? (hasBaseline ? 'Eceran' : 'Isi stok awal / belanja')}
+                                  <div className="katalog-row-right">
+                                    <span className={`katalog-stock-badge tabular-nums ${!hasBaseline ? 'unrecorded' : avail > 0 ? 'ready' : 'empty'}`}>
+                                      {!hasBaseline ? 'Belum ada stok' : avail > 0 ? `${avail} pcs` : 'Habis'}
+                                    </span>
+                                    <span className="katalog-row-rp tabular-nums">
+                                      Rp {new Intl.NumberFormat('id-ID').format(prod.sellingPricePerUnit)}
                                     </span>
                                   </div>
-
-                                  <div className="katalog-metric-cell">
-                                    <span className="katalog-metric-kicker">Modal → Jual / pcs</span>
-                                    <strong className="katalog-metric-val tabular-nums">
-                                      {avgUnitCost !== null
-                                        ? `Rp ${new Intl.NumberFormat('id-ID').format(avgUnitCost)} → ${new Intl.NumberFormat('id-ID').format(prod.sellingPricePerUnit)}`
-                                        : `Jual Rp ${new Intl.NumberFormat('id-ID').format(prod.sellingPricePerUnit)}`}
-                                    </strong>
-                                    <span className="katalog-metric-sub" style={{ color: unitProfit !== null && unitProfit >= 0 ? 'var(--green)' : 'var(--muted)' }}>
-                                      {unitProfit !== null
-                                        ? `Untung Rp ${new Intl.NumberFormat('id-ID').format(unitProfit)}/pcs`
-                                        : 'Modal belum diisi'}
-                                    </span>
-                                  </div>
-
-                                  <div className="katalog-metric-cell">
-                                    <span className="katalog-metric-kicker">Potensi Jual</span>
-                                    <strong className="katalog-metric-val tabular-nums">
-                                      Rp {new Intl.NumberFormat('id-ID').format(stockRetailValue)}
-                                    </strong>
-                                    <span className="katalog-metric-sub">
-                                      {avail > 0 ? 'Dari sisa rak' : 'Stok 0 pcs'}
-                                    </span>
-                                  </div>
-                                </div>
-
-                                {/* 3 Aksi Kausal Langsung */}
-                                <div className="katalog-actions-row">
-                                  {isInactive ? (
-                                    <>
-                                      <button
-                                        type="button"
-                                        className="katalog-action-btn primary"
-                                        disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
-                                        onClick={() => requestReactivateProducts([prod.id], prod.name)}
-                                      >
-                                        <RotateCcw size={13} />
-                                        <span>Aktifkan</span>
-                                      </button>
-                                      <button
-                                        type="button"
-                                        className="katalog-action-btn danger"
-                                        disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing || Boolean(removalImpact?.hasClosedPeriodHistory)}
-                                        title={removalImpact?.hasClosedPeriodHistory ? 'Produk punya catatan di periode ditutup' : `Hapus produk ${prod.name}`}
-                                        onClick={() => requestRemoveProducts([prod.id], prod.name)}
-                                      >
-                                        <Trash2 size={13} />
-                                        <span>{removalImpact?.hasClosedPeriodHistory ? 'Terkunci' : 'Hapus'}</span>
-                                      </button>
-                                      <button
-                                        type="button"
-                                        className="katalog-action-btn"
-                                        onClick={() => openEditProductModal(prod)}
-                                        aria-label={`Ubah produk ${prod.name}`}
-                                      >
-                                        <Pencil size={13} />
-                                        <span>Ubah</span>
-                                      </button>
-                                    </>
-                                  ) : (
-                                    <>
-                                      <button
-                                        type="button"
-                                        className="katalog-action-btn primary"
-                                        onClick={() => openCatatForProduct(prod)}
-                                      >
-                                        <ShoppingCart size={13} />
-                                        <span>+ Belanja</span>
-                                      </button>
-                                      <button
-                                        type="button"
-                                        className="katalog-action-btn"
-                                        onClick={() => openCheckStockForProduct(prod)}
-                                      >
-                                        <Boxes size={13} />
-                                        <span>Cek Sisa</span>
-                                      </button>
-                                      <button
-                                        type="button"
-                                        className="katalog-action-btn"
-                                        onClick={() => openEditProductModal(prod)}
-                                        aria-label={`Ubah produk ${prod.name}`}
-                                      >
-                                        <Pencil size={13} />
-                                        <span>Ubah</span>
-                                      </button>
-                                      <button
-                                        type="button"
-                                        className="katalog-action-btn danger"
-                                        disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
-                                        onClick={() => requestRemoveProducts([prod.id], prod.name)}
-                                        aria-label={`Hapus produk ${prod.name}`}
-                                        title="Hapus produk"
-                                      >
-                                        <Trash2 size={14} />
-                                      </button>
-                                    </>
-                                  )}
-                                </div>
+                                </button>
                               </article>
                             </SwipeableItemCard>
                           );
@@ -3567,10 +3461,10 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
           </>
         )}
 
-        {/* Katalog Multi-Select Bulk Action Bar */}
+        {/* Katalog Multi-Select Single-Row Floating Bar */}
         {katalogMultiSelect && selectedKatalogIds.size > 0 && (
           <div className="bulk-floating-bar" role="region" aria-label="Aksi massal katalog">
-            <span className="tabular-nums" style={{ fontSize: '12.5px', fontWeight: 850 }}>
+            <span className="bulk-floating-count">
               {selectedKatalogIds.size} dipilih
             </span>
             <div className="bulk-floating-actions">
@@ -3581,7 +3475,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
                   onClick={() => requestReactivateProducts(Array.from(selectedKatalogIds))}
                 >
-                  Aktifkan ({selectedKatalogIds.size})
+                  Aktifkan
                 </button>
               ) : (
                 <>
@@ -3609,7 +3503,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                       showToast(`${ids.length} barang ditandai sudah dicek ✓`);
                     }}
                   >
-                    Tandai Dicek
+                    Dicek
                   </button>
                   <button
                     type="button"
@@ -3617,7 +3511,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                     disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
                     onClick={() => requestArchiveProducts(Array.from(selectedKatalogIds))}
                   >
-                    Nonaktifkan ({selectedKatalogIds.size})
+                    Nonaktif
                   </button>
                 </>
               )}
@@ -3627,17 +3521,18 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                 disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
                 onClick={() => requestRemoveProducts(Array.from(selectedKatalogIds))}
               >
-                Hapus Permanen ({selectedKatalogIds.size})
+                Hapus
               </button>
               <button
                 type="button"
                 className="bulk-bar-btn"
+                aria-label="Tutup pilihan massal"
                 onClick={() => {
                   setKatalogMultiSelect(false);
                   setSelectedKatalogIds(new Set());
                 }}
               >
-                Batal
+                <X size={15} />
               </button>
             </div>
           </div>
@@ -3653,17 +3548,17 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
       {!ownerSessionChecked || !ownerAuthenticated ? (
         <div role="dialog" aria-modal="true" aria-labelledby="owner-auth-title" style={{
           position: 'fixed', inset: 0, zIndex: 20000, display: 'grid', placeItems: 'center',
-          padding: '16px', background: 'rgba(32, 33, 31, 0.84)'
+          padding: '16px', background: 'rgba(15, 23, 42, 0.78)'
         }}>
           <form onSubmit={handleOwnerLogin} style={{
             width: '100%', maxWidth: '380px', boxSizing: 'border-box', padding: '24px',
-            border: '1.5px solid var(--ink)', borderRadius: '18px',
-            background: 'var(--paper)', color: 'var(--ink)', boxShadow: '0 2px 0 var(--ink)'
+            border: '1px solid var(--border-hairline)', borderRadius: '20px',
+            background: 'var(--paper)', color: 'var(--ink)', boxShadow: 'var(--shadow-lg)'
           }}>
-            <div style={{ width: '48px', height: '48px', borderRadius: '12px', background: 'var(--canvas)', color: 'var(--orange)', display: 'grid', placeItems: 'center', marginBottom: '18px' }}>
+            <div style={{ width: '48px', height: '48px', borderRadius: '14px', background: 'var(--soft-active-bg)', color: 'var(--cta-accent)', display: 'grid', placeItems: 'center', marginBottom: '18px' }}>
               <KeyRound size={23} />
             </div>
-            <h1 id="owner-auth-title" style={{ margin: '0 0 8px', fontSize: '21px', fontWeight: 900, color: 'var(--ink)' }}>Akses Pemilik TOKO SAKALA</h1>
+            <h1 id="owner-auth-title" style={{ margin: '0 0 8px', fontSize: '20px', fontWeight: 700, color: 'var(--ink)' }}>Akses Pemilik TOKO SAKALA</h1>
             {!ownerSessionChecked ? (
               <p style={{ margin: 0, color: 'var(--muted)', fontSize: '13px' }}>Memeriksa sesi keamanan...</p>
             ) : (
@@ -3674,16 +3569,16 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                     Mode pratinjau aktif: masukkan kunci apa saja untuk masuk.
                   </p>
                 )}
-                <label htmlFor="owner-api-key" style={{ display: 'block', marginBottom: '7px', fontSize: '12px', fontWeight: 800, color: 'var(--ink)' }}>Kunci akses pemilik</label>
+                <label htmlFor="owner-api-key" style={{ display: 'block', marginBottom: '7px', fontSize: '12px', fontWeight: 700, color: 'var(--ink)' }}>Kunci akses pemilik</label>
                 <input id="owner-api-key" type="password" autoComplete="current-password" value={ownerKeyInput}
                   onChange={e => setOwnerKeyInput(e.target.value)} required
-                  style={{ width: '100%', minHeight: '48px', boxSizing: 'border-box', border: '1.5px solid var(--line)', borderRadius: '10px', padding: '0 12px', fontSize: '15px', background: 'var(--paper)', color: 'var(--ink)' }}
+                  style={{ width: '100%', minHeight: '48px', boxSizing: 'border-box', border: '1px solid var(--border-hairline)', borderRadius: '14px', padding: '0 14px', fontSize: '15px', background: 'var(--surface-inset)', color: 'var(--ink)' }}
                   placeholder="Masukkan kunci akses" />
                 {ownerAuthError && <p role="alert" style={{ color: 'var(--red)', fontSize: '12px', margin: '10px 0 0' }}>{ownerAuthError}</p>}
                 <button type="submit" disabled={ownerAuthBusy || !ownerKeyInput.trim()} style={{
-                  width: '100%', minHeight: '48px', marginTop: '16px', border: '1.5px solid var(--ink)', borderRadius: '10px',
-                  background: 'var(--orange)', color: '#20211f', fontWeight: 850, fontSize: '14px',
-                  boxShadow: '0 2px 0 var(--ink)', opacity: ownerAuthBusy ? .7 : 1
+                  width: '100%', minHeight: '48px', marginTop: '16px', border: 'none', borderRadius: '14px',
+                  background: 'var(--cta-accent)', color: '#ffffff', fontWeight: 600, fontSize: '14px',
+                  boxShadow: '0 4px 12px rgba(234, 88, 12, 0.22)', opacity: ownerAuthBusy ? 0.7 : 1
                 }}>{ownerAuthBusy ? 'Memverifikasi...' : 'Masuk ke TOKO SAKALA'}</button>
               </>
             )}
@@ -3770,11 +3665,11 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
           </button>
           <button
             type="button"
-            className={`rail-nav-btn ${primaryTab === 'lainnya' ? 'active' : ''}`}
-            aria-current={primaryTab === 'lainnya' ? 'page' : undefined}
+            className={`rail-nav-btn ${currentScreen === 'lainnya' ? 'active' : ''}`}
+            aria-current={currentScreen === 'lainnya' ? 'page' : undefined}
             onClick={() => navigateToScreen('lainnya')}
           >
-            <DuotoneLainnyaIcon size={18} active={primaryTab === 'lainnya'} />
+            <DuotoneLainnyaIcon size={18} active={currentScreen === 'lainnya'} />
             <span>Semua Alat</span>
           </button>
         </nav>
@@ -3790,12 +3685,12 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
               background: !syncStatus.isOnline || syncStatus.lastError
                 ? 'var(--red)'
                 : syncStatus.isSyncing
-                ? 'var(--orange)'
+                ? 'var(--cta-accent)'
                 : serverDataLoaded
                 ? 'var(--green)'
                 : 'var(--amber)'
             }} />
-            <span style={{ fontSize: '11px', fontWeight: 800 }}>
+            <span style={{ fontSize: '12px', fontWeight: 600 }}>
               {!syncStatus.isOnline
                 ? 'Koneksi terputus'
                 : syncStatus.lastError
@@ -3810,35 +3705,16 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
 
       {/* Main Content Viewport */}
       <main id="main" className="main-content">
-        {/* Mobile Header (Only on Beranda) */}
+        {/* Top App Bar (56px, Beranda) */}
         {currentScreen === 'beranda' && (
-          <header className="mobile-head" style={{ padding: '14px 0 12px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <div className="brand-insignia" aria-hidden="true">
+          <header className="mobile-head">
+            <div className="mobile-head-brand-group">
+              <div className="brand-squircle" aria-hidden="true">
                 TS
               </div>
               <div>
-                <div className="mobile-brand" style={{ fontSize: '16px', lineHeight: 1.1 }}>
-                  TOKO SAKALA
-                </div>
-                <div style={{ fontSize: '11px', fontWeight: 800, color: 'var(--muted)' }}>
-                  Pembukuan Toko
-                </div>
-              </div>
-              <div
-                className="live-pulse-beacon"
-                title={!syncStatus.isOnline ? 'Koneksi internet terputus' : syncStatus.lastError ? 'Data toko belum siap' : syncStatus.isSyncing ? 'Memuat data toko' : serverDataLoaded ? 'Data toko siap digunakan' : 'Menghubungkan ke data toko'}
-              >
-                <span className={`pulse-dot ${!syncStatus.isOnline || syncStatus.lastError ? 'rose' : syncStatus.isSyncing || !serverDataLoaded ? 'amber' : 'emerald'}`} />
-                <span>
-                  {!syncStatus.isOnline
-                    ? 'Koneksi putus'
-                    : syncStatus.lastError
-                    ? 'Perlu coba lagi'
-                    : syncStatus.isSyncing
-                    ? 'Memuat...'
-                    : serverDataLoaded ? 'Data siap' : 'Menghubungkan'}
-                </span>
+                <div className="mobile-brand">TOKO SAKALA</div>
+                <div className="mobile-brand-sub">Pembukuan Toko</div>
               </div>
             </div>
             <div className="mobile-head-actions">
@@ -3848,7 +3724,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                 aria-label="Notifikasi"
                 onClick={() => showToast('Tidak ada notifikasi baru hari ini.')}
               >
-                <Bell size={17} />
+                <Bell size={18} />
               </button>
               <button
                 type="button"
@@ -3891,19 +3767,19 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
               </div>
 
               {currentScreen === 'stok' && (
-                <div className="screen-header-actions">
+                <div className="stok-header-pills">
                   <button
                     type="button"
-                    className="btn-header-add"
+                    className="stok-pill-primary"
                     onClick={openAddProductModal}
                     aria-label="Tambah produk baru"
                   >
-                    <Plus size={14} strokeWidth={2.6} />
+                    <Plus size={14} strokeWidth={2.5} />
                     <span>Produk</span>
                   </button>
                   <button
                     type="button"
-                    className="btn-damage-quick"
+                    className="stok-pill-danger"
                     onClick={() => {
                       if (catalogList.length === 0) {
                         showToast('Tambahkan barang dulu lewat tombol + Produk.');
@@ -3921,9 +3797,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                     }}
                     aria-label="Catat barang rusak"
                   >
-                    <span className="damage-icon-plate">
-                      <Package size={13} />
-                    </span>
+                    <PackageX size={14} />
                     <span>Rusak</span>
                   </button>
                 </div>
@@ -3978,37 +3852,61 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
         })()}
 
         {/* ======================================================== */}
-        {/* ======================================================== */}
-        {/* SCREEN 1: BERANDA (STREAMLINED TOKO MODE)                */}
+        {/* SCREEN 1: BERANDA (FIGMA CHROMATIC BENTO GLASS)          */}
         {/* ======================================================== */}
         {currentScreen === 'beranda' && (() => {
           const recordedCount = catalogList.filter(p => hasRecordedStock(p.id)).length;
           const totalCount = catalogList.length;
+          const needsReview = storeSummary.certainty !== 'PASTI';
+          const hasOutstandingHandover = storeSummary.remainingDeposit > 0;
+          const statusPillText = needsReview
+            ? 'Perlu Dicek • Sisa belum lengkap'
+            : hasOutstandingHandover
+            ? 'Menunggu Setoran'
+            : 'Semua Cocok';
 
           return (
             <div>
-              {/* Sapaan Header + Chronometer Date */}
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '10px', gap: '8px' }}>
-                <div>
-                  <h1 style={{ fontSize: '18px', fontWeight: 950, margin: '0 0 2px 0', letterSpacing: '-0.02em' }}>Ringkasan Toko</h1>
-                  <span style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 600 }}>Pantau kas masuk, sisa stok, dan setoran kasir</span>
-                </div>
-                <div style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '5px',
-                  fontSize: '11px',
-                  fontWeight: 800,
-                  padding: '4px 9px',
-                  borderRadius: '8px',
-                  background: 'var(--paper)',
-                  border: '1px solid var(--line)',
-                  color: 'var(--ink)',
-                  flexShrink: 0,
-                }}>
-                  <Calendar size={12} color="var(--orange)" />
-                  <span>{new Intl.DateTimeFormat('id-ID', { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date())}</span>
-                </div>
+              {/* Header Judul, Tanggal & Pemilih Periode */}
+              <div className="home-header-row">
+                <h1 className="home-page-title">Ringkasan Toko</h1>
+                <button
+                  type="button"
+                  className="home-date-pill"
+                  onClick={() => setShowRingkasanDatePicker(true)}
+                  aria-label="Pilih tanggal ringkasan"
+                >
+                  <Calendar size={13} color="var(--cta-accent)" />
+                  <span>
+                    {new Intl.DateTimeFormat('id-ID', {
+                      weekday: 'short',
+                      day: 'numeric',
+                      month: 'short',
+                    }).format(parseLocalDateKey(ringkasanAnchorDate) ?? new Date())}
+                  </span>
+                </button>
+              </div>
+              <p className="home-page-subtitle">Pantau kas masuk, sisa stok, dan setoran kasir</p>
+
+              <div className="home-period-pills" role="group" aria-label="Pilih periode ringkasan">
+                {(
+                  [
+                    { key: 'HARI', label: 'Hari' },
+                    { key: 'MINGGU', label: 'Minggu' },
+                    { key: 'BULAN', label: 'Bulan' },
+                    { key: 'TAHUN', label: 'Tahun' },
+                  ] as const
+                ).map(item => (
+                  <button
+                    key={item.key}
+                    type="button"
+                    className={`home-period-pill ${ringkasanPeriod === item.key ? 'active' : ''}`}
+                    aria-pressed={ringkasanPeriod === item.key}
+                    onClick={() => setRingkasanPeriod(item.key)}
+                  >
+                    {item.label}
+                  </button>
+                ))}
               </div>
 
               {catalogList.length === 0 && (
@@ -4020,72 +3918,85 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                 />
               )}
 
-              {/* Priority task: simple status, one amount, one next action */}
-              {(() => {
-                const needsReview = storeSummary.certainty !== 'PASTI';
-                const hasOutstandingHandover = storeSummary.remainingDeposit > 0;
-                const priorityLabel = needsReview
-                  ? 'PERLU DIPERIKSA'
-                  : hasOutstandingHandover
-                  ? 'MENUNGGU SETORAN'
-                  : 'TIDAK ADA SISA SETORAN';
-                const priorityTitle = needsReview
-                  ? 'Periksa data toko'
-                  : hasOutstandingHandover
-                  ? 'Sisa setoran perlu diterima'
-                  : 'Tidak ada sisa setoran';
-                return (
-                  <section className={`home-priority-panel ${needsReview ? 'is-review' : hasOutstandingHandover ? 'is-pending' : 'is-clear'}`}
-                    aria-labelledby="home-priority-title">
-                    <div className="home-priority-top">
-                      <div>
-                        <span className="home-priority-status">{priorityLabel}</span>
-                        <h2 id="home-priority-title" className="home-priority-title">{priorityTitle}</h2>
-                      </div>
-                      <InfoButton
-                        label="Penjelasan sisa setoran"
-                        onClick={() => setDetailModal({
-                          title: 'Sisa Setoran',
-                          formula: 'Uang siap diserahkan − setoran yang sudah diterima',
-                          rows: [
-                            { label: 'Uang siap diserahkan', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.expectedDeposit)}` },
-                            { label: 'Setoran yang sudah diterima', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.totalDeposits)}`, isNegative: true },
-                            { label: 'Sisa setoran', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.remainingDeposit)}`, isHighlight: true },
-                          ],
-                          note: 'Angka ini mengikuti hasil perhitungan toko. Bila data stok atau catatan belum pasti, periksa dulu sebelum menyimpulkan jumlah setoran.',
-                        })}
-                      />
-                    </div>
-                    <div className="home-priority-value-label">
-                      {needsReview ? 'Perkiraan sisa setoran' : 'Sisa setoran belum diterima'}
-                    </div>
-                    <div className="home-priority-value">
-                      {needsReview ? '≈ ' : ''}Rp {new Intl.NumberFormat('id-ID').format(storeSummary.remainingDeposit)}
-                    </div>
-                    <div className="home-priority-bottom">
-                      <p>
-                        {needsReview
-                          ? (storeSummary.reviewReason || 'Ada data yang belum pasti. Periksa stok dan catatan terkait.')
-                          : hasOutstandingHandover
-                          ? 'Bandingkan jumlah ini dengan uang yang diterima pemilik.'
-                          : 'Belum ada sisa setoran yang perlu diterima berdasarkan catatan saat ini.'}
-                      </p>
-                      <button
-                        type="button"
-                        className="home-priority-cta"
-                        onClick={() => navigateToScreen(needsReview ? 'stok' : 'setoran')}
-                      >
-                        {needsReview ? 'Periksa data' : hasOutstandingHandover ? 'Periksa setoran' : 'Lihat setoran'}
-                        <ArrowRight size={15} />
-                      </button>
-                    </div>
-                  </section>
-                );
-              })()}
+              {/* Hero Unified Pocket Card */}
+              <section
+                className={`home-priority-panel ${needsReview ? 'is-review' : hasOutstandingHandover ? 'is-pending' : 'is-clear'}`}
+                aria-labelledby="home-priority-title"
+              >
+                <div className="home-priority-top">
+                  <span className="home-hero-pill">
+                    <span className={`home-hero-pill-dot ${needsReview || hasOutstandingHandover ? 'warn' : ''}`} />
+                    <span>{statusPillText}</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setDetailModal({
+                      title: 'Sisa Setoran',
+                      formula: 'Uang siap diserahkan − setoran yang sudah diterima',
+                      rows: [
+                        { label: 'Uang siap diserahkan', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.expectedDeposit)}` },
+                        { label: 'Setoran yang sudah diterima', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.totalDeposits)}`, isNegative: true },
+                        { label: 'Sisa setoran', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.remainingDeposit)}`, isHighlight: true },
+                      ],
+                      note: 'Angka ini mengikuti hasil perhitungan toko. Bila data stok atau catatan belum pasti, periksa dulu sebelum menyimpulkan jumlah setoran.',
+                    })}
+                    aria-label="Penjelasan sisa setoran"
+                    style={{
+                      width: '36px',
+                      height: '36px',
+                      borderRadius: '999px',
+                      background: 'rgba(255, 255, 255, 0.14)',
+                      color: '#ffffff',
+                      display: 'grid',
+                      placeItems: 'center',
+                    }}
+                  >
+                    <Info size={16} />
+                  </button>
+                </div>
 
-              {/* Single Small Chip jika belum isi stok awal */}
+                <div id="home-priority-title" className="home-hero-label">
+                  {needsReview ? 'Perkiraan sisa setoran' : 'Sisa setoran perlu diterima'}
+                </div>
+                <div className="home-hero-amount">
+                  {needsReview ? '≈ ' : ''}Rp {new Intl.NumberFormat('id-ID').format(storeSummary.remainingDeposit)}
+                </div>
+
+                <div className="home-hero-footer">
+                  <button
+                    type="button"
+                    className="home-hero-kas"
+                    style={{ textAlign: 'left', padding: 0, background: 'transparent' }}
+                    onClick={() => setDetailModal({
+                      title: 'Kas Bersih Toko',
+                      formula: 'Omzet bersih − pengeluaran + pemasukan lain',
+                      rows: [
+                        { label: 'Omzet bersih', value: `+Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.untungKotor.min)}` },
+                        { label: 'Pengeluaran', value: `-Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.expensesTotal)}`, isNegative: true },
+                        { label: 'Pemasukan lain', value: `+Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.otherIncomeTotal)}` },
+                        { label: 'Kas bersih toko', value: `Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.untungBersih.min)}`, isHighlight: true },
+                      ],
+                      note: 'Belum dipotong modal beli barang.',
+                    })}
+                  >
+                    <span>Kas Bersih</span>
+                    <strong>Rp {new Intl.NumberFormat('id-ID').format(ringkasanData.untungBersih.min)}</strong>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="home-hero-cta"
+                    onClick={() => navigateToScreen(needsReview ? 'stok' : 'setoran')}
+                  >
+                    <span>{needsReview ? 'Periksa Data' : hasOutstandingHandover ? 'Proses Setoran' : 'Lihat Setoran'}</span>
+                    <ArrowRight size={14} />
+                  </button>
+                </div>
+              </section>
+
+              {/* Chip ringan jika belum isi stok awal */}
               {recordedCount < totalCount && (
-                <div style={{ marginBottom: '10px' }}>
+                <div style={{ marginTop: '12px' }}>
                   <button
                     type="button"
                     onClick={() => {
@@ -4095,242 +4006,130 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                     style={{
                       display: 'inline-flex',
                       alignItems: 'center',
-                      gap: '6px',
-                      padding: '4px 10px',
-                      borderRadius: '8px',
+                      gap: '8px',
+                      minHeight: '40px',
+                      padding: '6px 12px',
+                      borderRadius: '12px',
                       background: 'var(--amber-pale)',
-                      border: '1.5px solid var(--ink)',
-                      fontSize: '11px',
-                      fontWeight: 800,
-                      color: 'var(--ink)',
-                      cursor: 'pointer',
+                      border: '1px solid rgba(180, 83, 9, 0.22)',
+                      fontSize: '12px',
+                      fontWeight: 600,
+                      color: 'var(--amber)',
                     }}
                   >
-                    <Package size={14} color="var(--orange)" />
-                    <span>Belum isi stok awal ({recordedCount}/{totalCount} barang) →</span>
+                    <Package size={15} />
+                    <span>Belum isi stok awal ({recordedCount}/{totalCount} barang)</span>
+                    <ChevronRight size={14} />
                   </button>
                 </div>
               )}
 
-              {/* Metrik Utama 2x2 Grid (Jeweled Frosted Plates dengan Ornamen Watermark) */}
-              <div style={{
-                display: 'grid',
-                gridTemplateColumns: '1fr 1fr',
-                gap: '8px',
-                marginBottom: '8px',
-              }}>
-                {/* Kiri Atas: Omzet Bersih */}
-                <div className="form-card" style={{ padding: '12px', minHeight: '86px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', margin: 0, position: 'relative', overflow: 'hidden' }}>
-                  {/* Subtle Sparkline Watermark */}
-                  <svg width="44" height="22" viewBox="0 0 44 22" fill="none" style={{ position: 'absolute', right: '10px', bottom: '8px', opacity: 0.16, pointerEvents: 'none' }}>
-                    <path d="M 2 18 L 14 12 L 26 14 L 40 4" stroke="#d97706" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                    <circle cx="40" cy="4" r="2" fill="#d97706" />
-                  </svg>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', position: 'relative', zIndex: 1 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <div className="jewel-plate amber">
-                        <TrendingUp size={15} />
-                      </div>
-                      <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--muted)' }}>Omzet Bersih</span>
-                    </div>
-                    <InfoButton
-                      size={13}
-                      onClick={() => setDetailModal({
-                        title: 'Omzet Bersih',
-                        formula: 'Σ (terjual × harga jual) − Diskon',
-                        rows: [
-                          { label: 'Penjualan', value: `+Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.grossSales.min)}` },
-                          { label: 'Diskon', value: `-Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.discountTotal.max)}`, isNegative: true },
-                          { label: 'Omzet bersih', value: `Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.untungKotor.min)}`, isHighlight: true },
-                        ],
-                        note: 'Total penjualan setelah diskon, sebelum dipotong biaya dan modal beli.',
-                      })}
-                      label="Rincian Omzet Bersih"
-                    />
-                  </div>
-                  <div style={{ position: 'relative', zIndex: 1 }}>
-                    <strong style={{ fontSize: '15px', fontWeight: 900, fontVariantNumeric: 'tabular-nums', display: 'block' }}>
-                      Rp {new Intl.NumberFormat('id-ID').format(ringkasanData.untungKotor.min)}
-                    </strong>
-                    <span style={{ fontSize: '10px', color: 'var(--muted)' }}>
-                      Penjualan − diskon
+              {/* 2x2 Metric Grid */}
+              <div className="home-bento-grid">
+                <button
+                  type="button"
+                  className="home-bento-card"
+                  onClick={() => setDetailModal({
+                    title: 'Omzet Bersih',
+                    formula: 'Σ (terjual × harga jual) − Diskon',
+                    rows: [
+                      { label: 'Penjualan', value: `+Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.grossSales.min)}` },
+                      { label: 'Diskon', value: `-Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.discountTotal.max)}`, isNegative: true },
+                      { label: 'Omzet bersih', value: `Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.untungKotor.min)}`, isHighlight: true },
+                    ],
+                    note: 'Total penjualan setelah diskon, sebelum dipotong biaya dan modal beli.',
+                  })}
+                >
+                  <div className="home-bento-head">
+                    <span className="home-bento-icon amber">
+                      <TrendingUp size={16} />
                     </span>
+                    <span className="home-bento-label">Omzet Bersih</span>
                   </div>
-                </div>
+                  <strong className="home-bento-val">
+                    Rp {new Intl.NumberFormat('id-ID').format(ringkasanData.untungKotor.min)}
+                  </strong>
+                  <span className="home-bento-sub">Penjualan − diskon</span>
+                </button>
 
-                {/* Kanan Atas: Setoran Masuk */}
-                <div className="form-card" style={{ padding: '12px', minHeight: '86px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', margin: 0, position: 'relative', overflow: 'hidden' }}>
-                  {/* Subtle Chevron Deposit Watermark */}
-                  <svg width="36" height="22" viewBox="0 0 36 22" fill="none" style={{ position: 'absolute', right: '10px', bottom: '8px', opacity: 0.16, pointerEvents: 'none' }}>
-                    <path d="M 6 5 L 18 15 L 30 5" stroke="#2958e8" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', position: 'relative', zIndex: 1 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <div className="jewel-plate cobalt">
-                        <ArrowDownRight size={15} />
-                      </div>
-                      <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--muted)' }}>Setoran</span>
-                    </div>
-                    <InfoButton
-                      size={13}
-                      onClick={() => setDetailModal({
-                        title: 'Setoran',
-                        formula: 'Σ Uang setoran diterima pada periode ini',
-                        rows: [
-                          { label: 'Frekuensi', value: `${ringkasanData.depositsCount} kali` },
-                          { label: 'Total diterima', value: `Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.depositsTotal)}`, isHighlight: true },
-                        ],
-                        note: 'Akumulasi uang setoran kas toko yang sudah diterima pemilik.',
-                      })}
-                      label="Rincian Setoran"
-                    />
-                  </div>
-                  <div style={{ position: 'relative', zIndex: 1 }}>
-                    <strong style={{ fontSize: '15px', fontWeight: 900, color: 'var(--blue)', fontVariantNumeric: 'tabular-nums', display: 'block' }}>
-                      Rp {new Intl.NumberFormat('id-ID').format(ringkasanData.depositsTotal)}
-                    </strong>
-                    <span style={{ fontSize: '10px', color: 'var(--muted)' }}>
-                      {ringkasanData.depositsCount} kali setor
+                <button
+                  type="button"
+                  className="home-bento-card"
+                  onClick={() => setDetailModal({
+                    title: 'Setoran',
+                    formula: 'Σ Uang setoran diterima pada periode ini',
+                    rows: [
+                      { label: 'Frekuensi', value: `${ringkasanData.depositsCount} kali` },
+                      { label: 'Total diterima', value: `Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.depositsTotal)}`, isHighlight: true },
+                    ],
+                    note: 'Akumulasi uang setoran kas toko yang sudah diterima pemilik.',
+                  })}
+                >
+                  <div className="home-bento-head">
+                    <span className="home-bento-icon blue">
+                      <ArrowDownRight size={16} />
                     </span>
+                    <span className="home-bento-label">Setoran</span>
                   </div>
-                </div>
+                  <strong className="home-bento-val" style={{ color: 'var(--blue)' }}>
+                    Rp {new Intl.NumberFormat('id-ID').format(ringkasanData.depositsTotal)}
+                  </strong>
+                  <span className="home-bento-sub">{ringkasanData.depositsCount} kali setor</span>
+                </button>
 
-                {/* Kiri Bawah: Pengeluaran */}
-                <div className="form-card" style={{ padding: '12px', minHeight: '86px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', margin: 0, position: 'relative', overflow: 'hidden' }}>
-                  {/* Subtle Expense Wave Watermark */}
-                  <svg width="40" height="20" viewBox="0 0 40 20" fill="none" style={{ position: 'absolute', right: '10px', bottom: '8px', opacity: 0.15, pointerEvents: 'none' }}>
-                    <path d="M 4 14 L 15 8 L 26 12 L 36 5" stroke="#dc2626" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="3 3" />
-                  </svg>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', position: 'relative', zIndex: 1 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <div className="jewel-plate ruby">
-                        <ArrowUpRight size={15} />
-                      </div>
-                      <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--muted)' }}>Pengeluaran</span>
-                    </div>
-                    <InfoButton
-                      size={13}
-                      onClick={() => setDetailModal({
-                        title: 'Pengeluaran Toko',
-                        formula: 'Total biaya operasional toko dalam periode ini',
-                        rows: [
-                          { label: 'Total biaya', value: `Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.expensesTotal)}`, isHighlight: true },
-                        ],
-                        note: 'Biaya operasional toko yang dicatat.',
-                      })}
-                      label="Rincian Pengeluaran"
-                    />
-                  </div>
-                  <div style={{ position: 'relative', zIndex: 1 }}>
-                    <strong style={{ fontSize: '15px', fontWeight: 900, color: 'var(--red)', fontVariantNumeric: 'tabular-nums', display: 'block' }}>
-                      -Rp {new Intl.NumberFormat('id-ID').format(ringkasanData.expensesTotal)}
-                    </strong>
-                    <span style={{ fontSize: '10px', color: 'var(--muted)' }}>
-                      Operasional toko
+                <button
+                  type="button"
+                  className="home-bento-card"
+                  onClick={() => setDetailModal({
+                    title: 'Pengeluaran Toko',
+                    formula: 'Total biaya operasional toko dalam periode ini',
+                    rows: [
+                      { label: 'Total biaya', value: `Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.expensesTotal)}`, isHighlight: true },
+                    ],
+                    note: 'Biaya operasional toko yang dicatat.',
+                  })}
+                >
+                  <div className="home-bento-head">
+                    <span className="home-bento-icon rose">
+                      <ArrowUpRight size={16} />
                     </span>
+                    <span className="home-bento-label">Pengeluaran</span>
                   </div>
-                </div>
+                  <strong className="home-bento-val" style={{ color: 'var(--red)' }}>
+                    -Rp {new Intl.NumberFormat('id-ID').format(ringkasanData.expensesTotal)}
+                  </strong>
+                  <span className="home-bento-sub">Operasional toko</span>
+                </button>
 
-                {/* Kanan Bawah: Pemasukan Lain */}
-                <div className="form-card" style={{ padding: '12px', minHeight: '86px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', margin: 0, position: 'relative', overflow: 'hidden' }}>
-                  {/* Subtle Shimmer Starburst Watermark */}
-                  <svg width="28" height="28" viewBox="0 0 28 28" fill="none" style={{ position: 'absolute', right: '10px', bottom: '6px', opacity: 0.16, pointerEvents: 'none' }}>
-                    <path d="M 14 2 L 17 11 L 26 14 L 17 17 L 14 26 L 11 17 L 2 14 L 11 11 Z" fill="#059669" />
-                  </svg>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', position: 'relative', zIndex: 1 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <div className="jewel-plate emerald">
-                        <Sparkles size={15} />
-                      </div>
-                      <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--muted)' }}>Pemasukan Lain</span>
-                    </div>
-                    <InfoButton
-                      size={13}
-                      onClick={() => setDetailModal({
-                        title: 'Pemasukan Lain',
-                        formula: 'Σ (nominal × jumlah kali)',
-                        rows: [
-                          { label: 'Total pemasukan lain', value: `Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.otherIncomeTotal)}`, isHighlight: true },
-                        ],
-                        note: 'Pemasukan tambahan seperti jasa seduh mie atau titipan barang.',
-                      })}
-                      label="Rincian Pemasukan Lain"
-                    />
-                  </div>
-                  <div style={{ position: 'relative', zIndex: 1 }}>
-                    <strong style={{ fontSize: '15px', fontWeight: 900, color: 'var(--green)', fontVariantNumeric: 'tabular-nums', display: 'block' }}>
-                      +Rp {new Intl.NumberFormat('id-ID').format(ringkasanData.otherIncomeTotal)}
-                    </strong>
-                    <span style={{ fontSize: '10px', color: 'var(--muted)' }}>
-                      Jasa & komisi
+                <button
+                  type="button"
+                  className="home-bento-card"
+                  onClick={() => setDetailModal({
+                    title: 'Pemasukan Lain',
+                    formula: 'Σ (nominal × jumlah kali)',
+                    rows: [
+                      { label: 'Total pemasukan lain', value: `Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.otherIncomeTotal)}`, isHighlight: true },
+                    ],
+                    note: 'Pemasukan tambahan seperti jasa seduh mie atau titipan barang.',
+                  })}
+                >
+                  <div className="home-bento-head">
+                    <span className="home-bento-icon emerald">
+                      <Coins size={16} />
                     </span>
+                    <span className="home-bento-label">Pemasukan Lain</span>
                   </div>
-                </div>
+                  <strong className="home-bento-val" style={{ color: 'var(--green)' }}>
+                    +Rp {new Intl.NumberFormat('id-ID').format(ringkasanData.otherIncomeTotal)}
+                  </strong>
+                  <span className="home-bento-sub">Jasa &amp; komisi</span>
+                </button>
               </div>
 
-              {/* Kas Bersih Toko Summary Bar */}
-              <div
-                className="form-card"
-                style={{
-                  minHeight: '68px',
-                  margin: '0 0 10px 0',
-                  padding: '12px 14px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  border: '1.5px solid var(--ink)',
-                  background: ringkasanData.untungBersih.min >= 0 ? 'var(--green-pale)' : 'var(--red-pale)',
-                  boxShadow: 'var(--shadow)',
-                  position: 'relative',
-                  overflow: 'hidden',
-                }}
-              >
-                <div style={{ position: 'relative', zIndex: 1 }}>
-                  <div style={{
-                    fontSize: '11px',
-                    fontWeight: 800,
-                    color: ringkasanData.untungBersih.min >= 0 ? 'var(--green)' : 'var(--red)',
-                    marginBottom: '2px',
-                  }}>
-                    Kas Bersih Periode Ini
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <strong style={{ fontSize: '14px', fontWeight: 900 }}>Kas Bersih Toko</strong>
-                    <InfoButton
-                      size={14}
-                      onClick={() => setDetailModal({
-                        title: 'Kas Bersih Toko',
-                        formula: 'Omzet bersih − pengeluaran + pemasukan lain',
-                        rows: [
-                          { label: 'Omzet bersih', value: `+Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.untungKotor.min)}` },
-                          { label: 'Pengeluaran', value: `-Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.expensesTotal)}`, isNegative: true },
-                          { label: 'Pemasukan lain', value: `+Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.otherIncomeTotal)}` },
-                          { label: 'Kas bersih toko', value: `Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.untungBersih.min)}`, isHighlight: true },
-                        ],
-                        note: 'Belum dipotong modal beli barang.',
-                      })}
-                      label="Rincian Kas Bersih Toko"
-                    />
-                  </div>
-                </div>
-                <strong style={{
-                  fontSize: '18px',
-                  fontWeight: 950,
-                  fontVariantNumeric: 'tabular-nums',
-                  color: ringkasanData.untungBersih.min >= 0 ? 'var(--green)' : 'var(--red)',
-                  position: 'relative',
-                  zIndex: 1,
-                }}>
-                  Rp {new Intl.NumberFormat('id-ID').format(ringkasanData.untungBersih.min)}
-                </strong>
-              </div>
-
-              {/* Nilai Jual Stok di Toko Sekarang */}
-              <div
-                className="form-card"
-                role="button"
-                tabIndex={0}
-                onKeyDown={handleRoleButtonKeyDown}
+              {/* Stok Toko Horizontal Bar */}
+              <button
+                type="button"
+                className="home-stock-bar"
                 onClick={() => setDetailModal({
                   title: 'Nilai Jual Stok di Toko',
                   formula: 'Σ (sisa stok per barang × harga jual satuan)',
@@ -4341,227 +4140,157 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   ],
                   note: 'Otomatis diperbarui setiap kali Anda belanja restok, tambah barang baru, atau cek sisa stok.',
                 })}
-                style={{
-                  margin: '0 0 10px 0',
-                  padding: '10px 14px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: '10px',
-                  cursor: 'pointer',
-                  background: 'var(--surface-elevated)',
-                  border: '1.5px solid var(--line)',
-                }}
               >
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: '12px', fontWeight: 850, color: 'var(--ink)' }}>
-                    Stok Toko ({new Intl.NumberFormat('id-ID').format(storeSummary.totalAvailableUnits)} pcs)
-                  </div>
-                  <div style={{ fontSize: '11px', color: 'var(--muted)', fontWeight: 650 }}>
-                    Jika habis terjual · Ketuk untuk rincian
-                  </div>
-                </div>
-                <strong style={{
-                  fontSize: '14.5px',
-                  fontWeight: 900,
-                  fontVariantNumeric: 'tabular-nums',
-                  color: 'var(--ink)',
-                  whiteSpace: 'nowrap',
-                }}>
-                  Rp {new Intl.NumberFormat('id-ID').format(storeSummary.totalRetailInventoryValue)}
-                </strong>
-              </div>
+                <span className="home-stock-bar-left">
+                  <Boxes size={18} color="var(--blue)" />
+                  <span>Stok Toko · {new Intl.NumberFormat('id-ID').format(storeSummary.totalAvailableUnits)} pcs</span>
+                </span>
+                <span className="home-stock-bar-right">
+                  <span>Rp {new Intl.NumberFormat('id-ID').format(storeSummary.totalRetailInventoryValue)}</span>
+                  <ChevronRight size={16} color="var(--muted)" />
+                </span>
+              </button>
 
-              {/* Executive Quick Actions Hub (4 Pilar Kasir) */}
-              <div className="executive-quick-actions">
+              {/* 4 Quick Actions Grid */}
+              <div className="home-quick-grid">
                 <button
                   type="button"
-                  className="quick-action-btn"
+                  className="home-quick-btn"
                   onClick={() => navigateToScreen('catat')}
-                  title="Catat Belanja Barang"
                 >
-                  <div className="jewel-plate amber" style={{ width: '34px', height: '34px', borderRadius: '11px' }}>
-                    <ShoppingCart size={17} />
-                  </div>
-                  <span>+ Belanja</span>
+                  <span className="home-quick-icon-box orange">
+                    <ShoppingCart size={20} />
+                  </span>
+                  <span className="home-quick-label">+ Belanja</span>
                 </button>
 
                 <button
                   type="button"
-                  className="quick-action-btn"
+                  className="home-quick-btn"
                   onClick={() => navigateToScreen('stok')}
-                  title="Cek Sisa Stok Barang"
                 >
-                  <div className="jewel-plate emerald" style={{ width: '34px', height: '34px', borderRadius: '11px' }}>
-                    <Boxes size={17} />
-                  </div>
-                  <span>Cek Stok</span>
+                  <span className="home-quick-icon-box emerald">
+                    <Boxes size={20} />
+                  </span>
+                  <span className="home-quick-label">Cek Stok</span>
                 </button>
 
                 <button
                   type="button"
-                  className="quick-action-btn"
+                  className="home-quick-btn"
                   onClick={() => navigateToScreen('setoran')}
-                  title="Setoran Kasir ke Pemilik"
                 >
-                  <div className="jewel-plate cobalt" style={{ width: '34px', height: '34px', borderRadius: '11px' }}>
-                    <ArrowLeftRight size={17} />
-                  </div>
-                  <span>Setoran</span>
+                  <span className="home-quick-icon-box blue">
+                    <ArrowLeftRight size={20} />
+                  </span>
+                  <span className="home-quick-label">Setoran</span>
                 </button>
 
                 <button
                   type="button"
-                  className="quick-action-btn"
+                  className="home-quick-btn"
                   onClick={() => navigateToScreen('biaya')}
-                  title="Catat Biaya Operasional Toko"
                 >
-                  <div className="jewel-plate ruby" style={{ width: '34px', height: '34px', borderRadius: '11px' }}>
-                    <Wallet size={17} />
-                  </div>
-                  <span>Biaya Toko</span>
+                  <span className="home-quick-icon-box amber">
+                    <Wallet size={20} />
+                  </span>
+                  <span className="home-quick-label">Biaya Toko</span>
                 </button>
               </div>
 
-              {/* Horology Chronometer Capsule (Periode Berjalan) */}
-              <div
+              {/* Sesi Kasir Berjalan */}
+              <button
+                type="button"
                 className="chronometer-capsule"
-                onKeyDown={handleRoleButtonKeyDown}
-                role="button"
-                tabIndex={0}
+                style={{ width: '100%', textAlign: 'left', marginTop: '14px' }}
                 onClick={() => setShowTimelineSheet(true)}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  {/* Bespoke Horology Timepiece Dial */}
-                  <svg width="34" height="34" viewBox="0 0 34 34" fill="none" style={{ flexShrink: 0 }}>
-                    <circle cx="17" cy="17" r="15" fill="#20211F" stroke="#373936" strokeWidth="1.5" />
-                    <circle cx="17" cy="17" r="12" stroke="rgba(255,255,255,0.18)" strokeWidth="0.8" strokeDasharray="1.5 2" />
-                    <line x1="17" y1="5" x2="17" y2="7" stroke="#D7FA4A" strokeWidth="1.5" strokeLinecap="round" />
-                    <line x1="17" y1="27" x2="17" y2="29" stroke="rgba(255,255,255,0.4)" strokeWidth="1" strokeLinecap="round" />
-                    <line x1="5" y1="17" x2="7" y2="17" stroke="rgba(255,255,255,0.4)" strokeWidth="1" strokeLinecap="round" />
-                    <line x1="27" y1="17" x2="29" y2="17" stroke="rgba(255,255,255,0.4)" strokeWidth="1" strokeLinecap="round" />
-                    <line x1="17" y1="17" x2="17" y2="9" stroke="#FF5A1F" strokeWidth="1.4" strokeLinecap="round" />
-                    <line x1="17" y1="17" x2="22" y2="17" stroke="#ffffff" strokeWidth="1.2" strokeLinecap="round" />
-                    <circle cx="17" cy="17" r="2" fill="#D7FA4A" />
-                  </svg>
-                  <div>
-                    <strong style={{ fontSize: '12px', display: 'block', fontWeight: 900 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                  <span className="home-bento-icon blue">
+                    <History size={16} />
+                  </span>
+                  <div style={{ minWidth: 0 }}>
+                    <strong style={{ fontSize: '13px', display: 'block', fontWeight: 700, color: 'var(--ink)' }}>
                       Sesi Kasir: {currentPeriodData.items.length} aktivitas
                     </strong>
-                    <span style={{ fontSize: '10px', color: 'var(--muted)' }}>
+                    <span style={{ fontSize: '12px', color: 'var(--muted)' }}>
                       Sejak {currentPeriodData.lastDeposit ? new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(currentPeriodData.lastDeposit.occurredAt)) : 'awal buka toko'}
                     </span>
                   </div>
                 </div>
-                <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--blue)' }}>
-                  Garis waktu audit →
+                <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--blue)', whiteSpace: 'nowrap' }}>
+                  Garis waktu →
                 </span>
+              </button>
+
+              {/* Aktivitas Kasir Terbaru (Single Card with Dividers) */}
+              <div className="home-activity-head">
+                <h3 className="home-activity-title">Aktivitas Kasir Terbaru</h3>
+                <button
+                  type="button"
+                  className="home-activity-link"
+                  onClick={() => navigateToScreen('riwayat')}
+                >
+                  Lihat semua ({allHistoryItems.length})
+                </button>
               </div>
 
-              {/* Aktivitas Kasir Terbaru (Executive Ledger Feed) */}
-              <div className="form-card" style={{ margin: 0, padding: '12px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <div style={{ width: '4px', height: '14px', borderRadius: '2px', background: 'var(--orange)' }} />
-                    <strong style={{ fontSize: '13px', fontWeight: 900 }}>Aktivitas Kasir Terbaru</strong>
-                  </div>
-                  <button
-                    type="button"
-                    className="btn btn-paper"
-                    onClick={() => navigateToScreen('riwayat')}
-                    style={{ minHeight: '36px', padding: '4px 10px', fontSize: '11.5px', fontWeight: 800 }}
-                  >
-                    Lihat semua ({allHistoryItems.length}) →
-                  </button>
-                </div>
-
+              <div className="home-activity-card">
                 {allHistoryItems.length === 0 ? (
-                  <div style={{ textAlign: 'center', padding: '20px 0', color: 'var(--muted)' }}>
-                    <svg width="40" height="40" viewBox="0 0 40 40" fill="none" style={{ margin: '0 auto 8px', opacity: 0.35 }}>
-                      <circle cx="20" cy="20" r="18" stroke="currentColor" strokeWidth="1.5" strokeDasharray="3 3" />
-                      <rect x="12" y="14" width="16" height="12" rx="2" stroke="currentColor" strokeWidth="1.5" />
-                      <circle cx="20" cy="20" r="2" fill="currentColor" />
-                    </svg>
-                    <div style={{ fontSize: '12px', fontWeight: 800 }}>Belum ada aktivitas kasir</div>
-                    <div style={{ fontSize: '10px', marginTop: '2px' }}>Aktivitas belanja, stok, dan setoran akan tampil di sini.</div>
+                  <div style={{ textAlign: 'center', padding: '24px 16px', color: 'var(--muted)' }}>
+                    <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--ink)' }}>Belum ada aktivitas kasir</div>
+                    <div style={{ fontSize: '12px', marginTop: '4px' }}>Aktivitas belanja, stok, dan setoran akan tampil di sini.</div>
                   </div>
                 ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                    {allHistoryItems.slice(0, 3).map((item) => (
-                      <div
-                        key={item.id}
-                        className="ledger-row-luxury"
-                        onClick={() => setDetailModal({
-                          title: item.detailTitle,
-                          formula: item.detailFormula || '',
-                          rows: item.detailRows,
-                          note: item.detailNote,
-                          correctionTarget: item.correctionTarget,
-                        })}
-                        onKeyDown={handleRoleButtonKeyDown}
-                        role="button"
-                        tabIndex={0}
-                      >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: 0, marginRight: '8px' }}>
-                          <div className={`jewel-plate ${
-                            item.type === 'belanja' ? 'amber' :
-                            item.type === 'cek stok' ? 'emerald' :
-                            item.type === 'setoran' ? 'cobalt' :
-                            item.type === 'jasa' ? 'cobalt' :
-                            item.type === 'biaya' ? 'ruby' : 'cobalt'
-                          }`} style={{ width: '34px', height: '34px', borderRadius: '10px' }}>
-                            {item.type === 'belanja' && <ShoppingCart size={16} />}
-                            {item.type === 'cek stok' && <Boxes size={16} />}
-                            {item.type === 'setoran' && <ArrowLeftRight size={16} />}
-                            {item.type === 'jasa' && <Sparkles size={16} />}
-                            {item.type === 'biaya' && <Wallet size={16} />}
-                            {item.type !== 'belanja' && item.type !== 'cek stok' && item.type !== 'setoran' && item.type !== 'jasa' && item.type !== 'biaya' && <FileText size={16} />}
-                          </div>
-                          <div style={{ flex: 1, minWidth: 0 }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap' }}>
-                              <span
-                                className={
-                                  item.type === 'belanja' ? 'tag-chip-belanja' :
-                                  item.type === 'cek stok' ? 'tag-chip-stok' :
-                                  item.type === 'setoran' ? 'tag-chip-setoran' :
-                                  item.type === 'jasa' ? 'tag-chip-jasa' :
-                                  item.type === 'rusak' ? 'tag-chip-rusak' : 'tag-chip-neutral'
-                                }
-                                style={{
-                                  fontSize: '10px',
-                                  fontWeight: 800,
-                                  padding: '2px 6px',
-                                  borderRadius: '6px',
-                                }}
-                              >
-                                {item.typeLabel}
-                              </span>
-                              {item.isSample && (
-                                <span className="tag-chip-contoh" style={{ fontSize: '10px', fontWeight: 800, padding: '2px 6px', borderRadius: '6px' }}>
-                                  Contoh
-                                </span>
-                              )}
-                              <span style={{ fontSize: '11px', color: 'var(--muted)' }}>
-                                {formatRelativeTime(item.time)}
-                              </span>
-                            </div>
-                            <div style={{ fontSize: '12px', fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginTop: '2px' }}>
-                              {item.summary}
-                            </div>
-                          </div>
-                        </div>
-                        <strong style={{
-                          fontSize: '13px',
-                          fontWeight: 950,
-                          fontVariantNumeric: 'tabular-nums',
-                          color: item.nominalText.startsWith('+') ? 'var(--green)' : item.nominalText.startsWith('-') ? 'var(--red)' : 'var(--ink)',
-                          whiteSpace: 'nowrap',
-                        }}>
-                          {item.nominalText}
-                        </strong>
+                  allHistoryItems.slice(0, 3).map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className="home-activity-row"
+                      onClick={() => setDetailModal({
+                        title: item.detailTitle,
+                        formula: item.detailFormula || '',
+                        rows: item.detailRows,
+                        note: item.detailNote,
+                        correctionTarget: item.correctionTarget,
+                      })}
+                    >
+                      <div className="home-activity-row-left">
+                        <span className={`home-activity-dot ${
+                          item.type === 'cek stok' || item.type === 'jasa' || item.type === 'setoran'
+                            ? 'in'
+                            : item.type === 'biaya' || item.type === 'rusak'
+                            ? 'out'
+                            : 'neutral'
+                        }`}>
+                          {item.type === 'belanja' && <ShoppingCart size={16} />}
+                          {item.type === 'cek stok' && <Boxes size={16} />}
+                          {item.type === 'setoran' && <ArrowLeftRight size={16} />}
+                          {item.type === 'jasa' && <Coins size={16} />}
+                          {item.type === 'biaya' && <Wallet size={16} />}
+                          {item.type !== 'belanja' && item.type !== 'cek stok' && item.type !== 'setoran' && item.type !== 'jasa' && item.type !== 'biaya' && <FileText size={16} />}
+                        </span>
+                        <span className="home-activity-info">
+                          <span className="home-activity-name">{item.summary}</span>
+                          <span className="home-activity-meta">
+                            {item.typeLabel}{item.isSample ? ' · Contoh' : ''} · {formatRelativeTime(item.time)}
+                          </span>
+                        </span>
                       </div>
-                    ))}
-                  </div>
+                      <strong
+                        className="home-activity-amount"
+                        style={{
+                          color: item.nominalText.startsWith('+')
+                            ? 'var(--green)'
+                            : item.nominalText.startsWith('-')
+                            ? 'var(--red)'
+                            : 'var(--ink)',
+                        }}
+                      >
+                        {item.nominalText}
+                      </strong>
+                    </button>
+                  ))
                 )}
               </div>
             </div>
@@ -4729,9 +4458,9 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                             alignItems: 'center',
                             justifyContent: 'space-between',
                             padding: '10px 14px',
-                            border: cartItem ? '2px solid var(--ink)' : '1px solid var(--border-hairline)',
+                            border: cartItem ? '1px solid var(--soft-active-border)' : '1px solid var(--border-hairline)',
                             borderRadius: '14px',
-                            background: cartItem ? 'var(--surface-elevated)' : 'var(--paper)',
+                            background: cartItem ? 'var(--soft-active-bg)' : 'var(--paper)',
                           }}
                         >
                           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: 0 }}>
@@ -4757,9 +4486,9 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                             </div>
                             <div className="product-info-text" style={{ flex: 1, minWidth: 0 }}>
                               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                <strong className="product-info-name" style={{ fontSize: '13px' }}>{item.name}</strong>
+                                <strong className="product-info-name" style={{ fontSize: '14px' }}>{item.name}</strong>
                                 {item.isSample && (
-                                  <span className="tag-chip-contoh" style={{ fontSize: '10px', fontWeight: 800, padding: '1px 5px', borderRadius: '5px', border: '1px solid var(--border-hairline)' }}>
+                                  <span className="tag-chip-contoh" style={{ fontSize: '12px', fontWeight: 700, padding: '1px 6px', borderRadius: '6px', border: '1px solid var(--border-hairline)' }}>
                                     Contoh
                                   </span>
                                 )}
@@ -4769,7 +4498,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                                   {unitClean} · {packageModal === null ? 'Modal belum diketahui' : `Modal kemasan Rp${new Intl.NumberFormat('id-ID').format(packageModal)}`}
                                 </span>
                                 {cartItem && (
-                                  <span className="tag-chip-stok tabular-nums" style={{ fontSize: '11px', fontWeight: 800, padding: '2px 7px', borderRadius: '6px', border: '1px solid var(--border-hairline)' }}>
+                                  <span className="tag-chip-stok tabular-nums" style={{ fontSize: '12px', fontWeight: 700, padding: '2px 8px', borderRadius: '999px', border: '1px solid var(--border-hairline)' }}>
                                     ×{cartItem.qty} {cartItem.unit === 'pcs' ? 'Pcs' : (cartItem.packTypeLabel || packUnitName)} · +{cartItem.unit === 'pcs' ? cartItem.qty : cartItem.qty * (cartItem.unitsPerPack ?? item.packSize)} pcs · Rp{new Intl.NumberFormat('id-ID').format(cartItem.totalCost)}
                                   </span>
                                 )}
@@ -4827,15 +4556,15 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                     );
                   }
 
-                  // KEADAAN TERBUKA (Tinggi menyesuaikan, border oranye 2px)
+                  // KEADAAN TERBUKA
                   return (
                     <div
                       id={`prod-card-${item.id}`}
                       key={item.id}
                       style={{
-                        border: '2px solid var(--orange)',
+                        border: '1px solid var(--soft-active-border)',
                         borderRadius: '16px',
-                        background: 'var(--surface-elevated)',
+                        background: 'var(--paper)',
                         padding: '14px',
                         display: 'flex',
                         flexDirection: 'column',
@@ -4952,12 +4681,12 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                             style={{
                               width: '72px',
                               height: '44px',
-                              border: '1.5px solid var(--ink)',
+                              border: 'none',
                               borderRadius: '10px',
                               textAlign: 'center',
                               fontSize: '15px',
-                              fontWeight: 900,
-                              background: 'var(--paper)',
+                              fontWeight: 700,
+                              background: 'var(--surface-inset)',
                               color: 'var(--ink)',
                               fontVariantNumeric: 'tabular-nums',
                             }}
@@ -4971,14 +4700,14 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                         </div>
                       </div>
                       {cardValidationError === 'Isi jumlah' && (
-                        <span style={{ color: 'var(--red)', fontSize: '11px', fontWeight: 800, marginTop: '-6px' }}>
+                        <span style={{ color: 'var(--red)', fontSize: '12px', fontWeight: 700, marginTop: '-6px' }}>
                           Isi jumlah
                         </span>
                       )}
 
                       {/* Switch cepat Kemasan vs Eceran Pcs */}
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                        <label style={{ fontSize: '12px', fontWeight: 800 }}>Mode Hitung</label>
+                        <label style={{ fontSize: '12px', fontWeight: 700 }}>Mode Hitung</label>
                         <div style={{ display: 'flex', gap: '6px' }}>
                           <button
                             type="button"
@@ -5004,18 +4733,18 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                       {/* 3. Baris Total nota: label "Total nota", input rupiah */}
                       <div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
-                          <label style={{ fontSize: '12px', fontWeight: 800 }}>Total nota</label>
-                          <span style={{ fontSize: '11px', color: 'var(--muted)' }}>Awalan Rp</span>
+                          <label style={{ fontSize: '12px', fontWeight: 700 }}>Total nota</label>
+                          <span style={{ fontSize: '12px', color: 'var(--muted)' }}>Awalan Rp</span>
                         </div>
                         <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                          <span style={{ position: 'absolute', left: '12px', fontWeight: 900, fontSize: '13px', color: 'var(--ink)' }}>
+                          <span style={{ position: 'absolute', left: '12px', fontWeight: 700, fontSize: '13px', color: 'var(--ink)' }}>
                             Rp
                           </span>
                           <input
                             type="text"
                             inputMode="numeric"
                             className="field-input tabular-nums"
-                            style={{ width: '100%', paddingLeft: '38px', fontSize: '14px', fontWeight: 800 }}
+                            style={{ width: '100%', paddingLeft: '38px', fontSize: '14px', fontWeight: 700 }}
                             placeholder="Contoh: 240.000"
                             value={formatRupiahInput(cardDraftCostStr)}
                             onChange={(e) => {
@@ -5025,7 +4754,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                           />
                         </div>
                         {cardValidationError === 'Isi total nota' && (
-                          <span style={{ color: 'var(--red)', fontSize: '11px', fontWeight: 800, display: 'block', marginTop: '4px' }}>
+                          <span style={{ color: 'var(--red)', fontSize: '12px', fontWeight: 700, display: 'block', marginTop: '4px' }}>
                             Isi total nota
                           </span>
                         )}
@@ -5033,7 +4762,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
 
                       {/* 4. Baris Sumber uang */}
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                        <label style={{ fontSize: '12px', fontWeight: 800 }}>Sumber uang</label>
+                        <label style={{ fontSize: '12px', fontWeight: 700 }}>Sumber uang</label>
                         <div style={{ display: 'flex', gap: '6px' }}>
                           <button
                             type="button"
@@ -5056,7 +4785,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                         </div>
                       </div>
 
-                      {/* 5. Baris Hasil: "+48 pcs · modal Rp5.000/pcs" + potensi jual langsung + ⓘ */}
+                      {/* 5. Baris Hasil */}
                       <div style={{
                         display: 'flex',
                         alignItems: 'center',
@@ -5065,7 +4794,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                         background: 'var(--surface-subtle)',
                         border: '1px solid var(--border-hairline)',
                         padding: '10px 12px',
-                        borderRadius: '10px',
+                        borderRadius: '12px',
                         fontSize: '13px',
                       }}>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', minWidth: 0, flex: 1 }}>
@@ -5077,11 +4806,10 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                               <span style={{
                                 background: 'var(--red-pale)',
                                 color: 'var(--red)',
-                                fontSize: '11px',
-                                fontWeight: 800,
-                                padding: '2px 6px',
-                                borderRadius: '4px',
-                                border: '1px solid var(--red)',
+                                fontSize: '12px',
+                                fontWeight: 700,
+                                padding: '2px 8px',
+                                borderRadius: '999px',
                               }}>
                                 Naik Rp{new Intl.NumberFormat('id-ID').format(modalDiff)}/pcs
                               </span>
@@ -5159,8 +4887,8 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
             {/* Bulk Delete Cart Bar */}
             {catatMultiSelect && selectedCartIds.size > 0 && (
               <div className="bulk-floating-bar" role="region" aria-label="Aksi massal keranjang">
-                <span className="tabular-nums" style={{ fontSize: '12.5px', fontWeight: 850 }}>
-                  {selectedCartIds.size} item keranjang
+                <span className="bulk-floating-count">
+                  {selectedCartIds.size} dipilih
                 </span>
                 <div className="bulk-floating-actions">
                   <button
@@ -5168,17 +4896,18 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                     className="bulk-bar-btn danger"
                     onClick={() => requestRemoveCartItems(Array.from(selectedCartIds))}
                   >
-                    Hapus Terpilih
+                    Hapus
                   </button>
                   <button
                     type="button"
                     className="bulk-bar-btn"
+                    aria-label="Tutup pilihan massal keranjang"
                     onClick={() => {
                       setCatatMultiSelect(false);
                       setSelectedCartIds(new Set());
                     }}
                   >
-                    Batal
+                    <X size={15} />
                   </button>
                 </div>
               </div>
@@ -5382,80 +5111,71 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                 : '';
 
               return (
-                <>
-                  <div className="audit-status-strip">
-                    <div className="audit-strip-header">
-                      <div className="audit-strip-badge">
-                        <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: pct === 100 ? 'var(--green)' : 'var(--orange)' }} />
-                        <span>Pemeriksaan Sisa Barang</span>
-                      </div>
-                      <div className="audit-strip-metric tabular-nums">
-                        <strong>{checkedCount}</strong>
-                        <span style={{ opacity: 0.65, fontSize: '11px' }}> / {totalCount} item ({pct}%)</span>
-                      </div>
+                <div className="audit-status-strip">
+                  <div className="audit-strip-header">
+                    <div className="audit-strip-badge">
+                      <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: pct === 100 ? 'var(--green)' : 'var(--cta-accent)' }} />
+                      <span>Pemeriksaan Sisa</span>
                     </div>
-                    <div className="audit-laser-track" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`Kemajuan pemeriksaan ${pct}%`}>
-                      <div className="audit-laser-bar" style={{ width: `${pct}%` }} />
+                    <div className="audit-strip-metric tabular-nums">
+                      <strong>{checkedCount}</strong>
+                      <span style={{ opacity: 0.7, fontSize: '12px' }}> / {totalCount} ({pct}%)</span>
                     </div>
-                    {(untouchedStockedItems.length > 0 || checkedCount > 0) && (
-                      <div className="audit-batch-bar">
-                        {untouchedStockedItems.length > 0 && (
-                          <button
-                            type="button"
-                            className="audit-batch-btn"
-                            onClick={() => {
-                              setStockCounts((prev) => {
-                                const next = { ...prev };
-                                untouchedStockedItems.forEach((item) => {
-                                  next[item.id] = activeStoreSummary.stockByProduct.get(item.id)?.availableUnits ?? 0;
-                                });
-                                return next;
-                              });
-                              showToast(`${untouchedStockedItems.length} barang berstok ditandai pas (0 terjual).`);
-                            }}
-                          >
-                            <Check size={13} strokeWidth={2.8} />
-                            <span>Tandai {untouchedStockedItems.length} Sisa Pas</span>
-                          </button>
-                        )}
-                        {checkedCount > 0 && (
-                          <button
-                            type="button"
-                            className="audit-batch-reset"
-                            onClick={() => setStockCounts({})}
-                          >
-                            Reset Isian
-                          </button>
-                        )}
-                      </div>
-                    )}
                   </div>
-
-                  {latestOpenCycleCheck && (
-                    <div className="stok-last-check-strip" role="region" aria-label="Cek stok tersimpan siklus berjalan">
-                      <div className="stok-last-check-copy">
-                        <span className="stok-last-check-kicker">Cek tersimpan siklus ini ({cycleCheckMovements.length} catatan)</span>
-                        <strong className="tabular-nums">
-                          {latestCheckProd?.name || 'Produk'}: sisa {latestOpenCycleCheck.quantity} pcs · {latestCheckTimeLabel}
-                        </strong>
-                      </div>
-                      <button
-                        type="button"
-                        className="stok-undo-check-btn"
-                        disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
-                        onClick={() =>
-                          requestVoidStockCheckMovements(
-                            [latestOpenCycleCheck.id],
-                            latestCheckProd?.name || 'Produk'
-                          )
-                        }
-                      >
-                        <RotateCcw size={13} />
-                        <span>Batalkan Cek Terakhir</span>
-                      </button>
+                  <div className="audit-laser-track" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`Kemajuan pemeriksaan ${pct}%`}>
+                    <div className="audit-laser-bar" style={{ width: `${pct}%` }} />
+                  </div>
+                  {(untouchedStockedItems.length > 0 || checkedCount > 0 || latestOpenCycleCheck) && (
+                    <div className="audit-batch-bar">
+                      {untouchedStockedItems.length > 0 && (
+                        <button
+                          type="button"
+                          className="audit-batch-btn"
+                          onClick={() => {
+                            setStockCounts((prev) => {
+                              const next = { ...prev };
+                              untouchedStockedItems.forEach((item) => {
+                                next[item.id] = activeStoreSummary.stockByProduct.get(item.id)?.availableUnits ?? 0;
+                              });
+                              return next;
+                            });
+                            showToast(`${untouchedStockedItems.length} barang berstok ditandai pas (0 terjual).`);
+                          }}
+                        >
+                          <Check size={13} strokeWidth={2.5} />
+                          <span>Tandai Semua Pas ({untouchedStockedItems.length})</span>
+                        </button>
+                      )}
+                      {checkedCount > 0 && (
+                        <button
+                          type="button"
+                          className="audit-batch-reset"
+                          onClick={() => setStockCounts({})}
+                        >
+                          Reset Isian
+                        </button>
+                      )}
+                      {latestOpenCycleCheck && (
+                        <button
+                          type="button"
+                          className="stok-undo-check-btn"
+                          style={{ minHeight: '40px', padding: '4px 12px', marginLeft: 'auto' }}
+                          disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
+                          onClick={() =>
+                            requestVoidStockCheckMovements(
+                              [latestOpenCycleCheck.id],
+                              latestCheckProd?.name || 'Produk'
+                            )
+                          }
+                          title={`Urungkan cek terakhir: ${latestCheckProd?.name || 'Produk'} (${latestCheckTimeLabel})`}
+                        >
+                          <RotateCcw size={13} />
+                          <span>Urungkan Cek Terakhir</span>
+                        </button>
+                      )}
                     </div>
                   )}
-                </>
+                </div>
               );
             })()}
 
@@ -5789,7 +5509,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                                               </div>
                                               <div className="yield-readout">
                                                 <strong className="yield-val sold tabular-nums">{previewSold} pcs</strong>
-                                                <span style={{ opacity: 0.4, fontSize: '11px' }}>·</span>
+                                                <span style={{ opacity: 0.4, fontSize: '12px' }}>·</span>
                                                 <span className="yield-money tabular-nums">
                                                   Rp {new Intl.NumberFormat('id-ID').format(previewRevenue)}
                                                 </span>
@@ -6027,8 +5747,8 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
 
                                         return (
                                           <div className="perforated-ticket-row">
-                                            <span style={{ fontSize: '11px', color: 'var(--ink)', fontWeight: 650 }}>
-                                              Terjual saat diskon Hari {item.discountDay} <span style={{ color: 'var(--muted)', fontSize: '10px' }}>(−Rp {new Intl.NumberFormat('id-ID').format(item.discountPerUnit)}/pcs)</span>
+                                            <span style={{ fontSize: '12px', color: 'var(--ink)', fontWeight: 600 }}>
+                                              Terjual saat diskon Hari {item.discountDay} <span style={{ color: 'var(--muted)', fontSize: '12px' }}>(−Rp {new Intl.NumberFormat('id-ID').format(item.discountPerUnit)}/pcs)</span>
                                             </span>
                                             <input
                                               type="number"
@@ -6036,7 +5756,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                                               step="1"
                                               inputMode="numeric"
                                               className="stepper-input"
-                                              style={{ width: '64px', height: '34px', textAlign: 'center', fontSize: '13px', borderRadius: '10px', border: '1.5px solid var(--ink)' }}
+                                              style={{ width: '68px', height: '40px', textAlign: 'center', fontSize: '14px', borderRadius: '10px', border: 'none', background: 'var(--surface-inset)' }}
                                               placeholder="0"
                                               aria-label={`Terjual saat diskon ${item.name}`}
                                               value={discountCounts[item.id] !== undefined && discountCounts[item.id] !== null ? discountCounts[item.id]! : ''}
@@ -6148,7 +5868,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
 
               return (
                 <div className="bulk-floating-bar" role="region" aria-label="Aksi massal cek stok">
-                  <span className="tabular-nums" style={{ fontSize: '12.5px', fontWeight: 850 }}>
+                  <span className="bulk-floating-count">
                     {selectedStokIds.size} dipilih
                   </span>
                   <div className="bulk-floating-actions">
@@ -6176,15 +5896,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                         showToast(`${ids.length} barang ditandai sudah dicek ✓`);
                       }}
                     >
-                      Tandai Dicek
-                    </button>
-                    <button
-                      type="button"
-                      className="bulk-bar-btn danger"
-                      disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
-                      onClick={() => requestRemoveProducts(Array.from(selectedStokIds))}
-                    >
-                      Hapus Terpilih ({selectedStokIds.size})
+                      Dicek
                     </button>
                     {selectedOpenCheckIds.length > 0 && (
                       <button
@@ -6193,18 +5905,27 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                         disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
                         onClick={() => requestVoidStockCheckMovements(selectedOpenCheckIds)}
                       >
-                        Urungkan Cek ({selectedOpenCheckIds.length})
+                        Urungkan
                       </button>
                     )}
                     <button
                       type="button"
+                      className="bulk-bar-btn danger"
+                      disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
+                      onClick={() => requestRemoveProducts(Array.from(selectedStokIds))}
+                    >
+                      Hapus
+                    </button>
+                    <button
+                      type="button"
                       className="bulk-bar-btn"
+                      aria-label="Tutup pilihan massal cek stok"
                       onClick={() => {
                         setStokMultiSelect(false);
                         setSelectedStokIds(new Set());
                       }}
                     >
-                      Batal
+                      <X size={15} />
                     </button>
                   </div>
                 </div>
@@ -6320,12 +6041,12 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                     padding: '12px 14px',
                     borderRadius: '14px',
                     background: 'var(--amber-pale)',
-                    border: '1.5px solid var(--amber)',
+                    border: '1px solid rgba(180, 83, 9, 0.25)',
                     marginBottom: '12px',
                   }}
                 >
                   <div style={{ flex: '1 1 200px', minWidth: 0 }}>
-                    <div style={{ fontSize: '12.5px', fontWeight: 900, color: 'var(--ink)' }}>
+                    <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--ink)' }}>
                       Cek sisa stok dulu ({depositReadiness.checkedProductsCount}/{depositReadiness.stockedProductsCount} barang dicek)
                     </div>
                     <div style={{ fontSize: '12px', color: 'var(--ink)', opacity: 0.85, marginTop: '2px', lineHeight: 1.35 }}>
@@ -6345,8 +6066,8 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                       minHeight: '44px',
                       padding: '8px 14px',
                       fontSize: '12px',
-                      fontWeight: 900,
-                      borderColor: 'var(--ink)',
+                      fontWeight: 700,
+                      borderColor: 'var(--border-hairline)',
                       whiteSpace: 'nowrap',
                       flexShrink: 0,
                     }}
@@ -6408,7 +6129,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                     <Calendar size={13} color="var(--orange)" />
                     <span>{depositDate}</span>
                     {selectedDateTab !== 'HARI_INI' && <span className="slip-date-badge-modified">Kustom</span>}
-                    <span style={{ fontSize: '9px', opacity: 0.5 }}>▾</span>
+                    <ChevronDown size={14} style={{ opacity: 0.55 }} />
                   </button>
                 </div>
 
@@ -6618,7 +6339,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   >
                     <Wallet size={13} color="var(--ink)" />
                     <span>Ambil Prive</span>
-                    <span style={{ fontSize: '9px', opacity: 0.5 }}>↗</span>
+                    <ArrowUpRight size={13} style={{ opacity: 0.6 }} />
                   </button>
                 </div>
 
@@ -6627,7 +6348,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   <div className="slip-inline-drawer">
                     <div className="slip-drawer-header" style={{ marginBottom: '8px' }}>
                       <div className="drawer-header-left">
-                        <ReceiptText size={14} color="var(--orange)" />
+                        <ReceiptText size={14} color="var(--cta-accent)" />
                         <span className="drawer-header-title">Catatan Penyerahan Kasir</span>
                       </div>
                       <button
@@ -6672,7 +6393,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                       placeholder="Contoh: uang kembalian kasir, ada nota darurat, dll."
                       value={depositNote}
                       onChange={(e) => setDepositNote(e.target.value)}
-                      style={{ borderRadius: '10px', border: '1.25px solid var(--ink)', fontSize: '12.5px', padding: '9px 11px' }}
+                      style={{ borderRadius: '12px', border: '1px solid var(--border-hairline)', background: 'var(--surface-inset)', fontSize: '13px', padding: '10px 12px' }}
                     />
                   </div>
                 )}
@@ -6797,7 +6518,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                             <strong style={{ fontSize: '12.5px', display: 'block' }}>
                               Setoran #{sortedDeposits.length - idx}
                             </strong>
-                            <span className="tabular-nums" style={{ fontSize: '11.5px', color: 'var(--muted)' }}>
+                            <span className="tabular-nums" style={{ fontSize: '12px', color: 'var(--muted)' }}>
                               {new Intl.DateTimeFormat('id-ID', {
                                 day: 'numeric',
                                 month: 'short',
@@ -6813,9 +6534,9 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                             <span
                               className="tabular-nums"
                               style={{
-                                fontSize: '11.5px',
-                                fontWeight: 800,
-                                color: dep.discrepancy === 0 ? 'var(--green)' : dep.discrepancy < 0 ? 'var(--red)' : 'var(--duotone-sapphire)',
+                                fontSize: '12px',
+                                fontWeight: 700,
+                                color: dep.discrepancy === 0 ? 'var(--green)' : dep.discrepancy < 0 ? 'var(--red)' : 'var(--blue)',
                               }}
                             >
                               {dep.discrepancy === 0
@@ -6950,14 +6671,14 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   {/* Summary Ledger Strip */}
                   <div className="biaya-hero-summary" style={{ marginBottom: 0 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                      <span style={{ fontSize: '11px', fontWeight: 850, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--muted)' }}>
+                      <span style={{ fontSize: '12px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--muted)' }}>
                         Total Biaya Tercatat
                       </span>
-                      <strong style={{ fontSize: '18px', fontWeight: 950, fontVariantNumeric: 'tabular-nums', color: 'var(--ink)' }}>
+                      <strong style={{ fontSize: '18px', fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: 'var(--ink)' }}>
                         Rp {new Intl.NumberFormat('id-ID').format(storeSummary.expensesTotal)}
                       </strong>
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '11.5px', color: 'var(--muted)', paddingTop: '8px', borderTop: '1px dashed rgba(32,33,31,0.12)' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '12px', color: 'var(--muted)', paddingTop: '8px', borderTop: '1px dashed var(--border-soft)' }}>
                       <span>Laci: <strong style={{ color: 'var(--ink)' }}>Rp {new Intl.NumberFormat('id-ID').format(storeSummary.expensesLaci)}</strong></span>
                       <span aria-hidden="true">·</span>
                       <span>Pribadi: <strong style={{ color: 'var(--ink)' }}>Rp {new Intl.NumberFormat('id-ID').format(storeSummary.expensesTotal - storeSummary.expensesLaci)}</strong></span>
@@ -7100,7 +6821,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   {/* Section Pemasukan Lain */}
                   <div className="biaya-hero-summary">
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                      <span style={{ fontSize: '11px', fontWeight: 850, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--muted)' }}>
+                      <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--muted)' }}>
                         Akumulasi Pemasukan Lain
                       </span>
                       <strong style={{ fontSize: '18px', fontWeight: 900, color: 'var(--green)', fontVariantNumeric: 'tabular-nums' }}>
@@ -8047,7 +7768,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                         <span className="utility-filter-badge tabular-nums">{riwayatFilterCount}</span>
                       )}
                     </button>
-                    <span className="tabular-nums" style={{ marginLeft: 'auto', fontSize: '11.5px', color: 'var(--muted)', fontWeight: 750 }}>
+                    <span className="tabular-nums" style={{ marginLeft: 'auto', fontSize: '12px', color: 'var(--muted)', fontWeight: 700 }}>
                       {filteredSortedHistory.length} catatan
                     </span>
                   </div>
@@ -8081,10 +7802,10 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                       role="button"
                       tabIndex={0}
                       style={{
-                        background: 'var(--surface-elevated)',
-                        border: '1.5px solid var(--line)',
+                        background: 'var(--paper)',
+                        border: '1px solid var(--border-hairline)',
                         borderRadius: '14px',
-                        padding: '11px 13px',
+                        padding: '12px 14px',
                         cursor: 'pointer',
                         display: 'flex',
                         justifyContent: 'space-between',
@@ -8104,43 +7825,43 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                               item.type === 'rusak' ? 'tag-chip-rusak' : 'tag-chip-neutral'
                             }
                             style={{
-                              fontSize: '10px',
-                              fontWeight: 850,
-                              padding: '2px 7px',
-                              borderRadius: '6px',
+                              fontSize: '12px',
+                              fontWeight: 700,
+                              padding: '2px 8px',
+                              borderRadius: '8px',
                             }}
                           >
                             {item.typeLabel}
                           </span>
                           {item.isSample && (
                             <span className="tag-chip-contoh" style={{
-                              fontSize: '10px',
-                              fontWeight: 800,
-                              padding: '1px 5px',
-                              borderRadius: '4px',
+                              fontSize: '12px',
+                              fontWeight: 700,
+                              padding: '2px 7px',
+                              borderRadius: '6px',
                               border: '1px solid var(--border-hairline)',
                             }}>
                               Contoh
                             </span>
                           )}
-                          <span style={{ fontSize: '11px', color: 'var(--muted)' }}>
+                          <span style={{ fontSize: '12px', color: 'var(--muted)' }}>
                             {new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(item.time))}
                           </span>
                         </div>
-                        <div style={{ fontSize: '13px', fontWeight: 800, color: 'var(--ink)', lineHeight: 1.3 }}>
+                        <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--ink)', lineHeight: 1.35 }}>
                           {item.summary}
                         </div>
                       </div>
                       <div style={{ textAlign: 'right', flexShrink: 0 }}>
                         <span style={{
-                          fontSize: '13px',
-                          fontWeight: 900,
+                          fontSize: '14px',
+                          fontWeight: 700,
                           fontVariantNumeric: 'tabular-nums',
                           color: item.nominalText.startsWith('+') ? 'var(--green)' : item.nominalText.startsWith('-') ? 'var(--red)' : 'var(--ink)'
                         }}>
                           {item.nominalText}
                         </span>
-                        <span style={{ fontSize: '10px', color: 'var(--muted)', display: 'block', marginTop: '2px' }}>Rincian →</span>
+                        <span style={{ fontSize: '12px', color: 'var(--muted)', display: 'block', marginTop: '2px' }}>Rincian →</span>
                       </div>
                     </div>
                   ))}
@@ -8150,7 +7871,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                       type="button"
                       className="btn btn-paper"
                       onClick={() => setRiwayatPageSize((prev) => prev + 20)}
-                      style={{ width: '100%', height: '44px', fontWeight: 800, marginTop: '8px' }}
+                      style={{ width: '100%', height: '44px', fontWeight: 700, marginTop: '8px' }}
                     >
                       Muat 20 lagi ({filteredSortedHistory.length - riwayatPageSize} tersisa)
                     </button>
@@ -8167,11 +7888,11 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                         <col className="riwayat-table-col-nominal" />
                       </colgroup>
                       <thead>
-                        <tr style={{ position: 'sticky', top: 0, background: 'var(--paper)', borderBottom: '2px solid var(--ink)', zIndex: 2 }}>
-                          <th style={{ textAlign: 'left', fontWeight: 900 }}>Waktu</th>
-                          <th style={{ textAlign: 'left', fontWeight: 900 }}>Jenis</th>
-                          <th style={{ textAlign: 'left', fontWeight: 900 }}>Ringkas</th>
-                          <th style={{ textAlign: 'right', fontWeight: 900 }}>Nominal</th>
+                        <tr style={{ position: 'sticky', top: 0, background: 'var(--paper)', borderBottom: '1px solid var(--border-hairline)', zIndex: 2 }}>
+                          <th style={{ textAlign: 'left', fontWeight: 700 }}>Waktu</th>
+                          <th style={{ textAlign: 'left', fontWeight: 700 }}>Jenis</th>
+                          <th style={{ textAlign: 'left', fontWeight: 700 }}>Ringkas</th>
+                          <th style={{ textAlign: 'right', fontWeight: 700 }}>Nominal</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -8190,10 +7911,10 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                                 correctionTarget: item.correctionTarget,
                                 cancelEntryAction: item.cancelEntryAction,
                               })}
-                              style={{ borderBottom: '1px solid var(--line)', cursor: 'pointer' }}
+                              style={{ borderBottom: '1px solid var(--border-hairline)', cursor: 'pointer' }}
                             >
-                              <td style={{ color: 'var(--muted)', fontSize: '10.5px', lineHeight: 1.2 }}>
-                                <span style={{ display: 'block', fontWeight: 700 }}>{dateStr}</span>
+                              <td style={{ color: 'var(--muted)', fontSize: '12px', lineHeight: 1.25 }}>
+                                <span style={{ display: 'block', fontWeight: 600 }}>{dateStr}</span>
                                 <span>{clockStr}</span>
                               </td>
                               <td>
@@ -8209,10 +7930,10 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                                       item.type === 'rusak' ? 'tag-chip-rusak' : 'tag-chip-neutral'
                                     }
                                     style={{
-                                      fontSize: '10px',
-                                      fontWeight: 800,
-                                      padding: '2px 5px',
-                                      borderRadius: '5px',
+                                      fontSize: '12px',
+                                      fontWeight: 700,
+                                      padding: '2px 7px',
+                                      borderRadius: '6px',
                                       whiteSpace: 'nowrap',
                                     }}
                                   >
@@ -8220,10 +7941,10 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                                   </span>
                                   {item.isSample && (
                                     <span className="tag-chip-contoh" style={{
-                                      fontSize: '9.5px',
-                                      fontWeight: 800,
-                                      padding: '1px 4px',
-                                      borderRadius: '4px',
+                                      fontSize: '12px',
+                                      fontWeight: 700,
+                                      padding: '1px 6px',
+                                      borderRadius: '6px',
                                       border: '1px solid var(--border-hairline)',
                                     }}>
                                       Contoh
@@ -8281,7 +8002,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   {sampleStats.count > 0 ? ` · ${sampleStats.count} contoh aktif` : ''}
                 </span>
               </div>
-              <span style={{ fontSize: '10.5px', fontWeight: 750, color: 'var(--muted)' }}>
+              <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--muted)' }}>
                 Operasional & Arsip
               </span>
             </div>
@@ -8465,7 +8186,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
 
             {/* SEKSI 2: STATUS DATA TOKO */}
             <div>
-              <div className="settings-section-label"><span>Status Data</span><span style={{ fontSize: '10px', fontWeight: 700, textTransform: 'none', letterSpacing: 0 }}>{syncStatus.isOnline ? 'Online' : 'Offline'}</span></div>
+              <div className="settings-section-label"><span>Status Data</span><span style={{ fontSize: '12px', fontWeight: 700, textTransform: 'none', letterSpacing: 0 }}>{syncStatus.isOnline ? 'Online' : 'Offline'}</span></div>
               <div className="menu-inset-group" style={{ marginBottom: 0 }}>
                 <div className="settings-row-item">
                   <div className="menu-inset-icon orange"><Database size={18} /></div>
@@ -8496,7 +8217,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
             <section aria-labelledby="transaction-diagnostic-title">
               <div className="settings-section-label">
                 <span id="transaction-diagnostic-title">Status Simpan Terakhir</span>
-                <span style={{ fontSize: '10px', fontWeight: 700, textTransform: 'none', letterSpacing: 0 }}>
+                <span style={{ fontSize: '12px', fontWeight: 700, textTransform: 'none', letterSpacing: 0 }}>
                   {lastTransactionDiagnostic ? 'Terakhir diperbarui' : 'Belum ada data'}
                 </span>
               </div>
@@ -8698,7 +8419,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
         </div>
 
         <div style={{ marginBottom: '16px', background: 'var(--surface-subtle)', padding: '10px 12px', borderRadius: '12px', border: '1px solid var(--line)' }}>
-          <label htmlFor="custom-date" className="field-label" style={{ marginBottom: '6px', display: 'block', fontSize: '11px', fontWeight: 800 }}>
+          <label htmlFor="custom-date" className="field-label" style={{ marginBottom: '6px', display: 'block', fontSize: '12px', fontWeight: 700 }}>
             Atau pilih tanggal kalender kustom:
           </label>
           <input
@@ -9043,7 +8764,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
             type="button"
             className="btn btn-paper"
             onClick={() => setCustomAmountInput(String((Number(customAmountInput) || 0) + 10000))}
-            style={{ minHeight: '44px', fontSize: '11px', padding: '4px 6px' }}
+            style={{ minHeight: '44px', fontSize: '12px', padding: '4px 6px' }}
           >
             +10.000
           </button>
@@ -9051,7 +8772,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
             type="button"
             className="btn btn-paper"
             onClick={() => setCustomAmountInput(String((Number(customAmountInput) || 0) + 50000))}
-            style={{ minHeight: '44px', fontSize: '11px', padding: '4px 6px' }}
+            style={{ minHeight: '44px', fontSize: '12px', padding: '4px 6px' }}
           >
             +50.000
           </button>
@@ -9059,7 +8780,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
             type="button"
             className="btn btn-paper"
             onClick={() => setCustomAmountInput(String(expectedAmount))}
-            style={{ minHeight: '44px', fontSize: '11px', padding: '4px 6px' }}
+            style={{ minHeight: '44px', fontSize: '12px', padding: '4px 6px' }}
           >
             Setel Pas
           </button>
@@ -9120,7 +8841,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
           </div>
         </div>
 
-        <div style={{ padding: '10px 12px', background: 'var(--amber-pale)', borderRadius: '8px', border: '1px solid #e2bc74', fontSize: '11px', color: 'var(--ink)', marginBottom: '16px' }}>
+        <div style={{ padding: '10px 12px', background: 'var(--amber-pale)', borderRadius: '10px', border: '1px solid #e2bc74', fontSize: '12px', color: 'var(--ink)', marginBottom: '16px' }}>
           <strong>Langkah Pemeriksaan Pemilik:</strong>
           <p style={{ marginTop: '4px' }}>
             Jika ada selisih kurang, tanyakan kepada karyawan apakah terdapat nota belanja darurat, uang kembalian pelanggan di laci kasir, atau transaksi piutang. Catat alasan tersebut di kolom <em>Keterangan</em> sebelum menekan Simpan.
@@ -9242,7 +8963,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                         setNewProdUnit(newProdUnit === 'Pcs' ? 'Renceng' : extractPackUnitLabel(newProdUnit));
                       }
                     }}
-                    style={{ minHeight: '34px', padding: '4px 10px', fontSize: '11px' }}
+                    style={{ minHeight: '36px', padding: '4px 10px', fontSize: '12px' }}
                   >
                     {pre.label}
                   </button>
@@ -9251,7 +8972,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
 
               <div className="form-row-pair">
                 <div className="field-group">
-                  <label htmlFor="np-unit" className="field-label" style={{ fontSize: '10px' }}>
+                  <label htmlFor="np-unit" className="field-label" style={{ fontSize: '12px' }}>
                     Nama Kemasan {newProdPreset !== 'Kustom' && '(Otomatis)'}
                   </label>
                   <input
@@ -9267,7 +8988,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   />
                 </div>
                 <div className="field-group">
-                  <label htmlFor="np-packsize" className="field-label" style={{ fontSize: '10px' }}>Isi per Kemasan (pcs)</label>
+                  <label htmlFor="np-packsize" className="field-label" style={{ fontSize: '12px' }}>Isi per Kemasan (pcs)</label>
                   <input
                     id="np-packsize"
                     type="number"
@@ -9282,11 +9003,11 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                 </div>
               </div>
               {newProdPreset === 'Kustom' && hasLeadingPackCount(newProdUnit) && (
-                <p style={{ margin: '6px 0 0', fontSize: '11px', color: 'var(--amber)', fontWeight: 700 }}>
+                <p style={{ margin: '6px 0 0', fontSize: '12px', color: 'var(--amber)', fontWeight: 700 }}>
                   Tulis nama kemasannya saja (misal: Renceng). Jumlah isinya diisi di kolom kanan.
                 </p>
               )}
-              <div style={{ marginTop: '6px', fontSize: '11px', color: 'var(--muted)', fontWeight: 700 }}>
+              <div style={{ marginTop: '6px', fontSize: '12px', color: 'var(--muted)', fontWeight: 600 }}>
                 Pratinjau kemasan: <strong style={{ color: 'var(--ink)' }}>1 {extractPackUnitLabel(newProdUnit)} = {Math.max(1, newProdPackSize)} pcs</strong>
               </div>
             </div>
@@ -9309,12 +9030,12 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
               />
             </div>
 
-            <div style={{ marginBottom: '14px', padding: '10px 12px', background: 'var(--paper)', borderRadius: '8px', border: '1px solid var(--line)' }}>
+            <div style={{ marginBottom: '14px', padding: '10px 12px', background: 'var(--paper)', borderRadius: '10px', border: '1px solid var(--border-hairline)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                <label htmlFor="np-cost" style={{ fontSize: '11px', fontWeight: 800 }}>
+                <label htmlFor="np-cost" style={{ fontSize: '12px', fontWeight: 700 }}>
                   Modal per {extractPackUnitLabel(newProdUnit)} (Rp) (Opsional):
                 </label>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '10px', color: 'var(--muted)', cursor: 'pointer' }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '12px', color: 'var(--muted)', cursor: 'pointer' }}>
                   <input
                     type="checkbox"
                     checked={newProdIsCostUnknown}
@@ -9351,8 +9072,8 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
               const unitProfit = sellNum > 0 && costPerUnit !== null ? sellNum - costPerUnit : null;
 
               return (
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', background: 'var(--paper)', borderRadius: '6px', border: '1px solid var(--line)', marginBottom: '14px' }}>
-                  <span style={{ fontSize: '11px', color: 'var(--muted)' }}>Untung per pcs:</span>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', background: 'var(--paper)', borderRadius: '10px', border: '1px solid var(--border-hairline)', marginBottom: '14px' }}>
+                  <span style={{ fontSize: '12px', color: 'var(--muted)' }}>Untung per pcs:</span>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                     {unitProfit !== null ? (
                       <>
@@ -9375,7 +9096,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                         />
                       </>
                     ) : (
-                      <span style={{ fontSize: '11px', color: 'var(--muted)' }}>
+                      <span style={{ fontSize: '12px', color: 'var(--muted)' }}>
                         {sellNum > 0 ? 'Modal belum diisi' : 'Masukkan harga jual'}
                       </span>
                     )}
@@ -9384,8 +9105,8 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
               );
             })()}
 
-            <div style={{ marginBottom: '14px', padding: '10px 12px', background: 'var(--paper)', borderRadius: '8px', border: '1px solid var(--line)' }}>
-              <label htmlFor="np-discount-day" style={{ display: 'block', fontSize: '11px', fontWeight: 800, marginBottom: '6px' }}>
+            <div style={{ marginBottom: '14px', padding: '10px 12px', background: 'var(--paper)', borderRadius: '10px', border: '1px solid var(--border-hairline)' }}>
+              <label htmlFor="np-discount-day" style={{ display: 'block', fontSize: '12px', fontWeight: 700, marginBottom: '6px' }}>
                 Diskon Hari Tertentu (Opsional)
               </label>
               <div className="form-row-pair">
@@ -9422,7 +9143,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                 </div>
               </div>
               {newProdDiscountDay && parseRupiahInput(newProdDiscountPerUnit) > 0 && Number(newProdSellingPrice) > 0 && (
-                <div style={{ marginTop: '6px', fontSize: '11.5px', color: 'var(--green)', fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>
+                <div style={{ marginTop: '6px', fontSize: '12px', color: 'var(--green)', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
                   Harga promo hari {newProdDiscountDay}: Rp {new Intl.NumberFormat('id-ID').format(Math.max(0, Number(newProdSellingPrice) - parseRupiahInput(newProdDiscountPerUnit)))}/pcs
                 </div>
               )}
@@ -9433,9 +9154,9 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
               const initBreakdown = formatPhysicalBreakdown(initQty, Math.max(1, newProdPackSize || 1), newProdUnit);
               const packLabel = extractPackUnitLabel(newProdUnit);
               return (
-                <div style={{ marginBottom: '14px', padding: '10px 12px', background: 'var(--paper)', borderRadius: '10px', border: '1.5px solid var(--border-hairline)' }}>
+                <div style={{ marginBottom: '14px', padding: '10px 12px', background: 'var(--paper)', borderRadius: '10px', border: '1px solid var(--border-hairline)' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
-                    <label htmlFor="np-initial-stock" style={{ fontSize: '11.5px', fontWeight: 850, color: 'var(--ink)' }}>
+                    <label htmlFor="np-initial-stock" style={{ fontSize: '12px', fontWeight: 700, color: 'var(--ink)' }}>
                       Stok Fisik Awal di Rak (Opsional)
                     </label>
                     {newProdPackSize > 1 && (
@@ -9443,7 +9164,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                         type="button"
                         className="filter-chip"
                         onClick={() => setNewProdInitialStock(String(initQty + newProdPackSize))}
-                        style={{ minHeight: '32px', padding: '2px 9px', fontSize: '11px', fontWeight: 800 }}
+                        style={{ minHeight: '36px', padding: '2px 10px', fontSize: '12px', fontWeight: 700 }}
                       >
                         +1 {packLabel} ({newProdPackSize} pcs)
                       </button>
@@ -9469,13 +9190,13 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                         type="button"
                         className="btn btn-paper"
                         onClick={() => setNewProdInitialStock('')}
-                        style={{ minHeight: '44px', padding: '0 12px', fontSize: '11.5px', fontWeight: 800, flexShrink: 0 }}
+                        style={{ minHeight: '44px', padding: '0 12px', fontSize: '12px', fontWeight: 700, flexShrink: 0 }}
                       >
                         Kosongkan
                       </button>
                     )}
                   </div>
-                  <div style={{ marginTop: '6px', fontSize: '11.5px', color: 'var(--muted)', lineHeight: 1.35 }}>
+                  <div style={{ marginTop: '6px', fontSize: '12px', color: 'var(--muted)', lineHeight: 1.35 }}>
                     {initQty > 0 ? (
                       <strong style={{ color: 'var(--green)' }}>
                         Siap dicatat sebagai stok awal: {initQty} pcs{initBreakdown ? ` (${initBreakdown})` : ''}
@@ -9732,7 +9453,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   <label htmlFor="qr-cost" style={{ fontSize: '12px', fontWeight: 850, color: 'var(--ink)' }}>
                     Total Nota Beli (Rp)
                   </label>
-                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '11.5px', fontWeight: 700, color: 'var(--muted)', cursor: 'pointer' }}>
+                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '12px', fontWeight: 600, color: 'var(--muted)', cursor: 'pointer' }}>
                     <input
                       type="checkbox"
                       checked={quickRestokCostUnknown}
@@ -9758,7 +9479,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                       />
                     </div>
                     {newUnitCost !== null && (
-                      <div style={{ marginTop: '6px', fontSize: '11.5px', color: 'var(--muted)', fontWeight: 700 }}>
+                      <div style={{ marginTop: '6px', fontSize: '12px', color: 'var(--muted)', fontWeight: 600 }}>
                         Modal beli batch ini: <strong style={{ color: 'var(--ink)' }}>Rp {new Intl.NumberFormat('id-ID').format(newUnitCost)}/pcs</strong>
                       </div>
                     )}
@@ -9848,11 +9569,11 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
           </div>
           <div className="summary-box-row">
             <span>3. Belanja barang (diputar dari setoran):</span>
-            <span style={{ fontSize: '11px', color: 'var(--muted)' }}>
+            <span style={{ fontSize: '12px', color: 'var(--muted)' }}>
               Tidak memotong setoran karyawan
             </span>
           </div>
-          <div className="summary-box-row" style={{ paddingTop: '8px', borderTop: '1.5px solid var(--ink)' }}>
+          <div className="summary-box-row" style={{ paddingTop: '8px', borderTop: '1px solid var(--border-hairline)' }}>
             <span style={{ fontWeight: 900 }}>Uang Kas Siap Setor Saat Ini:</span>
             <strong className="tabular-nums" style={{ fontSize: '15px', color: 'var(--blue)' }}>
               = Rp {new Intl.NumberFormat('id-ID').format(storeSummary.expectedDeposit)}
@@ -9860,7 +9581,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
           </div>
         </div>
 
-        <div style={{ padding: '10px 12px', background: 'var(--paper)', borderRadius: '8px', border: '1px solid var(--line)', fontSize: '11px', color: 'var(--ink)', marginBottom: '16px' }}>
+        <div style={{ padding: '10px 12px', background: 'var(--paper)', borderRadius: '10px', border: '1px solid var(--border-hairline)', fontSize: '12px', color: 'var(--ink)', marginBottom: '16px' }}>
           <strong>Prinsip:</strong>
           <p style={{ marginTop: '2px', color: 'var(--muted)' }}>
             Jika karyawan menyerahkan nominal yang berbeda dengan angka di atas, selisihnya akan dicatat secara jujur sebagai Kurang atau Lebih tanpa mengubah catatan penjualan riil.
@@ -9928,8 +9649,8 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   <span
                     className={saveResultModal.certainty === 'PASTI' ? 'tag-chip-stok' : 'tag-chip-contoh'}
                     style={{
-                      fontSize: '11px',
-                      fontWeight: 800,
+                      fontSize: '12px',
+                      fontWeight: 700,
                       padding: '2px 8px',
                       borderRadius: '8px',
                     }}
@@ -9964,7 +9685,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
         {detailModal && (
           <>
 
-            <div style={{ padding: '8px 10px', background: 'var(--paper)', borderRadius: '6px', border: '1px solid var(--line)', marginBottom: '12px', fontSize: '11px', color: 'var(--muted)' }}>
+            <div style={{ padding: '10px 12px', background: 'var(--surface-subtle)', borderRadius: '10px', border: '1px solid var(--border-hairline)', marginBottom: '12px', fontSize: '12px', color: 'var(--muted)' }}>
               <strong style={{ color: 'var(--ink)' }}>Rumus: </strong>
               <span>{detailModal.formula}</span>
             </div>
@@ -9976,8 +9697,8 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   className="summary-box-row"
                   style={{
                     paddingTop: row.isHighlight ? '8px' : '4px',
-                    borderTop: row.isHighlight ? '1.5px solid var(--ink)' : 'none',
-                    fontWeight: row.isHighlight ? 800 : 500,
+                    borderTop: row.isHighlight ? '1px solid var(--border-hairline)' : 'none',
+                    fontWeight: row.isHighlight ? 700 : 500,
                   }}
                 >
                   <span>{row.label}</span>
@@ -9989,7 +9710,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
             </div>
 
             {detailModal.note && (
-              <p style={{ fontSize: '11px', color: 'var(--muted)', margin: '0 0 12px 0', lineHeight: 1.4 }}>
+              <p style={{ fontSize: '12px', color: 'var(--muted)', margin: '0 0 12px 0', lineHeight: 1.45 }}>
                 {detailModal.note}
               </p>
             )}
@@ -9998,7 +9719,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
               <button
                 type="button"
                 className="btn btn-paper"
-                style={{ width: '100%', minHeight: '38px', fontSize: '11px', marginBottom: '10px' }}
+                style={{ width: '100%', minHeight: '44px', fontSize: '12px', marginBottom: '10px' }}
                 onClick={() => {
                   setShowItemsBreakdownModal(detailModal.itemsBreakdown || []);
                 }}
@@ -10026,7 +9747,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                 className="btn btn-paper katalog-danger-remove-btn"
                 onClick={() => detailModal.cancelEntryAction?.onTrigger()}
                 disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
-                style={{ width: '100%', minHeight: '44px', marginBottom: '8px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px', fontWeight: 850 }}
+                style={{ width: '100%', minHeight: '44px', marginBottom: '8px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px', fontWeight: 700 }}
               >
                 <Trash2 size={15} />
                 <span>{detailModal.cancelEntryAction.label}</span>
@@ -10062,7 +9783,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                 <div key={idx} className="summary-box-row" style={{ alignItems: 'flex-start' }}>
                   <div>
                     <div style={{ fontWeight: 700, fontSize: '12px' }}>{item.name}</div>
-                    <div style={{ fontSize: '10px', color: 'var(--muted)' }}>{item.calculation}</div>
+                    <div style={{ fontSize: '12px', color: 'var(--muted)' }}>{item.calculation}</div>
                   </div>
                   <strong style={{ fontSize: '12px', fontVariantNumeric: 'tabular-nums' }}>{item.total}</strong>
                 </div>
@@ -10193,8 +9914,8 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
             </div>
 
             {/* Quick Amount Chips */}
-            <div style={{ marginBottom: '6px', fontSize: '10.5px', fontWeight: 850, textTransform: 'uppercase', color: 'var(--muted)', letterSpacing: '0.04em' }}>
-              Pilih / Tambah Nominal Cepat:
+            <div style={{ marginBottom: '6px', fontSize: '12px', fontWeight: 700, color: 'var(--muted)' }}>
+              Pilih / Tambah Nominal Cepat
             </div>
             <div className="quick-amount-grid">
               {[50000, 100000, 200000, 500000].map(amt => (
@@ -10214,11 +9935,11 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
             </div>
 
             <div className="field-group" style={{ marginBottom: '14px' }}>
-              <label className="field-label" htmlFor="with-amount" style={{ fontSize: '11px', fontWeight: 800 }}>
+              <label className="field-label" htmlFor="with-amount" style={{ fontSize: '12px', fontWeight: 700 }}>
                 Nominal Ambil Uang (Rp)
               </label>
               <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                <span style={{ position: 'absolute', left: '12px', fontSize: '14px', fontWeight: 900, color: 'var(--muted)' }}>Rp</span>
+                <span style={{ position: 'absolute', left: '12px', fontSize: '14px', fontWeight: 700, color: 'var(--muted)' }}>Rp</span>
                 <input
                   id="with-amount"
                   type="text"
@@ -10228,13 +9949,14 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   value={withdrawAmountStr ? formatRupiahInput(withdrawAmountStr) : ''}
                   onChange={(e) => setWithdrawAmountStr(formatRupiahInput(e.target.value))}
                   onFocus={(e) => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' })}
-                  style={{ paddingLeft: '38px', height: '44px', fontSize: '16px', fontWeight: 900, borderRadius: '12px' }}
+                  style={{ paddingLeft: '38px', height: '44px', fontSize: '16px', fontWeight: 700, borderRadius: '12px' }}
                 />
                 {withdrawAmountStr && (
                   <button
                     type="button"
+                    aria-label="Hapus nominal"
                     onClick={() => setWithdrawAmountStr('')}
-                    style={{ position: 'absolute', right: '10px', width: '22px', height: '22px', borderRadius: '50%', background: 'rgba(32, 33, 31, 0.08)', border: 'none', cursor: 'pointer', display: 'grid', placeItems: 'center', fontSize: '11px', fontWeight: 900 }}
+                    style={{ position: 'absolute', right: '10px', width: '28px', height: '28px', borderRadius: '50%', background: 'var(--surface-inset)', border: 'none', cursor: 'pointer', display: 'grid', placeItems: 'center', fontSize: '12px', fontWeight: 700, color: 'var(--muted)' }}
                   >
                     ✕
                   </button>
@@ -10243,8 +9965,8 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
             </div>
 
             {/* Quick Reason Chips */}
-            <div style={{ marginBottom: '6px', fontSize: '10.5px', fontWeight: 850, textTransform: 'uppercase', color: 'var(--muted)', letterSpacing: '0.04em' }}>
-              Keperluan Cepat:
+            <div style={{ marginBottom: '6px', fontSize: '12px', fontWeight: 700, color: 'var(--muted)' }}>
+              Keperluan Cepat
             </div>
             <div className="quick-chips-row" style={{ marginBottom: '10px' }}>
               {['Rumah Tangga', 'Gaji Pemilik', 'Keperluan Darurat', 'Belanja Pribadi'].map(reason => (
@@ -10261,7 +9983,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
             </div>
 
             <div className="field-group" style={{ marginBottom: '18px' }}>
-              <label className="field-label" htmlFor="with-note" style={{ fontSize: '11px', fontWeight: 800 }}>
+              <label className="field-label" htmlFor="with-note" style={{ fontSize: '12px', fontWeight: 700 }}>
                 Catatan / Keterangan Tambahan
               </label>
               <input
@@ -10472,28 +10194,30 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
               return (
                 <>
                   <div className="field-group" style={{ marginBottom: '12px' }}>
-                    <label className="field-label" htmlFor="dmg-prod" style={{ fontSize: '12px', fontWeight: 800 }}>
+                    <label className="field-label" htmlFor="dmg-prod" style={{ fontSize: '12px', fontWeight: 700 }}>
                       Pilih Barang yang Rusak
                     </label>
-                    <select
+                    <button
+                      type="button"
                       id="dmg-prod"
-                      className="field-select"
-                      value={damageProductId}
-                      onChange={(e) => {
-                        setDamageProductId(e.target.value);
-                        setDamageQty(1);
-                      }}
-                      style={{ borderRadius: '12px', border: '1.5px solid var(--ink)', height: '44px', fontWeight: 750, fontSize: '13.5px' }}
+                      className="damage-product-trigger"
+                      onClick={() => setShowDamageProductSheet(true)}
                     >
-                      {catalogList.map((p) => {
-                        const prodAvail = storeSummary.stockByProduct.get(p.id)?.availableUnits ?? 0;
-                        return (
-                          <option key={p.id} value={p.id} disabled={prodAvail <= 0}>
-                            {p.name} ({prodAvail <= 0 ? 'stok habis: 0 pcs' : `stok tersedia: ${prodAvail} pcs`})
-                          </option>
-                        );
-                      })}
-                    </select>
+                      <div className="damage-product-trigger-left">
+                        <div className="product-medallion" style={{ width: '36px', height: '36px', fontSize: '18px', borderRadius: '10px' }}>
+                          {selProd?.icon || '📦'}
+                        </div>
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                          <span className="damage-product-trigger-name">
+                            {selProd ? selProd.name : 'Pilih produk'}
+                          </span>
+                          <span className="damage-product-trigger-meta tabular-nums">
+                            {selProd ? (avail <= 0 ? 'Stok habis (0 pcs)' : `Stok tersedia: ${avail} pcs`) : 'Ketuk untuk memilih barang'}
+                          </span>
+                        </div>
+                      </div>
+                      <ChevronDown size={18} color="var(--muted)" />
+                    </button>
                   </div>
 
                   {avail <= 0 && (
@@ -10502,11 +10226,11 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                       style={{
                         marginBottom: '12px',
                         padding: '10px 12px',
-                        borderRadius: '10px',
+                        borderRadius: '12px',
                         border: '1px solid #e2bc74',
                         background: 'var(--amber-pale)',
-                        fontSize: '11.5px',
-                        fontWeight: 700,
+                        fontSize: '12px',
+                        fontWeight: 600,
                         color: 'var(--ink)',
                       }}
                     >
@@ -10524,19 +10248,19 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                           {selProd?.icon}
                         </div>
                         <div style={{ minWidth: 0 }}>
-                          <div style={{ fontSize: '13.5px', fontWeight: 850, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: 'var(--ink)' }}>
+                          <div style={{ fontSize: '14px', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: 'var(--ink)' }}>
                             {selProd?.name}
                           </div>
-                          <div style={{ fontSize: '11px', color: 'var(--muted)', fontWeight: 600 }}>
+                          <div style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 500 }}>
                             {selProd?.category || 'Toko'} {unitCost !== null && `· Modal Rp ${new Intl.NumberFormat('id-ID').format(unitCost)}/pcs`}
                           </div>
                         </div>
                       </div>
                       <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                        <div style={{ fontSize: '9px', fontWeight: 850, color: estLoss !== null ? '#dc2626' : 'var(--muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                          Estimasi Rugi Modal
+                        <div style={{ fontSize: '12px', fontWeight: 600, color: estLoss !== null ? '#dc2626' : 'var(--muted)' }}>
+                          Estimasi Rugi
                         </div>
-                        <div style={{ fontSize: '13.5px', fontWeight: 900, color: estLoss !== null ? '#dc2626' : 'var(--muted)', fontVariantNumeric: 'tabular-nums' }}>
+                        <div style={{ fontSize: '14px', fontWeight: 700, color: estLoss !== null ? '#dc2626' : 'var(--muted)', fontVariantNumeric: 'tabular-nums' }}>
                           {estLoss !== null ? `-Rp ${new Intl.NumberFormat('id-ID').format(estLoss)}` : 'Modal belum diketahui'}
                         </div>
                       </div>
@@ -10545,16 +10269,16 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                     {/* Stock Transition Flow */}
                     <div className="damage-transition-bar">
                       <div style={{ display: 'flex', flexDirection: 'column' }}>
-                        <span style={{ fontSize: '9px', color: 'var(--muted)', fontWeight: 750, textTransform: 'uppercase' }}>Tercatat</span>
-                        <strong style={{ fontSize: '12px', color: 'var(--ink)' }}>{avail} pcs</strong>
+                        <span style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 600 }}>Tercatat</span>
+                        <strong style={{ fontSize: '13px', color: 'var(--ink)' }}>{avail} pcs</strong>
                       </div>
-                      <div style={{ display: 'flex', alignItems: 'center', color: avail > 0 ? '#dc2626' : 'var(--muted)', fontWeight: 900, fontSize: '12px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', color: avail > 0 ? '#dc2626' : 'var(--muted)', fontWeight: 700, fontSize: '12px' }}>
                         <span>-{effectiveQty} rusak</span>
                         <ArrowRight size={12} style={{ marginLeft: '4px' }} />
                       </div>
                       <div style={{ display: 'flex', flexDirection: 'column', textAlign: 'right' }}>
-                        <span style={{ fontSize: '9px', color: 'var(--muted)', fontWeight: 750, textTransform: 'uppercase' }}>Sisa Baru</span>
-                        <strong style={{ fontSize: '12px', color: nextAvail === 0 ? '#dc2626' : 'var(--ink)' }}>
+                        <span style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 600 }}>Sisa Baru</span>
+                        <strong style={{ fontSize: '13px', color: nextAvail === 0 ? '#dc2626' : 'var(--ink)' }}>
                           {nextAvail} pcs
                         </strong>
                       </div>
@@ -10563,7 +10287,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
 
                   {/* Quantity Input with Tactile Steppers & Quick Chips */}
                   <div className="field-group" style={{ marginBottom: '14px' }}>
-                    <label className="field-label" htmlFor="dmg-qty" style={{ fontSize: '10px', fontWeight: 850, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                    <label className="field-label" htmlFor="dmg-qty" style={{ fontSize: '12px', fontWeight: 700 }}>
                       Jumlah Barang Rusak (pcs)
                     </label>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -10616,13 +10340,12 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                               height: '44px',
                               flex: 1,
                               borderRadius: '12px',
-                              border: '1.5px solid var(--ink)',
-                              background: 'var(--paper)',
+                              border: '1px solid var(--border-hairline)',
+                              background: 'var(--surface-subtle)',
                               fontSize: '12px',
-                              fontWeight: 900,
+                              fontWeight: 700,
                               cursor: avail <= 0 || effectiveQty >= avail ? 'not-allowed' : 'pointer',
                               opacity: avail <= 0 || effectiveQty >= avail ? 0.5 : 1,
-                              boxShadow: '0 2px 0 var(--ink)',
                               whiteSpace: 'nowrap',
                               color: 'var(--ink)'
                             }}
@@ -10636,7 +10359,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
 
                   {/* Visual Reasons Selector (3 Segmented Pro Merchant Cards) */}
                   <div style={{ marginBottom: '16px' }}>
-                    <label className="field-label" style={{ display: 'block', marginBottom: '8px', fontSize: '10px', fontWeight: 850, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                    <label className="field-label" style={{ display: 'block', marginBottom: '8px', fontSize: '12px', fontWeight: 700 }}>
                       Kategori Alasan Kerusakan
                     </label>
                     <div style={{ display: 'flex', gap: '8px' }}>
@@ -10687,10 +10410,10 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                             onClick={() => setDamageReason(r.key)}
                           >
                             <div style={{ color: isSel ? 'var(--red)' : 'var(--ink)' }}>{r.icon}</div>
-                            <div style={{ fontSize: '11.5px', fontWeight: 850, lineHeight: 1.2, color: isSel ? 'var(--red)' : 'var(--ink)' }}>
+                            <div style={{ fontSize: '12px', fontWeight: 700, lineHeight: 1.2, color: isSel ? 'var(--red)' : 'var(--ink)' }}>
                               {r.label}
                             </div>
-                            <div style={{ fontSize: '10px', color: 'var(--muted)', fontWeight: 600 }}>
+                            <div style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 500 }}>
                               {r.caption}
                             </div>
                           </button>
@@ -10771,7 +10494,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
             type="button"
             className="filter-chip"
             onClick={() => setRingkasanAnchorDate(toLocalDateKey())}
-            style={{ fontSize: '11px', padding: '6px 12px', minHeight: '44px' }}
+            style={{ fontSize: '12px', padding: '6px 12px', minHeight: '44px' }}
           >
             Hari Ini
           </button>
@@ -10779,7 +10502,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
             type="button"
             className="filter-chip"
             onClick={() => setRingkasanAnchorDate(yesterdayLocalDateKey())}
-            style={{ fontSize: '11px', padding: '6px 12px', minHeight: '44px' }}
+            style={{ fontSize: '12px', padding: '6px 12px', minHeight: '44px' }}
           >
             Kemarin
           </button>
@@ -11197,6 +10920,202 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
         </div>
       </ResponsiveSheet>
 
+      {/* Sheet: Pilih Produk untuk Catat Barang Rusak */}
+      <ResponsiveSheet
+        open={showDamageProductSheet}
+        onOpenChange={setShowDamageProductSheet}
+        title="Pilih Barang Rusak"
+        description="Pilih barang yang mengalami kerusakan fisik."
+        zIndex={12050}
+        snapPoints={[0.68, 0.90]}
+      >
+        <div className="damage-picker-list">
+          {catalogList.map((p) => {
+            const prodAvail = storeSummary.stockByProduct.get(p.id)?.availableUnits ?? 0;
+            const isSel = p.id === damageProductId;
+            return (
+              <button
+                key={p.id}
+                type="button"
+                disabled={prodAvail <= 0}
+                className={`damage-picker-item ${isSel ? 'active' : ''}`}
+                onClick={() => {
+                  setDamageProductId(p.id);
+                  setDamageQty(1);
+                  setShowDamageProductSheet(false);
+                }}
+                style={{ opacity: prodAvail <= 0 ? 0.5 : 1 }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: 1 }}>
+                  <div className="product-medallion" style={{ width: '36px', height: '36px', fontSize: '18px', borderRadius: '10px' }}>
+                    {p.icon}
+                  </div>
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <span className="damage-product-trigger-name">{p.name}</span>
+                    <span className="damage-product-trigger-meta">
+                      {p.category || 'Toko'} · {formatCatalogUnitDisplay(p.unit, p.packSize)}
+                    </span>
+                  </div>
+                </div>
+                <span
+                  className="tabular-nums"
+                  style={{
+                    fontSize: '12px',
+                    fontWeight: 700,
+                    color: prodAvail <= 0 ? 'var(--red)' : 'var(--green)',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {prodAvail <= 0 ? 'Habis (0 pcs)' : `${prodAvail} pcs`}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </ResponsiveSheet>
+
+      {/* Sheet: Detail & Aksi Produk Katalog */}
+      {(() => {
+        const detailProd = selectedCatalogProductDetail
+          ? catalogList.find((p) => p.id === selectedCatalogProductDetail.id) ?? selectedCatalogProductDetail
+          : null;
+        const avail = detailProd ? (storeSummary.stockByProduct.get(detailProd.id)?.availableUnits ?? 0) : 0;
+        const avgCost = detailProd ? getProductAverageUnitCost(detailProd.id, docPayload, catalogList) : null;
+        const breakdown = detailProd ? formatPhysicalBreakdown(avail, detailProd.packSize, detailProd.unit) : null;
+        const unitProfit = detailProd && avgCost !== null ? detailProd.sellingPricePerUnit - avgCost : null;
+        const retailTotal = detailProd ? avail * detailProd.sellingPricePerUnit : 0;
+        const impact = detailProd ? getProductRemovalImpact(docPayload, detailProd.id) : null;
+        const isProdActive = detailProd ? detailProd.active !== false : true;
+
+        return (
+          <ResponsiveSheet
+            open={Boolean(detailProd)}
+            onOpenChange={(open) => {
+              if (!open) setSelectedCatalogProductDetail(null);
+            }}
+            title={detailProd?.name || 'Detail Produk'}
+            description={detailProd ? `${detailProd.category || 'Toko'} · ${formatCatalogUnitDisplay(detailProd.unit, detailProd.packSize)}` : undefined}
+            snapPoints={[0.72, 0.92]}
+          >
+            {detailProd && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <div className="katalog-detail-hero">
+                  <div className="product-medallion" style={{ width: '44px', height: '44px', fontSize: '22px', borderRadius: '12px' }}>
+                    {detailProd.icon}
+                  </div>
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <div style={{ fontSize: '15px', fontWeight: 700, color: 'var(--ink)' }}>
+                      {detailProd.name}
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', marginTop: '4px' }}>
+                      <span className={isProdActive ? 'tag-chip-stok' : 'tag-chip-contoh'} style={{ fontSize: '12px', padding: '2px 8px', borderRadius: '8px', fontWeight: 600 }}>
+                        {isProdActive ? 'Aktif' : 'Nonaktif'}
+                      </span>
+                      {detailProd.discountDay && detailProd.discountPerUnit ? (
+                        <span className="tag-chip-jasa" style={{ fontSize: '12px', padding: '2px 8px', borderRadius: '8px', fontWeight: 600 }}>
+                          Promo {detailProd.discountDay} −Rp {new Intl.NumberFormat('id-ID').format(detailProd.discountPerUnit)}
+                        </span>
+                      ) : null}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="katalog-detail-grid">
+                  <div className="katalog-detail-cell">
+                    <span style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 600 }}>Stok Nyata</span>
+                    <strong className="tabular-nums" style={{ fontSize: '16px', color: avail <= 0 ? 'var(--red)' : 'var(--ink)' }}>
+                      {avail} pcs
+                    </strong>
+                    {breakdown && (
+                      <span style={{ fontSize: '12px', color: 'var(--muted)' }}>{breakdown}</span>
+                    )}
+                  </div>
+                  <div className="katalog-detail-cell">
+                    <span style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 600 }}>Modal / pcs</span>
+                    <strong className="tabular-nums" style={{ fontSize: '16px', color: avgCost !== null ? 'var(--ink)' : 'var(--muted)' }}>
+                      {avgCost !== null ? `Rp ${new Intl.NumberFormat('id-ID').format(avgCost)}` : 'Modal belum diketahui'}
+                    </strong>
+                  </div>
+                  <div className="katalog-detail-cell">
+                    <span style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 600 }}>Harga Jual</span>
+                    <strong className="tabular-nums" style={{ fontSize: '16px', color: 'var(--ink)' }}>
+                      Rp {new Intl.NumberFormat('id-ID').format(detailProd.sellingPricePerUnit)}/pcs
+                    </strong>
+                  </div>
+                  <div className="katalog-detail-cell">
+                    <span style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 600 }}>Potensi Jual</span>
+                    <strong className="tabular-nums" style={{ fontSize: '16px', color: 'var(--green)' }}>
+                      Rp {new Intl.NumberFormat('id-ID').format(retailTotal)}
+                    </strong>
+                    <span className="tabular-nums" style={{ fontSize: '12px', color: 'var(--muted)' }}>
+                      {unitProfit !== null ? `Untung +Rp ${new Intl.NumberFormat('id-ID').format(unitProfit)}/pcs` : 'Untung menunggu modal'}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="katalog-detail-actions">
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() => {
+                      const target = detailProd;
+                      setSelectedCatalogProductDetail(null);
+                      openQuickRestokModal(target);
+                    }}
+                    style={{ minHeight: '44px', fontSize: '12px', fontWeight: 700 }}
+                  >
+                    + Belanja / Restok
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-paper"
+                    onClick={() => {
+                      const target = detailProd;
+                      setSelectedCatalogProductDetail(null);
+                      openCheckStockForProduct(target);
+                    }}
+                    style={{ minHeight: '44px', fontSize: '12px', fontWeight: 700 }}
+                  >
+                    Cek Sisa Stok
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-paper"
+                    onClick={() => {
+                      const target = detailProd;
+                      setSelectedCatalogProductDetail(null);
+                      openEditProductModal(target);
+                    }}
+                    style={{ minHeight: '44px', fontSize: '12px', fontWeight: 700 }}
+                  >
+                    Ubah Produk
+                  </button>
+                  <button
+                    type="button"
+                    className={`btn btn-paper ${!isProdActive || impact?.hasClosedPeriodHistory ? '' : 'katalog-danger-remove-btn'}`}
+                    disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
+                    onClick={() => {
+                      const target = detailProd;
+                      setSelectedCatalogProductDetail(null);
+                      if (!isProdActive) {
+                        requestReactivateProducts([target.id], target.name);
+                      } else if (impact?.hasClosedPeriodHistory) {
+                        requestArchiveProducts([target.id], target.name);
+                      } else {
+                        requestRemoveProducts([target.id], target.name);
+                      }
+                    }}
+                    style={{ minHeight: '44px', fontSize: '12px', fontWeight: 700 }}
+                  >
+                    {!isProdActive ? 'Aktifkan' : impact?.hasClosedPeriodHistory ? 'Nonaktifkan' : 'Hapus'}
+                  </button>
+                </div>
+              </div>
+            )}
+          </ResponsiveSheet>
+        );
+      })()}
+
       {/* Periode Berjalan Vaul Bottom Sheet */}
       {(() => {
         const filteredTimelineItems = currentPeriodData.items.filter(
@@ -11234,7 +11153,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px' }}>
                 <div>
                   <strong style={{ fontSize: '13px', display: 'block' }}>Setoran ke-{currentPeriodData.depositNumber}</strong>
-                  <span className="tabular-nums" style={{ fontSize: '11px', color: 'var(--muted)' }}>
+                  <span className="tabular-nums" style={{ fontSize: '12px', color: 'var(--muted)' }}>
                     {storeSummary.remainingDeposit > 0
                       ? `Sisa disetor: Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.remainingDeposit)}`
                       : 'Setoran lengkap'}
@@ -11247,7 +11166,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                     setShowTimelineSheet(false);
                     navigateToScreen('setoran');
                   }}
-                  style={{ minHeight: '44px', padding: '0 14px', fontSize: '12px', fontWeight: 900 }}
+                  style={{ minHeight: '44px', padding: '0 14px', fontSize: '12px', fontWeight: 700 }}
                 >
                   Setor Sekarang →
                 </button>
@@ -11268,7 +11187,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   <span className="utility-filter-badge tabular-nums">{timelineFilterCount}</span>
                 )}
               </button>
-              <span className="tabular-nums" style={{ marginLeft: 'auto', fontSize: '11.5px', color: 'var(--muted)', fontWeight: 750 }}>
+              <span className="tabular-nums" style={{ marginLeft: 'auto', fontSize: '12px', color: 'var(--muted)', fontWeight: 600 }}>
                 {filteredTimelineItems.length} aktivitas
               </span>
             </div>
@@ -11284,7 +11203,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   const isExpanded = expandedDays[group.dateKey] !== undefined ? expandedDays[group.dateKey] : gIdx === dayGroups.length - 1;
 
                   return (
-                    <div key={group.dateKey} style={{ border: '1.5px solid var(--line)', borderRadius: '10px', overflow: 'hidden', background: 'var(--surface-elevated)' }}>
+                    <div key={group.dateKey} style={{ border: '1px solid var(--border-hairline)', borderRadius: '14px', overflow: 'hidden', background: 'var(--paper)' }}>
                       {/* Day Group Accordion Header */}
                       <div
                         onKeyDown={handleRoleButtonKeyDown}
@@ -11296,14 +11215,14 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                           display: 'flex',
                           justifyContent: 'space-between',
                           alignItems: 'center',
-                          padding: '8px 12px',
+                          padding: '10px 12px',
                           background: 'var(--paper)',
-                          borderBottom: isExpanded ? '1px solid var(--line)' : 'none',
+                          borderBottom: isExpanded ? '1px solid var(--border-hairline)' : 'none',
                           cursor: 'pointer',
                         }}
                       >
                         <strong style={{ fontSize: '12px' }}>{group.dateTitle}</strong>
-                        <span className="tabular-nums" style={{ fontSize: '11px', color: 'var(--muted)', fontWeight: 800 }}>
+                        <span className="tabular-nums" style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 700 }}>
                           {group.items.length} aktivitas {isExpanded ? '▲' : '▼'}
                         </span>
                       </div>
@@ -11318,15 +11237,15 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                                 display: 'flex',
                                 alignItems: 'flex-start',
                                 gap: '8px',
-                                padding: '8px',
-                                borderRadius: '8px',
+                                padding: '10px',
+                                borderRadius: '12px',
                                 background: 'var(--surface-subtle)',
-                                border: '1px solid var(--line)',
+                                border: '1px solid var(--border-hairline)',
                               }}
                             >
                               <span style={{
-                                fontSize: '11px',
-                                fontWeight: 800,
+                                fontSize: '12px',
+                                fontWeight: 600,
                                 color: 'var(--muted)',
                                 marginTop: '2px',
                                 minWidth: '42px',
@@ -11345,25 +11264,25 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                                       item.type === 'rusak' ? 'tag-chip-rusak' : 'tag-chip-neutral'
                                     }
                                     style={{
-                                      fontSize: '10px',
-                                      fontWeight: 800,
-                                      padding: '1px 5px',
-                                      borderRadius: '4px',
+                                      fontSize: '12px',
+                                      fontWeight: 700,
+                                      padding: '1px 6px',
+                                      borderRadius: '6px',
                                     }}
                                   >
                                     {item.type}
                                   </span>
                                 </div>
-                                <div style={{ fontSize: '11px', color: 'var(--ink)', marginTop: '2px' }}>
+                                <div style={{ fontSize: '12px', color: 'var(--ink)', marginTop: '2px' }}>
                                   {item.desc}
                                 </div>
                                 {item.impactText && (
-                                  <div style={{ fontSize: '10px', color: item.type === 'belanja' ? 'var(--orange)' : item.type === 'rusak' ? 'var(--red)' : 'var(--muted)', fontWeight: 700, marginTop: '2px' }}>
+                                  <div style={{ fontSize: '12px', color: item.type === 'belanja' ? 'var(--orange)' : item.type === 'rusak' ? 'var(--red)' : 'var(--muted)', fontWeight: 600, marginTop: '2px' }}>
                                     {item.impactText}
                                   </div>
                                 )}
                                 {item.amountText && (
-                                  <div className="tabular-nums" style={{ fontSize: '11px', fontWeight: 800, color: item.amountText.startsWith('+') ? 'var(--green)' : 'var(--red)', marginTop: '2px' }}>
+                                  <div className="tabular-nums" style={{ fontSize: '12px', fontWeight: 700, color: item.amountText.startsWith('+') ? 'var(--green)' : 'var(--red)', marginTop: '2px' }}>
                                     {item.amountText}
                                   </div>
                                 )}

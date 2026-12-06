@@ -40,6 +40,8 @@ export function SwipeableItemCard({
   const [actionsRevealed, setActionsRevealed] = useState(false);
 
   const hasDrawerActions = Boolean(onQuickEdit || onQuickDelete);
+  const drawerActionCount = (onQuickEdit ? 1 : 0) + (onQuickDelete ? 1 : 0);
+  const revealedWidth = drawerActionCount * 68 + (drawerActionCount > 1 ? 6 : 0);
   const hasLeftSwipe = Boolean(onDirectSwipeLeft || hasDrawerActions);
   const hasRightAction = Boolean(onSwipeRight);
 
@@ -48,9 +50,9 @@ export function SwipeableItemCard({
     swipeThresholdPx: 64,
     onSwipeMove: (dx) => {
       if (!hasLeftSwipe && !hasRightAction) return;
-      const base = actionsRevealed && !onDirectSwipeLeft ? -116 : 0;
+      const base = actionsRevealed && !onDirectSwipeLeft ? -revealedWidth : 0;
       const raw = base + dx;
-      const minX = hasLeftSwipe ? -136 : 0;
+      const minX = hasLeftSwipe ? -(Math.max(revealedWidth, 96) + 16) : 0;
       const maxX = hasRightAction || actionsRevealed ? 104 : 0;
       setOffsetX(Math.max(minX, Math.min(maxX, raw)));
     },
@@ -74,14 +76,14 @@ export function SwipeableItemCard({
         return;
       }
       if (hasDrawerActions) {
-        setOffsetX(-116);
+        setOffsetX(-revealedWidth);
         setActionsRevealed(true);
       } else {
         setOffsetX(0);
       }
     },
     onSwipeCancel: () => {
-      setOffsetX(actionsRevealed ? -116 : 0);
+      setOffsetX(actionsRevealed ? -revealedWidth : 0);
     },
     onHold,
   });

@@ -154,6 +154,8 @@ export function TemporalHeadlineBar({
     },
   });
 
+  const shortDateLabel = formatted.fullDateLabel.replace(/^[^,]+,\s*/, '');
+
   return (
     <>
       <section
@@ -161,56 +163,56 @@ export function TemporalHeadlineBar({
         aria-label={contextLabel ? `${contextLabel}: ${formatted.fullDateLabel}` : 'Waktu data toko'}
         {...gestureProps}
       >
-        <div className="temporal-headline-top">
+        <div className="temporal-headline-single-row">
           <span className={`temporal-status-pill ${isLive ? 'live' : 'history'}`}>
             <span className="temporal-status-dot" aria-hidden="true" />
-            <span>{isLive ? 'LIVE' : 'DATA RIWAYAT'}</span>
+            <span>{isLive ? 'LIVE' : 'RIWAYAT'}</span>
           </span>
-          {contextLabel && <span className="temporal-context-label">{contextLabel}</span>}
+
+          <div className="temporal-headline-main">
+            <button
+              type="button"
+              className="temporal-nav-btn"
+              onClick={() => shiftDays(-1)}
+              aria-label="Mundur 1 hari"
+            >
+              <ChevronLeft size={16} strokeWidth={2.4} />
+            </button>
+
+            <button
+              type="button"
+              className="temporal-date-trigger"
+              onClick={openPickerSheet}
+              aria-label={`Ubah tanggal dan jam (${formatted.fullDateLabel} ${formatted.timeWibLabel})`}
+            >
+              <span className="temporal-date-text tabular-nums">{shortDateLabel}</span>
+              <span className="temporal-date-sep" aria-hidden="true">·</span>
+              <span className="temporal-time-chip tabular-nums">{formatted.timeWibLabel.replace(' WIB', '')}</span>
+            </button>
+
+            <button
+              type="button"
+              className="temporal-nav-btn"
+              onClick={() => shiftDays(1)}
+              disabled={isLive}
+              aria-label="Maju 1 hari"
+            >
+              <ChevronRight size={16} strokeWidth={2.4} />
+            </button>
+          </div>
+
           {!isLive && (
             <button
               type="button"
               className="temporal-reset-live-btn"
               onClick={() => onChangeAsOfIso(null)}
+              aria-label="Kembali ke waktu LIVE"
+              title="Kembali ke waktu LIVE"
             >
-              <RotateCcw size={12} />
-              <span>Kembali Live</span>
+              <RotateCcw size={13} />
+              <span>Live</span>
             </button>
           )}
-        </div>
-
-        <div className="temporal-headline-main">
-          <button
-            type="button"
-            className="temporal-nav-btn"
-            onClick={() => shiftDays(-1)}
-            aria-label="Mundur 1 hari"
-          >
-            <ChevronLeft size={18} strokeWidth={2.4} />
-          </button>
-
-          <button
-            type="button"
-            className="temporal-date-trigger"
-            onClick={openPickerSheet}
-            aria-label={`Ubah tanggal dan jam (${formatted.fullDateLabel} ${formatted.timeWibLabel})`}
-          >
-            <span className="temporal-date-text tabular-nums">{formatted.fullDateLabel}</span>
-            <span className="temporal-time-chip tabular-nums">
-              <Clock size={12} aria-hidden="true" />
-              <span>{formatted.timeWibLabel}</span>
-            </span>
-          </button>
-
-          <button
-            type="button"
-            className="temporal-nav-btn"
-            onClick={() => shiftDays(1)}
-            disabled={isLive}
-            aria-label="Maju 1 hari"
-          >
-            <ChevronRight size={18} strokeWidth={2.4} />
-          </button>
         </div>
       </section>
 

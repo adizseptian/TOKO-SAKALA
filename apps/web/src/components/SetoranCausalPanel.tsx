@@ -174,8 +174,8 @@ export function SetoranCausalPanel({
     <section className="setoran-causal-panel" aria-label="Pembentuk target setoran dan kas operasional">
       <div className="setoran-causal-header">
         <div className="setoran-causal-heading">
-          <ReceiptText size={14} color="var(--blue)" />
-          <span>Alur Pembentuk Setoran &amp; Kas</span>
+          <ReceiptText size={14} color="var(--blue)" style={{ flexShrink: 0 }} />
+          <span>Pembentuk Setoran &amp; Kas</span>
         </div>
         <button
           type="button"
@@ -217,7 +217,7 @@ export function SetoranCausalPanel({
               aria-pressed={activeDrawer === 'JASA'}
               onClick={() => toggleDrawer('JASA')}
             >
-              <Sparkles size={11} />
+              <Sparkles size={12} />
               <span>+ Jasa</span>
             </button>
           </div>
@@ -237,7 +237,7 @@ export function SetoranCausalPanel({
               aria-pressed={activeDrawer === 'BIAYA'}
               onClick={() => toggleDrawer('BIAYA')}
             >
-              <Plus size={11} />
+              <Plus size={12} />
               <span>Biaya</span>
             </button>
           </div>
@@ -350,7 +350,7 @@ export function SetoranCausalPanel({
             className="btn btn-primary"
             disabled={!canMutate || isSyncing || !expDesc.trim() || parseRupiahDigits(expAmountStr) <= 0}
             onClick={handleSubmitExpense}
-            style={{ width: '100%', minHeight: '44px', fontSize: '13px', fontWeight: 900 }}
+            style={{ width: '100%', minHeight: '48px', fontSize: '14px', fontWeight: 600 }}
           >
             {isSyncing ? 'Menyimpan...' : 'Simpan Biaya ke Setoran'}
           </button>
@@ -440,7 +440,7 @@ export function SetoranCausalPanel({
             className="btn btn-primary"
             disabled={!canMutate || isSyncing || !incName.trim() || parseRupiahDigits(incNominalStr) <= 0}
             onClick={handleSubmitIncome}
-            style={{ width: '100%', minHeight: '44px', fontSize: '13px', fontWeight: 900 }}
+            style={{ width: '100%', minHeight: '48px', fontSize: '14px', fontWeight: 600 }}
           >
             {isSyncing ? 'Menyimpan...' : 'Simpan Pemasukan ke Setoran'}
           </button>
