@@ -32,8 +32,8 @@ function useIsMobileViewport(): boolean {
 }
 
 /**
- * Chromatic Bento Glass native gesture bottom sheet powered by Vaul.
- * Mobile (<768px) uses interactive snap points and 160ms spring physics;
+ * Rim-lit Bento bottom sheet powered by Vaul with solid scrim (no backdrop blur).
+ * Mobile (<768px) uses interactive snap points and spring physics;
  * desktop (>=768px) renders cleanly centered without snap-point drag lock.
  */
 export function ResponsiveSheet({

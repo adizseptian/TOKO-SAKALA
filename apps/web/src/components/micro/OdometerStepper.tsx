@@ -60,13 +60,15 @@ export interface OdometerStepperProps {
   onStepByButton?: (delta: number) => void;
   className?: string;
   allowEmpty?: boolean;
+  pasValue?: number;
+  enableQuickPopover?: boolean;
 }
 
 /**
  * Mobile-native Odometer Stepper (- 48 +):
  * - 44x44px hitboxes on - and + buttons
  * - Rolling digit feedback when stepped via +/-
- * - Direct numeric keyboard input when tapped
+ * - Optional quick popover (-5, -1, +1, +5, Pas, Habis) + direct numeric input
  */
 export function OdometerStepper({
   id,
@@ -82,41 +84,51 @@ export function OdometerStepper({
   onStepByButton,
   className = '',
   allowEmpty = true,
+  pasValue,
+  enableQuickPopover = false,
 }: OdometerStepperProps) {
   const [isEditing, setIsEditing] = useState(false);
+  const [popoverOpen, setPopoverOpen] = useState(false);
   const prevValueRef = useRef<number>(value ?? 0);
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const direction = (value ?? 0) >= prevValueRef.current ? 1 : -1;
 
   useEffect(() => {
     if (value !== null) prevValueRef.current = value;
   }, [value]);
 
-  const numericDisplay = value !== null ? String(value) : '';
-  const stepDown = () => {
-    if (onStepByButton) {
-      onStepByButton(-step);
-      return;
-    }
-    const base = value ?? Number(placeholder || 0);
-    onChange(Math.max(min, base - step));
-  };
+  useEffect(() => {
+    if (!popoverOpen) return;
+    const handleOutside = (ev: MouseEvent | TouchEvent) => {
+      if (containerRef.current && !containerRef.current.contains(ev.target as Node)) {
+        setPopoverOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('touchstart', handleOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('touchstart', handleOutside);
+    };
+  }, [popoverOpen]);
 
-  const stepUp = () => {
+  const numericDisplay = value !== null ? String(value) : '';
+  const stepBy = (delta: number) => {
     if (onStepByButton) {
-      onStepByButton(step);
+      onStepByButton(delta);
       return;
     }
     const base = value ?? Number(placeholder || 0);
-    onChange(Math.min(max, base + step));
+    onChange(Math.min(max, Math.max(min, base + delta)));
   };
 
   return (
-    <div className={`stepper-capsule stepper-control odometer-stepper ${className}`.trim()}>
+    <div ref={containerRef} className={`stepper-capsule stepper-control odometer-stepper ${className}`.trim()}>
       <button
         type="button"
         className="stepper-capsule-btn minus stepper-btn"
         aria-label={decrementAriaLabel}
-        onClick={stepDown}
+        onClick={() => stepBy(-step)}
       >
         −
       </button>
@@ -147,7 +159,10 @@ export function OdometerStepper({
           aria-label={ariaLabel}
           value={numericDisplay}
           placeholder={placeholder}
-          onFocus={() => setIsEditing(true)}
+          onFocus={() => {
+            setIsEditing(true);
+            if (enableQuickPopover) setPopoverOpen(true);
+          }}
           onBlur={() => setIsEditing(false)}
           onChange={(e) => {
             const raw = e.target.value.trim();
@@ -164,10 +179,49 @@ export function OdometerStepper({
         type="button"
         className="stepper-capsule-btn plus stepper-btn"
         aria-label={incrementAriaLabel}
-        onClick={stepUp}
+        onClick={() => stepBy(step)}
       >
         +
       </button>
+
+      {enableQuickPopover && popoverOpen && (
+        <div className="odometer-quick-popover" role="group" aria-label={`Ubah cepat ${ariaLabel}`}>
+          <button type="button" className="odometer-pop-btn" onClick={() => stepBy(-5)}>
+            −5
+          </button>
+          <button type="button" className="odometer-pop-btn" onClick={() => stepBy(-1)}>
+            −1
+          </button>
+          <button type="button" className="odometer-pop-btn" onClick={() => stepBy(1)}>
+            +1
+          </button>
+          <button type="button" className="odometer-pop-btn" onClick={() => stepBy(5)}>
+            +5
+          </button>
+          {typeof pasValue === 'number' && (
+            <button
+              type="button"
+              className="odometer-pop-btn is-accent"
+              onClick={() => {
+                onChange(pasValue);
+                setPopoverOpen(false);
+              }}
+            >
+              Pas ({pasValue})
+            </button>
+          )}
+          <button
+            type="button"
+            className="odometer-pop-btn is-danger"
+            onClick={() => {
+              onChange(0);
+              setPopoverOpen(false);
+            }}
+          >
+            Habis
+          </button>
+        </div>
+      )}
     </div>
   );
 }

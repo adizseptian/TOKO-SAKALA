@@ -71,6 +71,7 @@ export function SetoranCausalPanel({
 }: SetoranCausalPanelProps) {
   const [activeDrawer, setActiveDrawer] = useState<'NONE' | 'BIAYA' | 'JASA'>('NONE');
   const [showCycleItems, setShowCycleItems] = useState(false);
+  const [panelExpanded, setPanelExpanded] = useState(false);
 
   // Inline Biaya Draft
   const [expDesc, setExpDesc] = useState('');
@@ -168,26 +169,36 @@ export function SetoranCausalPanel({
   };
 
   const toggleDrawer = (target: 'BIAYA' | 'JASA') => {
+    setPanelExpanded(true);
     setActiveDrawer((prev) => (prev === target ? 'NONE' : target));
   };
 
   return (
     <section className="setoran-causal-panel" aria-label="Pembentuk target setoran dan kas operasional">
       <div className="setoran-causal-header">
-        <div className="setoran-causal-heading">
-          <ReceiptText size={14} color="var(--blue)" style={{ flexShrink: 0 }} />
-          <span>Pembentuk Setoran &amp; Kas</span>
-        </div>
+        <button
+          type="button"
+          className="setoran-causal-accordion-trigger"
+          aria-expanded={panelExpanded}
+          onClick={() => setPanelExpanded((prev) => !prev)}
+        >
+          <span className="setoran-causal-heading">
+            <ReceiptText size={14} color="var(--brand-accent)" style={{ flexShrink: 0 }} />
+            <span>Rincian Pembentuk Setoran ({operationalEntryCount + 1})</span>
+          </span>
+          {panelExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+        </button>
         <button
           type="button"
           className="setoran-causal-link"
           onClick={() => onOpenBiayaScreen(activeDrawer === 'JASA' ? 'PEMASUKAN' : 'PENGELUARAN')}
         >
-          Kelola Semua →
+          Kelola →
         </button>
       </div>
 
-      {/* Causal Formula Rows */}
+      {/* Causal Formula Rows (Accordion Body) */}
+      {panelExpanded && (
       <div className="setoran-causal-rows">
         <div className="setoran-causal-row">
           <div className="setoran-causal-row-meta">
@@ -256,6 +267,7 @@ export function SetoranCausalPanel({
           </div>
         )}
       </div>
+      )}
 
       {/* Inline Quick Entry: Biaya Operasional */}
       {activeDrawer === 'BIAYA' && (

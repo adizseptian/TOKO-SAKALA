@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ChevronDown, ChevronUp, Coins, History, Package, ShoppingCart } from 'lucide-react';
 import type { DepositCycleSummary } from '@/domain/deposit-cycles';
+import { ProductSemanticIcon } from './ui/animated-icons';
 
 interface DepositCyclesViewProps {
   cycles: DepositCycleSummary[];
@@ -274,7 +275,10 @@ export function DepositCyclesView({
                     <div className="cycle-detail-heading">Sisa stok bawaan awal siklus</div>
                     {cycle.carryOverItems.map((it) => (
                       <div key={`open-${it.productId}`} className="cycle-detail-item">
-                        <span>{it.icon} {it.productName}</span>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                          <ProductSemanticIcon name={it.productName} size={14} />
+                          <span>{it.productName}</span>
+                        </span>
                         <span className="tabular-nums">
                           {fmt(it.units)} pcs · Rp {fmt(it.retailValue)}
                         </span>
@@ -289,7 +293,8 @@ export function DepositCyclesView({
                     {cycle.purchases.map((p) => (
                       <div key={p.id} className="cycle-detail-item">
                         <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap', minWidth: 0 }}>
-                          <span>{p.icon} {p.productName}</span>
+                          <ProductSemanticIcon name={p.productName} size={14} />
+                          <span>{p.productName}</span>
                           {p.isNewProduct && <span className="cycle-tag-new">Barang Baru</span>}
                           {p.isRefill && <span className="cycle-tag-refill">Restok</span>}
                         </div>
@@ -349,7 +354,10 @@ export function DepositCyclesView({
                     </div>
                     {cycle.endingStockItems.map((it) => (
                       <div key={`end-${it.productId}`} className="cycle-detail-item">
-                        <span>{it.icon} {it.productName}</span>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                          <ProductSemanticIcon name={it.productName} size={14} />
+                          <span>{it.productName}</span>
+                        </span>
                         <span className="tabular-nums">
                           {fmt(it.units)} pcs · Rp {fmt(it.retailValue)}
                         </span>

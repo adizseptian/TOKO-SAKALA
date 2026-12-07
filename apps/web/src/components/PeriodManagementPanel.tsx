@@ -302,15 +302,23 @@ export function PeriodManagementPanel({ payload, ledgerEvents, catalog, serverDa
   };
 
   const panelStyle: React.CSSProperties = {
-    background: "var(--paper)", border: "1px solid var(--border-hairline)", borderRadius: "16px",
-    padding: "16px", boxShadow: "var(--shadow)", color: "var(--ink)",
+    background: "var(--paper)", border: "1px solid var(--rim-light)", borderRadius: "24px",
+    padding: "18px", boxShadow: "var(--bento-shadow)", color: "var(--ink)",
   };
   const labelStyle: React.CSSProperties = {
     display: "block", fontSize: "12px", fontWeight: 700, marginBottom: "5px", color: "var(--muted)",
   };
   const inputStyle: React.CSSProperties = {
-    width: "100%", minHeight: "44px", border: "1px solid var(--border-hairline)", borderRadius: "12px",
-    padding: "8px 12px", background: "var(--surface-inset)", color: "var(--ink)", font: "inherit",
+    width: "100%", minHeight: "44px", border: "1px solid var(--rim-light)", borderRadius: "14px",
+    padding: "8px 12px", background: "var(--surface-subtle)", color: "var(--ink)", font: "inherit",
+  };
+  const targetTypeLabelMap: Record<string, string> = {
+    EXPENSE: "Biaya Operasional",
+    PURCHASE: "Belanja Barang",
+    DEPOSIT: "Setoran Karyawan",
+    OTHER_INCOME: "Pemasukan Lain",
+    OWNER_WITHDRAWAL: "Prive Pemilik",
+    STOCK_COUNT: "Penyesuaian Stok",
   };
 
   return (
@@ -321,7 +329,7 @@ export function PeriodManagementPanel({ payload, ledgerEvents, catalog, serverDa
             <h2 id="period-management-title" style={{ fontSize: "16px", fontWeight: 700 }}>Penutupan Periode</h2>
             <p style={{ fontSize: "12px", color: "var(--muted)", marginTop: "3px" }}>Kunci laporan periode yang selesai agar angkanya tetap utuh.</p>
           </div>
-          <span style={{ fontSize: "12px", fontWeight: 700, background: "var(--lime)", color: "#20211f", padding: "5px 10px", borderRadius: "8px", flexShrink: 0 }}>TUNAI</span>
+          <span style={{ fontSize: "12px", fontWeight: 700, background: "var(--brand-tint)", color: "var(--brand-tint-text)", border: "1px solid var(--soft-active-border)", padding: "5px 10px", borderRadius: "999px", flexShrink: 0 }}>Kas Tunai</span>
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "8px" }}>
           <label><span style={labelStyle}>Mulai periode</span><input aria-label="Mulai periode" type="date" value={periodStart} onChange={e => setPeriodStart(e.target.value)} style={inputStyle} /></label>
@@ -441,7 +449,7 @@ export function PeriodManagementPanel({ payload, ledgerEvents, catalog, serverDa
           <strong style={{ fontSize: "13px" }}>Riwayat koreksi</strong>
           {payload.corrections.slice().sort((a,b) => Date.parse(b.occurredAt)-Date.parse(a.occurredAt)).map(item => (
             <div key={item.id} style={{ padding: "10px 0", borderBottom: "1px solid var(--border-hairline)", fontSize: "12px", fontVariantNumeric: "tabular-nums" }}>
-              <strong>{item.targetType.replaceAll("_", " ")}</strong>
+              <strong>{targetTypeLabelMap[item.targetType] ?? item.targetType.replaceAll("_", " ")}</strong>
               <div style={{ fontSize: "12px", marginTop: "3px" }}>
                 {correctionValue(item.previousValueJson, item.targetType)} <span style={{ color: "var(--muted)" }}>→</span> <strong>{correctionValue(item.newValueJson, item.targetType)}</strong>
               </div>

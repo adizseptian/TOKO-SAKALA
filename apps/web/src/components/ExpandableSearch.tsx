@@ -55,7 +55,7 @@ export function ExpandableSearch({
   }
 
   return (
-    <div className="expandable-search-bar" role="search">
+    <div className="expandable-search-bar is-full" role="search">
       <span className="expandable-search-icon" aria-hidden="true">
         <SolarSearchIcon size={17} />
       </span>
@@ -70,11 +70,11 @@ export function ExpandableSearch({
       />
       <button
         type="button"
-        className="expandable-search-clear"
+        className="expandable-search-cancel"
         onClick={handleClose}
-        aria-label={value ? 'Hapus dan tutup pencarian' : 'Tutup pencarian'}
+        aria-label={value ? 'Hapus dan tutup pencarian' : 'Batal pencarian'}
       >
-        <X size={16} strokeWidth={2.5} />
+        Batal
       </button>
     </div>
   );

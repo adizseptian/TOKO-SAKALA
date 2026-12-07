@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { useDrag } from '@use-gesture/react';
 import { Check, Pencil } from 'lucide-react';
-import { InteractiveDeleteIcon } from '../icons/SolarIcons';
+import { AnimatedTrash } from '../ui/animated-icons';
 
 export interface SwipeRowProps {
   children: ReactNode;
@@ -171,7 +171,7 @@ export function SwipeRow({
       {onDirectSwipeLeft && offsetX < -6 && (
         <div className="swipe-bg-left" aria-hidden="true">
           <div className="swipe-action-btn delete">
-            <InteractiveDeleteIcon size={17} active={offsetX <= -36} />
+            <AnimatedTrash size={17} isOpen={offsetX <= -36} />
             <span>{leftHintLabel}</span>
           </div>
         </div>
@@ -206,7 +206,7 @@ export function SwipeRow({
               }}
               aria-label={deleteLabel}
             >
-              <InteractiveDeleteIcon size={17} active={offsetX <= -36 || actionsRevealed} />
+              <AnimatedTrash size={17} isOpen={offsetX <= -36 || actionsRevealed} />
               <span>{deleteLabel}</span>
             </button>
           )}

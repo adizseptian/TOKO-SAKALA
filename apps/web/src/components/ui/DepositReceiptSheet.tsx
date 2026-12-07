@@ -1,0 +1,153 @@
+import { Check, Copy, Printer } from 'lucide-react';
+import { useState } from 'react';
+import { ResponsiveSheet } from '../ResponsiveSheet';
+import { MoneyDisplay } from './MoneyDisplay';
+
+export interface DepositReceiptData {
+  depositNumber: number;
+  occurredAt: string;
+  expectedAmount: number;
+  receivedAmount: number;
+  discrepancy: number;
+  grossSalesAfterDiscount?: number;
+  otherIncomeTotal?: number;
+  expensesLaci?: number;
+  notes?: string;
+}
+
+export interface DepositReceiptSheetProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  receipt: DepositReceiptData | null;
+  onToast?: (msg: string) => void;
+}
+
+export function DepositReceiptSheet({
+  open,
+  onOpenChange,
+  receipt,
+  onToast,
+}: DepositReceiptSheetProps) {
+  const [copied, setCopied] = useState(false);
+
+  if (!receipt) return null;
+
+  const statusTone =
+    receipt.discrepancy === 0 ? 'match' : receipt.discrepancy < 0 ? 'short' : 'over';
+  const statusLabel =
+    receipt.discrepancy === 0 ? 'Cocok' : receipt.discrepancy < 0 ? 'Kurang Setor' : 'Lebih Setor';
+
+  const formattedDate = new Intl.DateTimeFormat('id-ID', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date(receipt.occurredAt));
+
+  const fmt = (n: number) => new Intl.NumberFormat('id-ID').format(Math.abs(Math.round(n)));
+
+  const handleCopy = async () => {
+    const lines = [
+      `STRUK SERAH-TERIMA SETORAN #${receipt.depositNumber}`,
+      `TOKO SAKALA • ${formattedDate} WIB`,
+      `Status: ${statusLabel}`,
+      `Uang Siap Setoran: Rp ${fmt(receipt.expectedAmount)}`,
+      `Uang Diterima Pemilik: Rp ${fmt(receipt.receivedAmount)}`,
+      `Selisih: ${receipt.discrepancy < 0 ? '-' : receipt.discrepancy > 0 ? '+' : ''}Rp ${fmt(receipt.discrepancy)}`,
+      receipt.notes ? `Catatan: ${receipt.notes}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        await navigator.clipboard.writeText(lines);
+        setCopied(true);
+        onToast?.('Ringkasan struk setoran disalin.');
+        setTimeout(() => setCopied(false), 2000);
+      }
+    } catch {
+      onToast?.('Ringkasan siap dicetak.');
+    }
+  };
+
+  return (
+    <ResponsiveSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Struk Serah-Terima Digital"
+      description={`Setoran ke-${receipt.depositNumber} • ${formattedDate}`}
+      snapPoints={[0.78, 1]}
+    >
+      <div className="deposit-receipt-paper">
+        <div className="deposit-receipt-head">
+          <div>
+            <span className="deposit-receipt-brand">TOKO SAKALA</span>
+            <strong className="deposit-receipt-num">Setoran #{receipt.depositNumber}</strong>
+            <span className="deposit-receipt-time">{formattedDate} WIB</span>
+          </div>
+          <span className={`deposit-receipt-badge ${statusTone}`}>{statusLabel}</span>
+        </div>
+
+        <div className="deposit-receipt-rows">
+          {receipt.grossSalesAfterDiscount !== undefined && (
+            <div className="deposit-receipt-row">
+              <span>Penjualan bersih periode</span>
+              <MoneyDisplay amount={receipt.grossSalesAfterDiscount} size="sm" />
+            </div>
+          )}
+          {receipt.otherIncomeTotal !== undefined && receipt.otherIncomeTotal > 0 && (
+            <div className="deposit-receipt-row">
+              <span>Pemasukan lain / jasa</span>
+              <MoneyDisplay amount={receipt.otherIncomeTotal} size="sm" showPlus />
+            </div>
+          )}
+          {receipt.expensesLaci !== undefined && receipt.expensesLaci > 0 && (
+            <div className="deposit-receipt-row">
+              <span>Potongan biaya laci</span>
+              <MoneyDisplay amount={-receipt.expensesLaci} size="sm" />
+            </div>
+          )}
+          <div className="deposit-receipt-row">
+            <span>Uang siap setoran</span>
+            <MoneyDisplay amount={receipt.expectedAmount} size="sm" />
+          </div>
+          <div className="deposit-receipt-row is-total">
+            <span>Uang diterima pemilik</span>
+            <MoneyDisplay amount={receipt.receivedAmount} size="lg" />
+          </div>
+          <div className="deposit-receipt-row">
+            <span>Selisih serah-terima</span>
+            <span className={`deposit-receipt-diff ${statusTone}`}>
+              <MoneyDisplay amount={receipt.discrepancy} size="sm" showPlus={receipt.discrepancy > 0} />
+            </span>
+          </div>
+        </div>
+
+        {receipt.notes && (
+          <div className="deposit-receipt-notes">
+            <span>Catatan:</span>
+            <p>{receipt.notes}</p>
+          </div>
+        )}
+
+        <div className="deposit-receipt-actions">
+          <button type="button" className="btn btn-paper flex-1" onClick={handleCopy}>
+            {copied ? <Check size={15} /> : <Copy size={15} />}
+            <span>{copied ? 'Tersalin' : 'Salin Ringkasan'}</span>
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary flex-1"
+            onClick={() => window.print()}
+          >
+            <Printer size={15} />
+            <span>Cetak Struk</span>
+          </button>
+        </div>
+      </div>
+    </ResponsiveSheet>
+  );
+}
