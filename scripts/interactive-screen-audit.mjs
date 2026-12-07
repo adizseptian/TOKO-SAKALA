@@ -20,9 +20,7 @@ async function auditScreens() {
   const screens = ['beranda', 'catat', 'cek-sisa', 'setoran', 'biaya', 'laporan', 'riwayat', 'barang', 'asisten', 'pengaturan'];
 
   for (const s of screens) {
-    // Navigate via clicking bottom nav or side rail
-    const navBtn = await page.$(`button[data-screen="${s}"], button:has-text("${s}")`);
-    // Or set state via evaluating
+    // Set state via evaluating
     await page.evaluate((targetScreen) => {
       // Find button that switches to screen or simulate click
       const btns = Array.from(document.querySelectorAll('button'));

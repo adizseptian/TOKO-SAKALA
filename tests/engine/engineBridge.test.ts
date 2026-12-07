@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { runStoreFinancialEngine, buildEngineInputFromPayload, type CatalogProduct } from '@/engine/v1/engineBridge';
+import { runStoreFinancialEngine, type CatalogProduct } from '@/engine/v1/engineBridge';
 import type { TokoSakalaPayload } from '@/storage/types';
 import { createDefaultPayload } from '@/storage/storageAdapter';
 

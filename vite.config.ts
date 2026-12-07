@@ -33,6 +33,30 @@ export default defineConfig({
   build: {
     outDir: "../../dist/web",
     emptyOutDir: true,
+    rolldownOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes("node_modules")) {
+            if (id.includes("/react/") || id.includes("/react-dom/") || id.includes("/scheduler/")) {
+              return "vendor-react";
+            }
+            if (id.includes("/motion/") || id.includes("/framer-motion/")) {
+              return "vendor-motion";
+            }
+            if (id.includes("/lucide-react/")) {
+              return "vendor-icons";
+            }
+            if (id.includes("/@tanstack/") || id.includes("/zod/") || id.includes("/sonner/") || id.includes("/vaul/")) {
+              return "vendor-ui-data";
+            }
+          }
+          if (id.includes("/packages/core/")) {
+            return "core-ledger";
+          }
+          return undefined;
+        },
+      },
+    },
   },
   test: {
     environment: "node",

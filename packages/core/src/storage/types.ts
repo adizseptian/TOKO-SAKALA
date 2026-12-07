@@ -227,8 +227,8 @@ export type OtherIncomeRecord = z.infer<typeof OtherIncomeRecordSchema>;
 /**
  * Migrasi data lama dari STORE | PERSONAL ke LACI | SETORAN | PRIBADI
  */
-export function migrateLegacyPayload(raw: any): TokoSakalaPayload {
-  if (!raw) {
+export function migrateLegacyPayload(raw: unknown): TokoSakalaPayload {
+  if (!raw || typeof raw !== 'object') {
     return {
       products: [],
       stockMovements: [],
@@ -250,37 +250,58 @@ export function migrateLegacyPayload(raw: any): TokoSakalaPayload {
     };
   }
 
-  const purchases = (raw.purchaseRecords || []).map((p: any) => {
-    let sourceMoney = p.sourceMoney;
+  const rawObj = raw as Record<string, unknown>;
+  const rawPurchases = Array.isArray(rawObj.purchaseRecords) ? rawObj.purchaseRecords : [];
+  const purchases = rawPurchases.map((item) => {
+    const p = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
+    let sourceMoney = typeof p.sourceMoney === 'string' ? p.sourceMoney : '';
     if (sourceMoney === 'STORE') sourceMoney = 'SETORAN';
     else if (sourceMoney === 'PERSONAL') sourceMoney = 'PRIBADI';
     else if (!sourceMoney) sourceMoney = 'SETORAN';
-    return { ...p, sourceMoney };
+    return { ...p, sourceMoney } as PurchaseRecord;
   });
 
-  const expenses = (raw.expenses || []).map((e: any) => {
-    let sourceMoney = e.sourceMoney;
+  const rawExpenses = Array.isArray(rawObj.expenses) ? rawObj.expenses : [];
+  const expenses = rawExpenses.map((item) => {
+    const e = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
+    let sourceMoney = typeof e.sourceMoney === 'string' ? e.sourceMoney : '';
     if (sourceMoney === 'STORE') sourceMoney = 'LACI';
     else if (sourceMoney === 'PERSONAL') sourceMoney = 'PRIBADI';
     else if (!sourceMoney) sourceMoney = 'LACI';
-    return { ...e, sourceMoney };
+    return { ...e, sourceMoney } as ExpenseRecord;
   });
 
-  const ownerWithdrawals = Array.isArray(raw.ownerWithdrawals) ? raw.ownerWithdrawals : [];
-  const otherIncomes = Array.isArray(raw.otherIncomes) ? raw.otherIncomes : [];
+  const ownerWithdrawals = Array.isArray(rawObj.ownerWithdrawals)
+    ? (rawObj.ownerWithdrawals as OwnerWithdrawalRecord[])
+    : [];
+  const otherIncomes = Array.isArray(rawObj.otherIncomes)
+    ? (rawObj.otherIncomes as OtherIncomeRecord[])
+    : [];
+
+  const parsedSettings = AppSettingsSchema.safeParse(rawObj.settings);
+  const settings: TokoSakalaPayload['settings'] = parsedSettings.success
+    ? parsedSettings.data
+    : {
+        shopName: 'TOKO SAKALA',
+        ownerEmail: 'adizseptian@gmail.com',
+        currency: 'IDR',
+        theme: 'light',
+        aiAssistantEnabled: false,
+      };
 
   return {
-    ...raw,
+    ...(rawObj as Partial<TokoSakalaPayload>),
     purchaseRecords: purchases,
     expenses,
     ownerWithdrawals,
     otherIncomes,
-    products: raw.products || [],
-    stockMovements: raw.stockMovements || [],
-    salesRecords: raw.salesRecords || [],
-    deposits: raw.deposits || [],
-    closedPeriods: raw.closedPeriods || [],
-    corrections: raw.corrections || [],
+    products: (Array.isArray(rawObj.products) ? rawObj.products : []) as StorageProduct[],
+    stockMovements: (Array.isArray(rawObj.stockMovements) ? rawObj.stockMovements : []) as StockMovementRecord[],
+    salesRecords: (Array.isArray(rawObj.salesRecords) ? rawObj.salesRecords : []) as TokoSakalaPayload['salesRecords'],
+    deposits: (Array.isArray(rawObj.deposits) ? rawObj.deposits : []) as DepositRecord[],
+    closedPeriods: (Array.isArray(rawObj.closedPeriods) ? rawObj.closedPeriods : []) as TokoSakalaPayload['closedPeriods'],
+    corrections: (Array.isArray(rawObj.corrections) ? rawObj.corrections : []) as TokoSakalaPayload['corrections'],
+    settings,
   };
 }
 

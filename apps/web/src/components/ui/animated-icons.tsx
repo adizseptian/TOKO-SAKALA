@@ -1,23 +1,48 @@
 import React from 'react';
 import { motion } from 'motion/react';
 import {
+  Archive,
+  Banana,
+  Banknote,
   Bell,
   Box,
+  Boxes,
+  CakeSlice,
+  Candy,
+  Car,
+  Check,
+  Cigarette,
+  CircleDollarSign,
   Coffee,
+  Coins,
   Cookie,
+  Croissant,
   CupSoda,
   Droplets,
+  Drumstick,
   Egg,
   Eye,
   EyeOff,
+  Fish,
   Flame,
+  HandCoins,
+  IceCreamCone,
+  Milk,
   Package,
   Plus,
+  Receipt,
+  Sandwich,
   ShoppingBag,
+  Snowflake,
+  Soup,
   Sparkles,
+  SprayCan,
   Tag,
+  Trash2,
+  Truck,
   Utensils,
   Wheat,
+  Wrench,
   Zap,
 } from 'lucide-react';
 
@@ -90,25 +115,16 @@ export function AnimatedCheck({
   className?: string;
 }) {
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={strokeWidth}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={`animated-check-svg ${className}`.trim()}
+    <motion.span
+      className={`animated-icon-wrap ${className}`.trim()}
+      initial={checked ? { scale: 0.65, opacity: 0.4 } : false}
+      animate={checked ? { scale: 1, opacity: 1 } : { scale: 0.75, opacity: 0 }}
+      transition={BENTO_ICON_SPRING}
+      style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
       aria-hidden="true"
     >
-      <motion.path
-        d="M5 13l4 4L19 7"
-        initial={checked ? { pathLength: 0, opacity: 0.35 } : { pathLength: 0, opacity: 0 }}
-        animate={checked ? { pathLength: 1, opacity: 1 } : { pathLength: 0, opacity: 0 }}
-        transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-      />
-    </svg>
+      <Check size={size} strokeWidth={strokeWidth} aria-hidden="true" />
+    </motion.span>
   );
 }
 
@@ -122,36 +138,15 @@ export function AnimatedTrash({
   className?: string;
 }) {
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={`animated-trash-svg ${className}`.trim()}
+    <motion.span
+      className={`animated-icon-wrap ${className}`.trim()}
+      animate={isOpen ? { rotate: -14, scale: 1.06 } : { rotate: 0, scale: 1 }}
+      transition={BENTO_ICON_SPRING}
+      style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
       aria-hidden="true"
     >
-      <motion.g
-        animate={isOpen ? { rotate: -22, y: -2 } : { rotate: 0, y: 0 }}
-        transition={BENTO_ICON_SPRING}
-        style={{ transformOrigin: '6px 6px' }}
-      >
-        <path d="M3 6h18" />
-        <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
-      </motion.g>
-      <motion.g
-        animate={isOpen ? { rotate: -12 } : { rotate: 0 }}
-        transition={BENTO_ICON_SPRING}
-        style={{ transformOrigin: '12px 14px' }}
-      >
-        <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
-        <line x1="10" y1="11" x2="10" y2="17" />
-        <line x1="14" y1="11" x2="14" y2="17" />
-      </motion.g>
-    </svg>
+      <Trash2 size={size} strokeWidth={2} aria-hidden="true" />
+    </motion.span>
   );
 }
 
@@ -186,10 +181,22 @@ export function CategorySemanticIcon({
   className?: string;
 }) {
   const c = (category || '').toLowerCase();
-  if (c.includes('minum') || c.includes('kopi') || c.includes('teh')) {
+  if (c.includes('semua')) {
+    return <Boxes size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+  }
+  if (c.includes('seduh') || c.includes('kopi')) {
+    return <Coffee size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+  }
+  if (c.includes('minum') || c.includes('teh')) {
     return <CupSoda size={size} strokeWidth={2} className={className} aria-hidden="true" />;
   }
-  if (c.includes('makan') || c.includes('snack') || c.includes('kue') || c.includes('goreng')) {
+  if (c.includes('snack') || c.includes('cemil') || c.includes('jajan')) {
+    return <Cookie size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+  }
+  if (c.includes('rokok')) {
+    return <Cigarette size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+  }
+  if (c.includes('makan') || c.includes('kue') || c.includes('goreng')) {
     return <Utensils size={size} strokeWidth={2} className={className} aria-hidden="true" />;
   }
   if (c.includes('kemas') || c.includes('plastik') || c.includes('box') || c.includes('cup')) {
@@ -199,7 +206,7 @@ export function CategorySemanticIcon({
     return <Package size={size} strokeWidth={2} className={className} aria-hidden="true" />;
   }
   if (c.includes('jasa') || c.includes('layanan')) {
-    return <Sparkles size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+    return <HandCoins size={size} strokeWidth={2} className={className} aria-hidden="true" />;
   }
   return <Box size={size} strokeWidth={2} className={className} aria-hidden="true" />;
 }
@@ -217,32 +224,71 @@ export function ProductSemanticIcon({
 }) {
   const text = `${name || ''} ${category || ''}`.toLowerCase();
 
-  if (text.includes('kopi') || text.includes('tiramisu') || text.includes('matcha') || text.includes('greentea') || text.includes('espresso')) {
+  if (text.includes('pisang')) {
+    return <Banana size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+  }
+  if (text.includes('es krim') || text.includes('ice cream') || text.includes('cone') || text.includes('gelato')) {
+    return <IceCreamCone size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+  }
+  if (text.includes('es batu') || text.includes('beku') || text.includes('frozen') || text.includes('dingin')) {
+    return <Snowflake size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+  }
+  if (text.includes('kopi') || text.includes('tiramisu') || text.includes('matcha') || text.includes('greentea') || text.includes('espresso') || text.includes('kapal api') || text.includes('good day') || text.includes('cappuccino') || text.includes('seduh')) {
     return <Coffee size={size} strokeWidth={2} className={className} aria-hidden="true" />;
   }
-  if (text.includes('minum') || text.includes('es ') || text.includes('teh') || text.includes('susu') || text.includes('boba') || text.includes('jus') || text.includes('sirup') || text.includes('air')) {
+  if (text.includes('susu') || text.includes('galon') || text.includes('uht') || text.includes('yogurt')) {
+    return <Milk size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+  }
+  if (text.includes('minum') || text.includes('es ') || text.includes('teh') || text.includes('boba') || text.includes('jus') || text.includes('sirup') || text.includes('air') || text.includes('aqua') || text.includes('le minerale') || text.includes('soda')) {
     return <CupSoda size={size} strokeWidth={2} className={className} aria-hidden="true" />;
   }
-  if (text.includes('minyak') || text.includes('kecap') || text.includes('saos') || text.includes('saus') || text.includes('cair')) {
+  if (text.includes('minyak') || text.includes('kecap') || text.includes('saos') || text.includes('saus') || text.includes('cair') || text.includes('madu')) {
     return <Droplets size={size} strokeWidth={2} className={className} aria-hidden="true" />;
   }
   if (text.includes('telur')) {
     return <Egg size={size} strokeWidth={2} className={className} aria-hidden="true" />;
   }
-  if (text.includes('tepung') || text.includes('beras') || text.includes('gandum') || text.includes('terigu')) {
+  if (text.includes('tepung') || text.includes('beras') || text.includes('gandum') || text.includes('terigu') || text.includes('oat')) {
     return <Wheat size={size} strokeWidth={2} className={className} aria-hidden="true" />;
   }
-  if (text.includes('coklat') || text.includes('cokelat') || text.includes('keju') || text.includes('kue') || text.includes('roti') || text.includes('biskuit') || text.includes('topping') || text.includes('wafer') || text.includes('gula')) {
+  if (text.includes('roti') || text.includes('croissant') || text.includes('donat')) {
+    return <Croissant size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+  }
+  if (text.includes('burger') || text.includes('sandwich') || text.includes('toast')) {
+    return <Sandwich size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+  }
+  if (text.includes('kue') || text.includes('bolu') || text.includes('cake') || text.includes('brownies') || text.includes('martabak')) {
+    return <CakeSlice size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+  }
+  if (text.includes('permen') || text.includes('gula') || text.includes('manis')) {
+    return <Candy size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+  }
+  if (text.includes('coklat') || text.includes('cokelat') || text.includes('keju') || text.includes('biskuit') || text.includes('topping') || text.includes('wafer') || text.includes('snack') || text.includes('keripik') || text.includes('chiki')) {
     return <Cookie size={size} strokeWidth={2} className={className} aria-hidden="true" />;
   }
-  if (text.includes('gas') || text.includes('elpiji') || text.includes('goreng') || text.includes('pedas') || text.includes('bakar')) {
+  if (text.includes('mie') || text.includes('indomie') || text.includes('soto') || text.includes('bakso') || text.includes('kuah') || text.includes('bubur')) {
+    return <Soup size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+  }
+  if (text.includes('ayam') || text.includes('sosis') || text.includes('nugget')) {
+    return <Drumstick size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+  }
+  if (text.includes('ikan') || text.includes('tuna') || text.includes('lele') || text.includes('sarden')) {
+    return <Fish size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+  }
+  if (text.includes('rokok') || text.includes('kretek') || text.includes('filter') || text.includes('mild')) {
+    return <Cigarette size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+  }
+  if (text.includes('gas') || text.includes('elpiji') || text.includes('goreng') || text.includes('pedas') || text.includes('bakar') || text.includes('sambal')) {
     return <Flame size={size} strokeWidth={2} className={className} aria-hidden="true" />;
   }
-  if (text.includes('pisang') || text.includes('nasi') || text.includes('mie') || text.includes('ayam') || text.includes('makan') || text.includes('soto') || text.includes('bakso')) {
+  if (text.includes('nasi') || text.includes('makan') || text.includes('lauk')) {
     return <Utensils size={size} strokeWidth={2} className={className} aria-hidden="true" />;
   }
-  if (text.includes('pulsa') || text.includes('token') || text.includes('listrik')) {
+  if (text.includes('pulsa') || text.includes('token') || text.includes('listrik') || text.includes('baterai')) {
     return <Zap size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+  }
+  if (text.includes('sabun') || text.includes('deterjen') || text.includes('bersih') || text.includes('pewangi') || text.includes('spray')) {
+    return <SprayCan size={size} strokeWidth={2} className={className} aria-hidden="true" />;
   }
   if (text.includes('kemas') || text.includes('plastik') || text.includes('kantong') || text.includes('cup') || text.includes('gelas') || text.includes('sedotan')) {
     return <ShoppingBag size={size} strokeWidth={2} className={className} aria-hidden="true" />;
@@ -251,4 +297,84 @@ export function ProductSemanticIcon({
     return <Tag size={size} strokeWidth={2} className={className} aria-hidden="true" />;
   }
   return <CategorySemanticIcon category={category} size={size} className={className} />;
+}
+
+export function ExpenseSemanticIcon({
+  description,
+  size = 18,
+  className = '',
+}: {
+  description?: string;
+  size?: number;
+  className?: string;
+}) {
+  const text = (description || '').toLowerCase();
+  if (text.includes('plastik') || text.includes('kantong') || text.includes('kemas')) {
+    return <ShoppingBag size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+  }
+  if (text.includes('listrik') || text.includes('token') || text.includes('wifi') || text.includes('pulsa')) {
+    return <Zap size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+  }
+  if (text.includes('gas') || text.includes('elpiji') || text.includes('kompor')) {
+    return <Flame size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+  }
+  if (text.includes('es')) {
+    return <Snowflake size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+  }
+  if (text.includes('bensin') || text.includes('kurir') || text.includes('ongkir') || text.includes('antar')) {
+    return <Truck size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+  }
+  if (text.includes('parkir') || text.includes('motor') || text.includes('mobil')) {
+    return <Car size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+  }
+  if (text.includes('bersih') || text.includes('sabun') || text.includes('pel') || text.includes('sapu')) {
+    return <Sparkles size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+  }
+  if (text.includes('air') || text.includes('galon')) {
+    return <Milk size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+  }
+  if (text.includes('servis') || text.includes('alat') || text.includes('perbaik')) {
+    return <Wrench size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+  }
+  return <Receipt size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+}
+
+export function IncomeSemanticIcon({
+  name,
+  size = 18,
+  className = '',
+}: {
+  name?: string;
+  size?: number;
+  className?: string;
+}) {
+  const text = (name || '').toLowerCase();
+  if (text.includes('seduh') || text.includes('mie') || text.includes('masak') || text.includes('panas')) {
+    return <Soup size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+  }
+  if (text.includes('kopi') || text.includes('teh')) {
+    return <Coffee size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+  }
+  if (text.includes('titip') || text.includes('konsinyasi')) {
+    return <Package size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+  }
+  if (text.includes('komisi') || text.includes('fee') || text.includes('bonus')) {
+    return <Coins size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+  }
+  if (text.includes('kardus') || text.includes('botol') || text.includes('bekas') || text.includes('rongsok')) {
+    return <Archive size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+  }
+  if (text.includes('es') || text.includes('air')) {
+    return <Snowflake size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+  }
+  if (text.includes('ongkir') || text.includes('antar') || text.includes('kurir')) {
+    return <Truck size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+  }
+  if (text.includes('tip') || text.includes('jasa')) {
+    return <HandCoins size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+  }
+  if (text.includes('cash') || text.includes('tunai') || text.includes('uang')) {
+    return <Banknote size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+  }
+  return <CircleDollarSign size={size} strokeWidth={2} className={className} aria-hidden="true" />;
 }

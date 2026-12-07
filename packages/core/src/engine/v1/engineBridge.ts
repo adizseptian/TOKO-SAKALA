@@ -149,10 +149,9 @@ export function buildEngineInputFromPayload(
 
   // 2. Kumpulkan mutasi pembelian belanja (purchase)
   (payload.purchaseRecords || []).forEach((purch) => {
-    let sourceMoney: any = purch.sourceMoney;
-    if (sourceMoney === 'STORE') sourceMoney = 'SETORAN';
-    else if (sourceMoney === 'PERSONAL') sourceMoney = 'PRIBADI';
-    else if (!sourceMoney) sourceMoney = 'SETORAN';
+    const rawSource = String(purch.sourceMoney ?? 'SETORAN');
+    const sourceMoney: 'SETORAN' | 'PRIBADI' =
+      rawSource === 'PERSONAL' || rawSource === 'PRIBADI' ? 'PRIBADI' : 'SETORAN';
 
     events.push({
       id: purch.id,
@@ -251,10 +250,9 @@ export function buildEngineInputFromPayload(
 
   // 4. Kumpulkan pengeluaran operasional toko (expense)
   (payload.expenses || []).forEach((exp) => {
-    let sourceMoney: any = exp.sourceMoney;
-    if (sourceMoney === 'STORE') sourceMoney = 'LACI';
-    else if (sourceMoney === 'PERSONAL') sourceMoney = 'PRIBADI';
-    else if (!sourceMoney) sourceMoney = 'LACI';
+    const rawSource = String(exp.sourceMoney ?? 'LACI');
+    const sourceMoney: 'LACI' | 'PRIBADI' =
+      rawSource === 'PERSONAL' || rawSource === 'PRIBADI' ? 'PRIBADI' : 'LACI';
 
     events.push({
       id: exp.id,
@@ -281,12 +279,13 @@ export function buildEngineInputFromPayload(
 
   // 5. Kumpulkan setoran kas karyawan (deposit)
   (payload.deposits || []).forEach((dep) => {
+    const legacyDeposit = dep as typeof dep & { amount?: number };
     events.push({
       id: dep.id,
       seq: 0,
       occurredAt: dep.occurredAt,
       type: 'deposit',
-      amount: dep.receivedAmount ?? (dep as any).amount ?? 0,
+      amount: dep.receivedAmount ?? legacyDeposit.amount ?? 0,
     });
   });
 
@@ -389,7 +388,7 @@ export function runStoreFinancialEngine(
   let expensesLaci = 0;
   (payload.expenses || []).forEach((e) => {
     if (Date.parse(e.occurredAt) <= asOfMs) {
-      if (e.sourceMoney === 'LACI' || (e.sourceMoney as any) === 'STORE') {
+      if (e.sourceMoney === 'LACI' || String(e.sourceMoney) === 'STORE') {
         expensesLaci += e.amount;
       }
     }
@@ -468,7 +467,7 @@ export function runStoreFinancialEngine(
   (payload.purchaseRecords || []).forEach((p) => {
     if (Date.parse(p.occurredAt) <= asOfMs) {
       totalPurchases += p.totalCost;
-      if (p.sourceMoney === 'SETORAN' || (p.sourceMoney as any) === 'STORE') {
+      if (p.sourceMoney === 'SETORAN' || String(p.sourceMoney) === 'STORE') {
         purchasesFromSetoran += p.totalCost;
       }
     }
@@ -638,7 +637,10 @@ export function calculatePeriodSummary(
     return t >= startMs && t <= endMs;
   });
   const depositsCount = deps.length;
-  const depositsTotal = deps.reduce((sum, d) => sum + (d.receivedAmount ?? (d as any).amount ?? 0), 0);
+  const depositsTotal = deps.reduce((sum, d) => {
+    const legacyDeposit = d as typeof d & { amount?: number };
+    return sum + (d.receivedAmount ?? legacyDeposit.amount ?? 0);
+  }, 0);
 
   // 2. Biaya pengeluaran dalam rentang
   const exps = (payload.expenses || []).filter((e) => {
@@ -647,7 +649,7 @@ export function calculatePeriodSummary(
   });
   const expensesTotal = exps.reduce((sum, e) => sum + e.amount, 0);
   const expensesLaciTotal = exps
-    .filter(e => e.sourceMoney === "LACI" || (e.sourceMoney as any) === "STORE")
+    .filter((e) => e.sourceMoney === 'LACI' || String(e.sourceMoney) === 'STORE')
     .reduce((sum, e) => sum + e.amount, 0);
 
   // 3. Pemasukan lain dalam rentang
@@ -663,10 +665,6 @@ export function calculatePeriodSummary(
   let rangeDiscountMax = 0;
 
   catalog.forEach((prod) => {
-    const prodsChecks = (payload.stockMovements || [])
-      .filter((m) => m.productId === prod.id && m.type === 'CHECK_ADJUSTMENT')
-      .sort((a, b) => Date.parse(a.occurredAt) - Date.parse(b.occurredAt));
-
     const prodsPurchases = (payload.purchaseRecords || []).filter((p) => p.productId === prod.id);
 
     // Hitung pergerakan stok untuk produk ini
@@ -701,7 +699,6 @@ export function calculatePeriodSummary(
     movs.sort((a, b) => a.time - b.time);
 
     let prevCheckTime: string | null = null;
-    let prevCheckQty: number | null = null;
 
     for (const ev of movs) {
       if (ev.time > endMs) break;
@@ -716,7 +713,6 @@ export function calculatePeriodSummary(
           baselineSeen = true;
           available = ev.qty;
           prevCheckTime = ev.occurredAt;
-          prevCheckQty = ev.qty;
         } else {
           // Cek sisa berkala
           baselineSeen = true;
@@ -744,7 +740,6 @@ export function calculatePeriodSummary(
           }
 
           prevCheckTime = ev.occurredAt;
-          prevCheckQty = ev.qty;
         }
       }
     }

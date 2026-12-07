@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { MockStorageAdapter } from '@/storage/mockStorageAdapter';
-import { createDefaultPayload } from '@/storage/storageAdapter';
 
 describe('MockStorageAdapter Lifecycle & Operations', () => {
   it('berhasil memuat dokumen awal dengan checksum valid', async () => {

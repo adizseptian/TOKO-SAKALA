@@ -1,6 +1,5 @@
 import { motion } from 'motion/react';
-import { VerifiedCheckIcon as VerifiedBold } from '@solar-icons/react/bold/verified-check';
-import { VerifiedCheckIcon as VerifiedLinear } from '@solar-icons/react/linear/verified-check';
+import { BadgeCheck } from 'lucide-react';
 
 export interface StrokeChecklistProps {
   checked: boolean;
@@ -12,7 +11,7 @@ export interface StrokeChecklistProps {
 }
 
 /**
- * StrokeChecklist: Animated SVG check pathLength + Solar VerifiedCheck badge for Dicek ✓.
+ * StrokeChecklist: Animated Lucide BadgeCheck toggle for Dicek ✓.
  */
 export function StrokeChecklist({
   checked,
@@ -33,33 +32,17 @@ export function StrokeChecklist({
       transition={{ duration: 0.14 }}
     >
       {checked ? (
-        <span className="stroke-checklist-badge" aria-hidden="true">
-          <VerifiedBold size={16} color="currentColor" />
-          <motion.svg
-            width={16}
-            height={16}
-            viewBox="0 0 24 24"
-            fill="none"
-            className="stroke-checklist-overlay"
-            initial={{ opacity: 0.4, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ type: 'spring', stiffness: 460, damping: 24 }}
-          >
-            <motion.path
-              d="M7.5 12.2L10.6 15.2L16.8 9"
-              pathLength={1}
-              stroke="#FFFFFF"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              initial={{ pathLength: 0 }}
-              animate={{ pathLength: 1 }}
-              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-            />
-          </motion.svg>
-        </span>
+        <motion.span
+          className="stroke-checklist-badge"
+          aria-hidden="true"
+          initial={{ scale: 0.84, opacity: 0.5 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ type: 'spring', stiffness: 460, damping: 24 }}
+        >
+          <BadgeCheck size={16} strokeWidth={2.3} color="currentColor" aria-hidden />
+        </motion.span>
       ) : (
-        <VerifiedLinear size={16} strokeWidth={1.75} color="currentColor" aria-hidden />
+        <BadgeCheck size={16} strokeWidth={1.75} color="currentColor" aria-hidden />
       )}
       <span>{checked ? checkedLabel : label}</span>
     </motion.button>

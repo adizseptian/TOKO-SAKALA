@@ -52,7 +52,8 @@ export function ReportsChartCard({
   }, [docPayload, catalog, anchorDateKey]);
 
   const [selectedIndex, setSelectedIndex] = useState<number>(monthsData.length - 1);
-  const activeDatum = monthsData[selectedIndex] ?? monthsData[monthsData.length - 1];
+  const safeIndex = Math.min(Math.max(0, selectedIndex), Math.max(0, monthsData.length - 1));
+  const activeDatum = monthsData[safeIndex] ?? monthsData[monthsData.length - 1];
   const maxVal = Math.max(
     1,
     ...monthsData.map((d) => Math.max(d.netRevenue, d.netCashProfit))
@@ -64,17 +65,13 @@ export function ReportsChartCard({
       <div className="reports-chart-head">
         <span className="reports-chart-title">6 bulan terakhir</span>
         {activeDatum && (
-          <div className="reports-chart-readout">
-            <span className="reports-chart-month-name">{activeDatum.fullLabel}</span>
-            <div className="reports-chart-readout-vals">
-              <span>
-                <MoneyDisplay amount={activeDatum.netRevenue} size="sm" privacyHidden={privacyHidden} />
-              </span>
-              <span aria-hidden="true" className="reports-chart-sep">·</span>
-              <span className="reports-chart-profit-val">
-                <MoneyDisplay amount={activeDatum.netCashProfit} size="sm" privacyHidden={privacyHidden} />
-              </span>
-            </div>
+          <div className="reports-chart-readout-pill tabular-nums" aria-label={`${activeDatum.fullLabel}`}>
+            <span className="reports-chart-readout-month">{activeDatum.shortLabel}</span>
+            <span aria-hidden="true">·</span>
+            <MoneyDisplay amount={activeDatum.netRevenue} size="sm" privacyHidden={privacyHidden} />
+            <span className="reports-chart-profit-sub" aria-label="Laba bersih">
+              (Laba <MoneyDisplay amount={activeDatum.netCashProfit} size="inline" privacyHidden={privacyHidden} />)
+            </span>
           </div>
         )}
       </div>
@@ -88,7 +85,7 @@ export function ReportsChartCard({
 
         <div className="reports-chart-columns">
           {monthsData.map((datum, idx) => {
-            const isSelected = idx === selectedIndex;
+            const isSelected = idx === safeIndex;
             const revHeightPct = datum.netRevenue > 0 ? Math.max(10, Math.round((datum.netRevenue / maxVal) * 100)) : 4;
             const profitHeightPct = datum.netCashProfit > 0 ? Math.max(8, Math.round((datum.netCashProfit / maxVal) * 100)) : 4;
 

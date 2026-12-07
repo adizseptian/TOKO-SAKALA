@@ -5,7 +5,7 @@
  * Output dapat diimpor langsung ke IndexedDB atau Supabase via menu Pengaturan aplikasi.
  */
 
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import crypto from 'node:crypto';

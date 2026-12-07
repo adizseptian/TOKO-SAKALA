@@ -13,13 +13,41 @@ Dokumen induk ini menggabungkan seluruh skill yang diunduh di `docs/skills/` ke 
 
 | Fase | Fokus Utama | Skill Acuan di `docs/skills/` |
 |---|---|---|
-| **Fase 0** | Efisiensi, Audit Rancangan, Disiplin Kerja & Aturan Toko | `sakala-shop-rules`, `google-skills/elephant-goldfish`, `ponytail`, `superpowers/*`, `google-skills/*`, `ecc-architect`, `ecc-tdd`, `ecc-reviewer`, `anthropic-skill-creator` |
-| **Fase 1** | Arsitektur, Selera Visual, Data Neon & Ergonomi Mobile | `neon-official/*`, `anthropic-frontend-design`, `anthropic-theme-factory`, `ui-ux-pro-max`, `taste-skill`, `design-intelligence`, `ux-onboarding`, `expo-mobile/expo-native-ui`, `expo-mobile/expo-design-system`, `expo-mobile/expo-router`, `expo-mobile/expo-ui`, `community-mobile-pwa/*` |
-| **Fase 2** | Presisi Komponen, CRO & Anti-Slop | `interface-design`, `unslop`, `anti-slop`, `vercel-composition-patterns`, `ux-form-page-cro` |
-| **Fase 3** | Performa Mobile/Web (`0ms` Optimistic + Virtualisasi), RN & A11y | `tanstack/tanstack-query`, `tanstack/tanstack-virtual`, `vercel-web-design`, `vercel-react-best-practices`, `vercel-react-native`, `callstack-rn/*`, `ecc-frontend-a11y`, `ecc-frontend-patterns`, `community-mobile-pwa/progressive-web-app` |
-| **Fase 4** | Fisika Sentuh & Gerak Mikro | `emil-design-eng`, `motion-design-skill`, `expo-mobile/expo-animation` |
-| **Fase 5** | Pemolesan Akhir, Ekspor Dokumen & Microcopy Toko | `impeccable`, `ux-microcopy`, `anthropic-xlsx`, `anthropic-pdf` |
-| **Fase 6** | Uji Property-Based, Viewport Mobile & Desktop + Bukti Penyelesaian | `trailofbits-testing`, `playwright-verify`, `agent-browser`, `superpowers/verification-before-completion`, `ecc-reviewer`, `callstack-rn/agent-device`, `callstack-rn/dogfood` |
+| **Fase 0** | Efisiensi, Audit Rancangan, Disiplin Kerja & Aturan Toko | `sakala-shop-rules`, `google-skills/elephant-goldfish`, `ponytail`, `ibelick-skills/ui-skills-root`, `superpowers/*`, `google-skills/*`, `ecc-architect`, `ecc-tdd`, `ecc-reviewer`, `anthropic-skill-creator` |
+| **Fase 1** | Arsitektur, Selera Visual, Data Neon & Ergonomi Mobile | `neon-official/*`, `ibelick-skills/baseline-ui`, `ibelick-skills/extract-taste`, `ibelick-skills/create-design-md`, `ibelick-skills/create-canvas`, `anthropic-frontend-design`, `anthropic-theme-factory`, `ui-ux-pro-max`, `taste-skill`, `design-intelligence`, `ux-onboarding`, `expo-mobile/expo-native-ui`, `expo-mobile/expo-design-system`, `expo-mobile/expo-router`, `expo-mobile/expo-ui`, `community-mobile-pwa/*` |
+| **Fase 2** | Presisi Komponen, CRO & Anti-Slop | `ibelick-skills/improve-ui`, `ibelick-skills/component-canvas`, `interface-design`, `unslop`, `anti-slop`, `vercel-composition-patterns`, `ux-form-page-cro` |
+| **Fase 3** | Performa Mobile/Web (`0ms` Optimistic + Virtualisasi), RN & A11y | `ibelick-skills/fixing-accessibility`, `ibelick-skills/fixing-metadata`, `tanstack/tanstack-query`, `tanstack/tanstack-virtual`, `vercel-web-design`, `vercel-react-best-practices`, `vercel-react-native`, `callstack-rn/*`, `ecc-frontend-a11y`, `ecc-frontend-patterns`, `community-mobile-pwa/progressive-web-app` |
+| **Fase 4** | Fisika Sentuh & Gerak Mikro | `ibelick-skills/fixing-motion-performance`, `emil-design-eng`, `motion-design-skill`, `expo-mobile/expo-animation` |
+| **Fase 5** | Pemolesan Akhir, Ekspor Dokumen, Media Demo & Microcopy Toko | `impeccable`, `ux-microcopy`, `ibelick-skills/device-frames`, `ibelick-skills/photographing-software`, `ibelick-skills/filming-software`, `anthropic-xlsx`, `anthropic-pdf` |
+| **Fase 6** | Uji Property-Based, Viewport Mobile & Desktop + Bukti Penyelesaian | `trailofbits-testing`, `playwright-verify`, `agent-browser`, `ibelick-skills/fixing-accessibility`, `ibelick-skills/fixing-motion-performance`, `ibelick-skills/session-reels`, `superpowers/verification-before-completion`, `ecc-reviewer`, `callstack-rn/agent-device`, `callstack-rn/dogfood` |
+
+---
+
+## Koleksi `ibelick-skills` & Aturan Routing Otomatis (`docs/skills/ibelick-skills/`)
+
+Seluruh koleksi skill dari `ibelick/skills` tersimpan permanen di `docs/skills/ibelick-skills/<nama-skill>/SKILL.md` dan terintegrasi langsung ke dalam alur kerja UI/UX **TOKO SAKALA** dengan aturan routing otomatis berikut:
+
+1. **Gerbang Seleksi Awal (`ui-skills-root`):** Saat menangani tugas UI/UX apa pun, gunakan `docs/skills/ibelick-skills/ui-skills-root/SKILL.md` sebagai gerbang seleksi awal untuk memilih kombinasi skill UI terkecil yang paling relevan.
+2. **Pra-Perombakan Tata Letak & Komponen Baru (`baseline-ui` & `improve-ui`):** Jalankan `docs/skills/ibelick-skills/baseline-ui/SKILL.md` dan `docs/skills/ibelick-skills/improve-ui/SKILL.md` sebelum melakukan perombakan tata letak, hirarki visual, tipografi, atau membuat komponen baru.
+3. **Audit Kualitas Pra-Selesai (`fixing-accessibility` & `fixing-motion-performance`):** Jalankan `docs/skills/ibelick-skills/fixing-accessibility/SKILL.md` dan `docs/skills/ibelick-skills/fixing-motion-performance/SKILL.md` pada tahap audit kualitas sebelum penyelesaian tugas.
+4. **Penyelarasan `DESIGN.md` Terkendali (`create-design-md`):** Gunakan `docs/skills/ibelick-skills/create-design-md/SKILL.md` **hanya** untuk menyelaraskan dokumentasi token dengan `DESIGN.md` yang sudah ada. Dilarang menimpa kontrak domain `sakala-shop-rules`, `anti-slop`, maupun larangan mutlak `backdrop-blur`, IndexedDB, dan scan barcode.
+
+| Kategori | Skill di `docs/skills/ibelick-skills/` | Peran Utama |
+|---|---|---|
+| **Routing & Seleksi** | `docs/skills/ibelick-skills/ui-skills-root/SKILL.md` | Gerbang seleksi kombinasi skill UI terkecil yang paling relevan |
+| **Fondasi & Audit UI** | `docs/skills/ibelick-skills/baseline-ui/SKILL.md` | Perapian *spacing*, hierarki visual, tipografi, dan tata letak |
+| **Fondasi & Audit UI** | `docs/skills/ibelick-skills/improve-ui/SKILL.md` | Audit permukaan antarmuka dan penyusunan rencana perbaikan UI terverifikasi |
+| **Ekstraksi & Token** | `docs/skills/ibelick-skills/extract-taste/SKILL.md` | Ekstraksi palet, tipografi, dan elemen kunci referensi menjadi kode nyata |
+| **Ekstraksi & Token** | `docs/skills/ibelick-skills/create-design-md/SKILL.md` | Penyelarasan dokumentasi token desain dan konvensi produk ke `DESIGN.md` |
+| **Eksplorasi Kanvas** | `docs/skills/ibelick-skills/create-canvas/SKILL.md` | Eksplorasi dan perbandingan ide desain di kanvas bebas |
+| **Eksplorasi Kanvas** | `docs/skills/ibelick-skills/component-canvas/SKILL.md` | Eksplorasi komponen UI interaktif beserta variannya di kanvas pan-and-zoom |
+| **Audit Kualitas & Metadata** | `docs/skills/ibelick-skills/fixing-accessibility/SKILL.md` | Audit dan perbaikan aksesibilitas antarmuka |
+| **Audit Kualitas & Metadata** | `docs/skills/ibelick-skills/fixing-motion-performance/SKILL.md` | Diagnosis dan perbaikan *jank* / patah-patah animasi |
+| **Audit Kualitas & Metadata** | `docs/skills/ibelick-skills/fixing-metadata/SKILL.md` | Perbaikan metadata halaman, pratinjau pencarian, dan kartu berbagi |
+| **Presentasi & Dokumentasi** | `docs/skills/ibelick-skills/device-frames/SKILL.md` | Pembingkaian tangkapan layar, video, dan mockup ke dalam perangkat |
+| **Presentasi & Dokumentasi** | `docs/skills/ibelick-skills/photographing-software/SKILL.md` | Pembuatan visual perangkat lunak pada layar perangkat realistis |
+| **Presentasi & Dokumentasi** | `docs/skills/ibelick-skills/filming-software/SKILL.md` | Pembuatan video demo produk dengan pergerakan kamera dan *rendering* presisi |
+| **Presentasi & Dokumentasi** | `docs/skills/ibelick-skills/session-reels/SKILL.md` | Pengubahan sesi *coding-agent* menjadi *feed* cuplikan singkat |
 
 ---
 

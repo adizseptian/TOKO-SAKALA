@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildSampleWeekPayload, SAMPLE_PRODUCTS, seedSampleData, removeSampleData, SAMPLE_SEED_ID } from '@/storage/sampleData';
+import { buildSampleWeekPayload, SAMPLE_PRODUCTS, seedSampleData, removeSampleData } from '@/storage/sampleData';
 import { runStoreFinancialEngine, calculatePeriodSummary } from '@/engine/v1/engineBridge';
 import type { TokoSakalaPayload } from '@/storage/types';
 

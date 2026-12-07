@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { motion } from 'motion/react';
-import { BarChart3, Boxes, Home, LayoutGrid, Check, X } from 'lucide-react';
+import { BarChart3, Boxes, Home, LayoutGrid, Check } from 'lucide-react';
 import { AnimatedTrash, BENTO_ICON_SPRING } from './animated-icons';
 
 export type PrimaryDockTab = 'beranda' | 'stok' | 'laporan' | 'lainnya';
@@ -67,7 +67,7 @@ export function FloatingDock({
           />
         )}
         <span className="dock-item-inner">
-          <Icon size={19} strokeWidth={isActive ? 2.25 : 1.9} aria-hidden="true" />
+          <Icon size={18} strokeWidth={isActive ? 2.25 : 1.9} aria-hidden="true" />
           {isActive ? <span className="dock-item-label">{label}</span> : null}
         </span>
       </button>
@@ -82,9 +82,9 @@ export function FloatingDock({
         aria-hidden={multiSelectActive}
       >
         <div className="floating-dock">
-          {LEFT_TABS.map(renderTab)}
+          <div className="dock-wing is-left">{LEFT_TABS.map(renderTab)}</div>
           <div className="dock-center-slot">{centerButton}</div>
-          {RIGHT_TABS.map(renderTab)}
+          <div className="dock-wing is-right">{RIGHT_TABS.map(renderTab)}</div>
         </div>
       </nav>
 
@@ -110,8 +110,7 @@ export function FloatingDock({
           <div className="contextual-bulk-actions">
             {canCheckAction && selectedCount > 0 && onBulkCheck && (
               <button type="button" className="bulk-bar-btn primary" onClick={onBulkCheck}>
-                <Check size={14} strokeWidth={2.5} />
-                <span>Dicek</span>
+                <span>Dicek ✓</span>
               </button>
             )}
             {canUndoAction && selectedCount > 0 && onBulkUndo && (
@@ -121,7 +120,7 @@ export function FloatingDock({
             )}
             {selectedCount > 0 && onBulkDelete && (
               <button type="button" className="bulk-bar-btn danger" onClick={onBulkDelete}>
-                <AnimatedTrash size={15} />
+                <AnimatedTrash size={14} />
                 <span>Hapus</span>
               </button>
             )}
@@ -129,10 +128,9 @@ export function FloatingDock({
               type="button"
               className="bulk-bar-btn"
               onClick={onCancelMultiSelect}
-              aria-label="Batal mode pilih"
+              aria-label="Selesai mode pilih"
             >
-              <X size={15} />
-              <span>Batal</span>
+              <span>Selesai</span>
             </button>
           </div>
         </div>

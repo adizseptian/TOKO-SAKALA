@@ -44,3 +44,14 @@ For every code change, run the narrow test first, then:
 - `bun run test:e2e` when browser or transaction flows are affected
 
 Report the actual results. Never claim PASS if the check did not run. For visual changes, test 320, 360, 390, 430, 768, 1024 and 1440 CSS px, overflow, touch targets, focus, keyboard, large Rupiah values, long Indonesian labels and reduced motion.
+
+## Skill Pipeline & Routing (`docs/skills/`)
+
+Consult `docs/skills/SKILL_PIPELINE.md` and follow automatic routing for `ibelick-skills` (`docs/skills/ibelick-skills/<nama-skill>/SKILL.md`):
+
+- **UI/UX initial gate (`ui-skills-root`)**: Start any UI/UX task with `docs/skills/ibelick-skills/ui-skills-root/SKILL.md` to select the smallest relevant UI skill set.
+- **Pre-overhaul layout & components (`baseline-ui`, `improve-ui`)**: Run `docs/skills/ibelick-skills/baseline-ui/SKILL.md` and `docs/skills/ibelick-skills/improve-ui/SKILL.md` before layout overhauls or creating new components.
+- **Pre-completion quality audit (`fixing-accessibility`, `fixing-motion-performance`)**: Run `docs/skills/ibelick-skills/fixing-accessibility/SKILL.md` and `docs/skills/ibelick-skills/fixing-motion-performance/SKILL.md` during quality audit before finishing a task.
+- **Controlled `DESIGN.md` alignment (`create-design-md`)**: Use `docs/skills/ibelick-skills/create-design-md/SKILL.md` only to align token documentation with the existing `DESIGN.md`; never override `sakala-shop-rules`, `anti-slop`, or strict prohibitions on `backdrop-blur`, IndexedDB, and barcode scanning.
+- **Complete `ibelick-skills` registry (`docs/skills/ibelick-skills/*/SKILL.md`)**: `ui-skills-root`, `baseline-ui`, `improve-ui`, `extract-taste`, `create-design-md`, `create-canvas`, `component-canvas`, `fixing-accessibility`, `fixing-motion-performance`, `fixing-metadata`, `device-frames`, `photographing-software`, `filming-software`, and `session-reels`.
+

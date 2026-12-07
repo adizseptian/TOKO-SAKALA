@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type TouchEvent as ReactTouchEvent } from 'react';
+import { lazy, Suspense, useState, useMemo, useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type TouchEvent as ReactTouchEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Toaster, toast } from 'sonner';
 import { useNativeGestures } from '@/hooks/useNativeGestures';
@@ -10,24 +10,19 @@ import {
   Database, ShieldCheck, History, KeyRound,
   CheckCircle2, Undo2,
   Info, Printer, Pencil, Coins, ReceiptText,
-  Boxes, TrendingUp, ArrowUpRight,
+  Boxes, TrendingUp, ArrowUpRight, ArrowDownLeft,
   Trash2, CheckSquare, Square, PackageX,
-  AlertCircle, BarChart3, Bug, ClipboardCheck, Home, LayoutGrid, Receipt, Search, ShoppingBag
+  AlertCircle, BarChart3, Bug, ClipboardCheck, Clock, Home, LayoutGrid, Receipt, RefreshCw, Search, Share2, ShoppingBag
 } from 'lucide-react';
 import { readEvents, appendEventsBatch, toLedgerEvent, checkApiReady, checkOwnerSessionStatus, createOwnerSession, endOwnerSession, ApiError, type ApiEvent } from '@/api/client';
 import { classifyTransactionRecovery, type PendingTransactionEvent } from '@/api/transactionRecovery';
 import { sanitizeTransactionFailure, type TransactionDiagnostic, type TransactionDiagnosticOutcome } from '@/api/transactionDiagnostics';
 import { payloadToEvents, eventsToPayload, prepareEventsForAppend } from '@/domain/eventMapper';
-import { OnboardingEmptyCard } from '@/components/OnboardingEmptyCard';
-import { PeriodManagementPanel } from '@/components/PeriodManagementPanel';
-import { DepositCyclesView } from '@/components/DepositCyclesView';
 import { ResponsiveSheet } from '@/components/ResponsiveSheet';
 import { TemporalHeadlineBar } from '@/components/TemporalHeadlineBar';
 import { ExpandableSearch } from '@/components/ExpandableSearch';
 import { LiveStockIntelligenceStrip } from '@/components/LiveStockIntelligenceStrip';
 import { SwipeableItemCard } from '@/components/SwipeableItemCard';
-import { FilterBottomSheet } from '@/components/FilterBottomSheet';
-import { PackTypePickerSheet } from '@/components/PackTypePickerSheet';
 import { MoneyDisplay } from '@/components/ui/MoneyDisplay';
 import {
   AnimatedBell,
@@ -35,17 +30,47 @@ import {
   AnimatedPlus,
   ProductSemanticIcon,
 } from '@/components/ui/animated-icons';
-import { ThemeSelectorPanel, type BentoThemeId } from '@/components/ui/ThemeSelectorPanel';
+import type { BentoThemeId } from '@/components/ui/ThemeSelectorPanel';
 import { FloatingDock, type PrimaryDockTab } from '@/components/ui/FloatingDock';
-import { CatatBottomSheet, type CatatSheetMode } from '@/components/ui/CatatBottomSheet';
-import { ReportsChartCard } from '@/components/ui/ReportsChartCard';
-import { DepositReceiptSheet, type DepositReceiptData } from '@/components/ui/DepositReceiptSheet';
+import type { CatatSheetMode } from '@/components/ui/CatatBottomSheet';
+import type { DepositReceiptData } from '@/components/ui/DepositReceiptSheet';
 import {
   DuotonePackIcon,
   InteractiveDeleteIcon,
   InteractiveSaveIcon,
   CategoryBadge25D,
 } from '@/components/DuotoneIcons';
+
+const OnboardingEmptyCard = lazy(() =>
+  import('@/components/OnboardingEmptyCard').then((m) => ({ default: m.OnboardingEmptyCard }))
+);
+const PeriodManagementPanel = lazy(() =>
+  import('@/components/PeriodManagementPanel').then((m) => ({ default: m.PeriodManagementPanel }))
+);
+const DepositCyclesView = lazy(() =>
+  import('@/components/DepositCyclesView').then((m) => ({ default: m.DepositCyclesView }))
+);
+const FilterBottomSheet = lazy(() =>
+  import('@/components/FilterBottomSheet').then((m) => ({ default: m.FilterBottomSheet }))
+);
+const PackTypePickerSheet = lazy(() =>
+  import('@/components/PackTypePickerSheet').then((m) => ({ default: m.PackTypePickerSheet }))
+);
+const ThemeSelectorPanel = lazy(() =>
+  import('@/components/ui/ThemeSelectorPanel').then((m) => ({ default: m.ThemeSelectorPanel }))
+);
+const CatatBottomSheet = lazy(() =>
+  import('@/components/ui/CatatBottomSheet').then((m) => ({ default: m.CatatBottomSheet }))
+);
+const ReportsChartCard = lazy(() =>
+  import('@/components/ui/ReportsChartCard').then((m) => ({ default: m.ReportsChartCard }))
+);
+const DepositReceiptSheet = lazy(() =>
+  import('@/components/ui/DepositReceiptSheet').then((m) => ({ default: m.DepositReceiptSheet }))
+);
+const SetoranCausalPanel = lazy(() =>
+  import('@/components/SetoranCausalPanel').then((m) => ({ default: m.SetoranCausalPanel }))
+);
 import {
   SolarCalendarIcon,
   SolarFilterIcon,
@@ -76,7 +101,6 @@ import {
   type HistoryCancellationTarget,
   type RemovedHistoryEntries,
 } from '@/domain/ledger-void';
-import { SetoranCausalPanel } from '@/components/SetoranCausalPanel';
 import {
   buildImmutableCorrectionSubmission,
   findClosedPeriodForDate,
@@ -303,6 +327,7 @@ export default function App() {
   const [catatSheetMode, setCatatSheetMode] = useState<CatatSheetMode>('BELANJA');
   const [activeReceiptData, setActiveReceiptData] = useState<DepositReceiptData | null>(null);
   const [showReceiptSheet, setShowReceiptSheet] = useState(false);
+  const [showNotificationsSheet, setShowNotificationsSheet] = useState(false);
   const [bellRingKey, setBellRingKey] = useState(0);
 
   useEffect(() => {
@@ -455,9 +480,9 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
   const [catatAsOfIso, setCatatAsOfIso] = useState<string | null>(null);
 
   const [selectedProduct, setSelectedProduct] = useState<ProductItem>(INITIAL_CATALOG[0]);
-  const [purchaseQty, setPurchaseQty] = useState<number>(2);
-  const [purchaseUnit, setPurchaseUnit] = useState<string>('kemasan');
-  const [customPurchaseCost, setCustomPurchaseCost] = useState<string>('');
+  const purchaseQty = cardDraftQty;
+  const purchaseUnit = cardDraftUnit;
+  const customPurchaseCost = cardDraftCostStr;
   const [catatCategory, setCatatCategory] = useState<string>('Semua');
   const [catatSearch, setCatatSearch] = useState<string>('');
   const [purchaseSourceMoney, setPurchaseSourceMoney] = useState<'SETORAN' | 'PRIBADI'>(() => {
@@ -718,38 +743,16 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
     }
   }, [catalogList, damageProductId, storeSummary.stockByProduct]);
 
-  const hasCustomModalOpen = Boolean(
-    showDateModal ||
-    showPurchaseDateModal ||
-    showAmountModal ||
-    showDiscrepancyModal ||
-    showAddProductModal ||
-    showQuickRestokModal ||
-    showCalculationWhyModal ||
-    saveResultModal?.isOpen ||
-    detailModal ||
-    directCorrectionTarget ||
-    showItemsBreakdownModal ||
-    showPriceCheckModal ||
-    showWithdrawModal ||
-    showDamageModal ||
-    showRingkasanDatePicker ||
-    showDeleteSampleModal ||
-    showCartSheet ||
-    showTimelineSheet ||
-    showKatalogFilterSheet ||
-    showStokFilterSheet ||
-    showCatatFilterSheet ||
-    showRiwayatFilterSheet ||
-    showTimelineFilterSheet ||
-    showPackPickerSheet ||
-    Boolean(selectedCatalogProductDetail) ||
-    showSavedChecksSheet ||
-    showDepositNoteInput ||
-    showCatatSheet ||
-    showReceiptSheet ||
-    confirmActionSheet
-  );
+  const [mountedLazySheets, setMountedLazySheets] = useState({
+    catat: false,
+    receipt: false,
+    pack: false,
+    katalogFilter: false,
+    stokFilter: false,
+    catatFilter: false,
+    riwayatFilter: false,
+    timelineFilter: false,
+  });
 
   // Mobile bottom navigation dock remains persistently accessible across primary screens.
   const isDockHiddenOnScroll = false;
@@ -854,6 +857,27 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
       showToast('Sesi pemilik ditutup');
     } catch {
       showToast('Sesi belum dapat ditutup. Periksa koneksi lalu coba lagi.');
+    }
+  };
+
+  const handleManualRefresh = async () => {
+    if (syncStatus.isSyncing) return;
+    setSyncStatus(s => ({ ...s, isSyncing: true, lastError: null }));
+    try {
+      const snapshot = await fetchAuthoritativeSnapshot();
+      queryClient.setQueryData(TOKO_LEDGER_QUERY_KEY, snapshot);
+      setDocPayload(snapshot.payload);
+      setLedgerEvents(snapshot.events);
+      setLastLoadedSeq(snapshot.lastSeq);
+      setServerDataLoaded(true);
+      setSyncStatus(s => ({ ...s, isSyncing: false, lastSyncedAt: new Date().toISOString(), lastError: null }));
+      showToast('Data toko diperbarui');
+    } catch {
+      const message = typeof navigator !== 'undefined' && !navigator.onLine
+        ? 'Koneksi internet terputus. Data toko belum dapat diperbarui.'
+        : 'Data toko belum dapat diperbarui. Coba lagi.';
+      setSyncStatus(s => ({ ...s, isSyncing: false, lastError: message }));
+      showToast(message);
     }
   };
 
@@ -1621,7 +1645,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
           return;
         }
         setConfirmActionSheet(null);
-        const ok = await executeSaveTransaction(
+        await executeSaveTransaction(
           result.nextPayload,
           isExpense ? `Biaya dibatalkan (${label})` : `Pemasukan dibatalkan (${label})`
         );
@@ -1808,63 +1832,6 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
       setShowCartSheet(false);
       setPurchaseDateTab('HARI_INI');
       setPurchaseDateKey(toLocalDateKey());
-      navigateToScreen('beranda', { replace: true });
-    }
-  };
-
-  const handleSavePurchase = async () => {
-    const qty = Math.max(1, purchaseQty);
-    const isKemasan = purchaseUnit !== 'pcs';
-    const packSize = isKemasan ? selectedProduct.packSize : 1;
-    const piecesToAdd = isKemasan ? qty * selectedProduct.packSize : qty;
-
-    const oldModalPerPcs = getProductAverageUnitCost(selectedProduct.id, docPayload, catalogList);
-    const defaultCostPerPack = selectedProduct.costPerPack ?? (oldModalPerPcs ? oldModalPerPcs * selectedProduct.packSize : 0);
-    const defaultTotal = defaultCostPerPack > 0
-      ? (isKemasan ? qty * defaultCostPerPack : Math.round((qty * defaultCostPerPack) / selectedProduct.packSize))
-      : 0;
-
-    const totalCost = customPurchaseCost !== ''
-      ? Math.max(0, parseRupiahInput(customPurchaseCost))
-      : defaultTotal;
-
-    const nowIso = resolvePurchaseOccurredAtIso();
-    const closedPeriod = findClosedPeriodForDate(docPayload.closedPeriods, nowIso);
-    if (closedPeriod) {
-      showToast('Tanggal nota belanja berada di periode yang sudah ditutup. Pilih tanggal lain.');
-      return;
-    }
-
-    const newPurchase: PurchaseRecord = {
-      id: `purch-${Date.now()}`,
-      occurredAt: nowIso,
-      productId: selectedProduct.id,
-      packs: qty,
-      unitsPerPack: packSize,
-      totalCost,
-      sourceMoney: purchaseSourceMoney,
-    };
-
-    const newMovement = {
-      id: `mov-${Date.now()}`,
-      occurredAt: nowIso,
-      productId: selectedProduct.id,
-      type: 'IN_PURCHASE' as const,
-      quantity: piecesToAdd,
-      unit: 'pcs',
-      notes: `Belanja ${qty} ${isKemasan ? selectedProduct.unit : 'pcs'}`,
-    };
-
-    const nextPayload: TokoSakalaPayload = {
-      ...docPayload,
-      purchaseRecords: [newPurchase, ...docPayload.purchaseRecords],
-      stockMovements: [newMovement, ...docPayload.stockMovements],
-    };
-
-    const ok = await executeSaveTransaction(nextPayload, `Pembelian ${selectedProduct.name} (+${piecesToAdd} pcs)`);
-    if (ok) {
-      setPurchaseQty(1);
-      setCustomPurchaseCost('');
       navigateToScreen('beranda', { replace: true });
     }
   };
@@ -2524,6 +2491,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
     nominal: number;
     quantity: number;
     notes?: string;
+    occurredAt?: string;
   }): Promise<boolean> => {
     const trimmed = params.name.trim();
     if (!trimmed) {
@@ -2534,9 +2502,9 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
       showToast('Nominal per kali harus lebih besar dari Rp 0.');
       return false;
     }
-    const nowIso = new Date().toISOString();
-    if (findClosedPeriodForDate(docPayload.closedPeriods, nowIso)) {
-      showToast('Tanggal hari ini berada di periode yang sudah ditutup.');
+    const targetIso = params.occurredAt || new Date().toISOString();
+    if (findClosedPeriodForDate(docPayload.closedPeriods, targetIso)) {
+      showToast('Tanggal transaksi berada di periode yang sudah ditutup.');
       return false;
     }
     const qty = Math.max(1, params.quantity);
@@ -2544,7 +2512,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
 
     const newRecord: OtherIncomeRecord = {
       id: `inc-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
-      occurredAt: nowIso,
+      occurredAt: targetIso,
       name: trimmed,
       nominal: params.nominal,
       quantity: qty,
@@ -2787,88 +2755,49 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
     },
   });
 
-  const recentActivities = useMemo(() => {
-    const list: Array<{
-      id: string;
-      title: string;
-      subtitle: string;
-      amount: number;
-      time: string;
-      type: 'purchase' | 'expense' | 'deposit' | 'sale';
-      occurredAt: string;
-      isSample?: boolean;
-    }> = [];
-
-    (docPayload.purchaseRecords || []).forEach(p => {
-      const prod = catalogList.find(i => i.id === p.productId);
-      list.push({
-        id: p.id,
-        title: 'Belanja barang',
-        subtitle: prod ? `${prod.name} (${p.packs} kemasan)` : `${p.packs} kemasan`,
-        amount: p.totalCost,
-        time: new Date(p.occurredAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
-        type: 'purchase',
-        occurredAt: p.occurredAt,
-        isSample: p.isSample ?? false,
-      });
+  useEffect(() => {
+    setMountedLazySheets((prev) => {
+      const nextCatat = prev.catat || showCatatSheet;
+      const nextReceipt = prev.receipt || showReceiptSheet;
+      const nextPack = prev.pack || showPackPickerSheet;
+      const nextKatalogFilter = prev.katalogFilter || showKatalogFilterSheet;
+      const nextStokFilter = prev.stokFilter || showStokFilterSheet;
+      const nextCatatFilter = prev.catatFilter || showCatatFilterSheet;
+      const nextRiwayatFilter = prev.riwayatFilter || showRiwayatFilterSheet;
+      const nextTimelineFilter = prev.timelineFilter || showTimelineFilterSheet;
+      if (
+        nextCatat === prev.catat &&
+        nextReceipt === prev.receipt &&
+        nextPack === prev.pack &&
+        nextKatalogFilter === prev.katalogFilter &&
+        nextStokFilter === prev.stokFilter &&
+        nextCatatFilter === prev.catatFilter &&
+        nextRiwayatFilter === prev.riwayatFilter &&
+        nextTimelineFilter === prev.timelineFilter
+      ) {
+        return prev;
+      }
+      return {
+        catat: nextCatat,
+        receipt: nextReceipt,
+        pack: nextPack,
+        katalogFilter: nextKatalogFilter,
+        stokFilter: nextStokFilter,
+        catatFilter: nextCatatFilter,
+        riwayatFilter: nextRiwayatFilter,
+        timelineFilter: nextTimelineFilter,
+      };
     });
-
-    (docPayload.expenses || []).forEach(e => {
-      list.push({
-        id: e.id,
-        title: 'Biaya toko',
-        subtitle: e.description,
-        amount: e.amount,
-        time: new Date(e.occurredAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
-        type: 'expense',
-        occurredAt: e.occurredAt,
-        isSample: e.isSample ?? false,
-      });
-    });
-
-    (docPayload.deposits || []).forEach(d => {
-      list.push({
-        id: d.id,
-        title: 'Setoran karyawan',
-        subtitle: d.notes || 'Setoran kas toko',
-        amount: d.receivedAmount,
-        time: new Date(d.occurredAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
-        type: 'deposit',
-        occurredAt: d.occurredAt,
-        isSample: d.isSample ?? false,
-      });
-    });
-
-    (docPayload.salesRecords || []).forEach(s => {
-      const prod = catalogList.find(i => i.id === s.productId);
-      list.push({
-        id: s.id,
-        title: 'Penjualan stok',
-        subtitle: prod ? `${prod.name} (${s.soldUnits} pcs terjual)` : `${s.soldUnits} pcs terjual`,
-        amount: s.totalSalesValue,
-        time: new Date(s.occurredAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
-        type: 'sale',
-        occurredAt: s.occurredAt,
-        isSample: s.isSample ?? false,
-      });
-    });
-
-    (docPayload.ownerWithdrawals || []).forEach(w => {
-      list.push({
-        id: w.id,
-        title: 'Ambil uang pribadi',
-        subtitle: w.notes || 'Pengambilan pemilik',
-        amount: w.amount,
-        time: new Date(w.occurredAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
-        type: 'expense',
-        occurredAt: w.occurredAt,
-        isSample: w.isSample ?? false,
-      });
-    });
-
-    list.sort((a, b) => new Date(b.occurredAt).getTime() - new Date(a.occurredAt).getTime());
-    return list;
-  }, [docPayload, catalogList]);
+  }, [
+    showCatatSheet,
+    showReceiptSheet,
+    showPackPickerSheet,
+    showKatalogFilterSheet,
+    showStokFilterSheet,
+    showCatatFilterSheet,
+    showRiwayatFilterSheet,
+    showTimelineFilterSheet,
+  ]);
 
   // 1. Rentang waktu Ringkasan (Hari / Minggu / Bulan / Tahun)
   const ringkasanRange = useMemo(() => {
@@ -2915,6 +2844,72 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
     const d = new Date(Number(parts[0]), (Number(parts[1]) || 1) - 1, Number(parts[2]) || 1);
     return new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }).format(d);
   }, [ringkasanAnchorDate]);
+
+  const laporanPeriodCapsuleLabel = useMemo(() => {
+    const parts = ringkasanAnchorDate.split('-');
+    const d = new Date(Number(parts[0]), (Number(parts[1]) || 1) - 1, Number(parts[2]) || 1);
+    if (ringkasanPeriod === 'BULAN') {
+      return new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(d);
+    }
+    if (ringkasanPeriod === 'TAHUN') {
+      return String(d.getFullYear());
+    }
+    return formattedAnchorDate;
+  }, [ringkasanAnchorDate, ringkasanPeriod, formattedAnchorDate]);
+
+  const computeSteppedAnchorDate = (direction: -1 | 1): string => {
+    const base = parseLocalDateKey(ringkasanAnchorDate) ?? new Date();
+    const next = new Date(base.getFullYear(), base.getMonth(), base.getDate(), 12, 0, 0, 0);
+    if (ringkasanPeriod === 'HARI') {
+      next.setDate(next.getDate() + direction);
+    } else if (ringkasanPeriod === 'MINGGU') {
+      next.setDate(next.getDate() + direction * 7);
+    } else if (ringkasanPeriod === 'BULAN') {
+      next.setMonth(next.getMonth() + direction);
+    } else {
+      next.setFullYear(next.getFullYear() + direction);
+    }
+    const todayKey = toLocalDateKey();
+    const nextKey = toLocalDateKey(next);
+    return nextKey > todayKey ? todayKey : nextKey;
+  };
+
+  const canStepForwardAnchorDate = ringkasanAnchorDate < toLocalDateKey();
+
+  const handleShareReport = async () => {
+    const fmt = (val: number) => `Rp ${new Intl.NumberFormat('id-ID').format(Math.round(val))}`;
+    const summaryText = [
+      `Laporan Toko Sakala (${laporanPeriodCapsuleLabel})`,
+      `• Penjualan Kotor: ${fmt(ringkasanData.grossSales.min)}`,
+      `• Omzet Bersih: ${fmt(ringkasanData.untungKotor.min)}`,
+      `• Biaya Operasional: ${fmt(ringkasanData.expensesTotal)}`,
+      `• Kas Bersih Toko: ${ringkasanData.untungBersih ? fmt(ringkasanData.untungBersih.min) : 'Belum pasti'}`,
+      `• Setoran Diterima: ${fmt(ringkasanData.depositsTotal)}`,
+    ].join('\n');
+
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({
+          title: `Laporan Toko Sakala — ${laporanPeriodCapsuleLabel}`,
+          text: summaryText,
+        });
+        return;
+      } catch (error) {
+        if (error instanceof DOMException && error.name === 'AbortError') return;
+      }
+    }
+
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(summaryText);
+        showToast('Ringkasan laporan disalin');
+        return;
+      } catch {
+        // Fallback toast below
+      }
+    }
+    showToast('Ringkasan siap dibagikan melalui tombol Cetak / PDF');
+  };
 
   // 2. Periode Berjalan (Sejak setoran terakhir disimpan hingga sekarang)
   const currentPeriodData = useMemo(() => {
@@ -3089,6 +3084,16 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
     });
 
     // Cek Stok & Rusak
+    const earliestCheckByProduct = new Map<string, { id: string; timeMs: number }>();
+    (docPayload.stockMovements || []).forEach((m) => {
+      if (m.type !== 'CHECK_ADJUSTMENT') return;
+      const t = Date.parse(m.occurredAt);
+      const prev = earliestCheckByProduct.get(m.productId);
+      if (!prev || t < prev.timeMs || (t === prev.timeMs && m.id < prev.id)) {
+        earliestCheckByProduct.set(m.productId, { id: m.id, timeMs: t });
+      }
+    });
+
     (docPayload.stockMovements || []).forEach((m) => {
       const prod = catalogList.find((c) => c.id === m.productId);
       const t = Date.parse(m.occurredAt);
@@ -3096,6 +3101,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
         const relatedSale = (docPayload.salesRecords || []).find(
           sale => sale.productId === m.productId && sale.occurredAt === m.occurredAt
         );
+        const isInitialCheck = earliestCheckByProduct.get(m.productId)?.id === m.id;
         const isInClosedPeriod = Boolean(findClosedPeriodForDate(docPayload.closedPeriods, m.occurredAt));
         list.push({
           id: m.id,
@@ -3112,10 +3118,14 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
           time: m.occurredAt,
           timeMs: t,
           type: 'cek stok',
-          typeLabel: 'Cek Stok',
+          typeLabel: !relatedSale && isInitialCheck ? 'Stok Awal' : 'Cek Stok',
           summary: `${prod?.name || 'Barang'}: sisa ${m.quantity} pcs${relatedSale ? ` · terjual ${relatedSale.soldUnits} pcs` : ''}`,
           nominal: relatedSale?.totalSalesValue ?? 0,
-          nominalText: relatedSale ? `+Rp ${new Intl.NumberFormat('id-ID').format(relatedSale.totalSalesValue)}` : 'Belum ada',
+          nominalText: relatedSale
+            ? `+Rp ${new Intl.NumberFormat('id-ID').format(relatedSale.totalSalesValue)}`
+            : isInitialCheck
+            ? 'Stok awal'
+            : '0 terjual',
           detailTitle: `Rincian Cek Stok: ${prod?.name || 'Barang'}`,
           detailFormula: 'Terjual = stok tersedia sebelum cek − sisa fisik',
           detailRows: [
@@ -3128,6 +3138,8 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
           ],
           detailNote: relatedSale
             ? 'Penjualan ditautkan ke pemeriksaan stok ini. Nilainya dihitung dari perubahan stok fisik dan harga jual saat kejadian.'
+            : isInitialCheck
+            ? 'Pemeriksaan pertama menetapkan stok awal barang di rak.'
             : 'Selisih dari stok catatan sebelumnya tidak menghasilkan penjualan pada pemeriksaan ini.',
         });
       } else if (m.type === 'LOSS_DAMAGE' || m.type === 'LOSS_UNKNOWN') {
@@ -3782,7 +3794,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                 {ownerAuthError && <p role="alert" style={{ color: 'var(--red)', fontSize: '12px', margin: '10px 0 0' }}>{ownerAuthError}</p>}
                 <button type="submit" disabled={ownerAuthBusy || !ownerKeyInput.trim()} style={{
                   width: '100%', minHeight: '48px', marginTop: '16px', border: 'none', borderRadius: '14px',
-                  background: 'var(--cta-accent)', color: '#ffffff', fontWeight: 600, fontSize: '14px',
+                  background: 'var(--cta-accent)', color: 'var(--cta-fg)', fontWeight: 600, fontSize: '14px',
                   boxShadow: '0 4px 12px rgba(4, 120, 87, 0.24)', opacity: ownerAuthBusy ? 0.7 : 1
                 }}>{ownerAuthBusy ? 'Memverifikasi...' : 'Masuk ke TOKO SAKALA'}</button>
               </>
@@ -3923,24 +3935,20 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   aria-label="Profil Toko"
                   onClick={() => navigateToScreen('pengaturan')}
                 >
-                  AR
+                  TS
                 </button>
                 <div className="home-greeting-copy">
                   <span className="home-greeting-sub">{greetingTime}</span>
-                  <span className="home-greeting-name">TOKO SAKALA</span>
+                  <h1 className="home-greeting-name">Toko Sakala</h1>
                 </div>
               </div>
               <button
                 type="button"
                 className="home-bell-btn"
-                aria-label="Notifikasi"
+                aria-label="Pengingat dan status kas"
                 onClick={() => {
                   setBellRingKey((k) => k + 1);
-                  if (storeSummary.remainingDeposit > 0) {
-                    showToast(`Ada sisa setoran Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.remainingDeposit)} yang perlu diterima.`);
-                  } else {
-                    showToast('Semua setoran kasir sudah tercatat.');
-                  }
+                  setShowNotificationsSheet(true);
                 }}
               >
                 <AnimatedBell hasAlert={storeSummary.remainingDeposit > 0} ringKey={bellRingKey} size={20} />
@@ -3971,12 +3979,12 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   {currentScreen === 'stok' && (stokTab === 'CEK' ? 'Stok & Cek Rak' : `Katalog (${catalogList.length})`)}
                   {currentScreen === 'setoran' && 'Setoran Karyawan'}
                   {currentScreen === 'biaya' && 'Biaya & Pemasukan'}
-                  {currentScreen === 'laporan' && 'Laporan Keuangan'}
+                  {currentScreen === 'laporan' && 'Laporan'}
                   {currentScreen === 'riwayat' && 'Riwayat Catatan'}
                   {currentScreen === 'barang' && `Katalog Produk (${catalogList.length})`}
                   {currentScreen === 'asisten' && 'Asisten Pencatatan'}
                   {currentScreen === 'pengaturan' && 'Pengaturan'}
-                  {currentScreen === 'lainnya' && 'Kelola Toko'}
+                  {currentScreen === 'lainnya' && 'Kelola'}
                 </h1>
               </div>
 
@@ -4061,6 +4069,17 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   <span>Produk Baru</span>
                 </button>
               )}
+              {currentScreen === 'lainnya' && (
+                <button
+                  type="button"
+                  className="kelola-sync-btn"
+                  aria-label="Perbarui data toko"
+                  onClick={handleManualRefresh}
+                  disabled={syncStatus.isSyncing}
+                >
+                  <RefreshCw size={18} className={syncStatus.isSyncing ? 'is-spinning' : ''} aria-hidden="true" />
+                </button>
+              )}
             </div>
           );
         })()}
@@ -4094,19 +4113,36 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
 
           return (
             <div>
-              {/* Header Periode & Tanggal */}
-              <div className="home-header-row">
-                <h1 className="home-page-title">Ringkasan Toko</h1>
+              {/* Compact Periode Strip & Tanggal */}
+              <div className="home-period-bar">
+                <h2 className="sr-only">Ringkasan Toko</h2>
+                <LeafTabs
+                  variant="time-filter"
+                  layoutId="beranda-time-leaf"
+                  ariaLabel="Pilih periode ringkasan"
+                  value={ringkasanPeriod}
+                  onChange={setRingkasanPeriod}
+                  options={[
+                    { id: 'HARI', label: 'Hari' },
+                    { id: 'MINGGU', label: 'Minggu' },
+                    { id: 'BULAN', label: 'Bulan' },
+                    { id: 'TAHUN', label: 'Tahun' },
+                  ]}
+                />
                 <button
                   type="button"
                   className="home-date-pill"
                   onClick={() => setShowRingkasanDatePicker(true)}
-                  aria-label="Pilih tanggal ringkasan"
+                  aria-label={`Pilih tanggal ringkasan (${new Intl.DateTimeFormat('id-ID', {
+                    weekday: 'short',
+                    day: 'numeric',
+                    month: 'short',
+                    year: 'numeric',
+                  }).format(anchorDateObj)})`}
                 >
                   <SolarCalendarIcon size={14} color="var(--brand-tint-text)" />
                   <span>
                     {new Intl.DateTimeFormat('id-ID', {
-                      weekday: 'short',
                       day: 'numeric',
                       month: 'short',
                     }).format(anchorDateObj)}
@@ -4114,27 +4150,15 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                 </button>
               </div>
 
-              <LeafTabs
-                variant="time-filter"
-                layoutId="beranda-time-leaf"
-                ariaLabel="Pilih periode ringkasan"
-                value={ringkasanPeriod}
-                onChange={setRingkasanPeriod}
-                options={[
-                  { id: 'HARI', label: 'Hari' },
-                  { id: 'MINGGU', label: 'Minggu' },
-                  { id: 'BULAN', label: 'Bulan' },
-                  { id: 'TAHUN', label: 'Tahun' },
-                ]}
-              />
-
               {catalogList.length === 0 && (
-                <OnboardingEmptyCard
-                  onAddFirstProduct={openAddProductModal}
-                  onLoadSampleData={handleLoadSampleData}
-                  isBusy={syncStatus.isSyncing}
-                  canMutate={serverDataLoaded && syncStatus.isOnline}
-                />
+                <Suspense fallback={null}>
+                  <OnboardingEmptyCard
+                    onAddFirstProduct={openAddProductModal}
+                    onLoadSampleData={handleLoadSampleData}
+                    isBusy={syncStatus.isSyncing}
+                    canMutate={serverDataLoaded && syncStatus.isOnline}
+                  />
+                </Suspense>
               )}
 
               {/* Hero Bento Card */}
@@ -4143,10 +4167,9 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                 aria-labelledby="home-priority-title"
               >
                 <div className="home-priority-top" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
-                  <span className="home-hero-pill home-priority-status">
-                    <span className={`home-hero-pill-dot ${needsReview || hasOutstandingHandover ? 'warn' : ''}`} />
-                    <span>{statusPillText}</span>
-                  </span>
+                  <div id="home-priority-title" className="home-hero-label home-priority-label" style={{ marginBottom: 0 }}>
+                    {needsReview ? 'Perkiraan sisa setoran' : 'Sisa setoran perlu diterima'}
+                  </div>
                   <button
                     type="button"
                     className="home-hero-eye-btn"
@@ -4158,25 +4181,52 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   </button>
                 </div>
 
-                <div id="home-priority-title" className="home-hero-label home-priority-label">
-                  {needsReview ? 'Perkiraan sisa setoran' : 'Sisa setoran perlu diterima'}
-                </div>
-                <div className="home-hero-amount home-priority-amount">
+                <div className="home-hero-amount home-priority-amount" style={{ marginTop: '6px', marginBottom: '12px' }}>
                   {!privacyHidden && needsReview ? <span style={{ marginRight: '4px', opacity: 0.85 }}>≈</span> : null}
                   <MoneyDisplay
                     amount={storeSummary.remainingDeposit}
                     size="hero"
                     privacyHidden={privacyHidden}
                   />
+                  <div className="home-hero-caption">
+                    {privacyHidden
+                      ? 'Mode privasi aktif'
+                      : needsReview
+                      ? 'Ada cek stok atau harga yang perlu dilengkapi'
+                      : hasOutstandingHandover
+                      ? 'Siap diserahkan ke pemilik toko'
+                      : storeSummary.totalDeposits > 0
+                      ? 'Semua kewajiban setoran sudah diterima'
+                      : 'Belum ada kewajiban setoran baru'}
+                  </div>
                 </div>
 
-                <div className="home-hero-divider" />
-
-                <div className="home-hero-footer">
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', marginBottom: '14px', position: 'relative', zIndex: 1 }}>
+                  <span className="home-hero-pill home-priority-status">
+                    {needsReview ? (
+                      <AlertCircle size={13} strokeWidth={2.2} aria-hidden="true" />
+                    ) : hasOutstandingHandover ? (
+                      <Clock size={13} strokeWidth={2.2} aria-hidden="true" />
+                    ) : (
+                      <CheckCircle2 size={13} strokeWidth={2.2} aria-hidden="true" />
+                    )}
+                    <span>{statusPillText}</span>
+                  </span>
                   <button
                     type="button"
-                    className="home-hero-kas"
-                    style={{ textAlign: 'left', padding: 0, background: 'transparent' }}
+                    className="home-hero-cta"
+                    onClick={() => navigateToScreen(needsReview ? 'stok' : 'setoran')}
+                  >
+                    <span>{needsReview ? 'Periksa Data' : hasOutstandingHandover ? 'Proses Setoran' : 'Lihat Setoran'}</span>
+                    <ArrowRight size={14} />
+                  </button>
+                </div>
+
+                <div className="home-hero-footer-grid">
+                  <button
+                    type="button"
+                    className="home-hero-footer-item"
+                    style={{ textAlign: 'left', background: 'transparent' }}
                     onClick={() => setDetailModal({
                       title: 'Kas Bersih Toko',
                       formula: 'Omzet bersih − pengeluaran + pemasukan lain',
@@ -4189,74 +4239,77 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                       note: 'Belum dipotong modal beli barang.',
                     })}
                   >
-                    <span className="home-priority-meta-label">Kas Bersih</span>
-                    <strong className="home-priority-meta-val">
-                      <MoneyDisplay
-                        amount={ringkasanData.untungBersih.min}
-                        size="md"
-                        privacyHidden={privacyHidden}
-                      />
-                    </strong>
+                    <span className="home-hero-footer-badge" aria-hidden="true">
+                      <ArrowDownLeft size={16} strokeWidth={2.3} />
+                    </span>
+                    <span className="home-hero-footer-copy">
+                      <span className="home-priority-meta-label">Kas Bersih</span>
+                      <strong className="home-priority-meta-val tabular-nums">
+                        <MoneyDisplay
+                          amount={ringkasanData.untungBersih.min}
+                          size="sm"
+                          privacyHidden={privacyHidden}
+                        />
+                      </strong>
+                    </span>
                   </button>
 
                   <button
                     type="button"
-                    className="home-hero-cta"
-                    onClick={() => navigateToScreen(needsReview ? 'stok' : 'setoran')}
+                    className="home-hero-footer-item"
+                    style={{ textAlign: 'left', background: 'transparent' }}
+                    onClick={() => navigateToScreen('setoran')}
                   >
-                    <span>{needsReview ? 'Periksa Data' : hasOutstandingHandover ? 'Proses Setoran' : 'Lihat Setoran'}</span>
-                    <ArrowRight size={14} />
+                    <span className="home-hero-footer-badge" aria-hidden="true">
+                      <ArrowUpRight size={16} strokeWidth={2.3} />
+                    </span>
+                    <span className="home-hero-footer-copy">
+                      <span className="home-priority-meta-label">Sudah Disetor</span>
+                      <strong className="home-priority-meta-val tabular-nums">
+                        <MoneyDisplay
+                          amount={storeSummary.totalDeposits}
+                          size="sm"
+                          privacyHidden={privacyHidden}
+                        />
+                      </strong>
+                    </span>
                   </button>
                 </div>
               </section>
 
-              {/* 4 Quick Actions Bento Pills */}
+              {/* Stadium-Pill Operational Action Bar under Hero */}
               <div className="home-quick-actions-row">
                 <button
                   type="button"
-                  className="home-quick-action-bento"
+                  className="home-quick-pill-featured"
                   onClick={() => {
-                    setCatatSheetMode('BELANJA');
+                    setStokTab('CEK');
+                    navigateToScreen('stok');
+                  }}
+                >
+                  <ClipboardCheck size={16} strokeWidth={2.2} aria-hidden="true" />
+                  <span>Cek Stok</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="home-quick-pill-surface"
+                  onClick={() => navigateToScreen('setoran')}
+                >
+                  <Wallet size={16} strokeWidth={2.1} aria-hidden="true" />
+                  <span>Setoran</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="home-quick-pill-surface"
+                  onClick={() => {
+                    setCatatSheetMode('BIAYA');
                     setShowCatatSheet(true);
                   }}
                 >
-                  <span className="home-quick-action-icon">
-                    <ShoppingBag size={18} strokeWidth={2.1} />
-                  </span>
-                  <span className="home-quick-action-label">+ Belanja</span>
-                </button>
-
-                <button
-                  type="button"
-                  className="home-quick-action-bento"
-                  onClick={() => navigateToScreen('stok')}
-                >
-                  <span className="home-quick-action-icon">
-                    <ClipboardCheck size={18} strokeWidth={2.1} />
-                  </span>
-                  <span className="home-quick-action-label">Cek Stok</span>
-                </button>
-
-                <button
-                  type="button"
-                  className="home-quick-action-bento"
-                  onClick={() => navigateToScreen('setoran')}
-                >
-                  <span className="home-quick-action-icon">
-                    <Wallet size={18} strokeWidth={2.1} />
-                  </span>
-                  <span className="home-quick-action-label">Setoran</span>
-                </button>
-
-                <button
-                  type="button"
-                  className="home-quick-action-bento"
-                  onClick={() => navigateToScreen('biaya')}
-                >
-                  <span className="home-quick-action-icon">
-                    <Receipt size={18} strokeWidth={2.1} />
-                  </span>
-                  <span className="home-quick-action-label">Biaya Toko</span>
+                  <Receipt size={16} strokeWidth={2.1} aria-hidden="true" />
+                  <span>Biaya</span>
                 </button>
               </div>
 
@@ -4296,12 +4349,28 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   {ringkasanPeriod === 'HARI' ? 'Hari ini' : ringkasanPeriod === 'MINGGU' ? 'Minggu ini' : ringkasanPeriod === 'BULAN' ? 'Bulan ini' : 'Tahun ini'}
                 </h2>
                 <span className="home-today-date tabular-nums">
-                  {new Intl.DateTimeFormat('id-ID', {
-                    weekday: 'short',
-                    day: 'numeric',
-                    month: 'short',
-                    year: 'numeric',
-                  }).format(anchorDateObj)}
+                  {(() => {
+                    if (ringkasanPeriod === 'HARI') return 'Total harian';
+                    if (ringkasanPeriod === 'TAHUN') return `Tahun ${anchorDateObj.getFullYear()}`;
+                    if (ringkasanPeriod === 'BULAN') {
+                      return new Intl.DateTimeFormat('id-ID', {
+                        month: 'long',
+                        year: 'numeric',
+                      }).format(anchorDateObj);
+                    }
+                    const weekStart = new Date(rangeStartMs);
+                    const weekEnd = new Date(rangeEndMs);
+                    const sameMonth =
+                      weekStart.getFullYear() === weekEnd.getFullYear() &&
+                      weekStart.getMonth() === weekEnd.getMonth();
+                    if (sameMonth) {
+                      const monthLabel = new Intl.DateTimeFormat('id-ID', { month: 'short' }).format(weekEnd);
+                      return `${weekStart.getDate()}–${weekEnd.getDate()} ${monthLabel}`;
+                    }
+                    const startLabel = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' }).format(weekStart);
+                    const endLabel = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' }).format(weekEnd);
+                    return `${startLabel} – ${endLabel}`;
+                  })()}
                 </span>
               </div>
 
@@ -4321,7 +4390,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                     note: 'Total penjualan setelah diskon, sebelum dipotong biaya dan modal beli.',
                   })}
                 >
-                  <span className="pastel-bento-icon-pill">
+                  <span className="pastel-bento-icon-pill is-indigo">
                     <TrendingUp size={17} strokeWidth={2.1} />
                   </span>
                   <span className="pastel-bento-label">Omzet Bersih</span>
@@ -4345,7 +4414,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                     note: 'Akumulasi catatan pembelian restok dan biaya operasional toko.',
                   })}
                 >
-                  <span className="pastel-bento-icon-pill">
+                  <span className="pastel-bento-icon-pill is-rose">
                     <ShoppingBag size={17} strokeWidth={2.1} />
                   </span>
                   <span className="pastel-bento-label">Belanja &amp; Biaya</span>
@@ -4369,37 +4438,43 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                     note: 'Otomatis diperbarui setiap kali Anda belanja restok, tambah barang baru, atau cek sisa stok.',
                   })}
                 >
-                  <span className="pastel-bento-icon-pill">
+                  <span className="pastel-bento-icon-pill is-amber">
                     <Boxes size={17} strokeWidth={2.1} />
                   </span>
-                  <span className="pastel-bento-label tabular-nums">
-                    Nilai Stok Toko · {new Intl.NumberFormat('id-ID').format(storeSummary.totalAvailableUnits)} pcs
-                  </span>
+                  <span className="pastel-bento-label">Nilai Stok Toko</span>
                   <div className="pastel-bento-value">
                     <MoneyDisplay amount={storeSummary.totalRetailInventoryValue} size="lg" privacyHidden={privacyHidden} />
                   </div>
-                  <span className="pastel-bento-sub">Potensi jual toko</span>
+                  <span className="pastel-bento-sub tabular-nums">
+                    {new Intl.NumberFormat('id-ID').format(storeSummary.totalAvailableUnits)} pcs · Potensi jual
+                  </span>
                 </button>
 
                 <button
                   type="button"
                   className="pastel-bento-card tone-4"
-                  onClick={() => navigateToScreen('stok')}
+                  onClick={() => {
+                    setStokTab('CEK');
+                    navigateToScreen('stok');
+                  }}
                 >
-                  <span className="pastel-bento-icon-pill">
+                  <span className="pastel-bento-icon-pill is-emerald">
                     <Package size={17} strokeWidth={2.1} />
                   </span>
                   <span className="pastel-bento-label">Item Terjual</span>
-                  <strong className="pastel-bento-value tabular-nums" style={{ fontSize: '20px', fontWeight: 700, lineHeight: 1.05 }}>
+                  <strong className="pastel-bento-value pastel-bento-count tabular-nums">
                     {new Intl.NumberFormat('id-ID').format(rangeSoldUnits)} pcs
                   </strong>
                   <span className="pastel-bento-sub">Cek fisik terjual</span>
                 </button>
               </div>
 
-              {/* Aktivitas Kasir Terbaru (Single Card with Dividers + Swipe/Multi-Select Void) */}
+              {/* Aktivitas Terbaru (Single Card with Dividers + Swipe/Multi-Select Void) */}
               <div className="home-activity-head">
-                <h3 className="home-activity-title">Aktivitas Kasir Terbaru</h3>
+                <div className="home-activity-title-group">
+                  <h3 className="home-activity-title">Aktivitas Terbaru</h3>
+                  <span className="home-activity-count-pill tabular-nums">{allHistoryItems.length}</span>
+                </div>
                 <div className="home-activity-head-actions">
                   {allHistoryItems.some((it) => Boolean(it.rawId && it.recordType)) && (
                     <button
@@ -4418,8 +4493,10 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                     type="button"
                     className="home-activity-link"
                     onClick={() => navigateToScreen('riwayat')}
+                    aria-label={`Lihat semua aktivitas (${allHistoryItems.length})`}
                   >
-                    Lihat semua ({allHistoryItems.length})
+                    <span>Semua</span>
+                    <ChevronRight size={14} aria-hidden="true" />
                   </button>
                 </div>
               </div>
@@ -4520,18 +4597,26 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                               </span>
                             </span>
                           </div>
-                          <strong
-                            className="home-activity-amount tabular-nums"
-                            style={{
-                              color: item.nominalText.startsWith('+')
-                                ? 'var(--green)'
-                                : item.nominalText.startsWith('-')
-                                ? 'var(--red)'
-                                : 'var(--ink)',
-                            }}
-                          >
-                            {privacyHidden && item.nominalText.includes('Rp') ? 'Rp ••••••' : item.nominalText}
-                          </strong>
+                          {(() => {
+                            const isMutedStatus =
+                              !item.nominalText.startsWith('+') &&
+                              !item.nominalText.startsWith('-') &&
+                              !item.nominalText.includes('Rp');
+                            return (
+                              <strong
+                                className={`home-activity-amount tabular-nums${isMutedStatus ? ' is-muted' : ''}`}
+                                style={
+                                  item.nominalText.startsWith('+')
+                                    ? { color: 'var(--green)' }
+                                    : item.nominalText.startsWith('-')
+                                    ? { color: 'var(--red)' }
+                                    : undefined
+                                }
+                              >
+                                {privacyHidden && item.nominalText.includes('Rp') ? 'Rp ••••••' : item.nominalText}
+                              </strong>
+                            );
+                          })()}
                         </button>
                       </SwipeableItemCard>
                     );
@@ -4552,12 +4637,14 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
           <div style={{ paddingBottom: purchaseCart.length > 0 ? '96px' : '24px' }}>
 
             {activeCatalogList.length === 0 ? (
-              <OnboardingEmptyCard
-                onAddFirstProduct={openAddProductModal}
-                onLoadSampleData={handleLoadSampleData}
-                isBusy={syncStatus.isSyncing}
-                canMutate={serverDataLoaded && syncStatus.isOnline}
-              />
+              <Suspense fallback={null}>
+                <OnboardingEmptyCard
+                  onAddFirstProduct={openAddProductModal}
+                  onLoadSampleData={handleLoadSampleData}
+                  isBusy={syncStatus.isSyncing}
+                  canMutate={serverDataLoaded && syncStatus.isOnline}
+                />
+              </Suspense>
             ) : (
               <>
             {/* Temporal Headline Bar (WIB Date/Time + LIVE/Riwayat) */}
@@ -5169,12 +5256,14 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   </div>
                 </div>
               ) : (
-                <OnboardingEmptyCard
-                  onAddFirstProduct={openAddProductModal}
-                  onLoadSampleData={handleLoadSampleData}
-                  isBusy={syncStatus.isSyncing}
-                  canMutate={serverDataLoaded && syncStatus.isOnline}
-                />
+                <Suspense fallback={null}>
+                  <OnboardingEmptyCard
+                    onAddFirstProduct={openAddProductModal}
+                    onLoadSampleData={handleLoadSampleData}
+                    isBusy={syncStatus.isSyncing}
+                    canMutate={serverDataLoaded && syncStatus.isOnline}
+                  />
+                </Suspense>
               )
             ) : (
               <>
@@ -5186,11 +5275,11 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
               liveNowIso={liveClockIso}
             />
 
-            {/* Compact 3-Column Stok Bento Summary Strip */}
+            {/* Compact 3-Column Pastel Stok Bento Summary Strip */}
             <div className="stok-bento-summary-strip" role="region" aria-label="Ringkasan stok toko">
               <button
                 type="button"
-                className={`stok-bento-stat-card ${stockIntelBucket === 'LATEST_STOCK' ? 'active' : ''}`}
+                className={`stok-bento-stat-card tone-stok ${stockIntelBucket === 'LATEST_STOCK' ? 'active' : ''}`}
                 aria-pressed={stockIntelBucket === 'LATEST_STOCK'}
                 onClick={() => {
                   setStockIntelBucket((prev) => (prev === 'LATEST_STOCK' ? null : 'LATEST_STOCK'));
@@ -5205,7 +5294,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
               </button>
               <button
                 type="button"
-                className="stok-bento-stat-card"
+                className="stok-bento-stat-card tone-potensi"
                 onClick={() => {
                   setStokTab('KATALOG');
                   setStockIntelBucket(null);
@@ -5218,7 +5307,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
               </button>
               <button
                 type="button"
-                className={`stok-bento-stat-card ${stockIntelBucket === 'UNSOLD' ? 'active' : ''}`}
+                className={`stok-bento-stat-card tone-rak ${stockIntelBucket === 'UNSOLD' ? 'active' : ''}`}
                 aria-pressed={stockIntelBucket === 'UNSOLD'}
                 onClick={() => {
                   setStockIntelBucket((prev) => (prev === 'UNSOLD' ? null : 'UNSOLD'));
@@ -6065,25 +6154,27 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                 </div>
 
                 {/* Consolidated Causal Breakdown + Inline Biaya & Pemasukan Controls */}
-                <SetoranCausalPanel
-                  activeCycle={activeDepositCycle}
-                  storeSummary={storeSummary}
-                  docPayload={docPayload}
-                  catalog={catalogList}
-                  canMutate={serverDataLoaded && syncStatus.isOnline}
-                  isSyncing={syncStatus.isSyncing}
-                  onOpenCekStok={() => {
-                    setStokTab('CEK');
-                    navigateToScreen('stok');
-                  }}
-                  onOpenBiayaScreen={(tab) => {
-                    setBiayaTab(tab);
-                    navigateToScreen('biaya');
-                  }}
-                  onQuickSaveExpense={saveExpenseRecord}
-                  onQuickSaveIncome={saveOtherIncomeRecord}
-                  onRequestCancelRecord={requestVoidOperationalEntry}
-                />
+                <Suspense fallback={<div className="bento-card" style={{ minHeight: '140px' }} aria-hidden="true" />}>
+                  <SetoranCausalPanel
+                    activeCycle={activeDepositCycle}
+                    storeSummary={storeSummary}
+                    docPayload={docPayload}
+                    catalog={catalogList}
+                    canMutate={serverDataLoaded && syncStatus.isOnline}
+                    isSyncing={syncStatus.isSyncing}
+                    onOpenCekStok={() => {
+                      setStokTab('CEK');
+                      navigateToScreen('stok');
+                    }}
+                    onOpenBiayaScreen={(tab) => {
+                      setBiayaTab(tab);
+                      navigateToScreen('biaya');
+                    }}
+                    onQuickSaveExpense={saveExpenseRecord}
+                    onQuickSaveIncome={saveOtherIncomeRecord}
+                    onRequestCancelRecord={requestVoidOperationalEntry}
+                  />
+                </Suspense>
 
                 {/* Focused Digital Pocket Card: Deep Sapphire–Jade Header + Contained Nominal Input + Quick Fill Chips */}
                 <div className="setoran-focus-stack">
@@ -6873,23 +6964,39 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
 
               {laporanTab === 'RINGKASAN' ? (
                 <>
-              {/* Periode Analisis: Hari / Minggu / Bulan / Tahun */}
+              {/* Kapsul Periode Analisis & Tab Hari / Minggu / Bulan / Tahun */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontSize: '12px', fontWeight: 850, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--muted)' }}>
-                    Rentang Waktu
-                  </span>
+                <div className="laporan-period-capsule" role="group" aria-label="Navigasi periode laporan">
                   <button
                     type="button"
-                    className="btn btn-paper"
-                    style={{ minHeight: '32px', fontSize: '12px', padding: '3px 10px', display: 'inline-flex', alignItems: 'center', gap: '5px', fontWeight: 750 }}
+                    className="laporan-period-arrow"
+                    aria-label="Periode sebelumnya"
+                    onClick={() => setRingkasanAnchorDate(computeSteppedAnchorDate(-1))}
+                  >
+                    <ChevronLeft size={18} aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    className="laporan-period-center-btn"
                     onClick={() => setShowRingkasanDatePicker(true)}
                     aria-label="Pilih tanggal acuan ringkasan"
                   >
-                    <Calendar size={13} color="var(--blue)" />
-                    <span>{formattedAnchorDate}</span>
+                    <Calendar size={15} color="var(--brand-tint-text)" aria-hidden="true" />
+                    <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {laporanPeriodCapsuleLabel}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className="laporan-period-arrow"
+                    aria-label="Periode berikutnya"
+                    disabled={!canStepForwardAnchorDate}
+                    onClick={() => setRingkasanAnchorDate(computeSteppedAnchorDate(1))}
+                  >
+                    <ChevronRight size={18} aria-hidden="true" />
                   </button>
                 </div>
+
                 <div className="segmented-tabs-bar" style={{ gridTemplateColumns: 'repeat(4, 1fr)', marginBottom: 0 }}>
                   {(['HARI', 'MINGGU', 'BULAN', 'TAHUN'] as const).map((p) => {
                     const label = p === 'HARI' ? 'Hari' : p === 'MINGGU' ? 'Minggu' : p === 'BULAN' ? 'Bulan' : 'Tahun';
@@ -6909,12 +7016,26 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                 </div>
               </div>
 
-              <ReportsChartCard
-                docPayload={docPayload}
-                catalog={catalogList}
-                anchorDateKey={ringkasanAnchorDate}
-                privacyHidden={privacyHidden}
-              />
+              <Suspense fallback={<div className="reports-chart-card bento-card" style={{ minHeight: '220px' }} aria-hidden="true" />}>
+                <ReportsChartCard
+                  docPayload={docPayload}
+                  catalog={catalogList}
+                  anchorDateKey={ringkasanAnchorDate}
+                  privacyHidden={privacyHidden}
+                />
+              </Suspense>
+
+              <div className="laporan-laba-head">
+                <h2 className="laporan-laba-title">Laba rugi</h2>
+                <button
+                  type="button"
+                  className="laporan-bagikan-btn"
+                  onClick={handleShareReport}
+                >
+                  <Share2 size={15} aria-hidden="true" />
+                  <span>Bagikan</span>
+                </button>
+              </div>
 
               {/* HERO DECK: 2 Executive Anchor Cards */}
               <div className="laporan-hero-deck" style={{ marginBottom: 0 }}>
@@ -7016,7 +7137,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
 
               <button
                 type="button"
-                className="btn btn-paper"
+                className="laporan-guide-chip"
                 onClick={() => setDetailModal({
                   title: 'Cara Baca Angka Laporan',
                   formula: 'Pemisahan omzet, laba setelah modal, dan fisik uang kas',
@@ -7029,10 +7150,10 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   ],
                   note: 'Belanja barang tidak memotong setoran karyawan; modal barang terjual dihitung terpisah pada Laba Setelah Modal.',
                 })}
-                style={{ alignSelf: 'flex-start', minHeight: '44px', padding: '4px 12px', fontSize: '12px', fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: '6px' }}
               >
-                <Info size={14} color="var(--blue)" />
-                <span>Cara baca angka laporan →</span>
+                <Info size={14} color="var(--brand-tint-text)" aria-hidden="true" />
+                <span>Cara baca angka laporan</span>
+                <ArrowRight size={13} color="var(--muted)" aria-hidden="true" />
               </button>
 
               {/* SLAB 1: Penjualan & Kas Bersih */}
@@ -7567,13 +7688,15 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
               </div>
                 </>
               ) : (
-                <PeriodManagementPanel
-                  payload={docPayload}
-                  ledgerEvents={ledgerEvents}
-                  catalog={catalogList}
-                  serverDataLoaded={serverDataLoaded}
-                  onSave={executeSaveTransaction}
-                />
+                <Suspense fallback={<div className="bento-card" style={{ minHeight: '160px' }} aria-hidden="true" />}>
+                  <PeriodManagementPanel
+                    payload={docPayload}
+                    ledgerEvents={ledgerEvents}
+                    catalog={catalogList}
+                    serverDataLoaded={serverDataLoaded}
+                    onSave={executeSaveTransaction}
+                  />
+                </Suspense>
               )}
             </div>
           );
@@ -7616,11 +7739,13 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
               </div>
 
               {riwayatViewMode === 'siklus' ? (
-                <DepositCyclesView
-                  cycles={depositCycles}
-                  onStartPurchase={() => navigateToScreen('catat')}
-                  onGoToSetoran={() => navigateToScreen('setoran')}
-                />
+                <Suspense fallback={<div className="bento-card" style={{ minHeight: '160px' }} aria-hidden="true" />}>
+                  <DepositCyclesView
+                    cycles={depositCycles}
+                    onStartPurchase={() => navigateToScreen('catat')}
+                    onGoToSetoran={() => navigateToScreen('setoran')}
+                  />
+                </Suspense>
               ) : (
               <>
               {(() => {
@@ -7804,14 +7929,30 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                             </div>
                           </div>
                           <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                            <span style={{
-                              fontSize: '14px',
-                              fontWeight: 700,
-                              fontVariantNumeric: 'tabular-nums',
-                              color: item.nominalText.startsWith('+') ? 'var(--green)' : item.nominalText.startsWith('-') ? 'var(--red)' : 'var(--ink)'
-                            }}>
-                              {privacyHidden && item.nominalText.includes('Rp') ? 'Rp ••••••' : item.nominalText}
-                            </span>
+                            {(() => {
+                              const isMutedStatus =
+                                !item.nominalText.startsWith('+') &&
+                                !item.nominalText.startsWith('-') &&
+                                !item.nominalText.includes('Rp');
+                              return (
+                                <span
+                                  style={{
+                                    fontSize: isMutedStatus ? '12px' : '14px',
+                                    fontWeight: isMutedStatus ? 600 : 700,
+                                    fontVariantNumeric: 'tabular-nums',
+                                    color: item.nominalText.startsWith('+')
+                                      ? 'var(--green)'
+                                      : item.nominalText.startsWith('-')
+                                      ? 'var(--red)'
+                                      : isMutedStatus
+                                      ? 'var(--muted)'
+                                      : 'var(--ink)',
+                                  }}
+                                >
+                                  {privacyHidden && item.nominalText.includes('Rp') ? 'Rp ••••••' : item.nominalText}
+                                </span>
+                              );
+                            })()}
                             <span style={{ fontSize: '12px', color: 'var(--muted)', display: 'block', marginTop: '2px' }}>Rincian →</span>
                           </div>
                         </div>
@@ -7949,9 +8090,9 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
           <div className="screen-reveal" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
             <div className="kelola-profile-card bento-card">
               <div className="kelola-profile-left">
-                <div className="avatar-badge" aria-hidden="true">AR</div>
+                <div className="home-greeting-avatar" aria-hidden="true">TS</div>
                 <div className="kelola-profile-copy">
-                  <strong className="kelola-profile-title">TOKO SAKALA</strong>
+                  <strong className="kelola-profile-title">Toko Sakala</strong>
                   <span className="kelola-profile-sub">
                     {catalogList.length} produk · {syncStatus.isOnline ? 'Online' : 'Offline'}
                     {sampleStats.count > 0 ? ` · ${sampleStats.count} contoh aktif` : ''}
@@ -7966,71 +8107,98 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
               </div>
             </div>
 
-            <div className="menu-inset-group" style={{ marginBottom: 0 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
               <button
                 type="button"
-                className="menu-inset-row"
-                onClick={() => navigateToScreen('biaya')}
-              >
-                <div className="menu-inset-icon amber"><Receipt size={18} /></div>
-                <div className="menu-inset-text">
-                  <span className="menu-inset-title">Biaya & Pemasukan Toko</span>
-                  <span className="menu-inset-meta">Listrik, gas, perlengkapan, dan jasa seduh</span>
-                </div>
-                <ChevronRight size={18} className="menu-inset-chevron" />
-              </button>
-
-              <button
-                type="button"
-                className="menu-inset-row"
-                onClick={() => navigateToScreen('laporan')}
-              >
-                <div className="menu-inset-icon lime"><BarChart3 size={18} /></div>
-                <div className="menu-inset-text">
-                  <span className="menu-inset-title">Laporan Keuangan</span>
-                  <span className="menu-inset-meta">Kas bersih, modal barang, dan fisik uang toko</span>
-                </div>
-                <ChevronRight size={18} className="menu-inset-chevron" />
-              </button>
-
-              <button
-                type="button"
-                className="menu-inset-row"
-                onClick={() => navigateToScreen('riwayat')}
-              >
-                <div className="menu-inset-icon blue"><History size={18} /></div>
-                <div className="menu-inset-text">
-                  <span className="menu-inset-title">Riwayat Catatan</span>
-                  <span className="menu-inset-meta">Arsip belanja, stok, biaya & setoran terekam</span>
-                </div>
-                <ChevronRight size={18} className="menu-inset-chevron" />
-              </button>
-
-              <button
-                type="button"
-                className="menu-inset-row"
+                className="menu-inset-row bento-card kelola-bento-nav-row"
                 onClick={() => {
                   setStokTab('KATALOG');
                   navigateToScreen('stok');
                 }}
               >
-                <div className="menu-inset-icon emerald"><Boxes size={18} /></div>
+                <div className="kelola-icon-plate tone-3"><Boxes size={19} /></div>
                 <div className="menu-inset-text">
-                  <span className="menu-inset-title">Katalog &amp; Stok Produk</span>
-                  <span className="menu-inset-meta">{catalogList.length} produk · stok real, kemasan, modal &amp; harga jual</span>
+                  <span className="menu-inset-title">Menu, Kemasan &amp; HPP</span>
+                  <span className="menu-inset-meta">{catalogList.length} produk · harga jual, modal kemasan &amp; margin</span>
                 </div>
                 <ChevronRight size={18} className="menu-inset-chevron" />
               </button>
 
               <button
                 type="button"
-                className="menu-inset-row"
+                className="menu-inset-row bento-card kelola-bento-nav-row"
+                onClick={() => navigateToScreen('setoran')}
+              >
+                <div className="kelola-icon-plate tone-1"><Wallet size={19} /></div>
+                <div className="menu-inset-text">
+                  <span className="menu-inset-title">Setoran &amp; Tutup Kas</span>
+                  <span className="menu-inset-meta">Rekonsiliasi laci &amp; serah terima kasir</span>
+                </div>
+                <ChevronRight size={18} className="menu-inset-chevron" />
+              </button>
+
+              <button
+                type="button"
+                className="menu-inset-row bento-card kelola-bento-nav-row"
+                onClick={() => navigateToScreen('biaya')}
+              >
+                <div className="kelola-icon-plate tone-2"><Receipt size={19} /></div>
+                <div className="menu-inset-text">
+                  <span className="menu-inset-title">Biaya Rutin &amp; Pemasukan</span>
+                  <span className="menu-inset-meta">Listrik, gas, perlengkapan &amp; jasa seduh</span>
+                </div>
+                <ChevronRight size={18} className="menu-inset-chevron" />
+              </button>
+
+              <button
+                type="button"
+                className="menu-inset-row bento-card kelola-bento-nav-row"
+                onClick={() => {
+                  if (catalogList.length === 0) {
+                    showToast('Tambahkan barang dulu lewat katalog produk.');
+                    return;
+                  }
+                  const currentAvail = storeSummary.stockByProduct.get(damageProductId)?.availableUnits ?? 0;
+                  const firstAvailableProd = catalogList.find(
+                    p => (storeSummary.stockByProduct.get(p.id)?.availableUnits ?? 0) > 0
+                  );
+                  if (currentAvail <= 0 && firstAvailableProd) {
+                    setDamageProductId(firstAvailableProd.id);
+                  }
+                  setDamageQty(1);
+                  setShowDamageModal(true);
+                }}
+              >
+                <div className="kelola-icon-plate tone-2"><AlertCircle size={19} /></div>
+                <div className="menu-inset-text">
+                  <span className="menu-inset-title">Catat Barang Rusak</span>
+                  <span className="menu-inset-meta">Kedaluwarsa, pecah &amp; susut modal</span>
+                </div>
+                <ChevronRight size={18} className="menu-inset-chevron" />
+              </button>
+
+              <button
+                type="button"
+                className="menu-inset-row bento-card kelola-bento-nav-row"
+                onClick={() => navigateToScreen('riwayat')}
+              >
+                <div className="kelola-icon-plate tone-4"><History size={19} /></div>
+                <div className="menu-inset-text">
+                  <span className="menu-inset-title">Koreksi &amp; Audit Ledger</span>
+                  <span className="menu-inset-meta">Arsip belanja, stok, setoran &amp; koreksi</span>
+                </div>
+                <ChevronRight size={18} className="menu-inset-chevron" />
+              </button>
+
+              <button
+                type="button"
+                className="menu-inset-row bento-card kelola-bento-nav-row"
                 onClick={() => navigateToScreen('pengaturan')}
               >
-                <div className="menu-inset-icon dark"><SlidersHorizontal size={18} /></div>
+                <div className="kelola-icon-plate tone-1"><SlidersHorizontal size={19} /></div>
                 <div className="menu-inset-text">
                   <span className="menu-inset-title">Pengaturan</span>
-                  <span className="menu-inset-meta">Tema, keamanan akses, dan data contoh</span>
+                  <span className="menu-inset-meta">Tema Luxury Bento, keamanan akses &amp; data contoh</span>
                 </div>
                 <ChevronRight size={18} className="menu-inset-chevron" />
               </button>
@@ -8043,7 +8211,9 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   4 Tema Luxury Bento
                 </span>
               </div>
-              <ThemeSelectorPanel activeTheme={theme} onSelectTheme={setTheme} />
+              <Suspense fallback={null}>
+                <ThemeSelectorPanel activeTheme={theme} onSelectTheme={setTheme} />
+              </Suspense>
             </div>
           </div>
         )}
@@ -8083,12 +8253,14 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                   </div>
                 </div>
               ) : (
-                <OnboardingEmptyCard
-                  onAddFirstProduct={openAddProductModal}
-                  onLoadSampleData={handleLoadSampleData}
-                  isBusy={syncStatus.isSyncing}
-                  canMutate={serverDataLoaded && syncStatus.isOnline}
-                />
+                <Suspense fallback={null}>
+                  <OnboardingEmptyCard
+                    onAddFirstProduct={openAddProductModal}
+                    onLoadSampleData={handleLoadSampleData}
+                    isBusy={syncStatus.isSyncing}
+                    canMutate={serverDataLoaded && syncStatus.isOnline}
+                  />
+                </Suspense>
               )
             ) : (
               <>
@@ -8125,7 +8297,9 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                     <span className="menu-inset-title" style={{ display: 'block' }}>Tema Luxury Bento</span>
                     <span className="menu-inset-meta">Pilih 4 suasana warna toko secara langsung</span>
                   </div>
-                  <ThemeSelectorPanel activeTheme={theme} onSelectTheme={setTheme} />
+                  <Suspense fallback={null}>
+                    <ThemeSelectorPanel activeTheme={theme} onSelectTheme={setTheme} />
+                  </Suspense>
                 </div>
 
                 <div className="settings-row-item" style={{ flexWrap: 'wrap', gap: '10px' }}>
@@ -10487,7 +10661,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
                 className="btn btn-primary"
                 onClick={handleSaveAllCartPurchases}
                 disabled={!serverDataLoaded || !syncStatus.isOnline}
-                style={{ flex: 1, height: '48px', fontSize: '14px', fontWeight: 800, background: 'var(--cta-accent)', color: '#ffffff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
+                style={{ flex: 1, height: '48px', fontSize: '14px', fontWeight: 800, background: 'var(--cta-accent)', color: 'var(--cta-fg)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
               >
                 <InteractiveSaveIcon size={17} active={syncStatus.isSyncing} />
                 <span>Simpan semua</span>
@@ -10562,200 +10736,214 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
         </div>
       </ResponsiveSheet>
 
-      {/* Vaul Filter Bottom Sheets */}
-      <FilterBottomSheet
-        open={showKatalogFilterSheet}
-        onOpenChange={setShowKatalogFilterSheet}
-        title="Filter Katalog Produk"
-        statusTitle="Ketersediaan Stok"
-        statusOptions={[
-          { key: 'SEMUA', label: 'Semua' },
-          { key: 'TERSEDIA', label: 'Ada Stok' },
-          { key: 'HABIS', label: 'Habis / Kosong' },
-          ...(inactiveCatalogList.length > 0 || katalogStockFilter === 'NONAKTIF'
-            ? [{ key: 'NONAKTIF', label: `Nonaktif (${inactiveCatalogList.length})` }]
-            : []),
-        ]}
-        selectedStatus={katalogStockFilter}
-        onSelectStatus={(k) => {
-          setKatalogStockFilter(k as 'SEMUA' | 'TERSEDIA' | 'HABIS' | 'NONAKTIF');
-          setKatalogPage(1);
-        }}
-        categoryOptions={['Semua', ...PRODUCT_CATEGORIES]}
-        selectedCategory={currentScreen === 'barang' ? barangCategory : stokCategory}
-        onSelectCategory={(cat) => {
-          if (currentScreen === 'barang') setBarangCategory(cat);
-          else setStokCategory(cat);
-          setKatalogPage(1);
-        }}
-        sortOptions={[
-          { key: 'default', label: 'Urutan Asli' },
-          { key: 'alphabetical', label: 'Nama A–Z' },
-          { key: 'stock-desc', label: 'Stok Terbanyak' },
-        ]}
-        selectedSort={katalogSort}
-        onSelectSort={(s) => {
-          setKatalogSort(s as 'default' | 'alphabetical' | 'stock-desc');
-          setKatalogPage(1);
-        }}
-        onReset={() => {
-          if (currentScreen === 'barang') setBarangCategory('Semua');
-          else setStokCategory('Semua');
-          setKatalogStockFilter('SEMUA');
-          setKatalogSort('default');
-          setStockIntelBucket(null);
-          setKatalogPage(1);
-        }}
-      />
+      {/* Vaul Filter Bottom Sheets (deferred until first open) */}
+      <Suspense fallback={null}>
+        {mountedLazySheets.katalogFilter && (
+          <FilterBottomSheet
+            open={showKatalogFilterSheet}
+            onOpenChange={setShowKatalogFilterSheet}
+            title="Filter Katalog Produk"
+            statusTitle="Ketersediaan Stok"
+            statusOptions={[
+              { key: 'SEMUA', label: 'Semua' },
+              { key: 'TERSEDIA', label: 'Ada Stok' },
+              { key: 'HABIS', label: 'Habis / Kosong' },
+              ...(inactiveCatalogList.length > 0 || katalogStockFilter === 'NONAKTIF'
+                ? [{ key: 'NONAKTIF', label: `Nonaktif (${inactiveCatalogList.length})` }]
+                : []),
+            ]}
+            selectedStatus={katalogStockFilter}
+            onSelectStatus={(k) => {
+              setKatalogStockFilter(k as 'SEMUA' | 'TERSEDIA' | 'HABIS' | 'NONAKTIF');
+              setKatalogPage(1);
+            }}
+            categoryOptions={['Semua', ...PRODUCT_CATEGORIES]}
+            selectedCategory={currentScreen === 'barang' ? barangCategory : stokCategory}
+            onSelectCategory={(cat) => {
+              if (currentScreen === 'barang') setBarangCategory(cat);
+              else setStokCategory(cat);
+              setKatalogPage(1);
+            }}
+            sortOptions={[
+              { key: 'default', label: 'Urutan Asli' },
+              { key: 'alphabetical', label: 'Nama A–Z' },
+              { key: 'stock-desc', label: 'Stok Terbanyak' },
+            ]}
+            selectedSort={katalogSort}
+            onSelectSort={(s) => {
+              setKatalogSort(s as 'default' | 'alphabetical' | 'stock-desc');
+              setKatalogPage(1);
+            }}
+            onReset={() => {
+              if (currentScreen === 'barang') setBarangCategory('Semua');
+              else setStokCategory('Semua');
+              setKatalogStockFilter('SEMUA');
+              setKatalogSort('default');
+              setStockIntelBucket(null);
+              setKatalogPage(1);
+            }}
+          />
+        )}
 
-      <FilterBottomSheet
-        open={showStokFilterSheet}
-        onOpenChange={setShowStokFilterSheet}
-        title="Filter Cek Sisa Stok"
-        statusTitle="Status Pemeriksaan"
-        statusOptions={[
-          { key: 'SEMUA', label: 'Semua' },
-          { key: 'PERLU_DICEK', label: 'Perlu Dicek' },
-          { key: 'STOK_KOSONG', label: 'Kosong / Awal' },
-          { key: 'SUDAH_DICEK', label: 'Sudah Diisi' },
-        ]}
-        selectedStatus={stokStatusFilter}
-        onSelectStatus={(k) => {
-          setStokStatusFilter(k as 'SEMUA' | 'PERLU_DICEK' | 'STOK_KOSONG' | 'SUDAH_DICEK');
-          setStokPage(1);
-        }}
-        categoryOptions={['Semua', ...PRODUCT_CATEGORIES]}
-        selectedCategory={stokCategory}
-        onSelectCategory={(cat) => {
-          setStokCategory(cat);
-          setStokPage(1);
-        }}
-        sortOptions={[
-          { key: 'default', label: 'Urutan Asli' },
-          { key: 'alphabetical', label: 'Nama A–Z' },
-          { key: 'stock-desc', label: 'Stok Terbanyak' },
-        ]}
-        selectedSort={stokSort}
-        onSelectSort={(s) => {
-          setStokSort(s as 'default' | 'alphabetical' | 'stock-desc');
-          setStokPage(1);
-        }}
-        onReset={() => {
-          setStokCategory('Semua');
-          setStokStatusFilter('SEMUA');
-          setStokSort('default');
-          setStockIntelBucket(null);
-          setStokPage(1);
-        }}
-      />
+        {mountedLazySheets.stokFilter && (
+          <FilterBottomSheet
+            open={showStokFilterSheet}
+            onOpenChange={setShowStokFilterSheet}
+            title="Filter Cek Sisa Stok"
+            statusTitle="Status Pemeriksaan"
+            statusOptions={[
+              { key: 'SEMUA', label: 'Semua' },
+              { key: 'PERLU_DICEK', label: 'Perlu Dicek' },
+              { key: 'STOK_KOSONG', label: 'Kosong / Awal' },
+              { key: 'SUDAH_DICEK', label: 'Sudah Diisi' },
+            ]}
+            selectedStatus={stokStatusFilter}
+            onSelectStatus={(k) => {
+              setStokStatusFilter(k as 'SEMUA' | 'PERLU_DICEK' | 'STOK_KOSONG' | 'SUDAH_DICEK');
+              setStokPage(1);
+            }}
+            categoryOptions={['Semua', ...PRODUCT_CATEGORIES]}
+            selectedCategory={stokCategory}
+            onSelectCategory={(cat) => {
+              setStokCategory(cat);
+              setStokPage(1);
+            }}
+            sortOptions={[
+              { key: 'default', label: 'Urutan Asli' },
+              { key: 'alphabetical', label: 'Nama A–Z' },
+              { key: 'stock-desc', label: 'Stok Terbanyak' },
+            ]}
+            selectedSort={stokSort}
+            onSelectSort={(s) => {
+              setStokSort(s as 'default' | 'alphabetical' | 'stock-desc');
+              setStokPage(1);
+            }}
+            onReset={() => {
+              setStokCategory('Semua');
+              setStokStatusFilter('SEMUA');
+              setStokSort('default');
+              setStockIntelBucket(null);
+              setStokPage(1);
+            }}
+          />
+        )}
 
-      <FilterBottomSheet
-        open={showCatatFilterSheet}
-        onOpenChange={setShowCatatFilterSheet}
-        title="Filter Catat Belanja"
-        categoryOptions={['Semua', ...PRODUCT_CATEGORIES]}
-        selectedCategory={catatCategory}
-        onSelectCategory={setCatatCategory}
-        sortOptions={[
-          { key: 'default', label: 'Urutan Katalog' },
-          { key: 'alphabetical', label: 'Nama A–Z' },
-        ]}
-        selectedSort={catatSort}
-        onSelectSort={(s) => setCatatSort(s as 'default' | 'alphabetical')}
-        onReset={() => {
-          setCatatCategory('Semua');
-          setCatatSort('default');
-        }}
-      />
+        {mountedLazySheets.catatFilter && (
+          <FilterBottomSheet
+            open={showCatatFilterSheet}
+            onOpenChange={setShowCatatFilterSheet}
+            title="Filter Catat Belanja"
+            categoryOptions={['Semua', ...PRODUCT_CATEGORIES]}
+            selectedCategory={catatCategory}
+            onSelectCategory={setCatatCategory}
+            sortOptions={[
+              { key: 'default', label: 'Urutan Katalog' },
+              { key: 'alphabetical', label: 'Nama A–Z' },
+            ]}
+            selectedSort={catatSort}
+            onSelectSort={(s) => setCatatSort(s as 'default' | 'alphabetical')}
+            onReset={() => {
+              setCatatCategory('Semua');
+              setCatatSort('default');
+            }}
+          />
+        )}
 
-      <FilterBottomSheet
-        open={showRiwayatFilterSheet}
-        onOpenChange={setShowRiwayatFilterSheet}
-        title="Filter Riwayat Catatan"
-        statusTitle="Jenis Transaksi"
-        statusOptions={RIWAYAT_FILTER_ORDER.map((f) => ({
-          key: f,
-          label:
-            f === 'semua'
-              ? 'Semua'
-              : f === 'belanja'
-              ? 'Belanja'
-              : f === 'cek stok'
-              ? 'Cek Stok'
-              : f === 'biaya'
-              ? 'Biaya'
-              : f === 'jasa'
-              ? 'Jasa'
-              : f === 'rusak'
-              ? 'Rusak'
-              : f === 'setoran'
-              ? 'Setoran'
-              : f === 'prive'
-              ? 'Prive'
-              : 'Koreksi',
-        }))}
-        selectedStatus={riwayatFilter}
-        onSelectStatus={(k) => {
-          setRiwayatFilter(k as typeof riwayatFilter);
-          setRiwayatPageSize(20);
-        }}
-        sortOptions={[
-          { key: 'terbaru', label: 'Terbaru' },
-          { key: 'terlama', label: 'Terlama' },
-          { key: 'nominal', label: 'Nominal Tertinggi' },
-        ]}
-        selectedSort={riwayatSort}
-        onSelectSort={(s) => {
-          setRiwayatSort(s as typeof riwayatSort);
-          setRiwayatPageSize(20);
-        }}
-        onReset={() => {
-          setRiwayatFilter('semua');
-          setRiwayatSort('terbaru');
-          setRiwayatPageSize(20);
-        }}
-      />
+        {mountedLazySheets.riwayatFilter && (
+          <FilterBottomSheet
+            open={showRiwayatFilterSheet}
+            onOpenChange={setShowRiwayatFilterSheet}
+            title="Filter Riwayat Catatan"
+            statusTitle="Jenis Transaksi"
+            statusOptions={RIWAYAT_FILTER_ORDER.map((f) => ({
+              key: f,
+              label:
+                f === 'semua'
+                  ? 'Semua'
+                  : f === 'belanja'
+                  ? 'Belanja'
+                  : f === 'cek stok'
+                  ? 'Cek Stok'
+                  : f === 'biaya'
+                  ? 'Biaya'
+                  : f === 'jasa'
+                  ? 'Jasa'
+                  : f === 'rusak'
+                  ? 'Rusak'
+                  : f === 'setoran'
+                  ? 'Setoran'
+                  : f === 'prive'
+                  ? 'Prive'
+                  : 'Koreksi',
+            }))}
+            selectedStatus={riwayatFilter}
+            onSelectStatus={(k) => {
+              setRiwayatFilter(k as typeof riwayatFilter);
+              setRiwayatPageSize(20);
+            }}
+            sortOptions={[
+              { key: 'terbaru', label: 'Terbaru' },
+              { key: 'terlama', label: 'Terlama' },
+              { key: 'nominal', label: 'Nominal Tertinggi' },
+            ]}
+            selectedSort={riwayatSort}
+            onSelectSort={(s) => {
+              setRiwayatSort(s as typeof riwayatSort);
+              setRiwayatPageSize(20);
+            }}
+            onReset={() => {
+              setRiwayatFilter('semua');
+              setRiwayatSort('terbaru');
+              setRiwayatPageSize(20);
+            }}
+          />
+        )}
 
-      <FilterBottomSheet
-        open={showTimelineFilterSheet}
-        onOpenChange={setShowTimelineFilterSheet}
-        title="Filter Garis Waktu"
-        statusTitle="Jenis Aktivitas"
-        statusOptions={TIMELINE_FILTER_ORDER.map((f) => ({
-          key: f,
-          label:
-            f === 'semua'
-              ? 'Semua'
-              : f === 'belanja'
-              ? 'Belanja'
-              : f === 'cek stok'
-              ? 'Cek Stok'
-              : f === 'biaya'
-              ? 'Biaya'
-              : f === 'jasa'
-              ? 'Jasa'
-              : 'Rusak',
-        }))}
-        selectedStatus={timelineFilter}
-        onSelectStatus={(k) => setTimelineFilter(k as typeof timelineFilter)}
-        zIndex={12040}
-        onReset={() => setTimelineFilter('semua')}
-      />
+        {mountedLazySheets.timelineFilter && (
+          <FilterBottomSheet
+            open={showTimelineFilterSheet}
+            onOpenChange={setShowTimelineFilterSheet}
+            title="Filter Garis Waktu"
+            statusTitle="Jenis Aktivitas"
+            statusOptions={TIMELINE_FILTER_ORDER.map((f) => ({
+              key: f,
+              label:
+                f === 'semua'
+                  ? 'Semua'
+                  : f === 'belanja'
+                  ? 'Belanja'
+                  : f === 'cek stok'
+                  ? 'Cek Stok'
+                  : f === 'biaya'
+                  ? 'Biaya'
+                  : f === 'jasa'
+                  ? 'Jasa'
+                  : 'Rusak',
+            }))}
+            selectedStatus={timelineFilter}
+            onSelectStatus={(k) => setTimelineFilter(k as typeof timelineFilter)}
+            zIndex={12040}
+            onReset={() => setTimelineFilter('semua')}
+          />
+        )}
 
-      {/* Vaul Pack Type Picker Sheet for Catat Belanja */}
-      <PackTypePickerSheet
-        open={showPackPickerSheet}
-        onOpenChange={setShowPackPickerSheet}
-        selectedPackType={cardDraftPackType}
-        productDefaultLabel={openedCardId ? extractPackUnitLabel(catalogList.find((p) => p.id === openedCardId)?.unit || '') : undefined}
-        productDefaultUnitsPerPack={openedCardId ? catalogList.find((p) => p.id === openedCardId)?.packSize : undefined}
-        onSelect={(packType, suggestedUnitsPerPack) => {
-          setCardDraftPackType(packType);
-          const isPcsType = packType.toLowerCase() === 'pcs';
-          setCardDraftUnit(isPcsType ? 'pcs' : 'kemasan');
-          setCardDraftUnitsPerPack(isPcsType ? 1 : suggestedUnitsPerPack);
-        }}
-      />
+        {/* Vaul Pack Type Picker Sheet for Catat Belanja */}
+        {mountedLazySheets.pack && (
+          <PackTypePickerSheet
+            open={showPackPickerSheet}
+            onOpenChange={setShowPackPickerSheet}
+            selectedPackType={cardDraftPackType}
+            productDefaultLabel={openedCardId ? extractPackUnitLabel(catalogList.find((p) => p.id === openedCardId)?.unit || '') : undefined}
+            productDefaultUnitsPerPack={openedCardId ? catalogList.find((p) => p.id === openedCardId)?.packSize : undefined}
+            onSelect={(packType, suggestedUnitsPerPack) => {
+              setCardDraftPackType(packType);
+              const isPcsType = packType.toLowerCase() === 'pcs';
+              setCardDraftUnit(isPcsType ? 'pcs' : 'kemasan');
+              setCardDraftUnitsPerPack(isPcsType ? 1 : suggestedUnitsPerPack);
+            }}
+          />
+        )}
+      </Suspense>
 
       {/* Confirmation Sheet for Safe Single/Bulk Deletion & Archiving */}
       <ResponsiveSheet
@@ -11451,7 +11639,7 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
               fontSize: '13px',
               fontWeight: 900,
               background: 'var(--cta-accent)',
-              color: '#ffffff',
+              color: 'var(--cta-fg)',
               borderRadius: '12px',
               flexShrink: 0,
               display: 'inline-flex',
@@ -11667,27 +11855,92 @@ const InfoButton: React.FC<{ onClick: () => void; label?: string; size?: number 
               onCancelMultiSelect={onCancelMultiSelect}
             />
 
-            <CatatBottomSheet
-              open={showCatatSheet}
-              onOpenChange={setShowCatatSheet}
-              initialMode={catatSheetMode}
-              catalog={activeCatalogList}
-              canMutate={serverDataLoaded && syncStatus.isOnline}
-              isSyncing={syncStatus.isSyncing}
-              onSaveQuickPurchase={handleQuickCatatPurchase}
-              onSaveExpense={saveExpenseRecord}
-              onSaveDamage={handleQuickCatatDamage}
-              onSaveOwnerWithdrawal={handleQuickCatatOwnerWithdrawal}
-              onOpenFullShoppingCart={() => navigateToScreen('catat')}
-              onOpenAddProduct={openAddProductModal}
-            />
+            <Suspense fallback={null}>
+              {mountedLazySheets.catat && (
+                <CatatBottomSheet
+                  open={showCatatSheet}
+                  onOpenChange={setShowCatatSheet}
+                  initialMode={catatSheetMode}
+                  catalog={activeCatalogList}
+                  canMutate={serverDataLoaded && syncStatus.isOnline}
+                  isSyncing={syncStatus.isSyncing}
+                  onSaveQuickPurchase={handleQuickCatatPurchase}
+                  onSaveExpense={saveExpenseRecord}
+                  onSaveOtherIncome={saveOtherIncomeRecord}
+                  onSaveDamage={handleQuickCatatDamage}
+                  onSaveOwnerWithdrawal={handleQuickCatatOwnerWithdrawal}
+                  onOpenFullShoppingCart={() => navigateToScreen('catat')}
+                  onOpenAddProduct={openAddProductModal}
+                />
+              )}
 
-            <DepositReceiptSheet
-              open={showReceiptSheet}
-              onOpenChange={setShowReceiptSheet}
-              receipt={activeReceiptData}
-              onToast={showToast}
-            />
+              {mountedLazySheets.receipt && (
+                <DepositReceiptSheet
+                  open={showReceiptSheet}
+                  onOpenChange={setShowReceiptSheet}
+                  receipt={activeReceiptData}
+                  onToast={showToast}
+                />
+              )}
+            </Suspense>
+
+            <ResponsiveSheet
+              open={showNotificationsSheet}
+              onOpenChange={setShowNotificationsSheet}
+              title="Pengingat & Status Kas"
+              description="Ringkasan pemeriksaan rak dan status setoran kasir saat ini."
+            >
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', paddingBottom: '12px' }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowNotificationsSheet(false);
+                    setStokTab('CEK');
+                    navigateToScreen('stok');
+                  }}
+                  className="pastel-bento-card tone-4"
+                  style={{ flexDirection: 'row', alignItems: 'flex-start', gap: '12px' }}
+                >
+                  <span className="pastel-bento-icon-pill is-emerald" style={{ flexShrink: 0 }}>
+                    <ClipboardCheck size={18} />
+                  </span>
+                  <span style={{ display: 'flex', flexDirection: 'column', gap: '2px', textAlign: 'left' }}>
+                    <strong style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--ink)' }}>
+                      Audit Rak Terverifikasi ({catalogList.filter((p) => hasRecordedStock(p.id)).length}/{catalogList.length})
+                    </strong>
+                    <span style={{ fontSize: '12px', color: 'var(--muted)', lineHeight: 1.4 }}>
+                      {catalogList.filter((p) => hasRecordedStock(p.id)).length === catalogList.length
+                        ? 'Semua produk aktif memiliki catatan fisik yang sinkron.'
+                        : 'Masih ada barang yang perlu diisi atau dicek sisa fisiknya.'}
+                    </span>
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowNotificationsSheet(false);
+                    navigateToScreen('setoran');
+                  }}
+                  className="pastel-bento-card tone-3"
+                  style={{ flexDirection: 'row', alignItems: 'flex-start', gap: '12px' }}
+                >
+                  <span className="pastel-bento-icon-pill is-amber" style={{ flexShrink: 0 }}>
+                    <Wallet size={18} />
+                  </span>
+                  <span style={{ display: 'flex', flexDirection: 'column', gap: '2px', textAlign: 'left' }}>
+                    <strong style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--ink)' }}>
+                      {storeSummary.remainingDeposit > 0 ? 'Menunggu Setoran Shift' : 'Semua Kas Cocok'}
+                    </strong>
+                    <span style={{ fontSize: '12px', color: 'var(--muted)', lineHeight: 1.4 }}>
+                      {storeSummary.remainingDeposit > 0
+                        ? `Ada sisa setoran Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.remainingDeposit)} yang perlu diterima pemilik.`
+                        : 'Seluruh kas siap setoran pada siklus ini sudah diterima.'}
+                    </span>
+                  </span>
+                </button>
+              </div>
+            </ResponsiveSheet>
           </>
         );
       })()}
