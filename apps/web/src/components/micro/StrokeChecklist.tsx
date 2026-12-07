@@ -11,12 +11,12 @@ export interface StrokeChecklistProps {
 }
 
 /**
- * StrokeChecklist: Animated Lucide BadgeCheck toggle for Dicek ✓.
+ * StrokeChecklist: Animated Lucide BadgeCheck toggle for status cek stok.
  */
 export function StrokeChecklist({
   checked,
-  label = 'Dicek ✓',
-  checkedLabel = 'Sudah Dicek ✓',
+  label = 'Tandai pas',
+  checkedLabel = 'Sudah dicek',
   onClick,
   disabled = false,
   className = '',

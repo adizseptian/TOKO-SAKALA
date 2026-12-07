@@ -1,13 +1,9 @@
 import { lazy, Suspense, type Dispatch, type FormEvent, type SetStateAction } from 'react';
 import {
-  AlertCircle,
-  ArrowRight,
-  Bug,
   Calendar,
   Check,
   CheckSquare,
   History,
-  PackageX,
   Pencil,
   SlidersHorizontal,
   Square,
@@ -23,8 +19,8 @@ import { InteractiveDeleteIcon, InteractiveSaveIcon } from '@/components/icons/S
 import { CurrencyInput } from '@/components/micro/CurrencyInput';
 import { HoldToConfirm } from '@/components/micro/HoldToConfirm';
 import { OdometerStepper } from '@/components/micro/OdometerStepper';
-import { SearchableCombobox } from '@/components/micro/SearchableCombobox';
 import { TriStateCheckbox } from '@/components/micro/TriStateCheckbox';
+import { BentoSheetSkeleton } from '@/components/ui/BentoSkeleton';
 import { computeStockIntelligenceSnapshot, type StockIntelligenceBucket } from '@/domain/stock-intelligence';
 import { getProductRemovalImpact, type HistoryCancellationTarget } from '@/domain/ledger-void';
 import {
@@ -234,16 +230,6 @@ export interface AppModalsProps {
   directCorrectionError: string | null;
   setDirectCorrectionError: Dispatch<SetStateAction<string | null>>;
   handleSaveDirectCorrection: (event: FormEvent<HTMLFormElement>) => Promise<void> | void;
-
-  showDamageModal: boolean;
-  setShowDamageModal: Dispatch<SetStateAction<boolean>>;
-  damageProductId: string;
-  setDamageProductId: Dispatch<SetStateAction<string>>;
-  damageQty: number;
-  setDamageQty: Dispatch<SetStateAction<number>>;
-  damageReason: 'rusak' | 'cacat' | 'dimakan tikus';
-  setDamageReason: Dispatch<SetStateAction<'rusak' | 'cacat' | 'dimakan tikus'>>;
-  handleSaveDamagedProduct: () => Promise<void> | void;
 
   // Ringkasan Date, Delete Sample, Cart Sheet
   showRingkasanDatePicker: boolean;
@@ -480,15 +466,6 @@ export function AppModals(props: AppModalsProps) {
     directCorrectionError,
     setDirectCorrectionError,
     handleSaveDirectCorrection,
-    showDamageModal,
-    setShowDamageModal,
-    damageProductId,
-    setDamageProductId,
-    damageQty,
-    setDamageQty,
-    damageReason,
-    setDamageReason,
-    handleSaveDamagedProduct,
     showRingkasanDatePicker,
     setShowRingkasanDatePicker,
     ringkasanAnchorDate,
@@ -563,6 +540,61 @@ export function AppModals(props: AppModalsProps) {
     expandedDays,
     setExpandedDays,
   } = props;
+
+  const npPackSizeNum = Math.max(1, Number(newProdPackSize) || 1);
+  const npTotalUnits = Math.max(0, newProdPurchasePacks) * npPackSizeNum;
+  const npActionDisabled = !serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing;
+
+  const addProductFooter = (
+    <div className="new-prod-footer-stack">
+      {editingProductId ? (
+        <button
+          type="button"
+          className="btn btn-primary new-prod-footer-primary"
+          onClick={() => handleSaveProduct('stay')}
+          disabled={npActionDisabled}
+        >
+          <InteractiveSaveIcon size={17} active={syncStatus.isSyncing} />
+          <span>{syncStatus.isSyncing ? 'Menyimpan...' : 'Simpan Perubahan'}</span>
+        </button>
+      ) : (
+        <button
+          type="button"
+          className="btn btn-primary new-prod-footer-primary"
+          onClick={() => handleSaveProduct('stay')}
+          disabled={npActionDisabled}
+        >
+          <InteractiveSaveIcon size={17} active={syncStatus.isSyncing} />
+          <span>
+            {syncStatus.isSyncing
+              ? 'Menyimpan...'
+              : npTotalUnits > 0
+              ? `Simpan Produk (+${npTotalUnits} pcs)`
+              : 'Simpan Produk Baru'}
+          </span>
+        </button>
+      )}
+      <div className="new-prod-footer-secondary-row">
+        <button
+          type="button"
+          className="btn btn-paper new-prod-footer-secondary-btn"
+          onClick={() => setShowAddProductModal(false)}
+        >
+          Batal
+        </button>
+        {!editingProductId && npTotalUnits === 0 && (
+          <button
+            type="button"
+            className="btn btn-paper new-prod-footer-secondary-btn is-accent"
+            onClick={() => handleSaveProduct('catat')}
+            disabled={npActionDisabled}
+          >
+            Simpan &amp; Belanja →
+          </button>
+        )}
+      </div>
+    </div>
+  );
 
   return (
     <>
@@ -645,7 +677,7 @@ export function AppModals(props: AppModalsProps) {
             className="field-input"
             value={customDateInput}
             onChange={(e) => setCustomDateInput(e.target.value)}
-            style={{ width: '100%', boxSizing: 'border-box', height: '40px', borderRadius: '8px' }}
+            style={{ width: '100%', boxSizing: 'border-box', minHeight: '46px', borderRadius: '8px' }}
           />
         </div>
 
@@ -670,7 +702,7 @@ export function AppModals(props: AppModalsProps) {
               }
               setShowDateModal(false);
             }}
-            style={{ minHeight: '44px', fontWeight: 850 }}
+            style={{ minHeight: '44px', fontWeight: 600 }}
           >
             Terapkan
           </button>
@@ -903,7 +935,7 @@ export function AppModals(props: AppModalsProps) {
         </div>
 
         <div style={{ marginBottom: '16px', background: 'var(--surface-subtle)', padding: '10px 12px', borderRadius: '12px', border: '1px solid var(--line)' }}>
-          <label htmlFor="custom-purchase-date" className="field-label" style={{ marginBottom: '6px', display: 'block', fontSize: '12px', fontWeight: 800 }}>
+          <label htmlFor="custom-purchase-date" className="field-label" style={{ marginBottom: '6px', display: 'block', fontSize: '12px', fontWeight: 600 }}>
             Atau pilih tanggal kalender kustom:
           </label>
           <input
@@ -913,7 +945,7 @@ export function AppModals(props: AppModalsProps) {
             className="field-input"
             value={customPurchaseDateInput}
             onChange={(e) => setCustomPurchaseDateInput(e.target.value)}
-            style={{ width: '100%', boxSizing: 'border-box', height: '42px', borderRadius: '8px' }}
+            style={{ width: '100%', boxSizing: 'border-box', minHeight: '46px', borderRadius: '8px' }}
           />
         </div>
 
@@ -937,7 +969,7 @@ export function AppModals(props: AppModalsProps) {
               }
               setShowPurchaseDateModal(false);
             }}
-            style={{ minHeight: '44px', fontWeight: 850 }}
+            style={{ minHeight: '44px', fontWeight: 600 }}
           >
             Terapkan
           </button>
@@ -1046,7 +1078,7 @@ export function AppModals(props: AppModalsProps) {
             <strong className="tabular-nums">Rp {new Intl.NumberFormat('id-ID').format(receivedAmount)}</strong>
           </div>
           <div className="summary-box-row" style={{ paddingTop: '8px', borderTop: '1px dashed var(--line)' }}>
-            <span style={{ fontWeight: 800 }}>Status Selisih:</span>
+            <span style={{ fontWeight: 600 }}>Status Selisih:</span>
             <strong className="tabular-nums" style={{ color: receivedAmount < expectedAmount ? 'var(--red)' : receivedAmount > expectedAmount ? 'var(--blue)' : 'var(--green)', fontSize: '14px' }}>
               {receivedAmount < expectedAmount
                 ? `Kurang Rp ${new Intl.NumberFormat('id-ID').format(expectedAmount - receivedAmount)}`
@@ -1080,26 +1112,37 @@ export function AppModals(props: AppModalsProps) {
         onOpenChange={setShowAddProductModal}
         title={editingProductId ? 'Ubah Produk' : 'Tambah Produk Baru'}
         snapPoints={[0.88, 0.96]}
+        footer={addProductFooter}
       >
         {(() => {
-          const packSizeNum = Math.max(1, Number(newProdPackSize) || 1);
+          const packSizeNum = npPackSizeNum;
           const packLabel = newProdPreset === 'Eceran (1 pcs)' ? 'pcs' : extractPackUnitLabel(newProdUnit || newProdPreset);
-          const totalUnits = Math.max(0, newProdPurchasePacks) * packSizeNum;
+          const totalUnits = npTotalUnits;
           const sellNum = parseRupiahInput(newProdSellingPrice);
           const costNum = !newProdIsCostUnknown && parseRupiahInput(newProdCostPerPack) > 0
             ? parseRupiahInput(newProdCostPerPack)
             : null;
           const newModalPerPcs = costNum !== null ? Math.round(costNum / packSizeNum) : null;
           const unitProfit = sellNum > 0 && newModalPerPcs !== null ? sellNum - newModalPerPcs : null;
-          const packPresets = [
+          const wholesalePresets = [
             { label: 'Dus', unit: 'Dus', defaultSize: 24 },
             { label: 'Pack', unit: 'Pack', defaultSize: 12 },
             { label: 'Toples', unit: 'Toples', defaultSize: 20 },
             { label: 'Renceng', unit: 'Renceng', defaultSize: 10 },
             { label: 'Ball', unit: 'Ball', defaultSize: 10 },
             { label: 'Karton', unit: 'Karton', defaultSize: 40 },
-            { label: 'Eceran (1 pcs)', unit: 'Pcs', defaultSize: 1 },
           ];
+          const retailPreset = { label: 'Eceran (1 pcs)', unit: 'Pcs', defaultSize: 1 };
+          const allPresets = [...wholesalePresets, retailPreset];
+          const selectPackPreset = (pre: { label: string; unit: string; defaultSize: number }) => {
+            setNewProdPreset(pre.label);
+            setNewProdUnit(pre.unit);
+            if (pre.label === 'Eceran (1 pcs)') {
+              setNewProdPackSize(1);
+            } else if (newProdPackSize === 1 || allPresets.some((p) => p.defaultSize === newProdPackSize)) {
+              setNewProdPackSize(pre.defaultSize);
+            }
+          };
 
           return (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
@@ -1164,7 +1207,7 @@ export function AppModals(props: AppModalsProps) {
                   <span><span className="new-prod-step-badge">3</span>Klasifikasi Kemasan</span>
                 </div>
                 <div className="pack-chip-grid">
-                  {packPresets.map((pre) => {
+                  {wholesalePresets.map((pre) => {
                     const active = newProdPreset === pre.label;
                     return (
                       <button
@@ -1172,21 +1215,25 @@ export function AppModals(props: AppModalsProps) {
                         type="button"
                         className={`pack-chip-pill ${active ? 'active' : ''}`}
                         aria-pressed={active}
-                        onClick={() => {
-                          setNewProdPreset(pre.label);
-                          setNewProdUnit(pre.unit);
-                          if (pre.label === 'Eceran (1 pcs)') {
-                            setNewProdPackSize(1);
-                          } else if (newProdPackSize === 1 || packPresets.some(p => p.defaultSize === newProdPackSize)) {
-                            setNewProdPackSize(pre.defaultSize);
-                          }
-                        }}
+                        onClick={() => selectPackPreset(pre)}
                       >
                         <DuotonePackIcon packType={pre.unit} size={15} active={active} />
                         <span>{pre.label}</span>
                       </button>
                     );
                   })}
+                  <button
+                    type="button"
+                    className={`pack-chip-pill is-retail ${newProdPreset === retailPreset.label ? 'active' : ''}`}
+                    aria-pressed={newProdPreset === retailPreset.label}
+                    onClick={() => selectPackPreset(retailPreset)}
+                  >
+                    <span className="pack-chip-retail-left">
+                      <DuotonePackIcon packType={retailPreset.unit} size={15} active={newProdPreset === retailPreset.label} />
+                      <span>{retailPreset.label}</span>
+                    </span>
+                    <span className="pack-chip-retail-hint">Jual satuan ecer</span>
+                  </button>
                 </div>
               </div>
 
@@ -1263,7 +1310,7 @@ export function AppModals(props: AppModalsProps) {
                     <CurrencyInput
                       id="np-sell"
                       value={newProdSellingPrice.replace(/\D/g, '')}
-                      placeholder="Rp 3.500"
+                      placeholder="Contoh: 4.000"
                       className="field-input tabular-nums"
                       onValueChange={(raw) => setNewProdSellingPrice(raw)}
                       onFocus={(e) => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' })}
@@ -1278,7 +1325,7 @@ export function AppModals(props: AppModalsProps) {
                       id="np-cost"
                       disabled={newProdIsCostUnknown}
                       value={!newProdIsCostUnknown ? newProdCostPerPack.replace(/\D/g, '') : ''}
-                      placeholder={newProdIsCostUnknown ? 'Belum diketahui' : 'Rp 96.000'}
+                      placeholder={newProdIsCostUnknown ? 'Belum diketahui' : 'Contoh: 72.000'}
                       prefix={newProdIsCostUnknown ? '' : 'Rp '}
                       className="field-input tabular-nums"
                       onValueChange={(raw) => setNewProdCostPerPack(raw)}
@@ -1304,9 +1351,9 @@ export function AppModals(props: AppModalsProps) {
                   </div>
                   <div className="new-prod-emerald-row">
                     <span style={{ color: 'var(--muted)' }}>Modal per pcs</span>
-                    <strong style={{ color: newModalPerPcs === null ? 'var(--muted)' : 'var(--ink)' }}>
+                    <strong style={{ color: newModalPerPcs === null ? 'var(--muted)' : 'var(--ink)', fontWeight: newModalPerPcs === null ? 600 : 700 }}>
                       {newModalPerPcs === null
-                        ? 'Modal belum diketahui'
+                        ? (newProdIsCostUnknown ? 'Modal belum diketahui' : 'Belum diisi (opsional)')
                         : `Rp ${new Intl.NumberFormat('id-ID').format(newModalPerPcs)}/pcs`}
                     </strong>
                   </div>
@@ -1335,7 +1382,9 @@ export function AppModals(props: AppModalsProps) {
                         </>
                       ) : (
                         <span style={{ color: 'var(--muted)' }}>
-                          {sellNum > 0 ? 'Modal belum diisi' : 'Masukkan harga jual'}
+                          {sellNum > 0
+                            ? (newProdIsCostUnknown ? 'Modal ditandai belum diketahui' : 'Isi modal untuk estimasi')
+                            : 'Masukkan harga jual'}
                         </span>
                       )}
                     </div>
@@ -1344,11 +1393,11 @@ export function AppModals(props: AppModalsProps) {
               </div>
 
               {/* Diskon Opsional */}
-              <div style={{ padding: '10px 12px', background: 'var(--paper)', borderRadius: '12px', border: '1px solid var(--border-hairline)' }}>
-                <label htmlFor="np-discount-day" style={{ display: 'block', fontSize: '12px', fontWeight: 700, marginBottom: '6px' }}>
+              <div style={{ padding: '12px', background: 'var(--paper)', borderRadius: '14px', border: '1px solid var(--border-hairline)' }}>
+                <label htmlFor="np-discount-day" style={{ display: 'block', fontSize: '12px', fontWeight: 700, marginBottom: '8px', color: 'var(--ink)' }}>
                   Diskon Hari Tertentu (Opsional)
                 </label>
-                <div className="form-row-pair">
+                <div className="form-row-pair discount-pair">
                   <div className="field-group">
                     <select
                       id="np-discount-day"
@@ -1360,7 +1409,7 @@ export function AppModals(props: AppModalsProps) {
                         if (!val) setNewProdDiscountPerUnit('');
                       }}
                     >
-                      <option value="">Tidak ada diskon</option>
+                      <option value="">Tanpa diskon</option>
                       {(['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'] as const).map((day) => (
                         <option key={day} value={day}>Setiap {day}</option>
                       ))}
@@ -1372,7 +1421,7 @@ export function AppModals(props: AppModalsProps) {
                       type="text"
                       inputMode="numeric"
                       disabled={!newProdDiscountDay}
-                      className="field-input"
+                      className="field-input tabular-nums"
                       placeholder={newProdDiscountDay ? 'Potongan Rp/pcs' : 'Pilih hari dulu'}
                       value={newProdDiscountPerUnit ? formatRupiahInput(newProdDiscountPerUnit) : ''}
                       onChange={(e) => setNewProdDiscountPerUnit(e.target.value)}
@@ -1382,64 +1431,10 @@ export function AppModals(props: AppModalsProps) {
                   </div>
                 </div>
                 {newProdDiscountDay && parseRupiahInput(newProdDiscountPerUnit) > 0 && sellNum > 0 && (
-                  <div style={{ marginTop: '6px', fontSize: '12px', color: 'var(--green)', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
+                  <div style={{ marginTop: '8px', fontSize: '12px', color: 'var(--green)', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
                     Harga promo hari {newProdDiscountDay}: Rp {new Intl.NumberFormat('id-ID').format(Math.max(0, sellNum - parseRupiahInput(newProdDiscountPerUnit)))}/pcs
                   </div>
                 )}
-              </div>
-
-              {/* Action Buttons */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                {editingProductId ? (
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    onClick={() => handleSaveProduct('stay')}
-                    disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
-                    style={{ minHeight: '48px', width: '100%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
-                  >
-                    <InteractiveSaveIcon size={17} active={syncStatus.isSyncing} />
-                    <span>{syncStatus.isSyncing ? 'Menyimpan...' : 'Simpan Perubahan'}</span>
-                  </button>
-                ) : (
-                  <>
-                    <button
-                      type="button"
-                      className="btn btn-primary"
-                      onClick={() => handleSaveProduct('stay')}
-                      disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
-                      style={{ minHeight: '48px', width: '100%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
-                    >
-                      <InteractiveSaveIcon size={17} active={syncStatus.isSyncing} />
-                      <span>
-                        {syncStatus.isSyncing
-                          ? 'Menyimpan...'
-                          : totalUnits > 0
-                          ? `Simpan Produk (+${totalUnits} pcs)`
-                          : 'Simpan Produk Baru'}
-                      </span>
-                    </button>
-                    {totalUnits === 0 && (
-                      <button
-                        type="button"
-                        className="btn btn-paper"
-                        onClick={() => handleSaveProduct('catat')}
-                        disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
-                        style={{ minHeight: '44px', fontSize: '12px', fontWeight: 700 }}
-                      >
-                        Simpan &amp; Langsung Belanja →
-                      </button>
-                    )}
-                  </>
-                )}
-                <button
-                  type="button"
-                  className="btn btn-paper"
-                  onClick={() => setShowAddProductModal(false)}
-                  style={{ minHeight: '44px' }}
-                >
-                  Batal
-                </button>
               </div>
             </div>
           );
@@ -1476,7 +1471,7 @@ export function AppModals(props: AppModalsProps) {
                       ? requestArchiveProducts([editingProd.id], editingProd.name)
                       : requestReactivateProducts([editingProd.id], editingProd.name)
                   }
-                  style={{ minHeight: '44px', fontSize: '12px', fontWeight: 800 }}
+                  style={{ minHeight: '44px', fontSize: '12px', fontWeight: 700 }}
                 >
                   {isProdActive ? 'Nonaktifkan Sementara' : 'Aktifkan Kembali'}
                 </button>
@@ -1485,7 +1480,7 @@ export function AppModals(props: AppModalsProps) {
                   className="btn btn-paper katalog-danger-remove-btn"
                   disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing || impact.hasClosedPeriodHistory}
                   onClick={() => requestRemoveProducts([editingProd.id], editingProd.name)}
-                  style={{ minHeight: '44px', fontSize: '12px', fontWeight: 850 }}
+                  style={{ minHeight: '44px', fontSize: '12px', fontWeight: 700 }}
                 >
                   <Trash2 size={14} />
                   <span>{impact.hasClosedPeriodHistory ? 'Terkunci Periode' : 'Hapus Produk'}</span>
@@ -1605,7 +1600,7 @@ export function AppModals(props: AppModalsProps) {
 
                 <div style={{ marginBottom: '12px', padding: '10px 12px', background: 'var(--paper)', borderRadius: '10px', border: '1.5px solid var(--border-hairline)' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
-                    <label htmlFor="qr-cost" style={{ fontSize: '12px', fontWeight: 850, color: 'var(--ink)' }}>
+                    <label htmlFor="qr-cost" style={{ fontSize: '12px', fontWeight: 600, color: 'var(--ink)' }}>
                       Total Nota Beli (Rp)
                     </label>
                     <label style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '12px', fontWeight: 600, color: 'var(--muted)', cursor: 'pointer' }}>
@@ -1684,7 +1679,7 @@ export function AppModals(props: AppModalsProps) {
                       setShowQuickRestokModal(false);
                       openCatatForProduct(restokProd);
                     }}
-                    style={{ minHeight: '44px', fontSize: '12px', fontWeight: 750 }}
+                    style={{ minHeight: '44px', fontSize: '12px', fontWeight: 600 }}
                   >
                     Atau gabung di keranjang Catat Belanja
                   </button>
@@ -1723,7 +1718,7 @@ export function AppModals(props: AppModalsProps) {
             </span>
           </div>
           <div className="summary-box-row" style={{ paddingTop: '8px', borderTop: '1px solid var(--border-hairline)' }}>
-            <span style={{ fontWeight: 900 }}>Uang Kas Siap Setor Saat Ini:</span>
+            <span style={{ fontWeight: 700 }}>Uang Kas Siap Setor Saat Ini:</span>
             <strong className="tabular-nums" style={{ fontSize: '15px', color: 'var(--blue)' }}>
               = Rp {new Intl.NumberFormat('id-ID').format(storeSummary.expectedDeposit)}
             </strong>
@@ -1786,7 +1781,7 @@ export function AppModals(props: AppModalsProps) {
               )}
               {saveResultModal.grossProfit !== undefined && saveResultModal.grossProfit !== null && saveResultModal.grossProfit > 0 && (
                 <div className="summary-box-row" style={{ paddingTop: '6px', borderTop: '1px dashed var(--line)' }}>
-                  <span style={{ fontWeight: 800 }}>Estimasi laba kotor:</span>
+                  <span style={{ fontWeight: 600 }}>Estimasi laba kotor:</span>
                   <strong className="tabular-nums" style={{ color: 'var(--green)', fontSize: '14px' }}>
                     +Rp {new Intl.NumberFormat('id-ID').format(saveResultModal.grossProfit)}
                   </strong>
@@ -2098,7 +2093,7 @@ export function AppModals(props: AppModalsProps) {
                 type="button"
                 aria-label="Hapus nominal"
                 onClick={() => setWithdrawAmountStr('')}
-                style={{ position: 'absolute', right: '4px', width: '40px', height: '40px', borderRadius: '10px', background: 'transparent', border: 'none', cursor: 'pointer', display: 'grid', placeItems: 'center', fontSize: '13px', fontWeight: 700, color: 'var(--muted)' }}
+                style={{ position: 'absolute', right: '2px', width: '44px', height: '44px', borderRadius: '10px', background: 'transparent', border: 'none', cursor: 'pointer', display: 'grid', placeItems: 'center', fontSize: '14px', fontWeight: 700, color: 'var(--muted)' }}
               >
                 ✕
               </button>
@@ -2135,7 +2130,7 @@ export function AppModals(props: AppModalsProps) {
             value={withdrawNote}
             onChange={(e) => setWithdrawNote(e.target.value)}
             onFocus={(e) => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' })}
-            style={{ height: '42px', borderRadius: '12px', fontSize: '12.5px' }}
+            style={{ borderRadius: '12px' }}
           />
         </div>
 
@@ -2145,7 +2140,7 @@ export function AppModals(props: AppModalsProps) {
             className="btn btn-primary"
             onClick={handleSaveWithdrawal}
             disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
-            style={{ minHeight: '48px', width: '100%', fontSize: '13.5px', fontWeight: 900, borderRadius: '14px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
+            style={{ minHeight: '48px', width: '100%', fontSize: '13.5px', fontWeight: 600, borderRadius: '14px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
           >
             <InteractiveSaveIcon size={17} active={syncStatus.isSyncing} />
             <span>{syncStatus.isSyncing ? 'Menyimpan...' : 'Simpan Pengambilan Uang'}</span>
@@ -2154,7 +2149,7 @@ export function AppModals(props: AppModalsProps) {
             type="button"
             className="btn btn-paper"
             onClick={() => setShowWithdrawModal(false)}
-            style={{ minHeight: '42px', fontSize: '12px', borderRadius: '12px' }}
+            style={{ minHeight: '44px', fontSize: '12.5px', borderRadius: '12px' }}
           >
             Batal
           </button>
@@ -2291,7 +2286,7 @@ export function AppModals(props: AppModalsProps) {
                       type="button"
                       className="btn btn-paper"
                       onClick={() => setDirectCorrectionTarget(null)}
-                      style={{ minHeight: '42px', width: '100%' }}
+                      style={{ minHeight: '44px', width: '100%' }}
                     >
                       Batal
                     </button>
@@ -2302,287 +2297,6 @@ export function AppModals(props: AppModalsProps) {
           </ResponsiveSheet>
         );
       })()}
-
-      {/* Sheet: Catat Barang Rusak */}
-      <ResponsiveSheet
-        open={showDamageModal}
-        onOpenChange={setShowDamageModal}
-        title="Catat Barang Rusak"
-        description="Pengurangan stok karena rusak"
-        snapPoints={[0.86, 0.96]}
-      >
-        <p style={{ fontSize: '12px', color: 'var(--muted)', margin: '0 0 14px 0', lineHeight: 1.45 }}>
-          Mengurangi catatan stok barang yang rusak tanpa dihitung sebagai penjualan.
-        </p>
-
-        {(() => {
-          const selProd = catalogList.find(p => p.id === damageProductId) || catalogList[0];
-          const avail = selProd ? (storeSummary.stockByProduct.get(selProd.id)?.availableUnits ?? 0) : 0;
-          const effectiveQty = avail > 0 ? Math.min(Math.max(1, damageQty), avail) : 0;
-          const unitCost = selProd
-            ? (storeSummary.stockByProduct.get(selProd.id)?.latestUnitCost
-              ?? (selProd.costPerPack !== null && selProd.packSize > 0
-                ? Math.floor(selProd.costPerPack / selProd.packSize)
-                : null))
-            : null;
-          const estLoss = avail > 0 && unitCost !== null ? effectiveQty * unitCost : null;
-          const nextAvail = Math.max(0, avail - effectiveQty);
-          const hasAnyAvailableStock = catalogList.some(
-            p => (storeSummary.stockByProduct.get(p.id)?.availableUnits ?? 0) > 0
-          );
-
-          return (
-            <>
-              <div className="field-group" style={{ marginBottom: '12px' }}>
-                <label className="field-label" htmlFor="dmg-prod" style={{ fontSize: '12px', fontWeight: 700 }}>
-                  Pilih Barang yang Rusak
-                </label>
-                <SearchableCombobox
-                  id="dmg-prod"
-                  value={selProd?.id || ''}
-                  onChange={(val) => {
-                    setDamageProductId(val);
-                    setDamageQty(1);
-                  }}
-                  options={catalogList.map((p) => {
-                    const prodAvail = storeSummary.stockByProduct.get(p.id)?.availableUnits ?? 0;
-                    return {
-                      value: p.id,
-                      label: p.name,
-                      meta: `${p.category || 'Toko'} · ${prodAvail <= 0 ? 'Habis (0 pcs)' : `${prodAvail} pcs`}`,
-                    };
-                  })}
-                  placeholder="Pilih produk"
-                  sheetTitle="Pilih Barang Rusak"
-                  sheetDescription="Pilih barang yang mengalami kerusakan fisik."
-                  searchPlaceholder="Cari nama barang..."
-                  ariaLabel="Pilih Barang yang Rusak"
-                />
-              </div>
-
-              {avail <= 0 && (
-                <div
-                  role="alert"
-                  style={{
-                    marginBottom: '12px',
-                    padding: '10px 12px',
-                    borderRadius: '12px',
-                    border: '1px solid rgba(180, 83, 9, 0.35)',
-                    background: 'var(--amber-pale)',
-                    fontSize: '12px',
-                    fontWeight: 600,
-                    color: 'var(--ink)',
-                  }}
-                >
-                  {hasAnyAvailableStock
-                    ? 'Stok barang ini 0 pcs. Pilih barang lain yang masih memiliki stok.'
-                    : 'Belum ada stok tersedia di toko. Catat belanja atau stok awal terlebih dahulu.'}
-                </div>
-              )}
-
-              <div className="damage-specimen-box" style={{ marginBottom: '14px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
-                    <div className="product-medallion" style={{ width: '40px', height: '40px', borderRadius: '11px' }}>
-                      <ProductSemanticIcon name={selProd?.name || ''} category={selProd?.category} size={20} />
-                    </div>
-                    <div style={{ minWidth: 0 }}>
-                      <div style={{ fontSize: '14px', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: 'var(--ink)' }}>
-                        {selProd?.name}
-                      </div>
-                      <div style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 500 }}>
-                        {selProd?.category || 'Toko'} {unitCost !== null && `· Modal Rp ${new Intl.NumberFormat('id-ID').format(unitCost)}/pcs`}
-                      </div>
-                    </div>
-                  </div>
-                  <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                    <div style={{ fontSize: '12px', fontWeight: 600, color: estLoss !== null ? 'var(--red)' : 'var(--muted)' }}>
-                      Estimasi Rugi
-                    </div>
-                    <div style={{ fontSize: '14px', fontWeight: 700, color: estLoss !== null ? 'var(--red)' : 'var(--muted)', fontVariantNumeric: 'tabular-nums' }}>
-                      {estLoss !== null ? `-Rp ${new Intl.NumberFormat('id-ID').format(estLoss)}` : 'Modal belum diketahui'}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="damage-transition-bar">
-                  <div style={{ display: 'flex', flexDirection: 'column' }}>
-                    <span style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 600 }}>Tercatat</span>
-                    <strong style={{ fontSize: '13px', color: 'var(--ink)' }}>{avail} pcs</strong>
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', color: avail > 0 ? 'var(--red)' : 'var(--muted)', fontWeight: 700, fontSize: '12px' }}>
-                    <span>-{effectiveQty} rusak</span>
-                    <ArrowRight size={12} style={{ marginLeft: '4px' }} />
-                  </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', textAlign: 'right' }}>
-                    <span style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 600 }}>Sisa Baru</span>
-                    <strong style={{ fontSize: '13px', color: nextAvail === 0 ? 'var(--red)' : 'var(--ink)' }}>
-                      {nextAvail} pcs
-                    </strong>
-                  </div>
-                </div>
-              </div>
-
-              <div className="field-group" style={{ marginBottom: '14px' }}>
-                <label className="field-label" htmlFor="dmg-qty" style={{ fontSize: '12px', fontWeight: 700 }}>
-                  Jumlah Barang Rusak (pcs)
-                </label>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <div className="stepper-capsule stepper-control" style={{ width: '136px', flexShrink: 0, height: '44px', opacity: avail <= 0 ? 0.5 : 1 }}>
-                    <button
-                      type="button"
-                      className="stepper-capsule-btn minus stepper-btn"
-                      disabled={avail <= 0 || effectiveQty <= 1}
-                      onClick={() => setDamageQty(Math.max(1, effectiveQty - 1))}
-                      aria-label="Kurangi jumlah rusak"
-                      style={{ height: '44px', width: '40px' }}
-                    >
-                      −
-                    </button>
-                    <input
-                      id="dmg-qty"
-                      type="number"
-                      min="1"
-                      max={Math.max(1, avail)}
-                      disabled={avail <= 0}
-                      className="stepper-capsule-input stepper-input"
-                      value={avail <= 0 ? 0 : effectiveQty}
-                      onChange={(e) => {
-                        const parsed = parseInt(e.target.value, 10) || 1;
-                        setDamageQty(Math.min(Math.max(1, parsed), Math.max(1, avail)));
-                      }}
-                      onFocus={(e) => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' })}
-                      style={{ height: '44px' }}
-                    />
-                    <button
-                      type="button"
-                      className="stepper-capsule-btn plus stepper-btn"
-                      disabled={avail <= 0 || effectiveQty >= avail}
-                      onClick={() => setDamageQty(Math.min(avail, effectiveQty + 1))}
-                      aria-label="Tambah jumlah rusak"
-                      style={{ height: '44px', width: '40px' }}
-                    >
-                      +
-                    </button>
-                  </div>
-
-                  <div style={{ display: 'flex', gap: '6px', flex: 1 }}>
-                    {[1, 5, 10].map(addVal => (
-                      <button
-                        key={addVal}
-                        type="button"
-                        disabled={avail <= 0 || effectiveQty >= avail}
-                        onClick={() => setDamageQty(Math.min(avail, effectiveQty + addVal))}
-                        style={{
-                          height: '44px',
-                          flex: 1,
-                          borderRadius: '12px',
-                          border: '1px solid var(--border-hairline)',
-                          background: 'var(--surface-subtle)',
-                          fontSize: '12px',
-                          fontWeight: 700,
-                          cursor: avail <= 0 || effectiveQty >= avail ? 'not-allowed' : 'pointer',
-                          opacity: avail <= 0 || effectiveQty >= avail ? 0.5 : 1,
-                          whiteSpace: 'nowrap',
-                          color: 'var(--ink)'
-                        }}
-                      >
-                        +{addVal}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              <div style={{ marginBottom: '16px' }}>
-                <label className="field-label" style={{ display: 'block', marginBottom: '8px', fontSize: '12px', fontWeight: 700 }}>
-                  Kategori Alasan Kerusakan
-                </label>
-                <div style={{ display: 'flex', gap: '8px' }}>
-                  {([
-                    {
-                      key: 'rusak',
-                      label: 'Pecah / Rusak',
-                      caption: 'Jebol fisik',
-                      icon: <PackageX size={18} />,
-                    },
-                    {
-                      key: 'cacat',
-                      label: 'Cacat Pabrik',
-                      caption: 'Bocor / expired',
-                      icon: <AlertCircle size={18} />,
-                    },
-                    {
-                      key: 'dimakan tikus',
-                      label: 'Dimakan Hama',
-                      caption: 'Gigitan tikus',
-                      icon: <Bug size={18} />,
-                    },
-                  ] as const).map((r) => {
-                    const isSel = damageReason === r.key;
-                    return (
-                      <button
-                        key={r.key}
-                        type="button"
-                        className={`damage-reason-button ${isSel ? 'active' : ''}`}
-                        onClick={() => setDamageReason(r.key)}
-                      >
-                        <div style={{ color: isSel ? 'var(--red)' : 'var(--ink)' }}>{r.icon}</div>
-                        <div style={{ fontSize: '12px', fontWeight: 700, lineHeight: 1.2, color: isSel ? 'var(--red)' : 'var(--ink)' }}>
-                          {r.label}
-                        </div>
-                        <div style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 500 }}>
-                          {r.caption}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="damage-perforated-tear" />
-
-              <p style={{ fontSize: '12px', color: 'var(--muted)', margin: '0 0 10px 0', lineHeight: 1.4 }}>
-                Mengurangi stok fisik &amp; dihitung sebagai rugi modal di Laporan (tidak memotong tagihan setoran kasir).
-              </p>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  onClick={() => {
-                    if (effectiveQty !== damageQty) setDamageQty(effectiveQty);
-                    handleSaveDamagedProduct();
-                  }}
-                  disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing || avail <= 0}
-                  style={{
-                    minHeight: '48px',
-                    width: '100%',
-                    fontWeight: 900,
-                    fontSize: '14px',
-                    borderRadius: '14px',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '8px',
-                  }}
-                >
-                  <InteractiveSaveIcon size={18} active={syncStatus.isSyncing} />
-                  <span>{syncStatus.isSyncing ? 'Menyimpan...' : 'Simpan Penyesuaian Rusak'}</span>
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-paper"
-                  onClick={() => setShowDamageModal(false)}
-                  style={{ minHeight: '40px', fontSize: '12px', fontWeight: 750, borderRadius: '12px' }}
-                >
-                  Batal & Kembali
-                </button>
-              </div>
-            </>
-          );
-        })()}
-      </ResponsiveSheet>
 
       {/* Sheet: Pilih Tanggal Acuan Ringkasan */}
       <ResponsiveSheet
@@ -2684,30 +2398,30 @@ export function AppModals(props: AppModalsProps) {
                   background: 'transparent',
                   border: 'none',
                   padding: '4px',
-                  minHeight: '36px',
+                  minHeight: '44px',
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '5px',
                   fontSize: '12px',
-                  fontWeight: 850,
+                  fontWeight: 600,
                   color: 'var(--ink)',
                   cursor: 'pointer',
                 }}
               >
                 <Calendar size={13} color="var(--blue)" />
                 <span>{purchaseDateShortLabel}</span>
-                <span style={{ color: 'var(--blue)', fontWeight: 900 }}>· Ubah</span>
+                <span style={{ color: 'var(--blue)', fontWeight: 600 }}>· Ubah</span>
               </button>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-              <span style={{ fontSize: '13.5px', fontWeight: 800 }}>Total nota ({cartSummary.totalUnits} pcs)</span>
-              <span style={{ fontSize: '15.5px', fontWeight: 900, fontVariantNumeric: 'tabular-nums' }}>
+              <span style={{ fontSize: '13.5px', fontWeight: 600 }}>Total nota ({cartSummary.totalUnits} pcs)</span>
+              <span style={{ fontSize: '15.5px', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
                 Rp{new Intl.NumberFormat('id-ID').format(cartTotalCost)}
               </span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', fontSize: '12.5px', fontVariantNumeric: 'tabular-nums' }}>
-              <span style={{ color: 'var(--muted)', fontWeight: 750 }}>Jika terjual semua</span>
-              <strong style={{ color: 'var(--green)', fontWeight: 900 }}>
+              <span style={{ color: 'var(--muted)', fontWeight: 500 }}>Jika terjual semua</span>
+              <strong style={{ color: 'var(--green)', fontWeight: 700 }}>
                 Rp{new Intl.NumberFormat('id-ID').format(cartSummary.totalRetailValue)} ({cartSummary.estimatedGrossMargin >= 0 ? '+' : ''}Rp{new Intl.NumberFormat('id-ID').format(cartSummary.estimatedGrossMargin)})
               </strong>
             </div>
@@ -2720,7 +2434,7 @@ export function AppModals(props: AppModalsProps) {
                     setShowCartSheet(false);
                     requestRemoveCartItems(purchaseCart.map((c) => c.productId));
                   }}
-                  style={{ height: '48px', padding: '0 14px', fontSize: '13px', fontWeight: 850, color: 'var(--red)', borderColor: 'var(--red)', flexShrink: 0 }}
+                  style={{ height: '48px', padding: '0 14px', fontSize: '13px', fontWeight: 600, color: 'var(--red)', borderColor: 'var(--red)', flexShrink: 0 }}
                 >
                   Hapus Semua
                 </button>
@@ -2730,7 +2444,7 @@ export function AppModals(props: AppModalsProps) {
                 className="btn btn-primary"
                 onClick={handleSaveAllCartPurchases}
                 disabled={!serverDataLoaded || !syncStatus.isOnline}
-                style={{ flex: 1, height: '48px', fontSize: '14px', fontWeight: 800, background: 'var(--cta-accent)', color: 'var(--cta-fg)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
+                style={{ flex: 1, height: '48px', fontSize: '14px', fontWeight: 600, background: 'var(--cta-accent)', color: 'var(--cta-fg)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
               >
                 <InteractiveSaveIcon size={17} active={syncStatus.isSyncing} />
                 <span>Simpan semua</span>
@@ -2773,7 +2487,7 @@ export function AppModals(props: AppModalsProps) {
                     </span>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '3px', fontSize: '12.5px', fontVariantNumeric: 'tabular-nums' }}>
                       <strong style={{ color: 'var(--ink)' }}>Nota Rp{new Intl.NumberFormat('id-ID').format(c.totalCost)}</strong>
-                      <span style={{ color: 'var(--green)', fontWeight: 800 }}>Jual Rp{new Intl.NumberFormat('id-ID').format(itemRetail)}</span>
+                      <span style={{ color: 'var(--green)', fontWeight: 700 }}>Jual Rp{new Intl.NumberFormat('id-ID').format(itemRetail)}</span>
                     </div>
                   </div>
                   <div style={{ display: 'flex', gap: '6px' }}>
@@ -2784,7 +2498,7 @@ export function AppModals(props: AppModalsProps) {
                         setShowCartSheet(false);
                         if (prod) handleOpenProductCard(prod);
                       }}
-                      style={{ minHeight: '44px', padding: '4px 10px', fontSize: '12px', fontWeight: 800 }}
+                      style={{ minHeight: '44px', padding: '4px 10px', fontSize: '12px', fontWeight: 600 }}
                     >
                       Ubah
                     </button>
@@ -2793,7 +2507,7 @@ export function AppModals(props: AppModalsProps) {
                       className="btn btn-paper"
                       onClick={() => requestRemoveCartItems([c.productId], prod?.name)}
                       aria-label={`Hapus ${prod?.name || c.productId} dari keranjang`}
-                      style={{ minHeight: '44px', padding: '4px 10px', fontSize: '12px', fontWeight: 800, color: 'var(--red)', borderColor: 'var(--red)' }}
+                      style={{ minHeight: '44px', padding: '4px 10px', fontSize: '12px', fontWeight: 600, color: 'var(--red)', borderColor: 'var(--red)' }}
                     >
                       <Trash2 size={14} />
                     </button>
@@ -2806,7 +2520,7 @@ export function AppModals(props: AppModalsProps) {
       </ResponsiveSheet>
 
       {/* Vaul Filter Bottom Sheets (deferred until first open) */}
-      <Suspense fallback={null}>
+      <Suspense fallback={<BentoSheetSkeleton />}>
         {mountedLazySheets.katalogFilter && (
           <FilterBottomSheet
             open={showKatalogFilterSheet}

@@ -135,66 +135,68 @@ export function OdometerStepper({
   };
 
   return (
-    <div ref={containerRef} className={`stepper-capsule stepper-control odometer-stepper ${className}`.trim()}>
-      <button
-        type="button"
-        className="stepper-capsule-btn minus stepper-btn"
-        aria-label={decrementAriaLabel}
-        onClick={() => stepBy(-step)}
-      >
-        −
-      </button>
+    <div ref={containerRef} className={`odometer-stepper-anchor ${className}`.trim()}>
+      <div className="stepper-capsule stepper-control odometer-stepper">
+        <button
+          type="button"
+          className="stepper-capsule-btn minus stepper-btn"
+          aria-label={decrementAriaLabel}
+          onClick={() => stepBy(-step)}
+        >
+          −
+        </button>
 
-      <div className="odometer-input-wrap">
-        {!isEditing && value !== null && (
-          <div className="odometer-roll-overlay tabular-nums" aria-hidden="true">
-            <AnimatePresence mode="popLayout" initial={false}>
-              <motion.span
-                key={value}
-                initial={{ y: track.dir * 9, opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                exit={{ y: track.dir * -9, opacity: 0 }}
-                transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
-                style={{ display: 'inline-block' }}
-              >
-                {value}
-              </motion.span>
-            </AnimatePresence>
-          </div>
-        )}
-        <input
-          id={id}
-          type="text"
-          inputMode="numeric"
-          pattern="[0-9]*"
-          className={`stepper-capsule-input stepper-input ${!isEditing && value !== null ? 'has-odometer-overlay' : ''}`}
-          aria-label={ariaLabel}
-          value={numericDisplay}
-          placeholder={placeholder}
-          onFocus={() => {
-            setIsEditing(true);
-            if (enableQuickPopover) setPopoverOpen(true);
-          }}
-          onBlur={() => setIsEditing(false)}
-          onChange={(e) => {
-            const raw = e.target.value.trim();
-            if (raw === '') {
-              onChange(allowEmpty ? null : min);
-            } else if (/^\d+$/.test(raw)) {
-              onChange(Math.min(max, Math.max(min, Number(raw))));
-            }
-          }}
-        />
+        <div className="odometer-input-wrap">
+          {!isEditing && value !== null && (
+            <div className="odometer-roll-overlay tabular-nums" aria-hidden="true">
+              <AnimatePresence mode="popLayout" initial={false}>
+                <motion.span
+                  key={value}
+                  initial={{ y: track.dir * 9, opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  exit={{ y: track.dir * -9, opacity: 0 }}
+                  transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
+                  style={{ display: 'inline-block' }}
+                >
+                  {value}
+                </motion.span>
+              </AnimatePresence>
+            </div>
+          )}
+          <input
+            id={id}
+            type="text"
+            inputMode="numeric"
+            pattern="[0-9]*"
+            className={`stepper-capsule-input stepper-input ${!isEditing && value !== null ? 'has-odometer-overlay' : ''}`}
+            aria-label={ariaLabel}
+            value={numericDisplay}
+            placeholder={placeholder}
+            onFocus={() => {
+              setIsEditing(true);
+              if (enableQuickPopover) setPopoverOpen(true);
+            }}
+            onBlur={() => setIsEditing(false)}
+            onChange={(e) => {
+              const raw = e.target.value.trim();
+              if (raw === '') {
+                onChange(allowEmpty ? null : min);
+              } else if (/^\d+$/.test(raw)) {
+                onChange(Math.min(max, Math.max(min, Number(raw))));
+              }
+            }}
+          />
+        </div>
+
+        <button
+          type="button"
+          className="stepper-capsule-btn plus stepper-btn"
+          aria-label={incrementAriaLabel}
+          onClick={() => stepBy(step)}
+        >
+          +
+        </button>
       </div>
-
-      <button
-        type="button"
-        className="stepper-capsule-btn plus stepper-btn"
-        aria-label={incrementAriaLabel}
-        onClick={() => stepBy(step)}
-      >
-        +
-      </button>
 
       <AnimatePresence>
         {enableQuickPopover && popoverOpen && (
@@ -207,7 +209,7 @@ export function OdometerStepper({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: -4 }}
             transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
-            style={{ transformOrigin: 'top center' }}
+            style={{ transformOrigin: 'top right' }}
           >
             <button type="button" className="odometer-pop-btn" onClick={() => stepBy(-5)}>
               −5

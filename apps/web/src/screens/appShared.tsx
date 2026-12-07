@@ -16,6 +16,34 @@ export const RIWAYAT_FILTER_ORDER = [
   'semua', 'belanja', 'cek stok', 'biaya', 'jasa', 'rusak', 'setoran', 'prive', 'koreksi',
 ] as const;
 
+export type RiwayatFilter = (typeof RIWAYAT_FILTER_ORDER)[number];
+
+export interface SampleStats {
+  count: number;
+  products: number;
+  transactions: number;
+}
+
+export interface UnifiedHistoryItem {
+  id: string;
+  rawId?: string;
+  recordType?: 'purchase' | 'stock' | 'expense' | 'otherIncome' | 'deposit' | 'ownerWithdrawal';
+  correctionTarget?: { type: CorrectionType; targetId: string; title: string };
+  cancelEntryAction?: { label: string; onTrigger: () => void };
+  isSample?: boolean;
+  time: string;
+  timeMs: number;
+  type: 'belanja' | 'cek stok' | 'biaya' | 'jasa' | 'rusak' | 'setoran' | 'prive' | 'koreksi';
+  typeLabel: string;
+  summary: string;
+  nominal: number;
+  nominalText: string;
+  detailTitle: string;
+  detailFormula?: string;
+  detailRows: Array<{ label: string; value: string; isNegative?: boolean; isHighlight?: boolean }>;
+  detailNote?: string;
+}
+
 export const TIMELINE_FILTER_ORDER = [
   'semua', 'belanja', 'cek stok', 'biaya', 'jasa', 'rusak',
 ] as const;

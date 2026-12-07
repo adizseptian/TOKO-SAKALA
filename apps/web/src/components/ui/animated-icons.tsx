@@ -227,6 +227,8 @@ export function ProductSemanticIcon({
 }) {
   const text = `${name || ''} ${category || ''}`.toLowerCase();
 
+  const hasWord = (pattern: RegExp) => pattern.test(text);
+
   if (text.includes('pisang')) {
     return <Banana size={size} strokeWidth={2} className={className} aria-hidden="true" />;
   }
@@ -242,8 +244,14 @@ export function ProductSemanticIcon({
   if (text.includes('susu') || text.includes('galon') || text.includes('uht') || text.includes('yogurt')) {
     return <Milk size={size} strokeWidth={2} className={className} aria-hidden="true" />;
   }
-  if (text.includes('minum') || text.includes('es ') || text.includes('teh') || text.includes('boba') || text.includes('jus') || text.includes('sirup') || text.includes('air') || text.includes('aqua') || text.includes('le minerale') || text.includes('soda')) {
+  if (hasWord(/\b(mie|mi|indomie|soto|bakso|ramen|bihun|kwetiau)\b/) || text.includes('kuah') || text.includes('bubur')) {
+    return <Soup size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+  }
+  if (text.includes('minum') || hasWord(/\b(es|teh|boba|jus|sirup|air|aqua|soda)\b/) || text.includes('le minerale')) {
     return <CupSoda size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+  }
+  if (text.includes('coklat') || text.includes('cokelat') || text.includes('keju') || text.includes('chees') || text.includes('biskuit') || text.includes('cracker') || text.includes('topping') || text.includes('wafer') || text.includes('snack') || text.includes('keripik') || text.includes('chiki')) {
+    return <Cookie size={size} strokeWidth={2} className={className} aria-hidden="true" />;
   }
   if (text.includes('minyak') || text.includes('kecap') || text.includes('saos') || text.includes('saus') || text.includes('cair') || text.includes('madu')) {
     return <Droplets size={size} strokeWidth={2} className={className} aria-hidden="true" />;
@@ -265,12 +273,6 @@ export function ProductSemanticIcon({
   }
   if (text.includes('permen') || text.includes('gula') || text.includes('manis')) {
     return <Candy size={size} strokeWidth={2} className={className} aria-hidden="true" />;
-  }
-  if (text.includes('coklat') || text.includes('cokelat') || text.includes('keju') || text.includes('biskuit') || text.includes('topping') || text.includes('wafer') || text.includes('snack') || text.includes('keripik') || text.includes('chiki')) {
-    return <Cookie size={size} strokeWidth={2} className={className} aria-hidden="true" />;
-  }
-  if (text.includes('mie') || text.includes('indomie') || text.includes('soto') || text.includes('bakso') || text.includes('kuah') || text.includes('bubur')) {
-    return <Soup size={size} strokeWidth={2} className={className} aria-hidden="true" />;
   }
   if (text.includes('ayam') || text.includes('sosis') || text.includes('nugget')) {
     return <Drumstick size={size} strokeWidth={2} className={className} aria-hidden="true" />;

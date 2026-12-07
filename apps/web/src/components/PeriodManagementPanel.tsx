@@ -396,7 +396,7 @@ export function PeriodManagementPanel({ payload, ledgerEvents, catalog, serverDa
       </div>
 
       <div style={panelStyle}>
-        <h2 style={{ fontSize: "16px", fontWeight: 900 }}>Koreksi Catatan</h2>
+        <h2 style={{ fontSize: "16px", fontWeight: 700 }}>Koreksi Catatan</h2>
         <p style={{ fontSize: "12px", color: "var(--muted)", margin: "4px 0 12px", lineHeight: 1.45 }}>
           Perbaiki nominal atau jumlah tanpa menghapus catatan lama.
         </p>
@@ -462,7 +462,7 @@ export function PeriodManagementPanel({ payload, ledgerEvents, catalog, serverDa
           ))}
         </div>}
       </div>
-      {formError && <p role="alert" style={{ color: "var(--red)", fontSize: "12px", fontWeight: 750 }}>{formError}</p>}
+      {formError && <p role="alert" style={{ color: "var(--red)", fontSize: "12px", fontWeight: 600 }}>{formError}</p>}
     </section>
   );
 }

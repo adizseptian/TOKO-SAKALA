@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useWindowVirtualizer } from '@tanstack/react-virtual';
 
 export interface VirtualizedCardStackProps<T> {
@@ -13,25 +13,42 @@ export interface VirtualizedCardStackProps<T> {
 
 /**
  * VirtualizedCardStack: Powered by @tanstack/react-virtual useWindowVirtualizer.
- * Renders long product/stock lists (>24 items) smoothly at 60FPS while keeping
- * natural document scrolling and zero horizontal overflow.
+ * Tracks live container offsetTop via ResizeObserver so dynamic toolbars/headers
+ * above the list never cause scroll drift.
  */
 export function VirtualizedCardStack<T>({
   items,
   getKey,
   renderItem,
   estimateSize = 112,
-  overscan = 6,
+  overscan = 8,
   gap = 10,
   className = '',
 }: VirtualizedCardStackProps<T>) {
   const listRef = useRef<HTMLDivElement | null>(null);
+  const [scrollMargin, setScrollMargin] = useState(0);
+
+  useLayoutEffect(() => {
+    const el = listRef.current;
+    if (!el) return;
+
+    const measureMargin = () => {
+      const nextMargin = el.getBoundingClientRect().top + window.scrollY;
+      setScrollMargin((prev) => (Math.abs(prev - nextMargin) > 1 ? nextMargin : prev));
+    };
+
+    measureMargin();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measureMargin);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [items.length]);
 
   const virtualizer = useWindowVirtualizer({
     count: items.length,
     estimateSize: () => estimateSize + gap,
     overscan,
-    scrollMargin: listRef.current?.offsetTop ?? 0,
+    scrollMargin,
   });
 
   const virtualRows = virtualizer.getVirtualItems();

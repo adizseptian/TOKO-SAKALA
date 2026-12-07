@@ -1,12 +1,17 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
 import {
   AlertCircle,
+  ArrowRight,
+  Bug,
   Calendar,
   ChevronRight,
+  Clock,
   HandCoins,
+  PackageX,
   Plus,
   Receipt,
+  SearchX,
   ShoppingBag,
   Wallet,
 } from 'lucide-react';
@@ -15,6 +20,8 @@ import { calculatePurchasePreview } from '@/engine/v1/purchase-preview';
 import { extractPackUnitLabel } from '@/utils/catalogUnits';
 import { toLocalDateKey } from '@/utils/localDate';
 import { ResponsiveSheet } from '../ResponsiveSheet';
+import { SearchableCombobox } from '../micro/SearchableCombobox';
+import { InteractiveSaveIcon } from '../icons/SolarIcons';
 import {
   BENTO_ICON_SPRING,
   CategorySemanticIcon,
@@ -25,11 +32,18 @@ import {
 
 export type CatatSheetMode = 'BELANJA' | 'BIAYA' | 'PEMASUKAN' | 'RUSAK' | 'PRIVE';
 
+export interface CatatProductStockInfo {
+  availableUnits: number;
+  latestUnitCost?: number | null;
+}
+
 export interface CatatBottomSheetProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   initialMode?: CatatSheetMode;
+  initialProductId?: string | null;
   catalog: CatalogProduct[];
+  stockByProduct?: Map<string, CatatProductStockInfo>;
   canMutate: boolean;
   isSyncing: boolean;
   onSaveQuickPurchase: (params: {
@@ -92,7 +106,13 @@ const INCOME_PRESETS = [
   'Lainnya',
 ];
 
-const DAMAGE_REASONS = ['Kedaluwarsa', 'Kemasan Pecah', 'Hama / Jamur', 'Hilang'];
+const DAMAGE_REASONS = [
+  { key: 'Kedaluwarsa', label: 'Kedaluwarsa', caption: 'Lewat tanggal', Icon: Clock },
+  { key: 'Kemasan Pecah', label: 'Pecah / Sobek', caption: 'Jebol fisik', Icon: PackageX },
+  { key: 'Hama / Jamur', label: 'Hama / Jamur', caption: 'Gigitan / lembap', Icon: Bug },
+  { key: 'Hilang', label: 'Hilang / Susut', caption: 'Selisih rak', Icon: SearchX },
+] as const;
+
 const PRIVE_PRESETS = [50_000, 100_000, 200_000, 500_000];
 
 const fmtId = (n: number) => new Intl.NumberFormat('id-ID').format(Math.max(0, Math.round(n)));
@@ -101,7 +121,9 @@ export function CatatBottomSheet({
   open,
   onOpenChange,
   initialMode = 'BELANJA',
+  initialProductId = null,
   catalog,
+  stockByProduct,
   canMutate,
   isSyncing,
   onSaveQuickPurchase,
@@ -117,41 +139,71 @@ export function CatatBottomSheet({
   const [dateKey, setDateKey] = useState(() => toLocalDateKey());
   const [notes, setNotes] = useState('');
 
-  // Belanja & Rusak product choice
-  const frequentProducts = useMemo(() => catalog.slice(0, 8), [catalog]);
   const [selectedProductId, setSelectedProductId] = useState<string>('');
   const [purchaseQty, setPurchaseQty] = useState(1);
   const [purchaseUnit, setPurchaseUnit] = useState<'kemasan' | 'pcs'>('kemasan');
   const [purchaseSource, setPurchaseSource] = useState<'SETORAN' | 'PRIBADI'>('SETORAN');
 
-  // Biaya operasional state (custom input + quick preset)
   const [expenseTitle, setExpenseTitle] = useState('');
   const [expenseSource, setExpenseSource] = useState<'LACI' | 'PRIBADI'>('LACI');
 
-  // Pemasukan lain state (custom input + quick preset + qty)
   const [incomeTitle, setIncomeTitle] = useState('');
   const [incomeQty, setIncomeQty] = useState(1);
 
-  // Rusak state
   const [damageQty, setDamageQty] = useState(1);
-  const [damageReason, setDamageReason] = useState('Kedaluwarsa');
+  const [damageReason, setDamageReason] = useState<string>('Kedaluwarsa');
+
+  const wasOpenRef = useRef(false);
 
   useEffect(() => {
-    if (open) {
-      setMode(initialMode);
-      setAmountStr('');
-      setNotes('');
-      setDateKey(toLocalDateKey());
-      setPurchaseQty(1);
-      setDamageQty(1);
-      setExpenseTitle('');
-      setIncomeTitle('');
-      setIncomeQty(1);
-      if (catalog.length > 0 && (!selectedProductId || !catalog.some((c) => c.id === selectedProductId))) {
-        setSelectedProductId(catalog[0].id);
+    const justOpened = open && !wasOpenRef.current;
+    wasOpenRef.current = open;
+    if (!justOpened) return;
+
+    setMode(initialMode);
+    setAmountStr('');
+    setNotes('');
+    setDateKey(toLocalDateKey());
+    setPurchaseQty(1);
+    setDamageQty(1);
+    setExpenseTitle('');
+    setIncomeTitle('');
+    setIncomeQty(1);
+
+    if (catalog.length > 0) {
+      if (initialProductId && catalog.some((c) => c.id === initialProductId)) {
+        setSelectedProductId(initialProductId);
+      } else if (initialMode === 'RUSAK' && stockByProduct) {
+        const firstWithStock = catalog.find(
+          (c) => (stockByProduct.get(c.id)?.availableUnits ?? 0) > 0
+        );
+        setSelectedProductId((firstWithStock ?? catalog[0]).id);
+      } else {
+        setSelectedProductId((prev) =>
+          prev && catalog.some((c) => c.id === prev) ? prev : catalog[0].id
+        );
       }
     }
-  }, [open, initialMode, catalog, selectedProductId]);
+  }, [open, initialMode, initialProductId, catalog, stockByProduct]);
+
+  useEffect(() => {
+    if (catalog.length > 0 && (!selectedProductId || !catalog.some((c) => c.id === selectedProductId))) {
+      setSelectedProductId(catalog[0].id);
+    }
+  }, [catalog, selectedProductId]);
+
+  const frequentProducts = useMemo(() => {
+    if (mode === 'RUSAK' && stockByProduct) {
+      return [...catalog]
+        .sort((a, b) => {
+          const aHas = (stockByProduct.get(a.id)?.availableUnits ?? 0) > 0 ? 1 : 0;
+          const bHas = (stockByProduct.get(b.id)?.availableUnits ?? 0) > 0 ? 1 : 0;
+          return bHas - aHas;
+        })
+        .slice(0, 8);
+    }
+    return catalog.slice(0, 8);
+  }, [catalog, mode, stockByProduct]);
 
   const selectedProduct = useMemo(
     () => catalog.find((c) => c.id === selectedProductId) ?? catalog[0] ?? null,
@@ -176,6 +228,49 @@ export function CatatBottomSheet({
     });
   }, [mode, selectedProduct, totalPurchaseUnits, numericAmount]);
 
+  // Read-only stock & causal loss preview for RUSAK mode (derived strictly from engine stockByProduct)
+  const hasKnownStockMap = Boolean(stockByProduct);
+  const damageAvail = selectedProduct && stockByProduct
+    ? (stockByProduct.get(selectedProduct.id)?.availableUnits ?? 0)
+    : 0;
+  const effectiveDamageQty = hasKnownStockMap
+    ? (damageAvail > 0 ? Math.min(Math.max(1, damageQty), damageAvail) : 0)
+    : Math.max(1, damageQty);
+  const damageUnitCost = selectedProduct
+    ? (stockByProduct?.get(selectedProduct.id)?.latestUnitCost
+      ?? (selectedProduct.costPerPack !== null && selectedProduct.packSize > 0
+        ? Math.floor(selectedProduct.costPerPack / selectedProduct.packSize)
+        : null))
+    : null;
+  const estDamageLoss = effectiveDamageQty > 0 && damageUnitCost !== null
+    ? effectiveDamageQty * damageUnitCost
+    : null;
+  const nextAvailAfterDamage = Math.max(0, damageAvail - effectiveDamageQty);
+  const hasAnyAvailableStock = useMemo(
+    () => !stockByProduct || catalog.some((p) => (stockByProduct.get(p.id)?.availableUnits ?? 0) > 0),
+    [catalog, stockByProduct]
+  );
+
+  const damageComboboxOptions = useMemo(
+    () =>
+      catalog.map((p) => {
+        const prodAvail = stockByProduct?.get(p.id)?.availableUnits ?? 0;
+        const hasStock = !stockByProduct || prodAvail > 0;
+        return {
+          value: p.id,
+          label: p.name,
+          meta: p.category || 'Toko',
+          category: p.category,
+          iconName: p.name,
+          rightMeta: stockByProduct
+            ? (prodAvail <= 0 ? 'Habis' : `${prodAvail} pcs`)
+            : undefined,
+          isOutOfStock: !hasStock,
+        };
+      }),
+    [catalog, stockByProduct]
+  );
+
   const handleMultiplyThousand = () => {
     if (numericAmount === 0) {
       setAmountStr('1000');
@@ -195,9 +290,24 @@ export function CatatBottomSheet({
     if (mode === 'BELANJA') return Boolean(selectedProduct) && numericAmount > 0 && purchaseQty >= 1;
     if (mode === 'BIAYA') return Boolean(expenseTitle.trim()) && numericAmount > 0;
     if (mode === 'PEMASUKAN') return Boolean(incomeTitle.trim()) && numericAmount > 0 && incomeQty >= 1;
-    if (mode === 'RUSAK') return Boolean(selectedProduct) && damageQty >= 1;
+    if (mode === 'RUSAK') {
+      return Boolean(selectedProduct) && (!hasKnownStockMap || (damageAvail > 0 && effectiveDamageQty >= 1));
+    }
     return numericAmount > 0;
-  }, [canMutate, isSyncing, mode, selectedProduct, numericAmount, purchaseQty, expenseTitle, incomeTitle, incomeQty, damageQty]);
+  }, [
+    canMutate,
+    isSyncing,
+    mode,
+    selectedProduct,
+    numericAmount,
+    purchaseQty,
+    expenseTitle,
+    incomeTitle,
+    incomeQty,
+    hasKnownStockMap,
+    damageAvail,
+    effectiveDamageQty,
+  ]);
 
   const handleSubmit = async () => {
     if (!canSubmit) return;
@@ -235,7 +345,7 @@ export function CatatBottomSheet({
     } else if (mode === 'RUSAK' && selectedProduct) {
       ok = await onSaveDamage({
         productId: selectedProduct.id,
-        quantity: damageQty,
+        quantity: effectiveDamageQty,
         reason: notes.trim() ? `${damageReason} · ${notes.trim()}` : damageReason,
         occurredAt,
       });
@@ -262,13 +372,45 @@ export function CatatBottomSheet({
 
   const totalOtherIncomePreview = numericAmount * Math.max(1, incomeQty);
 
+  const sheetTitle = mode === 'RUSAK' ? 'Catat Barang Rusak' : 'Catat Transaksi';
+  const sheetDescription =
+    mode === 'RUSAK'
+      ? 'Pengurangan stok rusak di rak'
+      : 'Catat belanja restok, biaya operasional, pemasukan lain, barang rusak, atau prive.';
+
+  const stickyFooter = (
+    <div className="catat-sticky-footer">
+      {mode === 'RUSAK' && (
+        <p className="catat-footer-micro-note">
+          Mengurangi stok fisik &amp; dicatat sebagai rugi modal di Laporan (tidak memotong tagihan setoran kasir).
+        </p>
+      )}
+      <button
+        type="button"
+        className="catat-submit-cta"
+        disabled={!canSubmit}
+        onClick={handleSubmit}
+      >
+        <InteractiveSaveIcon size={17} active={isSyncing} />
+        <span>
+          {isSyncing
+            ? 'Menyimpan...'
+            : mode === 'RUSAK'
+            ? 'Simpan Barang Rusak'
+            : 'Simpan'}
+        </span>
+      </button>
+    </div>
+  );
+
   return (
     <ResponsiveSheet
       open={open}
       onOpenChange={onOpenChange}
-      title="Catat transaksi"
-      description="Catat belanja restok, biaya operasional, pemasukan lain, barang rusak, atau pengambilan pemilik."
+      title={sheetTitle}
+      description={sheetDescription}
       snapPoints={[0.92, 1]}
+      footer={stickyFooter}
     >
       <div className="catat-sheet-stack">
         {/* 5 Segmented Mode Tabs with shared-layout sliding pill */}
@@ -312,406 +454,554 @@ export function CatatBottomSheet({
             exit={{ opacity: 0, y: -4 }}
             transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
           >
-        {/* Giant Nominal Input Card (Belanja, Biaya, Pemasukan, Prive) */}
-        {mode !== 'RUSAK' ? (
-          <div className="catat-nominal-card">
-            <div className="catat-nominal-input-row">
-              <span className="catat-nominal-rp">Rp</span>
-              <input
-                type="text"
-                inputMode="numeric"
-                aria-label={mode === 'PEMASUKAN' ? 'Nominal per kali pemasukan' : 'Nominal transaksi'}
-                className="catat-nominal-input tabular-nums"
-                placeholder="0"
-                value={numericAmount > 0 ? fmtId(numericAmount) : ''}
-                onChange={(e) => setAmountStr(e.target.value.replace(/\D/g, ''))}
-              />
-            </div>
-            <button
-              type="button"
-              className="catat-thousand-pill"
-              onClick={handleMultiplyThousand}
-              aria-label="Tambah tiga nol ribuan"
-            >
-              000
-            </button>
-          </div>
-        ) : (
-          /* Barang Rusak Qty Stepper Card */
-          <div className="catat-nominal-card">
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-              <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--muted)' }}>Jumlah Barang Rusak</span>
-              <strong className="tabular-nums" style={{ fontSize: '26px', fontWeight: 800, color: 'var(--ink)' }}>
-                {damageQty} pcs
-              </strong>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <button
-                type="button"
-                className="catat-qty-circle-btn"
-                aria-label="Kurangi jumlah rusak"
-                onClick={() => setDamageQty((q) => Math.max(1, q - 1))}
-              >
-                −
-              </button>
-              <button
-                type="button"
-                className="catat-qty-circle-btn"
-                aria-label="Tambah jumlah rusak"
-                onClick={() => setDamageQty((q) => q + 1)}
-              >
-                +
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* BELANJA / RUSAK: 4x2 Frequent Grid */}
-        {(mode === 'BELANJA' || mode === 'RUSAK') && (
-          <>
-            <div className="catat-section-head">
-              <span className="catat-section-kicker">SERING DIPAKAI</span>
-              <button
-                type="button"
-                className="catat-inline-link"
-                onClick={() => {
-                  onOpenChange(false);
-                  onOpenAddProduct();
-                }}
-              >
-                <Plus size={14} />
-                <span>Produk Baru</span>
-              </button>
-            </div>
-
-            {frequentProducts.length > 0 ? (
-              <div className="catat-quick-grid">
-                {frequentProducts.map((prod, idx) => {
-                  const isSel = selectedProduct?.id === prod.id;
-                  const toneColors = ['#D97706', '#DC2626', '#059669', '#5B38F5'];
-                  const iconColor = toneColors[idx % toneColors.length];
-                  return (
-                    <button
-                      key={prod.id}
-                      type="button"
-                      className={`catat-quick-tile ${isSel ? 'active' : ''}`}
-                      aria-pressed={isSel}
-                      onClick={() => setSelectedProductId(prod.id)}
-                    >
-                      <span
-                        className="catat-quick-tile-icon"
-                        style={{ color: isSel ? 'var(--brand-tint-text)' : iconColor }}
-                      >
-                        <ProductSemanticIcon name={prod.name} category={prod.category} size={20} />
-                      </span>
-                      <span className="catat-quick-tile-name">{prod.name}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="catat-empty-catalog-box">
-                <span>Belum ada barang di katalog.</span>
+            {/* Giant Nominal Input Card (Belanja, Biaya, Pemasukan, Prive) */}
+            {mode !== 'RUSAK' ? (
+              <div className="catat-nominal-card">
+                <div className="catat-nominal-input-row">
+                  <span className="catat-nominal-rp">Rp</span>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    aria-label={mode === 'PEMASUKAN' ? 'Nominal per kali pemasukan' : 'Nominal transaksi'}
+                    className="catat-nominal-input tabular-nums"
+                    placeholder="0"
+                    value={numericAmount > 0 ? fmtId(numericAmount) : ''}
+                    onChange={(e) => setAmountStr(e.target.value.replace(/\D/g, ''))}
+                  />
+                </div>
                 <button
                   type="button"
-                  className="btn btn-primary"
-                  onClick={() => {
-                    onOpenChange(false);
-                    onOpenAddProduct();
-                  }}
+                  className="catat-thousand-pill"
+                  onClick={handleMultiplyThousand}
+                  aria-label="Tambah tiga nol ribuan"
                 >
-                  + Tambah Produk Pertama
+                  000
                 </button>
               </div>
-            )}
-
-            {/* Full-width Semua Kategori / Mode Keranjang Pill */}
-            <button
-              type="button"
-              className="catat-all-categories-pill"
-              onClick={() => {
-                onOpenChange(false);
-                onOpenFullShoppingCart();
-              }}
-            >
-              <span className="catat-all-cat-left">
-                <span className="catat-all-cat-icon">
-                  <CategorySemanticIcon category="Semua" size={17} />
-                </span>
-                <span>{mode === 'BELANJA' ? 'Semua kategori & keranjang banyak' : 'Semua barang di katalog'}</span>
-              </span>
-              <span className="catat-all-cat-right">
-                <span className="catat-count-badge tabular-nums">{catalog.length}</span>
-                <ChevronRight size={16} />
-              </span>
-            </button>
-
-            {mode === 'BELANJA' && selectedProduct && (
-              <div className="catat-detail-strip">
-                <div className="catat-detail-row">
-                  <div className="catat-stepper-inline">
-                    <button
-                      type="button"
-                      className="catat-mini-step"
-                      aria-label="Kurangi jumlah beli"
-                      onClick={() => setPurchaseQty((q) => Math.max(1, q - 1))}
-                    >
-                      −
-                    </button>
-                    <span className="tabular-nums catat-mini-val">{purchaseQty}</span>
-                    <button
-                      type="button"
-                      className="catat-mini-step"
-                      aria-label="Tambah jumlah beli"
-                      onClick={() => setPurchaseQty((q) => q + 1)}
-                    >
-                      +
-                    </button>
+            ) : (
+              /* Barang Rusak Causal Specimen & Stepper Bento Card */
+              selectedProduct && (
+                <div className="catat-damage-hero-card">
+                  <div className="catat-damage-specimen-head">
+                    <div className="catat-damage-specimen-left">
+                      <div className="product-medallion" style={{ width: '40px', height: '40px', borderRadius: '12px' }}>
+                        <ProductSemanticIcon name={selectedProduct.name} category={selectedProduct.category} size={20} />
+                      </div>
+                      <div style={{ minWidth: 0 }}>
+                        <div className="catat-damage-specimen-name">{selectedProduct.name}</div>
+                        <div className="catat-damage-specimen-meta tabular-nums">
+                          {selectedProduct.category || 'Toko'}
+                          {damageUnitCost !== null ? ` · Modal Rp ${fmtId(damageUnitCost)}/pcs` : ' · Modal belum diketahui'}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="catat-damage-loss-col">
+                      <span className="catat-damage-loss-label">Estimasi Rugi</span>
+                      <strong
+                        className="catat-damage-loss-val tabular-nums"
+                        style={{ color: estDamageLoss !== null ? 'var(--red)' : 'var(--muted)' }}
+                      >
+                        {estDamageLoss !== null ? `-Rp ${fmtId(estDamageLoss)}` : '—'}
+                      </strong>
+                    </div>
                   </div>
 
-                  <div className="catat-chip-pair">
-                    <button
-                      type="button"
-                      className={`catat-pill-chip ${purchaseUnit === 'kemasan' ? 'active' : ''}`}
-                      aria-pressed={purchaseUnit === 'kemasan'}
-                      onClick={() => setPurchaseUnit('kemasan')}
-                    >
-                      {extractPackUnitLabel(selectedProduct.unit)} ({selectedProduct.packSize})
-                    </button>
-                    <button
-                      type="button"
-                      className={`catat-pill-chip ${purchaseUnit === 'pcs' ? 'active' : ''}`}
-                      aria-pressed={purchaseUnit === 'pcs'}
-                      onClick={() => setPurchaseUnit('pcs')}
-                    >
-                      Pcs
-                    </button>
+                  {hasKnownStockMap && (
+                    <div className="damage-transition-bar">
+                      <div style={{ display: 'flex', flexDirection: 'column' }}>
+                        <span style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 600 }}>Tercatat</span>
+                        <strong className="tabular-nums" style={{ fontSize: '13px', color: 'var(--ink)' }}>
+                          {damageAvail} pcs
+                        </strong>
+                      </div>
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          color: damageAvail > 0 ? 'var(--red)' : 'var(--muted)',
+                          fontWeight: 700,
+                          fontSize: '12px',
+                        }}
+                        className="tabular-nums"
+                      >
+                        <span>-{effectiveDamageQty} rusak</span>
+                        <ArrowRight size={12} style={{ marginLeft: '4px' }} />
+                      </div>
+                      <div style={{ display: 'flex', flexDirection: 'column', textAlign: 'right' }}>
+                        <span style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 600 }}>Sisa Baru</span>
+                        <strong
+                          className="tabular-nums"
+                          style={{ fontSize: '13px', color: nextAvailAfterDamage === 0 ? 'var(--red)' : 'var(--ink)' }}
+                        >
+                          {nextAvailAfterDamage} pcs
+                        </strong>
+                      </div>
+                    </div>
+                  )}
+
+                  {hasKnownStockMap && damageAvail <= 0 && (
+                    <div role="alert" className="catat-damage-empty-alert">
+                      {hasAnyAvailableStock
+                        ? 'Stok barang ini 0 pcs. Pilih barang lain yang masih memiliki stok.'
+                        : 'Belum ada stok tersedia di toko. Catat belanja atau stok awal terlebih dahulu.'}
+                    </div>
+                  )}
+
+                  <div className="catat-damage-qty-row">
+                    <div className="catat-stepper-inline">
+                      <button
+                        type="button"
+                        className="catat-qty-circle-btn"
+                        aria-label="Kurangi jumlah rusak"
+                        disabled={(hasKnownStockMap && damageAvail <= 0) || effectiveDamageQty <= 1}
+                        onClick={() => setDamageQty((q) => Math.max(1, q - 1))}
+                      >
+                        −
+                      </button>
+                      <span className="tabular-nums catat-damage-qty-readout">
+                        {effectiveDamageQty} pcs
+                      </span>
+                      <button
+                        type="button"
+                        className="catat-qty-circle-btn"
+                        aria-label="Tambah jumlah rusak"
+                        disabled={hasKnownStockMap && (damageAvail <= 0 || effectiveDamageQty >= damageAvail)}
+                        onClick={() =>
+                          setDamageQty((q) =>
+                            hasKnownStockMap ? Math.min(damageAvail, q + 1) : q + 1
+                          )
+                        }
+                      >
+                        +
+                      </button>
+                    </div>
+
+                    <div className="catat-damage-quick-adds">
+                      {[1, 5, 10].map((addVal) => {
+                        const atMax = hasKnownStockMap && (damageAvail <= 0 || effectiveDamageQty >= damageAvail);
+                        return (
+                          <button
+                            key={addVal}
+                            type="button"
+                            className="catat-damage-quick-btn tabular-nums"
+                            disabled={atMax}
+                            onClick={() =>
+                              setDamageQty((q) =>
+                                hasKnownStockMap ? Math.min(damageAvail, q + addVal) : q + addVal
+                              )
+                            }
+                          >
+                            +{addVal}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                 </div>
+              )
+            )}
 
-                {purchasePreview && (
-                  <div className="catat-pack-preview-pill">
-                    <span className="tabular-nums">
-                      {purchaseUnit === 'kemasan' && unitsPerPack > 1
-                        ? `${purchaseQty} × ${unitsPerPack} = ${purchasePreview.totalUnits} pcs`
-                        : `${purchasePreview.totalUnits} pcs masuk stok`}
-                    </span>
-                    {numericAmount > 0 ? (
-                      <strong className="tabular-nums" style={{ color: 'var(--ink)' }}>
-                        Modal ± Rp {fmtId(purchasePreview.unitCostRounded)}/pcs
-                      </strong>
-                    ) : selectedProduct.sellingPricePerUnit > 0 ? (
-                      <span className="tabular-nums">
-                        Jual Rp {fmtId(selectedProduct.sellingPricePerUnit)}/pcs
-                      </span>
-                    ) : null}
+            {/* BELANJA / RUSAK: 4x2 Frequent Grid */}
+            {(mode === 'BELANJA' || mode === 'RUSAK') && (
+              <>
+                <div className="catat-section-head">
+                  <span className="catat-section-kicker">
+                    {mode === 'RUSAK' ? 'Pilih barang rusak' : 'Sering dipakai'}
+                  </span>
+                  <button
+                    type="button"
+                    className="catat-inline-link"
+                    onClick={() => {
+                      onOpenChange(false);
+                      onOpenAddProduct();
+                    }}
+                  >
+                    <Plus size={14} />
+                    <span>Produk Baru</span>
+                  </button>
+                </div>
+
+                {frequentProducts.length > 0 ? (
+                  <div className="catat-quick-grid">
+                    {frequentProducts.map((prod, idx) => {
+                      const isSel = selectedProduct?.id === prod.id;
+                      const toneColors = ['var(--amber)', 'var(--red)', 'var(--green)', 'var(--blue)'];
+                      const iconColor = toneColors[idx % toneColors.length];
+                      const prodAvail = stockByProduct?.get(prod.id)?.availableUnits ?? 0;
+                      const isZeroInDamage = mode === 'RUSAK' && hasKnownStockMap && prodAvail <= 0;
+                      return (
+                        <button
+                          key={prod.id}
+                          type="button"
+                          className={`catat-quick-tile ${isSel ? 'active' : ''} ${isZeroInDamage ? 'is-muted' : ''}`}
+                          aria-pressed={isSel}
+                          onClick={() => {
+                            setSelectedProductId(prod.id);
+                            setDamageQty(1);
+                          }}
+                        >
+                          <span
+                            className="catat-quick-tile-icon"
+                            style={{ color: isSel ? 'var(--brand-tint-text)' : iconColor }}
+                          >
+                            <ProductSemanticIcon name={prod.name} category={prod.category} size={20} />
+                          </span>
+                          <span className="catat-quick-tile-name">{prod.name}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="catat-empty-catalog-box">
+                    <span>Belum ada barang di katalog.</span>
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      onClick={() => {
+                        onOpenChange(false);
+                        onOpenAddProduct();
+                      }}
+                    >
+                      + Tambah Produk Pertama
+                    </button>
                   </div>
                 )}
 
+                {/* Full-width Picker: Belanja -> Shopping Cart, Rusak -> SearchableCombobox */}
+                {mode === 'BELANJA' ? (
+                  <button
+                    type="button"
+                    className="catat-all-categories-pill"
+                    onClick={() => {
+                      onOpenChange(false);
+                      onOpenFullShoppingCart();
+                    }}
+                  >
+                    <span className="catat-all-cat-left">
+                      <span className="catat-all-cat-icon">
+                        <CategorySemanticIcon category="Semua" size={17} />
+                      </span>
+                      <span>Semua kategori &amp; keranjang banyak</span>
+                    </span>
+                    <span className="catat-all-cat-right">
+                      <span className="catat-count-badge tabular-nums">{catalog.length}</span>
+                      <ChevronRight size={16} />
+                    </span>
+                  </button>
+                ) : (
+                  catalog.length > 0 && (
+                    <SearchableCombobox
+                      id="catat-dmg-prod"
+                      value={selectedProduct?.id || ''}
+                      onChange={(val) => {
+                        setSelectedProductId(val);
+                        setDamageQty(1);
+                      }}
+                      options={damageComboboxOptions}
+                      sheetTitle="Pilih Barang Rusak"
+                      sheetDescription="Cari dari seluruh katalog barang toko beserta sisa stoknya."
+                      searchPlaceholder="Cari nama atau kategori barang..."
+                      ariaLabel="Semua barang di katalog"
+                      zIndex={12080}
+                      renderTrigger={({ openPicker, isOpen }) => (
+                        <button
+                          id="catat-dmg-prod"
+                          type="button"
+                          className="catat-all-categories-pill"
+                          aria-haspopup="dialog"
+                          aria-expanded={isOpen}
+                          onClick={openPicker}
+                        >
+                          <span className="catat-all-cat-left">
+                            <span className="catat-all-cat-icon">
+                              <CategorySemanticIcon category="Semua" size={17} />
+                            </span>
+                            <span>Cari dari semua barang di katalog</span>
+                          </span>
+                          <span className="catat-all-cat-right">
+                            <span className="catat-count-badge tabular-nums">{catalog.length}</span>
+                            <ChevronRight size={16} />
+                          </span>
+                        </button>
+                      )}
+                    />
+                  )
+                )}
+
+                {mode === 'BELANJA' && selectedProduct && (
+                  <div className="catat-detail-strip">
+                    <div className="catat-detail-row">
+                      <div className="catat-stepper-inline">
+                        <button
+                          type="button"
+                          className="catat-mini-step"
+                          aria-label="Kurangi jumlah beli"
+                          onClick={() => setPurchaseQty((q) => Math.max(1, q - 1))}
+                        >
+                          −
+                        </button>
+                        <span className="tabular-nums catat-mini-val">{purchaseQty}</span>
+                        <button
+                          type="button"
+                          className="catat-mini-step"
+                          aria-label="Tambah jumlah beli"
+                          onClick={() => setPurchaseQty((q) => q + 1)}
+                        >
+                          +
+                        </button>
+                      </div>
+
+                      <div className="catat-chip-pair">
+                        <button
+                          type="button"
+                          className={`catat-pill-chip ${purchaseUnit === 'kemasan' ? 'active' : ''}`}
+                          aria-pressed={purchaseUnit === 'kemasan'}
+                          onClick={() => setPurchaseUnit('kemasan')}
+                        >
+                          {extractPackUnitLabel(selectedProduct.unit)} ({selectedProduct.packSize})
+                        </button>
+                        <button
+                          type="button"
+                          className={`catat-pill-chip ${purchaseUnit === 'pcs' ? 'active' : ''}`}
+                          aria-pressed={purchaseUnit === 'pcs'}
+                          onClick={() => setPurchaseUnit('pcs')}
+                        >
+                          Pcs
+                        </button>
+                      </div>
+                    </div>
+
+                    {purchasePreview && (
+                      <div className="catat-pack-preview-pill">
+                        <span className="tabular-nums">
+                          {purchaseUnit === 'kemasan' && unitsPerPack > 1
+                            ? `${purchaseQty} × ${unitsPerPack} = ${purchasePreview.totalUnits} pcs`
+                            : `${purchasePreview.totalUnits} pcs masuk stok`}
+                        </span>
+                        {numericAmount > 0 ? (
+                          <strong className="tabular-nums" style={{ color: 'var(--ink)' }}>
+                            Modal ± Rp {fmtId(purchasePreview.unitCostRounded)}/pcs
+                          </strong>
+                        ) : selectedProduct.sellingPricePerUnit > 0 ? (
+                          <span className="tabular-nums">
+                            Jual Rp {fmtId(selectedProduct.sellingPricePerUnit)}/pcs
+                          </span>
+                        ) : null}
+                      </div>
+                    )}
+
+                    <div className="catat-chip-pair" style={{ width: '100%' }}>
+                      <button
+                        type="button"
+                        className={`catat-pill-chip flex-1 ${purchaseSource === 'SETORAN' ? 'active' : ''}`}
+                        aria-pressed={purchaseSource === 'SETORAN'}
+                        onClick={() => setPurchaseSource('SETORAN')}
+                      >
+                        Uang Toko
+                      </button>
+                      <button
+                        type="button"
+                        className={`catat-pill-chip flex-1 ${purchaseSource === 'PRIBADI' ? 'active' : ''}`}
+                        aria-pressed={purchaseSource === 'PRIBADI'}
+                        onClick={() => setPurchaseSource('PRIBADI')}
+                      >
+                        Uang Pribadi
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {mode === 'RUSAK' && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    <span className="catat-section-kicker">Alasan kerusakan</span>
+                    <div className="catat-damage-reason-grid">
+                      {DAMAGE_REASONS.map(({ key, label, caption, Icon }) => {
+                        const isSel = damageReason === key;
+                        return (
+                          <button
+                            key={key}
+                            type="button"
+                            className={`catat-damage-reason-card ${isSel ? 'active' : ''}`}
+                            aria-pressed={isSel}
+                            onClick={() => setDamageReason(key)}
+                          >
+                            <Icon size={17} strokeWidth={2} aria-hidden="true" />
+                            <span className="catat-damage-reason-label">{label}</span>
+                            <span className="catat-damage-reason-caption">{caption}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+
+            {/* BIAYA OPERASIONAL: Tulis Bebas + Preset Cepat & Sumber Uang */}
+            {mode === 'BIAYA' && (
+              <>
+                <div className="catat-text-field-card">
+                  <label htmlFor="catat-expense-name" className="catat-text-field-label">
+                    Keterangan Biaya Operasional
+                  </label>
+                  <input
+                    id="catat-expense-name"
+                    type="text"
+                    className="catat-text-input"
+                    placeholder="Tulis biaya, misal: Parkir kurir, Plastik, Gas..."
+                    value={expenseTitle}
+                    onChange={(e) => setExpenseTitle(e.target.value)}
+                  />
+                </div>
+
+                <div className="catat-section-head">
+                  <span className="catat-section-kicker">Pilihan cepat biaya</span>
+                </div>
+                <div className="catat-quick-grid">
+                  {EXPENSE_PRESETS.map((preset, idx) => {
+                    const isSel = expenseTitle.trim().toLowerCase() === preset.toLowerCase();
+                    const toneColors = ['var(--green)', 'var(--amber)', 'var(--red)', 'var(--blue)'];
+                    const iconColor = toneColors[idx % toneColors.length];
+                    return (
+                      <button
+                        key={preset}
+                        type="button"
+                        className={`catat-quick-tile ${isSel ? 'active' : ''}`}
+                        aria-pressed={isSel}
+                        onClick={() => setExpenseTitle(preset)}
+                      >
+                        <span
+                          className="catat-quick-tile-icon"
+                          style={{ color: isSel ? 'var(--brand-tint-text)' : iconColor }}
+                        >
+                          <ExpenseSemanticIcon description={preset} size={18} />
+                        </span>
+                        <span className="catat-quick-tile-name">{preset}</span>
+                      </button>
+                    );
+                  })}
+                </div>
                 <div className="catat-chip-pair" style={{ width: '100%' }}>
                   <button
                     type="button"
-                    className={`catat-pill-chip flex-1 ${purchaseSource === 'SETORAN' ? 'active' : ''}`}
-                    aria-pressed={purchaseSource === 'SETORAN'}
-                    onClick={() => setPurchaseSource('SETORAN')}
+                    className={`catat-pill-chip flex-1 ${expenseSource === 'LACI' ? 'active' : ''}`}
+                    aria-pressed={expenseSource === 'LACI'}
+                    onClick={() => setExpenseSource('LACI')}
                   >
-                    Uang Toko
+                    Laci Kasir (Potong Setoran)
                   </button>
                   <button
                     type="button"
-                    className={`catat-pill-chip flex-1 ${purchaseSource === 'PRIBADI' ? 'active' : ''}`}
-                    aria-pressed={purchaseSource === 'PRIBADI'}
-                    onClick={() => setPurchaseSource('PRIBADI')}
+                    className={`catat-pill-chip flex-1 ${expenseSource === 'PRIBADI' ? 'active' : ''}`}
+                    aria-pressed={expenseSource === 'PRIBADI'}
+                    onClick={() => setExpenseSource('PRIBADI')}
                   >
                     Uang Pribadi
                   </button>
                 </div>
-              </div>
+              </>
             )}
 
-            {mode === 'RUSAK' && (
+            {/* PEMASUKAN LAIN: Tulis Bebas + Preset Cepat & Jumlah Kali */}
+            {mode === 'PEMASUKAN' && (
+              <>
+                <div className="catat-text-field-card">
+                  <label htmlFor="catat-income-name" className="catat-text-field-label">
+                    Sumber Pemasukan Lain
+                  </label>
+                  <input
+                    id="catat-income-name"
+                    type="text"
+                    className="catat-text-input"
+                    placeholder="Tulis pemasukan, misal: Jasa seduh, Kardus bekas..."
+                    value={incomeTitle}
+                    onChange={(e) => setIncomeTitle(e.target.value)}
+                  />
+                </div>
+
+                <div className="catat-section-head">
+                  <span className="catat-section-kicker">Pilihan cepat pemasukan</span>
+                </div>
+                <div className="catat-quick-grid">
+                  {INCOME_PRESETS.map((preset, idx) => {
+                    const isSel = incomeTitle.trim().toLowerCase() === preset.toLowerCase();
+                    const toneColors = ['var(--green)', 'var(--cta-accent)', 'var(--amber)', 'var(--blue)'];
+                    const iconColor = toneColors[idx % toneColors.length];
+                    return (
+                      <button
+                        key={preset}
+                        type="button"
+                        className={`catat-quick-tile ${isSel ? 'active' : ''}`}
+                        aria-pressed={isSel}
+                        onClick={() => setIncomeTitle(preset)}
+                      >
+                        <span
+                          className="catat-quick-tile-icon"
+                          style={{ color: isSel ? 'var(--brand-tint-text)' : iconColor }}
+                        >
+                          <IncomeSemanticIcon name={preset} size={18} />
+                        </span>
+                        <span className="catat-quick-tile-name">{preset}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="catat-detail-strip">
+                  <div className="catat-detail-row">
+                    <span style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--ink)' }}>
+                      Jumlah kali
+                    </span>
+                    <div className="catat-stepper-inline">
+                      <button
+                        type="button"
+                        className="catat-mini-step"
+                        aria-label="Kurangi jumlah kali"
+                        onClick={() => setIncomeQty((q) => Math.max(1, q - 1))}
+                      >
+                        −
+                      </button>
+                      <span className="tabular-nums catat-mini-val">{incomeQty}×</span>
+                      <button
+                        type="button"
+                        className="catat-mini-step"
+                        aria-label="Tambah jumlah kali"
+                        onClick={() => setIncomeQty((q) => q + 1)}
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+                  {numericAmount > 0 && (
+                    <div className="catat-pack-preview-pill">
+                      <span className="tabular-nums">
+                        {incomeQty} × Rp {fmtId(numericAmount)}
+                      </span>
+                      <strong className="tabular-nums" style={{ color: 'var(--green)' }}>
+                        +Rp {fmtId(totalOtherIncomePreview)} masuk kas &amp; setoran
+                      </strong>
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
+
+            {/* PRIVE: Quick Amounts */}
+            {mode === 'PRIVE' && (
               <div className="catat-chip-pair" style={{ flexWrap: 'wrap' }}>
-                {DAMAGE_REASONS.map((r) => (
+                {PRIVE_PRESETS.map((amt) => (
                   <button
-                    key={r}
+                    key={amt}
                     type="button"
-                    className={`catat-pill-chip ${damageReason === r ? 'active' : ''}`}
-                    aria-pressed={damageReason === r}
-                    onClick={() => setDamageReason(r)}
+                    className={`catat-pill-chip ${numericAmount === amt ? 'active' : ''}`}
+                    aria-pressed={numericAmount === amt}
+                    onClick={() => setAmountStr(String(amt))}
                   >
-                    {r}
+                    Rp {fmtId(amt)}
                   </button>
                 ))}
               </div>
             )}
-          </>
-        )}
-
-        {/* BIAYA OPERASIONAL: Tulis Bebas + Preset Cepat & Sumber Uang */}
-        {mode === 'BIAYA' && (
-          <>
-            <div className="catat-text-field-card">
-              <label htmlFor="catat-expense-name" className="catat-text-field-label">
-                Keterangan Biaya Operasional
-              </label>
-              <input
-                id="catat-expense-name"
-                type="text"
-                className="catat-text-input"
-                placeholder="Tulis biaya, misal: Parkir kurir, Plastik, Gas..."
-                value={expenseTitle}
-                onChange={(e) => setExpenseTitle(e.target.value)}
-              />
-            </div>
-
-            <div className="catat-section-head">
-              <span className="catat-section-kicker">PILIH CEPAT BIAYA</span>
-            </div>
-            <div className="catat-quick-grid">
-              {EXPENSE_PRESETS.map((preset, idx) => {
-                const isSel = expenseTitle.trim().toLowerCase() === preset.toLowerCase();
-                const toneColors = ['#059669', '#D97706', '#DC2626', '#5B38F5'];
-                const iconColor = toneColors[idx % toneColors.length];
-                return (
-                  <button
-                    key={preset}
-                    type="button"
-                    className={`catat-quick-tile ${isSel ? 'active' : ''}`}
-                    aria-pressed={isSel}
-                    onClick={() => setExpenseTitle(preset)}
-                  >
-                    <span
-                      className="catat-quick-tile-icon"
-                      style={{ color: isSel ? 'var(--brand-tint-text)' : iconColor }}
-                    >
-                      <ExpenseSemanticIcon description={preset} size={18} />
-                    </span>
-                    <span className="catat-quick-tile-name">{preset}</span>
-                  </button>
-                );
-              })}
-            </div>
-            <div className="catat-chip-pair" style={{ width: '100%' }}>
-              <button
-                type="button"
-                className={`catat-pill-chip flex-1 ${expenseSource === 'LACI' ? 'active' : ''}`}
-                aria-pressed={expenseSource === 'LACI'}
-                onClick={() => setExpenseSource('LACI')}
-              >
-                Laci Kasir (Potong Setoran)
-              </button>
-              <button
-                type="button"
-                className={`catat-pill-chip flex-1 ${expenseSource === 'PRIBADI' ? 'active' : ''}`}
-                aria-pressed={expenseSource === 'PRIBADI'}
-                onClick={() => setExpenseSource('PRIBADI')}
-              >
-                Uang Pribadi
-              </button>
-            </div>
-          </>
-        )}
-
-        {/* PEMASUKAN LAIN: Tulis Bebas + Preset Cepat & Jumlah Kali */}
-        {mode === 'PEMASUKAN' && (
-          <>
-            <div className="catat-text-field-card">
-              <label htmlFor="catat-income-name" className="catat-text-field-label">
-                Sumber Pemasukan Lain
-              </label>
-              <input
-                id="catat-income-name"
-                type="text"
-                className="catat-text-input"
-                placeholder="Tulis pemasukan, misal: Jasa seduh, Kardus bekas..."
-                value={incomeTitle}
-                onChange={(e) => setIncomeTitle(e.target.value)}
-              />
-            </div>
-
-            <div className="catat-section-head">
-              <span className="catat-section-kicker">PILIH CEPAT PEMASUKAN</span>
-            </div>
-            <div className="catat-quick-grid">
-              {INCOME_PRESETS.map((preset, idx) => {
-                const isSel = incomeTitle.trim().toLowerCase() === preset.toLowerCase();
-                const toneColors = ['#059669', '#0D9488', '#D97706', '#5B38F5'];
-                const iconColor = toneColors[idx % toneColors.length];
-                return (
-                  <button
-                    key={preset}
-                    type="button"
-                    className={`catat-quick-tile ${isSel ? 'active' : ''}`}
-                    aria-pressed={isSel}
-                    onClick={() => setIncomeTitle(preset)}
-                  >
-                    <span
-                      className="catat-quick-tile-icon"
-                      style={{ color: isSel ? 'var(--brand-tint-text)' : iconColor }}
-                    >
-                      <IncomeSemanticIcon name={preset} size={18} />
-                    </span>
-                    <span className="catat-quick-tile-name">{preset}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="catat-detail-strip">
-              <div className="catat-detail-row">
-                <span style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--ink)' }}>
-                  Jumlah kali
-                </span>
-                <div className="catat-stepper-inline">
-                  <button
-                    type="button"
-                    className="catat-mini-step"
-                    aria-label="Kurangi jumlah kali"
-                    onClick={() => setIncomeQty((q) => Math.max(1, q - 1))}
-                  >
-                    −
-                  </button>
-                  <span className="tabular-nums catat-mini-val">{incomeQty}×</span>
-                  <button
-                    type="button"
-                    className="catat-mini-step"
-                    aria-label="Tambah jumlah kali"
-                    onClick={() => setIncomeQty((q) => q + 1)}
-                  >
-                    +
-                  </button>
-                </div>
-              </div>
-              {numericAmount > 0 && (
-                <div className="catat-pack-preview-pill">
-                  <span className="tabular-nums">
-                    {incomeQty} × Rp {fmtId(numericAmount)}
-                  </span>
-                  <strong className="tabular-nums" style={{ color: 'var(--green)' }}>
-                    +Rp {fmtId(totalOtherIncomePreview)} masuk kas &amp; setoran
-                  </strong>
-                </div>
-              )}
-            </div>
-          </>
-        )}
-
-        {/* PRIVE: Quick Amounts */}
-        {mode === 'PRIVE' && (
-          <div className="catat-chip-pair" style={{ flexWrap: 'wrap' }}>
-            {PRIVE_PRESETS.map((amt) => (
-              <button
-                key={amt}
-                type="button"
-                className={`catat-pill-chip ${numericAmount === amt ? 'active' : ''}`}
-                aria-pressed={numericAmount === amt}
-                onClick={() => setAmountStr(String(amt))}
-              >
-                Rp {fmtId(amt)}
-              </button>
-            ))}
-          </div>
-        )}
           </motion.div>
         </AnimatePresence>
 
@@ -741,17 +1031,8 @@ export function CatatBottomSheet({
             />
           </div>
         </div>
-
-        {/* Full-Width Simpan CTA */}
-        <button
-          type="button"
-          className="catat-submit-cta"
-          disabled={!canSubmit}
-          onClick={handleSubmit}
-        >
-          {isSyncing ? 'Menyimpan...' : 'Simpan'}
-        </button>
       </div>
     </ResponsiveSheet>
   );
 }
+

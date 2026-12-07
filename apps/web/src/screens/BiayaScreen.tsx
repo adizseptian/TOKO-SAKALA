@@ -272,7 +272,7 @@ export function BiayaScreen({
               className="btn btn-primary"
               onClick={handleSaveExpense}
               disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
-              style={{ minHeight: '46px', width: '100%', fontSize: '13px', fontWeight: 900, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
+              style={{ minHeight: '46px', width: '100%', fontSize: '13px', fontWeight: 600, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
             >
               <InteractiveSaveIcon size={17} active={syncStatus.isSyncing} />
               <span>{syncStatus.isSyncing ? 'Menyimpan...' : 'Simpan Biaya'}</span>
@@ -280,7 +280,7 @@ export function BiayaScreen({
 
             {sortedExpenses.length > 0 && (
               <div style={{ marginTop: '16px', borderTop: '1px solid var(--border-hairline)', paddingTop: '12px' }}>
-                <span style={{ fontSize: '12px', fontWeight: 850, color: 'var(--muted)', display: 'block', marginBottom: '8px' }}>
+                <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--muted)', display: 'block', marginBottom: '8px' }}>
                   Biaya Tercatat ({sortedExpenses.length})
                 </span>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -333,7 +333,7 @@ export function BiayaScreen({
               <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--muted)' }}>
                 Akumulasi Pemasukan Lain
               </span>
-              <strong style={{ fontSize: '18px', fontWeight: 900, color: 'var(--green)', fontVariantNumeric: 'tabular-nums' }}>
+              <strong style={{ fontSize: '18px', fontWeight: 700, color: 'var(--green)', fontVariantNumeric: 'tabular-nums' }}>
                 +Rp {new Intl.NumberFormat('id-ID').format(storeSummary.otherIncomeTotal)}
               </strong>
             </div>
@@ -421,7 +421,7 @@ export function BiayaScreen({
               className="btn btn-primary"
               onClick={handleSaveOtherIncome}
               disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
-              style={{ minHeight: '46px', width: '100%', fontSize: '13px', fontWeight: 900, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
+              style={{ minHeight: '46px', width: '100%', fontSize: '13px', fontWeight: 600, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
             >
               <InteractiveSaveIcon size={17} active={syncStatus.isSyncing} />
               <span>{syncStatus.isSyncing ? 'Menyimpan...' : 'Simpan Pemasukan'}</span>
@@ -429,7 +429,7 @@ export function BiayaScreen({
 
             {sortedOtherIncomes.length > 0 && (
               <div style={{ marginTop: '16px', borderTop: '1px solid var(--border-hairline)', paddingTop: '12px' }}>
-                <span style={{ fontSize: '12px', fontWeight: 850, color: 'var(--muted)', display: 'block', marginBottom: '8px' }}>
+                <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--muted)', display: 'block', marginBottom: '8px' }}>
                   Pemasukan Tercatat ({sortedOtherIncomes.length})
                 </span>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>

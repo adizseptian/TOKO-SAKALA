@@ -1,0 +1,488 @@
+import { lazy, Suspense, useState, type ReactNode } from 'react';
+import { CheckSquare, History, SlidersHorizontal, Square } from 'lucide-react';
+import { ExpandableSearch } from '@/components/ExpandableSearch';
+import { SwipeableItemCard } from '@/components/SwipeableItemCard';
+import { BentoCardSkeleton, BentoListSkeleton } from '@/components/ui/BentoSkeleton';
+import type { VirtualizedCardStackProps } from '@/components/micro/VirtualizedCardStack';
+import type { buildDepositCycles } from '@/domain/deposit-cycles';
+import type { HistoryCancellationTarget } from '@/domain/ledger-void';
+import type {
+  DetailModalState,
+  RiwayatFilter,
+  Screen,
+  SyncStatusState,
+  UnifiedHistoryItem,
+} from './appShared';
+
+const DepositCyclesView = lazy(() =>
+  import('@/components/DepositCyclesView').then((m) => ({ default: m.DepositCyclesView }))
+);
+
+const VirtualizedCardStack = lazy(() =>
+  import('@/components/micro/VirtualizedCardStack').then((m) => ({ default: m.VirtualizedCardStack }))
+) as unknown as <T>(props: VirtualizedCardStackProps<T>) => ReactNode;
+
+export interface RiwayatScreenProps {
+  filteredSortedHistory: UnifiedHistoryItem[];
+  depositCycles: ReturnType<typeof buildDepositCycles>;
+  riwayatViewMode: 'siklus' | 'kartu' | 'tabel';
+  setRiwayatViewMode: (mode: 'siklus' | 'kartu' | 'tabel') => void;
+  riwayatSearch: string;
+  setRiwayatSearch: (val: string) => void;
+  riwayatPageSize: number;
+  setRiwayatPageSize: (updater: number | ((prev: number) => number)) => void;
+  riwayatFilter: RiwayatFilter;
+  riwayatSort: 'terbaru' | 'terbesar' | 'terkecil';
+  setShowRiwayatFilterSheet: (open: boolean) => void;
+  riwayatMultiSelect: boolean;
+  setRiwayatMultiSelect: (updater: boolean | ((prev: boolean) => boolean)) => void;
+  selectedRiwayatIds: Set<string>;
+  setSelectedRiwayatIds: (updater: Set<string> | ((prev: Set<string>) => Set<string>)) => void;
+  privacyHidden: boolean;
+  serverDataLoaded: boolean;
+  syncStatus: SyncStatusState;
+  navigateToScreen: (screen: Screen) => void;
+  setDetailModal: (modal: DetailModalState | null) => void;
+  requestVoidHistoryTargets: (
+    targets: HistoryCancellationTarget[],
+    singleSummary?: string,
+    directUndo?: boolean
+  ) => void;
+}
+
+export function RiwayatScreen({
+  filteredSortedHistory,
+  depositCycles,
+  riwayatViewMode,
+  setRiwayatViewMode,
+  riwayatSearch,
+  setRiwayatSearch,
+  riwayatPageSize,
+  setRiwayatPageSize,
+  riwayatFilter,
+  riwayatSort,
+  setShowRiwayatFilterSheet,
+  riwayatMultiSelect,
+  setRiwayatMultiSelect,
+  selectedRiwayatIds,
+  setSelectedRiwayatIds,
+  privacyHidden,
+  serverDataLoaded,
+  syncStatus,
+  navigateToScreen,
+  setDetailModal,
+  requestVoidHistoryTargets,
+}: RiwayatScreenProps) {
+  const [searchExpanded, setSearchExpanded] = useState(false);
+
+  const paginatedItems = filteredSortedHistory.slice(0, riwayatPageSize);
+  const hasMore = filteredSortedHistory.length > riwayatPageSize;
+  const riwayatFilterCount =
+    (riwayatFilter !== 'semua' ? 1 : 0) +
+    (riwayatSort !== 'terbaru' ? 1 : 0);
+
+  const renderHistoryCard = (item: UnifiedHistoryItem) => {
+    const voidTarget: HistoryCancellationTarget | null =
+      item.rawId && item.recordType
+        ? { id: item.rawId, recordType: item.recordType }
+        : null;
+    const isChecked = selectedRiwayatIds.has(item.id);
+    const toggleRiwayatItem = () => {
+      if (!voidTarget) return;
+      setSelectedRiwayatIds((prev) => {
+        const next = new Set(prev);
+        if (next.has(item.id)) next.delete(item.id);
+        else next.add(item.id);
+        return next;
+      });
+    };
+
+    const isMutedStatus =
+      !item.nominalText.startsWith('+') &&
+      !item.nominalText.startsWith('-') &&
+      !item.nominalText.includes('Rp');
+
+    return (
+      <SwipeableItemCard
+        key={item.id}
+        disabled={!voidTarget || !serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
+        onDirectSwipeLeft={
+          voidTarget
+            ? () => requestVoidHistoryTargets([voidTarget], item.summary, true)
+            : undefined
+        }
+        leftHintLabel="Hapus"
+        onHold={
+          voidTarget
+            ? () => {
+                setRiwayatMultiSelect(true);
+                setSelectedRiwayatIds((prev) => new Set(prev).add(item.id));
+              }
+            : undefined
+        }
+      >
+        <button
+          type="button"
+          className="ledger-row-luxury"
+          onClick={() => {
+            if (riwayatMultiSelect && voidTarget) {
+              toggleRiwayatItem();
+              return;
+            }
+            setDetailModal({
+              title: item.detailTitle,
+              formula: item.detailFormula || '',
+              rows: item.detailRows,
+              note: item.detailNote,
+              correctionTarget: item.correctionTarget,
+              cancelEntryAction: voidTarget
+                ? {
+                    label: 'Hapus Riwayat Catatan',
+                    onTrigger: () => requestVoidHistoryTargets([voidTarget], item.summary),
+                  }
+                : item.cancelEntryAction,
+            });
+          }}
+          style={{
+            width: '100%',
+            textAlign: 'left',
+            font: 'inherit',
+            background: 'var(--paper)',
+            border: '1px solid var(--border-hairline)',
+            borderRadius: '14px',
+            padding: '12px 14px',
+            cursor: 'pointer',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: '10px',
+          }}
+        >
+          {riwayatMultiSelect && voidTarget && (
+            <span
+              className={`history-checkbox-pill ${isChecked ? 'checked' : ''}`}
+              aria-hidden="true"
+            >
+              {isChecked ? <CheckSquare size={18} /> : <Square size={18} />}
+            </span>
+          )}
+          <div style={{ flex: 1, minWidth: 0, marginRight: '10px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px', flexWrap: 'wrap' }}>
+              <span
+                className={
+                  item.type === 'belanja' ? 'tag-chip-belanja' :
+                  item.type === 'cek stok' ? 'tag-chip-stok' :
+                  item.type === 'setoran' ? 'tag-chip-setoran' :
+                  item.type === 'jasa' ? 'tag-chip-jasa' :
+                  item.type === 'koreksi' ? 'tag-chip-koreksi' :
+                  item.type === 'prive' ? 'tag-chip-prive' :
+                  item.type === 'rusak' ? 'tag-chip-rusak' : 'tag-chip-neutral'
+                }
+                style={{
+                  fontSize: '12px',
+                  fontWeight: 600,
+                  padding: '2px 8px',
+                  borderRadius: '8px',
+                }}
+              >
+                {item.typeLabel}
+              </span>
+              {item.isSample && (
+                <span
+                  className="tag-chip-contoh"
+                  style={{
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    padding: '2px 7px',
+                    borderRadius: '6px',
+                    border: '1px solid var(--border-hairline)',
+                  }}
+                >
+                  Contoh
+                </span>
+              )}
+              <span style={{ fontSize: '12px', color: 'var(--muted)' }}>
+                {new Intl.DateTimeFormat('id-ID', {
+                  day: 'numeric',
+                  month: 'short',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                }).format(new Date(item.time))}
+              </span>
+            </div>
+            <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--ink)', lineHeight: 1.35 }}>
+              {item.summary}
+            </div>
+          </div>
+          <div style={{ textAlign: 'right', flexShrink: 0 }}>
+            <span
+              style={{
+                fontSize: isMutedStatus ? '12px' : '14px',
+                fontWeight: isMutedStatus ? 600 : 700,
+                fontVariantNumeric: 'tabular-nums',
+                color: item.nominalText.startsWith('+')
+                  ? 'var(--green)'
+                  : item.nominalText.startsWith('-')
+                  ? 'var(--red)'
+                  : isMutedStatus
+                  ? 'var(--muted)'
+                  : 'var(--ink)',
+              }}
+            >
+              {privacyHidden && item.nominalText.includes('Rp') ? 'Rp ••••••' : item.nominalText}
+            </span>
+            <span style={{ fontSize: '12px', color: 'var(--muted)', display: 'block', marginTop: '2px' }}>
+              Rincian →
+            </span>
+          </div>
+        </button>
+      </SwipeableItemCard>
+    );
+  };
+
+  return (
+    <div className="screen-reveal">
+      <div className="riwayat-cycle-switch" role="group" aria-label="Tampilan riwayat">
+        <button
+          type="button"
+          className={`riwayat-view-btn ${riwayatViewMode === 'siklus' ? 'active' : ''}`}
+          aria-pressed={riwayatViewMode === 'siklus'}
+          onClick={() => setRiwayatViewMode('siklus')}
+        >
+          Per Siklus
+        </button>
+        <button
+          type="button"
+          className={`riwayat-view-btn ${riwayatViewMode === 'kartu' ? 'active' : ''}`}
+          aria-pressed={riwayatViewMode === 'kartu'}
+          onClick={() => setRiwayatViewMode('kartu')}
+        >
+          Kartu
+        </button>
+        <button
+          type="button"
+          className={`riwayat-view-btn ${riwayatViewMode === 'tabel' ? 'active' : ''}`}
+          aria-pressed={riwayatViewMode === 'tabel'}
+          onClick={() => setRiwayatViewMode('tabel')}
+        >
+          Tabel
+        </button>
+      </div>
+
+      {riwayatViewMode === 'siklus' ? (
+        <Suspense fallback={<BentoCardSkeleton minHeight={160} />}>
+          <DepositCyclesView
+            cycles={depositCycles}
+            onStartPurchase={() => navigateToScreen('catat')}
+            onGoToSetoran={() => navigateToScreen('setoran')}
+          />
+        </Suspense>
+      ) : (
+        <>
+          <div className={`native-utility-toolbar ${searchExpanded ? 'is-search-expanded' : ''}`}>
+            <ExpandableSearch
+              value={riwayatSearch}
+              onChange={(val) => {
+                setRiwayatSearch(val);
+                setRiwayatPageSize(20);
+              }}
+              onExpandedChange={setSearchExpanded}
+              placeholder="Cari produk, catatan, atau nominal..."
+              ariaLabel="Cari semua jenis riwayat transaksi"
+            />
+            <button
+              type="button"
+              className={`utility-filter-btn ${riwayatFilterCount > 0 ? 'active' : ''}`}
+              aria-pressed={showRiwayatFilterSheet || riwayatFilterCount > 0}
+              onClick={() => setShowRiwayatFilterSheet(true)}
+              aria-label={`Buka filter riwayat (${riwayatFilterCount} aktif)`}
+            >
+              <SlidersHorizontal size={15} />
+              <span>Filter</span>
+              {riwayatFilterCount > 0 && (
+                <span className="utility-filter-badge tabular-nums">{riwayatFilterCount}</span>
+              )}
+            </button>
+            <span
+              className="riwayat-count-badge tabular-nums"
+              style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 600, whiteSpace: 'nowrap' }}
+            >
+              {filteredSortedHistory.length} catatan
+            </span>
+            {riwayatViewMode === 'kartu' &&
+              filteredSortedHistory.some((it) => Boolean(it.rawId && it.recordType)) && (
+                <button
+                  type="button"
+                  className={`home-activity-select-btn ${riwayatMultiSelect ? 'active' : ''}`}
+                  aria-pressed={riwayatMultiSelect}
+                  style={{ marginLeft: 'auto' }}
+                  onClick={() => {
+                    setRiwayatMultiSelect((prev) => !prev);
+                    setSelectedRiwayatIds(new Set());
+                  }}
+                >
+                  {riwayatMultiSelect ? 'Selesai' : 'Pilih'}
+                </button>
+              )}
+          </div>
+
+          {filteredSortedHistory.length === 0 ? (
+            <div className="form-card" style={{ textAlign: 'center', padding: '32px 16px' }}>
+              <History size={28} color="var(--muted)" style={{ margin: '0 auto 8px', opacity: 0.5 }} />
+              <p style={{ fontSize: '14px', fontWeight: 700, margin: '0 0 4px 0' }}>Belum ada catatan</p>
+              <p style={{ fontSize: '12px', color: 'var(--muted)', margin: 0 }}>
+                Tidak ada catatan yang cocok dengan filter atau pencarian ini.
+              </p>
+            </div>
+          ) : riwayatViewMode === 'kartu' ? (
+            filteredSortedHistory.length > 16 ? (
+              <Suspense fallback={<BentoListSkeleton rows={5} />}>
+                <VirtualizedCardStack
+                  items={filteredSortedHistory}
+                  getKey={(item) => item.id}
+                  estimateSize={84}
+                  gap={8}
+                  className="home-activity-card riwayat-unified-list"
+                  renderItem={renderHistoryCard}
+                />
+              </Suspense>
+            ) : (
+              <div className="home-activity-card riwayat-unified-list">
+                {filteredSortedHistory.map(renderHistoryCard)}
+              </div>
+            )
+          ) : (
+            <div>
+              <div className="riwayat-table-wrap">
+                <table className="riwayat-table">
+                  <colgroup>
+                    <col className="riwayat-table-col-time" />
+                    <col className="riwayat-table-col-type" />
+                    <col />
+                    <col className="riwayat-table-col-nominal" />
+                  </colgroup>
+                  <thead>
+                    <tr
+                      style={{
+                        position: 'sticky',
+                        top: 0,
+                        background: 'var(--paper)',
+                        borderBottom: '1px solid var(--border-hairline)',
+                        zIndex: 2,
+                      }}
+                    >
+                      <th style={{ textAlign: 'left', fontWeight: 600 }}>Waktu</th>
+                      <th style={{ textAlign: 'left', fontWeight: 600 }}>Jenis</th>
+                      <th style={{ textAlign: 'left', fontWeight: 600 }}>Ringkas</th>
+                      <th style={{ textAlign: 'right', fontWeight: 600 }}>Nominal</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {paginatedItems.map((item) => {
+                      const timeDate = new Date(item.time);
+                      const dateStr = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' }).format(
+                        timeDate
+                      );
+                      const clockStr = new Intl.DateTimeFormat('id-ID', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      }).format(timeDate);
+                      return (
+                        <tr
+                          key={item.id}
+                          onClick={() =>
+                            setDetailModal({
+                              title: item.detailTitle,
+                              formula: item.detailFormula || '',
+                              rows: item.detailRows,
+                              note: item.detailNote,
+                              correctionTarget: item.correctionTarget,
+                              cancelEntryAction: item.cancelEntryAction,
+                            })
+                          }
+                          style={{ borderBottom: '1px solid var(--border-hairline)', cursor: 'pointer' }}
+                        >
+                          <td style={{ color: 'var(--muted)', fontSize: '12px', lineHeight: 1.25 }}>
+                            <span style={{ display: 'block', fontWeight: 600 }}>{dateStr}</span>
+                            <span>{clockStr}</span>
+                          </td>
+                          <td>
+                            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '3px' }}>
+                              <span
+                                className={
+                                  item.type === 'belanja' ? 'tag-chip-belanja' :
+                                  item.type === 'cek stok' ? 'tag-chip-stok' :
+                                  item.type === 'setoran' ? 'tag-chip-setoran' :
+                                  item.type === 'jasa' ? 'tag-chip-jasa' :
+                                  item.type === 'koreksi' ? 'tag-chip-koreksi' :
+                                  item.type === 'prive' ? 'tag-chip-prive' :
+                                  item.type === 'rusak' ? 'tag-chip-rusak' : 'tag-chip-neutral'
+                                }
+                                style={{
+                                  fontSize: '12px',
+                                  fontWeight: 600,
+                                  padding: '2px 7px',
+                                  borderRadius: '6px',
+                                  whiteSpace: 'nowrap',
+                                }}
+                              >
+                                {item.typeLabel}
+                              </span>
+                              {item.isSample && (
+                                <span
+                                  className="tag-chip-contoh"
+                                  style={{
+                                    fontSize: '12px',
+                                    fontWeight: 600,
+                                    padding: '1px 6px',
+                                    borderRadius: '6px',
+                                    border: '1px solid var(--border-hairline)',
+                                  }}
+                                >
+                                  Contoh
+                                </span>
+                              )}
+                            </div>
+                          </td>
+                          <td style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {item.summary}
+                          </td>
+                          <td
+                            style={{
+                              textAlign: 'right',
+                              fontWeight: 700,
+                              fontVariantNumeric: 'tabular-nums',
+                              whiteSpace: 'nowrap',
+                              color: item.nominalText.startsWith('+')
+                                ? 'var(--green)'
+                                : item.nominalText.startsWith('-')
+                                ? 'var(--red)'
+                                : 'var(--ink)',
+                            }}
+                          >
+                            {privacyHidden && item.nominalText.includes('Rp') ? 'Rp ••••••' : item.nominalText}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              {hasMore && (
+                <button
+                  type="button"
+                  className="btn btn-paper"
+                  onClick={() => setRiwayatPageSize((prev) => prev + 20)}
+                  style={{ width: '100%', height: '44px', fontWeight: 700, marginTop: '8px' }}
+                >
+                  Muat 20 lagi ({filteredSortedHistory.length - riwayatPageSize} tersisa)
+                </button>
+              )}
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
