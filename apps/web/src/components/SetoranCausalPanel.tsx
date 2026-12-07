@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   ChevronDown,
   ChevronUp,
@@ -198,8 +199,16 @@ export function SetoranCausalPanel({
       </div>
 
       {/* Causal Formula Rows (Accordion Body) */}
-      {panelExpanded && (
-      <div className="setoran-causal-rows">
+      <AnimatePresence initial={false}>
+        {panelExpanded && (
+          <motion.div
+            key="causal-rows"
+            className="setoran-causal-rows"
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+          >
         <div className="setoran-causal-row">
           <div className="setoran-causal-row-meta">
             <span>Penjualan cek stok (setelah diskon)</span>
@@ -266,12 +275,21 @@ export function SetoranCausalPanel({
             <span className="tabular-nums">Rp {fmt(activeCycle?.expensesOther ?? 0)}</span>
           </div>
         )}
-      </div>
-      )}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Inline Quick Entry: Biaya Operasional */}
-      {activeDrawer === 'BIAYA' && (
-        <div className="setoran-causal-inline-form">
+      <AnimatePresence initial={false}>
+        {activeDrawer === 'BIAYA' && (
+          <motion.div
+            key="drawer-biaya"
+            className="setoran-causal-inline-form"
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+          >
           <div className="slip-drawer-header">
             <div className="drawer-header-left">
               <ReceiptText size={14} color="var(--amber)" />
@@ -366,12 +384,21 @@ export function SetoranCausalPanel({
             <InteractiveSaveIcon size={17} active={isSyncing} />
             <span>{isSyncing ? 'Menyimpan...' : 'Simpan Biaya ke Setoran'}</span>
           </button>
-        </div>
-      )}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Inline Quick Entry: Pemasukan Lain / Jasa */}
-      {activeDrawer === 'JASA' && (
-        <div className="setoran-causal-inline-form">
+      <AnimatePresence initial={false}>
+        {activeDrawer === 'JASA' && (
+          <motion.div
+            key="drawer-jasa"
+            className="setoran-causal-inline-form"
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+          >
           <div className="slip-drawer-header">
             <div className="drawer-header-left">
               <Coins size={14} color="var(--green)" />
@@ -455,8 +482,9 @@ export function SetoranCausalPanel({
             <InteractiveSaveIcon size={17} active={isSyncing} />
             <span>{isSyncing ? 'Menyimpan...' : 'Simpan Pemasukan ke Setoran'}</span>
           </button>
-        </div>
-      )}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Recorded operational entries in current cycle with instant cancel/void */}
       {operationalEntryCount > 0 && (
@@ -471,8 +499,16 @@ export function SetoranCausalPanel({
             {showCycleItems ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
           </button>
 
-          {showCycleItems && (
-            <div className="setoran-causal-entry-list">
+          <AnimatePresence initial={false}>
+            {showCycleItems && (
+              <motion.div
+                key="causal-entry-list"
+                className="setoran-causal-entry-list"
+                initial={{ opacity: 0, y: -6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+              >
               {cycleIncomes.map((inc) => {
                 const isClosed = Boolean(findClosedPeriodForDate(docPayload.closedPeriods, inc.occurredAt));
                 return (
@@ -520,8 +556,9 @@ export function SetoranCausalPanel({
                   </div>
                 );
               })}
-            </div>
-          )}
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       )}
     </section>

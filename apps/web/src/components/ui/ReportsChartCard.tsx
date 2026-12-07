@@ -88,6 +88,8 @@ export function ReportsChartCard({
             const isSelected = idx === safeIndex;
             const revHeightPct = datum.netRevenue > 0 ? Math.max(10, Math.round((datum.netRevenue / maxVal) * 100)) : 4;
             const profitHeightPct = datum.netCashProfit > 0 ? Math.max(8, Math.round((datum.netCashProfit / maxVal) * 100)) : 4;
+            const revScale = Math.max(0.04, Math.min(1, revHeightPct / 100));
+            const profitScale = Math.max(0.04, Math.min(1, profitHeightPct / 100));
 
             return (
               <button
@@ -102,14 +104,16 @@ export function ReportsChartCard({
                   <motion.span
                     className="reports-bar reports-bar-revenue"
                     initial={false}
-                    animate={{ height: `${revHeightPct}%` }}
-                    transition={{ type: 'spring', stiffness: 360, damping: 30 }}
+                    animate={{ scaleY: revScale }}
+                    transition={{ type: 'spring', stiffness: 380, damping: 34, mass: 0.75 }}
+                    style={{ transformOrigin: 'bottom center' }}
                   />
                   <motion.span
                     className="reports-bar reports-bar-profit"
                     initial={false}
-                    animate={{ height: `${profitHeightPct}%` }}
-                    transition={{ type: 'spring', stiffness: 360, damping: 30 }}
+                    animate={{ scaleY: profitScale }}
+                    transition={{ type: 'spring', stiffness: 380, damping: 34, mass: 0.75 }}
+                    style={{ transformOrigin: 'bottom center' }}
                   />
                 </div>
                 <span className="reports-chart-month-label">{datum.shortLabel}</span>

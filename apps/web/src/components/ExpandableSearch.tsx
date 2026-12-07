@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { SolarSearchIcon } from './icons/SolarIcons';
 
 export interface ExpandableSearchProps {
@@ -10,7 +11,7 @@ export interface ExpandableSearchProps {
 
 /**
  * GoPay / DANA style thumb-friendly expandable search:
- * Starts as a compact 44x44 icon button and smoothly expands when tapped.
+ * Starts as a compact 44x44 icon button and smoothly expands on GPU compositor when tapped.
  */
 export function ExpandableSearch({
   value,
@@ -39,42 +40,56 @@ export function ExpandableSearch({
     setExpanded(false);
   };
 
-  if (!expanded) {
-    return (
-      <button
-        type="button"
-        className="expandable-search-trigger"
-        onClick={handleExpand}
-        aria-label={ariaLabel}
-        title={ariaLabel}
-      >
-        <SolarSearchIcon size={18} />
-      </button>
-    );
-  }
-
   return (
-    <div className="expandable-search-bar is-full" role="search">
-      <span className="expandable-search-icon" aria-hidden="true">
-        <SolarSearchIcon size={17} />
-      </span>
-      <input
-        ref={inputRef}
-        type="text"
-        className="expandable-search-input"
-        placeholder={placeholder}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        aria-label={ariaLabel}
-      />
-      <button
-        type="button"
-        className="expandable-search-cancel"
-        onClick={handleClose}
-        aria-label={value ? 'Hapus dan tutup pencarian' : 'Batal pencarian'}
-      >
-        Batal
-      </button>
-    </div>
+    <AnimatePresence mode="wait" initial={false}>
+      {!expanded ? (
+        <motion.button
+          key="search-trigger"
+          type="button"
+          className="expandable-search-trigger"
+          onClick={handleExpand}
+          aria-label={ariaLabel}
+          title={ariaLabel}
+          initial={{ opacity: 0, scale: 0.92 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={{ opacity: 0, scale: 0.92 }}
+          transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <SolarSearchIcon size={18} />
+        </motion.button>
+      ) : (
+        <motion.div
+          key="search-bar"
+          className="expandable-search-bar is-full"
+          role="search"
+          initial={{ opacity: 0, scale: 0.96, x: 6 }}
+          animate={{ opacity: 1, scale: 1, x: 0 }}
+          exit={{ opacity: 0, scale: 0.96, x: 6 }}
+          transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+          style={{ transformOrigin: 'right center' }}
+        >
+          <span className="expandable-search-icon" aria-hidden="true">
+            <SolarSearchIcon size={17} />
+          </span>
+          <input
+            ref={inputRef}
+            type="text"
+            className="expandable-search-input"
+            placeholder={placeholder}
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            aria-label={ariaLabel}
+          />
+          <button
+            type="button"
+            className="expandable-search-cancel"
+            onClick={handleClose}
+            aria-label={value ? 'Hapus dan tutup pencarian' : 'Batal pencarian'}
+          >
+            Batal
+          </button>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

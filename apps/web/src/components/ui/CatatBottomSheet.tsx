@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
 import {
   AlertCircle,
   Calendar,
@@ -15,6 +16,7 @@ import { extractPackUnitLabel } from '@/utils/catalogUnits';
 import { toLocalDateKey } from '@/utils/localDate';
 import { ResponsiveSheet } from '../ResponsiveSheet';
 import {
+  BENTO_ICON_SPRING,
   CategorySemanticIcon,
   ExpenseSemanticIcon,
   IncomeSemanticIcon,
@@ -269,26 +271,47 @@ export function CatatBottomSheet({
       snapPoints={[0.92, 1]}
     >
       <div className="catat-sheet-stack">
-        {/* 5 Segmented Mode Tabs */}
-        <div className="catat-mode-tabs" role="tablist" aria-label="Jenis pencatatan transaksi">
-          {tabs.map(({ id, label, Icon }) => {
-            const active = mode === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                className={`catat-mode-tab ${active ? 'active' : ''}`}
-                onClick={() => setMode(id)}
-              >
-                <Icon size={15} strokeWidth={2.1} aria-hidden="true" />
-                <span>{label}</span>
-              </button>
-            );
-          })}
-        </div>
+        {/* 5 Segmented Mode Tabs with shared-layout sliding pill */}
+        <LayoutGroup id="catat-mode-tabs">
+          <div className="catat-mode-tabs" role="tablist" aria-label="Jenis pencatatan transaksi">
+            {tabs.map(({ id, label, Icon }) => {
+              const active = mode === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  className={`catat-mode-tab ${active ? 'active' : ''}`}
+                  onClick={() => setMode(id)}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="catat-mode-pill"
+                      className="catat-mode-pill"
+                      transition={BENTO_ICON_SPRING}
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span className="catat-mode-tab-content">
+                    <Icon size={15} strokeWidth={2.1} aria-hidden="true" />
+                    <span>{label}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </LayoutGroup>
 
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={mode}
+            className="catat-mode-panel"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+          >
         {/* Giant Nominal Input Card (Belanja, Biaya, Pemasukan, Prive) */}
         {mode !== 'RUSAK' ? (
           <div className="catat-nominal-card">
@@ -689,6 +712,8 @@ export function CatatBottomSheet({
             ))}
           </div>
         )}
+          </motion.div>
+        </AnimatePresence>
 
         {/* 2-Column Tanggal & Catatan */}
         <div className="catat-meta-pair">

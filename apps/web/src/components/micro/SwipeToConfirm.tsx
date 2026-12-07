@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useDrag } from '@use-gesture/react';
 import { ArrowRight, Check } from 'lucide-react';
 import { InteractiveSaveIcon } from '../icons/SolarIcons';
@@ -16,6 +16,9 @@ export interface SwipeToConfirmProps {
  * SwipeToConfirm (GoPay / Bank Jago Settlement Slider):
  * Drag the thumb to the right (>= 76% of track) or press Enter/Space when focused
  * to confirm and save the deposit without accidental taps.
+ *
+ * Performance: Animates `scaleX` on the fill bar and `translate3d` on the thumb
+ * directly via refs so dragging stays strictly on the GPU compositor at 60fps+.
  */
 export function SwipeToConfirm({
   label = 'Geser untuk Simpan Setoran',
@@ -26,41 +29,78 @@ export function SwipeToConfirm({
   className = '',
 }: SwipeToConfirmProps) {
   const trackRef = useRef<HTMLDivElement | null>(null);
-  const [dragX, setDragX] = useState(0);
+  const fillRef = useRef<HTMLDivElement | null>(null);
+  const thumbRef = useRef<HTMLButtonElement | null>(null);
+  const labelRef = useRef<HTMLSpanElement | null>(null);
+  const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
 
   const THUMB_SIZE = 44;
   const PADDING = 4;
 
+  const getTrackWidth = () => trackRef.current?.clientWidth ?? 300;
+
   const getMaxTravel = () => {
-    const width = trackRef.current?.clientWidth ?? 300;
+    const width = getTrackWidth();
     return Math.max(80, width - THUMB_SIZE - PADDING * 2);
   };
 
+  const applyVisualProgress = useCallback((dragX: number) => {
+    const trackWidth = Math.max(1, getTrackWidth());
+    const maxTravel = Math.max(80, trackWidth - THUMB_SIZE - PADDING * 2);
+    const pct = Math.min(1, Math.max(0, dragX / maxTravel));
+    const fillScale = Math.min(1, Math.max((THUMB_SIZE + PADDING) / trackWidth, (dragX + THUMB_SIZE + PADDING) / trackWidth));
+
+    if (thumbRef.current) {
+      thumbRef.current.style.transform = `translate3d(${dragX}px, 0, 0)`;
+    }
+    if (fillRef.current) {
+      fillRef.current.style.transform = `scaleX(${fillScale})`;
+    }
+    if (labelRef.current) {
+      labelRef.current.style.opacity = String(Math.max(0.2, 1 - pct * 1.1));
+    }
+  }, []);
+
+  useEffect(() => {
+    applyVisualProgress(0);
+    return () => {
+      if (resetTimerRef.current) {
+        clearTimeout(resetTimerRef.current);
+      }
+    };
+  }, [applyVisualProgress]);
+
   const bind = useDrag(
-    ({ active, last, movement: [mx] }) => {
+    ({ first, active, last, movement: [mx] }) => {
       if (disabled || isBusy || confirmed) return;
       const maxTravel = getMaxTravel();
       const clamped = Math.max(0, Math.min(maxTravel, mx));
 
+      if (first) {
+        setIsDragging(true);
+      }
+
       if (active) {
-        setDragX(clamped);
+        applyVisualProgress(clamped);
       }
 
       if (last) {
+        setIsDragging(false);
         if (clamped >= maxTravel * 0.76) {
-          setDragX(maxTravel);
+          applyVisualProgress(maxTravel);
           setConfirmed(true);
           if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
             navigator.vibrate(16);
           }
           onConfirm();
-          setTimeout(() => {
+          resetTimerRef.current = setTimeout(() => {
             setConfirmed(false);
-            setDragX(0);
+            applyVisualProgress(0);
           }, 650);
         } else {
-          setDragX(0);
+          applyVisualProgress(0);
         }
       }
     },
@@ -72,41 +112,35 @@ export function SwipeToConfirm({
     }
   );
 
-  const maxTravel = trackRef.current ? getMaxTravel() : 220;
-  const pct = maxTravel > 0 ? Math.min(1, dragX / maxTravel) : 0;
-
   return (
     <div
       ref={trackRef}
-      className={`swipe-to-confirm-track btn-save-deposit ${disabled ? 'is-disabled' : ''} ${isBusy ? 'is-busy' : ''} ${className}`.trim()}
+      className={`swipe-to-confirm-track btn-save-deposit ${disabled ? 'is-disabled' : ''} ${isBusy ? 'is-busy' : ''} ${isDragging ? 'is-dragging' : ''} ${className}`.trim()}
       role="group"
       aria-label={label}
     >
-      {/* Progressive Sovereign Emerald Reveal Fill */}
+      {/* Progressive Sovereign Emerald Reveal Fill (GPU scaleX) */}
       <div
+        ref={fillRef}
         className="swipe-to-confirm-fill"
-        style={{ width: `${Math.max(48, dragX + THUMB_SIZE + PADDING)}px` }}
         aria-hidden="true"
       />
 
       {/* Centered Instruction Label */}
-      <span
-        className="swipe-to-confirm-label"
-        style={{ opacity: Math.max(0.2, 1 - pct * 1.1) }}
-      >
+      <span ref={labelRef} className="swipe-to-confirm-label">
         <InteractiveSaveIcon size={17} active={isBusy || confirmed} />
         <span>{isBusy ? busyLabel : confirmed ? 'Terkonfirmasi!' : label}</span>
       </span>
 
       {/* Interactive Thumb (Drag or Keyboard Enter/Space) */}
       <button
+        ref={thumbRef}
         type="button"
         disabled={disabled || isBusy}
         aria-label={isBusy ? busyLabel : label}
         className={`swipe-to-confirm-thumb ${confirmed ? 'is-confirmed' : ''}`}
         style={{
           touchAction: 'none',
-          transform: `translate3d(${dragX}px, 0, 0)`,
         }}
         onKeyDown={(e) => {
           if ((e.key === 'Enter' || e.key === ' ') && !disabled && !isBusy) {

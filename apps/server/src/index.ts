@@ -1,9 +1,10 @@
 import "dotenv/config";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { access, stat } from "node:fs/promises";
+import { access, readFile, stat } from "node:fs/promises";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { extname, resolve, sep } from "node:path";
+import { brotliCompressSync, constants as zlibConstants, gzipSync } from "node:zlib";
 import { neon } from "@neondatabase/serverless";
 import { BatchInputSchema, EventInputSchema } from "./contracts.js";
 import { InMemoryLedgerStore } from "./inMemoryLedger.js";
@@ -47,14 +48,57 @@ function getEffectiveOwnerSecret(): { secret: string; previewMode: boolean } {
   return { secret: PREVIEW_AUTH_SECRET, previewMode: true };
 }
 
+type CompressionEncoding = "br" | "gzip";
+
+const COMPRESSIBLE_EXTENSIONS = new Set([
+  ".css",
+  ".html",
+  ".js",
+  ".json",
+  ".svg",
+  ".webmanifest",
+]);
+const MIN_COMPRESS_BYTES = 512;
+const STATIC_COMPRESSED_CACHE_LIMIT = 64;
+const staticCompressedCache = new Map<string, Buffer>();
+
+function pickEncoding(request: IncomingMessage | undefined): CompressionEncoding | null {
+  const header = request?.headers?.["accept-encoding"];
+  const raw = Array.isArray(header) ? header.join(",") : header;
+  if (!raw) return null;
+  if (/\bbr\b/i.test(raw)) return "br";
+  if (/\bgzip\b/i.test(raw)) return "gzip";
+  return null;
+}
+
+function compressBuffer(input: Buffer, encoding: CompressionEncoding, staticQuality = false): Buffer {
+  if (encoding === "br") {
+    return brotliCompressSync(input, {
+      params: {
+        [zlibConstants.BROTLI_PARAM_MODE]: zlibConstants.BROTLI_MODE_TEXT,
+        [zlibConstants.BROTLI_PARAM_QUALITY]: staticQuality ? 6 : 4,
+      },
+    });
+  }
+  return gzipSync(input, { level: staticQuality ? 6 : 4 });
+}
+
 function json(res: ServerResponse, status: number, payload: unknown, headers: Record<string, string> = {}): void {
-  res.writeHead(status, {
+  const body = Buffer.from(JSON.stringify(payload), "utf8");
+  const reqUrl = res.req?.url || "";
+  const allowCompress = body.byteLength >= MIN_COMPRESS_BYTES && !reqUrl.startsWith("/api/auth/");
+  const encoding = allowCompress ? pickEncoding(res.req) : null;
+  const out = encoding ? compressBuffer(body, encoding) : body;
+  const responseHeaders: Record<string, string> = {
     ...SECURITY_HEADERS,
     "content-type": "application/json; charset=utf-8",
     "cache-control": "no-store",
+    ...(allowCompress ? { vary: "Accept-Encoding" } : {}),
+    ...(encoding ? { "content-encoding": encoding } : {}),
     ...headers,
-  });
-  res.end(JSON.stringify(payload));
+  };
+  res.writeHead(status, responseHeaders);
+  res.end(out);
 }
 
 function getRequestUrl(request: IncomingMessage): URL {
@@ -375,7 +419,12 @@ const MIME_TYPES: Record<string, string> = {
 };
 
 async function serveStatic(request: IncomingMessage, res: ServerResponse, url: URL): Promise<void> {
-  const requestedPath = decodeURIComponent(url.pathname);
+  let requestedPath: string;
+  try {
+    requestedPath = decodeURIComponent(url.pathname);
+  } catch {
+    return json(res, 400, { ok: false, error: "INVALID_URL" });
+  }
   const relativePath = requestedPath === "/" ? "index.html" : requestedPath.replace(/^\/+/, "");
   let filePath = resolve(WEB_ROOT, relativePath);
   if (!filePath.startsWith(WEB_ROOT + sep) && filePath !== WEB_ROOT) {
@@ -389,6 +438,7 @@ async function serveStatic(request: IncomingMessage, res: ServerResponse, url: U
     filePath = resolve(WEB_ROOT, "index.html");
   }
   try {
+    const resolvedStat = await stat(filePath);
     const extension = extname(filePath).toLowerCase();
     const contentType = MIME_TYPES[extension] || "application/octet-stream";
     const isHtml = extension === ".html";
@@ -396,11 +446,36 @@ async function serveStatic(request: IncomingMessage, res: ServerResponse, url: U
       relativePath === "service-worker.js" ||
       extension === ".webmanifest" ||
       relativePath === "manifest.json";
-    res.writeHead(200, {
+    const isCompressible = COMPRESSIBLE_EXTENSIONS.has(extension) && resolvedStat.size >= MIN_COMPRESS_BYTES;
+    const encoding = isCompressible ? pickEncoding(request) : null;
+    const baseHeaders: Record<string, string> = {
       ...SECURITY_HEADERS,
       "content-type": contentType,
       "cache-control": isHtml ? "no-store" : isMutablePwaMeta ? "no-cache" : "public, max-age=31536000, immutable",
-    });
+      ...(isCompressible ? { vary: "Accept-Encoding" } : {}),
+      ...(encoding ? { "content-encoding": encoding } : {}),
+    };
+
+    if (encoding) {
+      const cacheKey = `${filePath}:${resolvedStat.mtimeMs}:${encoding}`;
+      let compressed = staticCompressedCache.get(cacheKey);
+      if (!compressed) {
+        const raw = await readFile(filePath);
+        compressed = compressBuffer(raw, encoding, true);
+        if (staticCompressedCache.size >= STATIC_COMPRESSED_CACHE_LIMIT) {
+          const oldestKey = staticCompressedCache.keys().next().value;
+          if (oldestKey) staticCompressedCache.delete(oldestKey);
+        }
+        staticCompressedCache.set(cacheKey, compressed);
+      }
+      baseHeaders["content-length"] = String(compressed.byteLength);
+      res.writeHead(200, baseHeaders);
+      res.end(compressed);
+      return;
+    }
+
+    baseHeaders["content-length"] = String(resolvedStat.size);
+    res.writeHead(200, baseHeaders);
     createReadStream(filePath).pipe(res);
   } catch {
     json(res, 404, { ok: false, error: "ASSET_NOT_FOUND" });

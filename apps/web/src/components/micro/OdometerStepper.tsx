@@ -11,6 +11,7 @@ export interface OdometerCounterProps {
 
 /**
  * Tabular vertical-rolling numeric counter inspired by UI Moments / fintech balance displays.
+ * Tracks direction via React state comparison (StrictMode-safe) so rapid consecutive clicks always roll accurately.
  */
 export function OdometerCounter({
   value,
@@ -19,12 +20,17 @@ export function OdometerCounter({
   format = (v) => new Intl.NumberFormat('id-ID').format(v),
   className = '',
 }: OdometerCounterProps) {
-  const prevRef = useRef(value);
-  const direction = value >= prevRef.current ? 1 : -1;
+  const [track, setTrack] = useState<{ current: number; dir: 1 | -1 }>({
+    current: value,
+    dir: 1,
+  });
 
-  useEffect(() => {
-    prevRef.current = value;
-  }, [value]);
+  if (track.current !== value) {
+    setTrack({
+      current: value,
+      dir: value >= track.current ? 1 : -1,
+    });
+  }
 
   const formatted = `${prefix}${format(value)}${suffix}`;
 
@@ -33,9 +39,9 @@ export function OdometerCounter({
       <AnimatePresence mode="popLayout" initial={false}>
         <motion.span
           key={formatted}
-          initial={{ y: direction * 8, opacity: 0 }}
+          initial={{ y: track.dir * 8, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
-          exit={{ y: direction * -8, opacity: 0 }}
+          exit={{ y: track.dir * -8, opacity: 0 }}
           transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
           style={{ display: 'inline-block' }}
         >
@@ -68,7 +74,7 @@ export interface OdometerStepperProps {
  * Mobile-native Odometer Stepper (- 48 +):
  * - 44x44px hitboxes on - and + buttons
  * - Rolling digit feedback when stepped via +/-
- * - Optional quick popover (-5, -1, +1, +5, Pas, Habis) + direct numeric input
+ * - Origin-aware animated quick popover (-5, -1, +1, +5, Pas, Habis) + direct numeric input
  */
 export function OdometerStepper({
   id,
@@ -89,13 +95,19 @@ export function OdometerStepper({
 }: OdometerStepperProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [popoverOpen, setPopoverOpen] = useState(false);
-  const prevValueRef = useRef<number>(value ?? 0);
+  const numericTrackVal = value ?? 0;
+  const [track, setTrack] = useState<{ current: number; dir: 1 | -1 }>({
+    current: numericTrackVal,
+    dir: 1,
+  });
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const direction = (value ?? 0) >= prevValueRef.current ? 1 : -1;
 
-  useEffect(() => {
-    if (value !== null) prevValueRef.current = value;
-  }, [value]);
+  if (value !== null && track.current !== value) {
+    setTrack({
+      current: value,
+      dir: value >= track.current ? 1 : -1,
+    });
+  }
 
   useEffect(() => {
     if (!popoverOpen) return;
@@ -139,9 +151,9 @@ export function OdometerStepper({
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.span
                 key={value}
-                initial={{ y: direction * 9, opacity: 0 }}
+                initial={{ y: track.dir * 9, opacity: 0 }}
                 animate={{ y: 0, opacity: 1 }}
-                exit={{ y: direction * -9, opacity: 0 }}
+                exit={{ y: track.dir * -9, opacity: 0 }}
                 transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
                 style={{ display: 'inline-block' }}
               >
@@ -184,44 +196,56 @@ export function OdometerStepper({
         +
       </button>
 
-      {enableQuickPopover && popoverOpen && (
-        <div className="odometer-quick-popover" role="group" aria-label={`Ubah cepat ${ariaLabel}`}>
-          <button type="button" className="odometer-pop-btn" onClick={() => stepBy(-5)}>
-            −5
-          </button>
-          <button type="button" className="odometer-pop-btn" onClick={() => stepBy(-1)}>
-            −1
-          </button>
-          <button type="button" className="odometer-pop-btn" onClick={() => stepBy(1)}>
-            +1
-          </button>
-          <button type="button" className="odometer-pop-btn" onClick={() => stepBy(5)}>
-            +5
-          </button>
-          {typeof pasValue === 'number' && (
+      <AnimatePresence>
+        {enableQuickPopover && popoverOpen && (
+          <motion.div
+            key="odometer-popover"
+            className="odometer-quick-popover"
+            role="group"
+            aria-label={`Ubah cepat ${ariaLabel}`}
+            initial={{ opacity: 0, scale: 0.94, y: -4 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96, y: -4 }}
+            transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
+            style={{ transformOrigin: 'top center' }}
+          >
+            <button type="button" className="odometer-pop-btn" onClick={() => stepBy(-5)}>
+              −5
+            </button>
+            <button type="button" className="odometer-pop-btn" onClick={() => stepBy(-1)}>
+              −1
+            </button>
+            <button type="button" className="odometer-pop-btn" onClick={() => stepBy(1)}>
+              +1
+            </button>
+            <button type="button" className="odometer-pop-btn" onClick={() => stepBy(5)}>
+              +5
+            </button>
+            {typeof pasValue === 'number' && (
+              <button
+                type="button"
+                className="odometer-pop-btn is-accent"
+                onClick={() => {
+                  onChange(pasValue);
+                  setPopoverOpen(false);
+                }}
+              >
+                Pas ({pasValue})
+              </button>
+            )}
             <button
               type="button"
-              className="odometer-pop-btn is-accent"
+              className="odometer-pop-btn is-danger"
               onClick={() => {
-                onChange(pasValue);
+                onChange(0);
                 setPopoverOpen(false);
               }}
             >
-              Pas ({pasValue})
+              Habis
             </button>
-          )}
-          <button
-            type="button"
-            className="odometer-pop-btn is-danger"
-            onClick={() => {
-              onChange(0);
-              setPopoverOpen(false);
-            }}
-          >
-            Habis
-          </button>
-        </div>
-      )}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

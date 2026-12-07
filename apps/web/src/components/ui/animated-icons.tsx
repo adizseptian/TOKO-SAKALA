@@ -1,5 +1,5 @@
 import React from 'react';
-import { motion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   Archive,
   Banana,
@@ -48,9 +48,9 @@ import {
 
 export const BENTO_ICON_SPRING = {
   type: 'spring' as const,
-  stiffness: 420,
-  damping: 30,
-  mass: 0.8,
+  stiffness: 440,
+  damping: 32,
+  mass: 0.75,
 };
 
 export function AnimatedBell({
@@ -69,9 +69,9 @@ export function AnimatedBell({
       key={ringKey}
       className={`animated-icon-wrap ${className}`.trim()}
       initial={hasAlert || ringKey > 0 ? { rotate: 0 } : false}
-      animate={hasAlert || ringKey > 0 ? { rotate: [0, -14, 12, -8, 4, 0] } : { rotate: 0 }}
-      transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-      whileTap={{ rotate: [0, -14, 12, -6, 0], scale: 0.94 }}
+      animate={hasAlert || ringKey > 0 ? { rotate: [0, -12, 10, -6, 3, 0] } : { rotate: 0 }}
+      transition={{ duration: 0.52, ease: [0.22, 1, 0.36, 1] }}
+      whileTap={{ rotate: -10, scale: 0.94 }}
       style={{ display: 'inline-flex', position: 'relative', alignItems: 'center', justifyContent: 'center' }}
     >
       <Bell size={size} strokeWidth={2} aria-hidden="true" />
@@ -90,16 +90,19 @@ export function AnimatedEye({
   className?: string;
 }) {
   return (
-    <motion.span
-      key={hidden ? 'eye-closed' : 'eye-open'}
-      className={`animated-icon-wrap ${className}`.trim()}
-      initial={{ scaleY: 0.35, opacity: 0.65 }}
-      animate={{ scaleY: 1, opacity: 1 }}
-      transition={BENTO_ICON_SPRING}
-      style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
-    >
-      {hidden ? <EyeOff size={size} strokeWidth={2} aria-hidden="true" /> : <Eye size={size} strokeWidth={2} aria-hidden="true" />}
-    </motion.span>
+    <AnimatePresence mode="wait" initial={false}>
+      <motion.span
+        key={hidden ? 'eye-closed' : 'eye-open'}
+        className={`animated-icon-wrap ${className}`.trim()}
+        initial={{ scaleY: 0.3, opacity: 0.5 }}
+        animate={{ scaleY: 1, opacity: 1 }}
+        exit={{ scaleY: 0.3, opacity: 0.5 }}
+        transition={{ duration: 0.12, ease: [0.22, 1, 0.36, 1] }}
+        style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
+      >
+        {hidden ? <EyeOff size={size} strokeWidth={2} aria-hidden="true" /> : <Eye size={size} strokeWidth={2} aria-hidden="true" />}
+      </motion.span>
+    </AnimatePresence>
   );
 }
 
@@ -117,8 +120,8 @@ export function AnimatedCheck({
   return (
     <motion.span
       className={`animated-icon-wrap ${className}`.trim()}
-      initial={checked ? { scale: 0.65, opacity: 0.4 } : false}
-      animate={checked ? { scale: 1, opacity: 1 } : { scale: 0.75, opacity: 0 }}
+      initial={checked ? { scale: 0.78, opacity: 0.5 } : false}
+      animate={checked ? { scale: 1, opacity: 1 } : { scale: 0.78, opacity: 0 }}
       transition={BENTO_ICON_SPRING}
       style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
       aria-hidden="true"
@@ -140,7 +143,7 @@ export function AnimatedTrash({
   return (
     <motion.span
       className={`animated-icon-wrap ${className}`.trim()}
-      animate={isOpen ? { rotate: -14, scale: 1.06 } : { rotate: 0, scale: 1 }}
+      animate={isOpen ? { rotate: -12, y: -1.5, scale: 1.05 } : { rotate: 0, y: 0, scale: 1 }}
       transition={BENTO_ICON_SPRING}
       style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
       aria-hidden="true"
@@ -162,7 +165,7 @@ export function AnimatedPlus({
   return (
     <motion.span
       className={`animated-icon-wrap ${className}`.trim()}
-      animate={{ rotate: isOpen ? 90 : 0 }}
+      animate={{ rotate: isOpen ? 45 : 0 }}
       transition={BENTO_ICON_SPRING}
       style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
     >

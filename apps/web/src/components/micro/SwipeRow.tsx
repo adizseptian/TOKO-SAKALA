@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { useDrag } from '@use-gesture/react';
 import { Check, Pencil } from 'lucide-react';
 import { AnimatedTrash } from '../ui/animated-icons';
@@ -23,6 +23,9 @@ export interface SwipeRowProps {
  * SwipeRow: Built on @use-gesture/react useDrag with strict directional axis lock
  * (|dx| > 10px & |dx| > |dy| * 1.5), touch-action: pan-y, 64px threshold,
  * haptic pulse on delete threshold, and 420ms long-press multi-select entry.
+ *
+ * Performance: Drives `translate3d` directly on the foreground DOM node during drag
+ * with zero per-frame React re-renders and zero active CSS transition lag.
  */
 export function SwipeRow({
   children,
@@ -37,9 +40,14 @@ export function SwipeRow({
   onHold,
   disabled = false,
 }: SwipeRowProps) {
-  const [offsetX, setOffsetX] = useState(0);
+  const fgRef = useRef<HTMLDivElement | null>(null);
+  const offsetRef = useRef(0);
+  const [revealDirection, setRevealDirection] = useState<'none' | 'right' | 'left'>('none');
   const [actionsRevealed, setActionsRevealed] = useState(false);
+  const [trashArmed, setTrashArmed] = useState(false);
   const [isPressing, setIsPressing] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+  const [isSettling, setIsSettling] = useState(false);
   const hasPulsedRef = useRef(false);
   const holdTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const axisLockedRef = useRef<'x' | 'y' | null>(null);
@@ -58,11 +66,32 @@ export function SwipeRow({
     }
   };
 
-  const closeActions = () => {
+  const applyTransform = useCallback((x: number, settling: boolean) => {
+    offsetRef.current = x;
+    const el = fgRef.current;
+    if (el) {
+      el.style.transform = x !== 0 ? `translate3d(${x}px, 0, 0)` : '';
+    }
+    if (settling) {
+      setIsSettling(true);
+    }
+  }, []);
+
+  const syncRevealState = useCallback((x: number, keepOpen: boolean) => {
+    const nextDir: 'none' | 'right' | 'left' =
+      x > 6 ? 'right' : x < -6 || keepOpen ? 'left' : 'none';
+    setRevealDirection((prev) => (prev === nextDir ? prev : nextDir));
+    const nextArmed = x <= -36 || keepOpen;
+    setTrashArmed((prev) => (prev === nextArmed ? prev : nextArmed));
+  }, []);
+
+  const closeActions = useCallback(() => {
     hasPulsedRef.current = false;
-    setOffsetX(0);
+    setIsDragging(false);
     setActionsRevealed(false);
-  };
+    syncRevealState(0, false);
+    applyTransform(0, true);
+  }, [applyTransform, syncRevealState]);
 
   const bind = useDrag(
     ({ first, last, active, movement: [mx, my], cancel }) => {
@@ -92,8 +121,12 @@ export function SwipeRow({
       if (!axisLockedRef.current && (absX > 10 || absY > 10)) {
         if (absX > absY * 1.5 && canDrag) {
           axisLockedRef.current = 'x';
+          setIsPressing(false);
+          setIsDragging(true);
+          setIsSettling(false);
         } else {
           axisLockedRef.current = 'y';
+          setIsPressing(false);
           cancel();
         }
       }
@@ -113,12 +146,14 @@ export function SwipeRow({
         } else if (clamped > -48) {
           hasPulsedRef.current = false;
         }
-        setOffsetX(clamped);
+        applyTransform(clamped, false);
+        syncRevealState(clamped, actionsRevealed && !onDirectSwipeLeft);
       }
 
       if (last) {
         clearHoldTimer();
         setIsPressing(false);
+        setIsDragging(false);
 
         if (axisLockedRef.current === 'x') {
           const base = actionsRevealed && !onDirectSwipeLeft ? -revealedWidth : 0;
@@ -138,14 +173,17 @@ export function SwipeRow({
               closeActions();
               onDirectSwipeLeft();
             } else if (hasDrawerActions) {
-              setOffsetX(-revealedWidth);
               setActionsRevealed(true);
+              syncRevealState(-revealedWidth, true);
+              applyTransform(-revealedWidth, true);
             } else {
               closeActions();
             }
           } else {
             hasPulsedRef.current = false;
-            setOffsetX(actionsRevealed ? -revealedWidth : 0);
+            const target = actionsRevealed ? -revealedWidth : 0;
+            syncRevealState(target, actionsRevealed);
+            applyTransform(target, true);
           }
         }
         axisLockedRef.current = null;
@@ -159,25 +197,29 @@ export function SwipeRow({
     }
   );
 
+  const showRightBg = hasRightAction && revealDirection === 'right';
+  const showDirectLeftBg = Boolean(onDirectSwipeLeft) && revealDirection === 'left';
+  const showDrawerLeftBg = !onDirectSwipeLeft && hasDrawerActions && (revealDirection === 'left' || actionsRevealed);
+
   return (
     <div className="swipe-card-shell">
-      {hasRightAction && offsetX > 6 && (
+      {showRightBg && (
         <div className="swipe-bg-right" aria-hidden="true">
           <Check size={16} strokeWidth={2.8} />
           <span>{rightLabel}</span>
         </div>
       )}
 
-      {onDirectSwipeLeft && offsetX < -6 && (
+      {showDirectLeftBg && (
         <div className="swipe-bg-left" aria-hidden="true">
           <div className="swipe-action-btn delete">
-            <AnimatedTrash size={17} isOpen={offsetX <= -36} />
+            <AnimatedTrash size={17} isOpen={trashArmed} />
             <span>{leftHintLabel}</span>
           </div>
         </div>
       )}
 
-      {!onDirectSwipeLeft && hasDrawerActions && (offsetX < -6 || actionsRevealed) && (
+      {showDrawerLeftBg && (
         <div className="swipe-bg-left">
           {onQuickEdit && (
             <button
@@ -206,7 +248,7 @@ export function SwipeRow({
               }}
               aria-label={deleteLabel}
             >
-              <AnimatedTrash size={17} isOpen={offsetX <= -36 || actionsRevealed} />
+              <AnimatedTrash size={17} isOpen={trashArmed || actionsRevealed} />
               <span>{deleteLabel}</span>
             </button>
           )}
@@ -214,11 +256,14 @@ export function SwipeRow({
       )}
 
       <div
+        ref={fgRef}
         {...bind()}
-        className={`swipe-foreground ${isPressing && offsetX === 0 ? 'is-pressing' : ''}`}
+        onTransitionEnd={() => setIsSettling(false)}
+        className={`swipe-foreground ${isDragging ? 'is-dragging' : ''} ${isSettling ? 'is-settling' : ''} ${
+          isPressing && !isDragging && offsetRef.current === 0 ? 'is-pressing' : ''
+        }`.trim()}
         style={{
           touchAction: 'pan-y',
-          transform: offsetX !== 0 ? `translate3d(${offsetX}px, 0, 0)` : undefined,
         }}
       >
         {children}

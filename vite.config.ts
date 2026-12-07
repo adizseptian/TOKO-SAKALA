@@ -37,16 +37,32 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (id.includes("node_modules")) {
-            if (id.includes("/react/") || id.includes("/react-dom/") || id.includes("/scheduler/")) {
+            if (
+              id.includes("/node_modules/react/") ||
+              id.includes("/node_modules/react-dom/") ||
+              id.includes("/node_modules/scheduler/")
+            ) {
               return "vendor-react";
             }
-            if (id.includes("/motion/") || id.includes("/framer-motion/")) {
+            if (id.includes("/node_modules/motion/") || id.includes("/node_modules/framer-motion/")) {
               return "vendor-motion";
             }
-            if (id.includes("/lucide-react/")) {
+            if (id.includes("/node_modules/lucide-react/")) {
               return "vendor-icons";
             }
-            if (id.includes("/@tanstack/") || id.includes("/zod/") || id.includes("/sonner/") || id.includes("/vaul/")) {
+            if (id.includes("/node_modules/@tanstack/react-virtual/")) {
+              return "vendor-virtual";
+            }
+            if (id.includes("/node_modules/vaul/")) {
+              return "vendor-vaul";
+            }
+            if (id.includes("/node_modules/@use-gesture/") || id.includes("/node_modules/react-number-format/")) {
+              return "vendor-inputs";
+            }
+            if (id.includes("/node_modules/zod/")) {
+              return "vendor-zod";
+            }
+            if (id.includes("/node_modules/@tanstack/react-query/") || id.includes("/node_modules/sonner/")) {
               return "vendor-ui-data";
             }
           }

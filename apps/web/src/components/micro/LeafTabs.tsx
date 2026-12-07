@@ -53,12 +53,12 @@ export function LeafTabs<T extends string>({
             onClick={() => onChange(opt.id)}
           >
             {isActive && (
-              <motion.span
-                layoutId={layoutId}
-                className={`leaf-tab-indicator ${isTime ? 'is-time' : 'is-segmented'}`}
-                transition={{ type: 'spring', stiffness: 440, damping: 32, mass: 0.8 }}
-                aria-hidden="true"
-              />
+                <motion.span
+                  layoutId={layoutId}
+                  className={`leaf-tab-indicator ${isTime ? 'is-time' : 'is-segmented'}`}
+                  transition={{ type: 'spring', stiffness: 460, damping: 34, mass: 0.75 }}
+                  aria-hidden="true"
+                />
             )}
             <span className="leaf-tab-content">
               {opt.icon}

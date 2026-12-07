@@ -59,6 +59,7 @@
   --pastel-4: #e8f3f1;
   --glass-blur: none;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --radius: 22px;
   --radius-sm: 14px;
   --radius-lg: 24px;
@@ -1229,7 +1230,7 @@ a {
   padding: 12px 14px;
   box-shadow: var(--shadow);
   position: relative;
-  transition: transform 160ms var(--ease-out), box-shadow 160ms var(--ease-out), border-color 160ms ease;
+  transition: transform 160ms var(--ease-out), border-color 160ms ease;
   display: flex;
   flex-direction: column;
 }
@@ -1762,7 +1763,7 @@ a {
   gap: 10px;
   cursor: pointer;
   color: #ffffff;
-  transition: transform 160ms var(--ease-out), box-shadow 160ms ease;
+  transition: transform 160ms var(--ease-out);
   user-select: none;
 }
 
@@ -2340,8 +2341,10 @@ a {
   border-bottom: none;
 }
 
-.menu-inset-row:hover {
-  background: var(--surface-subtle);
+@media (hover: hover) and (pointer: fine) {
+  .menu-inset-row:hover {
+    background: var(--surface-subtle);
+  }
 }
 
 .menu-inset-row:active {
@@ -2424,7 +2427,7 @@ a {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  transition: background-color 160ms var(--ease-out), color 160ms ease, box-shadow 160ms ease;
+  transition: background-color 160ms var(--ease-out), color 160ms ease;
   min-height: 44px;
 }
 
@@ -2754,7 +2757,7 @@ a {
 }
 
 .laporan-hero-card {
-  transition: transform 0.16s var(--ease-out), box-shadow 0.16s ease;
+  transition: transform 160ms var(--ease-out);
 }
 
 .laporan-hero-card:active {
@@ -5900,6 +5903,12 @@ a,
   border: none;
   color: var(--ink);
   flex-shrink: 0;
+  cursor: pointer;
+  transition: transform 150ms var(--ease-out), background-color 150ms ease;
+}
+
+.vaul-sheet-close:active {
+  transform: scale(0.94);
 }
 
 .vaul-sheet-body {
@@ -6456,6 +6465,12 @@ a,
   color: var(--ink);
   font-size: 13px;
   font-weight: 700;
+  cursor: pointer;
+  transition: transform 150ms var(--ease-out), background-color 150ms ease;
+}
+
+.category-accordion-header:active {
+  transform: scale(0.985);
 }
 
 .category-accordion-meta {
@@ -6604,7 +6619,18 @@ a,
 .swipe-foreground {
   position: relative;
   z-index: 2;
-  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.swipe-foreground:not(.is-dragging) {
+  transition: transform 240ms var(--ease-drawer);
+}
+
+.swipe-foreground.is-dragging {
+  transition: none !important;
+  will-change: transform;
+}
+
+.swipe-foreground.is-settling {
   will-change: transform;
 }
 
@@ -7795,7 +7821,7 @@ button,
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
-  transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out), box-shadow 160ms var(--ease-out);
+  transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out);
 }
 
 .home-period-pill.active {
@@ -8729,15 +8755,14 @@ button:active .sakala-trash-lid {
 .sakala-save-check {
   stroke-dasharray: 1;
   stroke-dashoffset: 0;
-  transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1), filter 200ms ease;
+  transition: transform 180ms var(--ease-out);
   transform-box: fill-box;
   transform-origin: center;
 }
 
 .sakala-interactive-save.is-active .sakala-save-check,
 button:active .sakala-save-check {
-  animation: sakalaCheckDraw 360ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  filter: drop-shadow(0 0 6px rgba(5, 150, 105, 0.45));
+  transform: scale(1.06);
 }
 
 /* Setoran Sticky Confirm & Vaul Note Trigger */
@@ -9277,13 +9302,18 @@ button:active .sakala-save-check {
 
 .swipe-to-confirm-fill {
   position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
+  inset: 0;
+  width: 100%;
   background: #059669;
   border-radius: 16px;
   pointer-events: none;
   z-index: 0;
+  transform-origin: left center;
+  transform: scaleX(0.16);
+}
+
+.swipe-to-confirm-track:not(.is-dragging) .swipe-to-confirm-fill {
+  transition: transform 240ms var(--ease-drawer);
 }
 
 .swipe-to-confirm-label {
@@ -9298,6 +9328,10 @@ button:active .sakala-save-check {
   color: var(--cta-fg, #ffffff);
   pointer-events: none;
   padding-left: 38px;
+}
+
+.swipe-to-confirm-track:not(.is-dragging) .swipe-to-confirm-label {
+  transition: opacity 180ms var(--ease-out);
 }
 
 .swipe-to-confirm-thumb {
@@ -9317,6 +9351,17 @@ button:active .sakala-save-check {
   place-items: center;
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.22);
   cursor: grab;
+}
+
+.swipe-to-confirm-track:not(.is-dragging) .swipe-to-confirm-thumb {
+  transition: transform 240ms var(--ease-drawer);
+}
+
+.swipe-to-confirm-track.is-dragging .swipe-to-confirm-fill,
+.swipe-to-confirm-track.is-dragging .swipe-to-confirm-thumb,
+.swipe-to-confirm-track.is-dragging .swipe-to-confirm-label {
+  transition: none !important;
+  will-change: transform;
 }
 
 .swipe-to-confirm-thumb:active {
@@ -9650,6 +9695,11 @@ body {
   place-items: center;
   cursor: pointer;
   flex-shrink: 0;
+  transition: transform 150ms var(--ease-out);
+}
+
+.home-bell-btn:active {
+  transform: scale(0.95);
 }
 
 /* Hero Priority Panel — Theme-Driven Luxury Gradient & Dual Silk Circle Arcs */
@@ -9729,6 +9779,11 @@ body {
   flex-shrink: 0;
   position: relative;
   z-index: 1;
+  transition: transform 150ms var(--ease-out);
+}
+
+.home-hero-eye-btn:active {
+  transform: scale(0.94);
 }
 
 .home-priority-status,
@@ -9826,6 +9881,11 @@ body {
   gap: 6px;
   cursor: pointer;
   white-space: nowrap;
+  transition: transform 150ms var(--ease-out);
+}
+
+.home-hero-cta:active {
+  transform: scale(0.97);
 }
 
 /* Reference Stadium-Pill Operational Action Bar under Hero */
@@ -9929,7 +9989,7 @@ body {
   transition: transform 160ms var(--ease-out);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .home-quick-pill-featured:hover,
   .home-quick-pill-surface:hover,
   .pastel-bento-card:hover {
@@ -10224,7 +10284,13 @@ body {
   flex-shrink: 0;
   cursor: pointer;
   z-index: 1;
-  transition: transform 160ms var(--ease-out), color 160ms ease;
+  transition: color 160ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dock-item:hover {
+    color: var(--ink);
+  }
 }
 
 .dock-item.active,
@@ -10328,9 +10394,10 @@ body {
 /* Floating Dark #111827 Multi-Select Stadium Action Bar */
 .contextual-bulk-dock {
   position: fixed;
-  left: 50%;
+  left: 0;
+  right: 0;
+  margin-inline: auto;
   bottom: calc(14px + env(safe-area-inset-bottom, 0px));
-  transform: translateX(-50%);
   width: min(calc(100% - 28px), 440px);
   min-height: 58px;
   z-index: 60;
@@ -10442,6 +10509,7 @@ body {
 }
 
 .catat-mode-tabs {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 4px;
@@ -10458,6 +10526,7 @@ body {
 }
 
 .catat-mode-tab {
+  position: relative;
   flex: 1 0 auto;
   min-height: 44px;
   padding: 4px 10px;
@@ -10470,16 +10539,42 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
   cursor: pointer;
   white-space: nowrap;
+  transition: transform 150ms var(--ease-out), color 150ms ease;
+}
+
+.catat-mode-tab:active {
+  transform: scale(0.96);
+}
+
+.catat-mode-pill {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--cta-accent);
+  box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.24);
+  z-index: 0;
+}
+
+.catat-mode-tab-content {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
 }
 
 .catat-mode-tab.active {
-  background: var(--cta-accent);
   color: var(--cta-fg);
   font-weight: 700;
-  box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.24);
+}
+
+.catat-mode-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
 .catat-text-field-card {
@@ -10562,6 +10657,11 @@ body {
   font-weight: 800;
   cursor: pointer;
   flex-shrink: 0;
+  transition: transform 150ms var(--ease-out), background-color 150ms ease;
+}
+
+.catat-thousand-pill:active {
+  transform: scale(0.95);
 }
 
 .catat-qty-circle-btn {
@@ -10576,6 +10676,11 @@ body {
   display: grid;
   place-items: center;
   cursor: pointer;
+  transition: transform 150ms var(--ease-out), background-color 150ms ease;
+}
+
+.catat-qty-circle-btn:active {
+  transform: scale(0.94);
 }
 
 .catat-section-head {
@@ -10605,6 +10710,11 @@ body {
   align-items: center;
   gap: 4px;
   cursor: pointer;
+  transition: transform 150ms var(--ease-out);
+}
+
+.catat-inline-link:active {
+  transform: scale(0.96);
 }
 
 .catat-quick-grid {
@@ -10628,6 +10738,11 @@ body {
   cursor: pointer;
   text-align: center;
   color: var(--ink);
+  transition: transform 150ms var(--ease-out), background-color 150ms ease, border-color 150ms ease;
+}
+
+.catat-quick-tile:active {
+  transform: scale(0.96);
 }
 
 .catat-quick-tile.active {
@@ -10689,6 +10804,11 @@ body {
   justify-content: space-between;
   gap: 10px;
   cursor: pointer;
+  transition: transform 150ms var(--ease-out);
+}
+
+.catat-all-categories-pill:active {
+  transform: scale(0.985);
 }
 
 .catat-all-cat-left,
@@ -10755,6 +10875,11 @@ body {
   font-size: 18px;
   font-weight: 700;
   cursor: pointer;
+  transition: transform 140ms var(--ease-out), background-color 140ms ease;
+}
+
+.catat-mini-step:active {
+  transform: scale(0.94);
 }
 
 .catat-mini-val {
@@ -10781,6 +10906,11 @@ body {
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
+  transition: transform 150ms var(--ease-out), background-color 150ms ease, border-color 150ms ease;
+}
+
+.catat-pill-chip:active {
+  transform: scale(0.96);
 }
 
 .catat-pill-chip.active {
@@ -10847,6 +10977,11 @@ body {
   font-weight: 700;
   cursor: pointer;
   box-shadow: var(--shadow);
+  transition: transform 150ms var(--ease-out), background-color 150ms ease;
+}
+
+.catat-submit-cta:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 .catat-submit-cta:disabled {
@@ -10942,6 +11077,11 @@ body {
   justify-content: flex-end;
   gap: 8px;
   cursor: pointer;
+  transition: transform 140ms var(--ease-out);
+}
+
+.reports-chart-col:active {
+  transform: scale(0.96);
 }
 
 .reports-chart-col.active {
@@ -10962,9 +11102,10 @@ body {
 
 .reports-bar {
   width: 11px;
+  height: 100%;
   border-radius: 999px;
-  min-height: 4px;
   opacity: 0.42;
+  transform-origin: bottom center;
   transition: opacity 200ms ease;
 }
 
@@ -11171,6 +11312,11 @@ body {
   font-weight: 700;
   cursor: pointer;
   flex: 1 1 auto;
+  transition: transform 140ms var(--ease-out), background-color 140ms ease;
+}
+
+.odometer-pop-btn:active {
+  transform: scale(0.95);
 }
 
 .odometer-pop-btn.is-accent {
@@ -11201,6 +11347,11 @@ body {
   justify-content: space-between;
   gap: 8px;
   cursor: pointer;
+  transition: transform 150ms var(--ease-out);
+}
+
+.setoran-causal-accordion-btn:active {
+  transform: scale(0.985);
 }
 
 /* Stok Compact 3-Col Pastel Bento Summary Strip */
@@ -11224,6 +11375,11 @@ body {
   cursor: pointer;
   min-width: 0;
   min-height: 44px;
+  transition: transform 150ms var(--ease-out), border-color 150ms ease;
+}
+
+.stok-bento-stat-card:active {
+  transform: scale(0.97);
 }
 
 .stok-bento-stat-card.tone-stok { background: var(--pastel-4); }
@@ -11332,6 +11488,11 @@ body {
   text-align: left;
   cursor: pointer;
   min-height: 44px;
+  transition: transform 150ms var(--ease-out), background-color 150ms ease, border-color 150ms ease;
+}
+
+.theme-swatch-card:active {
+  transform: scale(0.97);
 }
 
 .theme-swatch-card.active {
@@ -11656,14 +11817,49 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .dock-wrapper,
   .floating-dock,
+  .dock-item,
   .dock-active-pill,
+  .dock-center-action,
+  .contextual-bulk-dock,
+  .home-bell-btn,
+  .home-hero-eye-btn,
+  .home-hero-cta,
   .home-quick-pill-featured,
   .home-quick-pill-surface,
+  .home-quick-pill-primary,
+  .home-quick-pill-secondary,
+  .home-quick-pill-icon,
   .pastel-bento-card,
   .home-quick-action-bento,
   .laporan-period-arrow,
   .kelola-sync-btn,
+  .catat-mode-tab,
+  .catat-mode-pill,
+  .catat-mode-panel,
+  .catat-quick-tile,
+  .catat-pill-chip,
+  .catat-thousand-pill,
+  .catat-qty-circle-btn,
+  .catat-mini-step,
+  .catat-inline-link,
+  .catat-all-categories-pill,
+  .catat-submit-cta,
+  .reports-chart-col,
+  .reports-bar,
+  .odometer-quick-popover,
+  .odometer-pop-btn,
+  .expandable-search-trigger,
+  .expandable-search-bar,
+  .swipe-to-confirm-fill,
+  .swipe-to-confirm-label,
+  .swipe-to-confirm-thumb,
+  .category-accordion-header,
+  .setoran-causal-accordion-btn,
+  .vaul-sheet-close,
+  .stok-bento-stat-card,
+  .theme-swatch-card,
   .is-spinning {
     transition: none !important;
     animation: none !important;
