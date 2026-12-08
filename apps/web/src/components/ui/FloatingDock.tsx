@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
 import { BarChart3, Boxes, Home, LayoutGrid, Check } from 'lucide-react';
-import { AnimatedTrash } from './animated-icons';
+import { AnimatedTrash, BENTO_ICON_SPRING } from './animated-icons';
 
 export type PrimaryDockTab = 'beranda' | 'stok' | 'laporan' | 'lainnya';
 
@@ -50,20 +50,42 @@ export function FloatingDock({
   const renderTab = ({ id, label, Icon }: { id: PrimaryDockTab; label: string; Icon: typeof Home }) => {
     const isActive = activeTab === id;
     return (
-      <button
+      <motion.button
         key={id}
+        layout="position"
+        transition={BENTO_ICON_SPRING}
         type="button"
         className={`dock-item ${isActive ? 'active' : ''}`}
         onClick={() => onNavigate(id)}
         aria-label={label}
         aria-current={isActive ? 'page' : undefined}
       >
-        <span className="dock-active-pill" aria-hidden="true" />
+        {isActive && (
+          <motion.span
+            layoutId="bento-dock-active-pill"
+            className="dock-active-pill"
+            transition={BENTO_ICON_SPRING}
+            aria-hidden="true"
+          />
+        )}
         <span className="dock-item-inner">
           <Icon size={18} strokeWidth={isActive ? 2.25 : 1.9} aria-hidden="true" />
-          <span className="dock-item-label">{label}</span>
+          <AnimatePresence initial={false} mode="popLayout">
+            {isActive ? (
+              <motion.span
+                key={`${id}-label`}
+                className="dock-item-label"
+                initial={{ opacity: 0, scale: 0.92 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.92 }}
+                transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
+              >
+                {label}
+              </motion.span>
+            ) : null}
+          </AnimatePresence>
         </span>
-      </button>
+      </motion.button>
     );
   };
 
@@ -74,11 +96,13 @@ export function FloatingDock({
         aria-label="Navigasi Bawah"
         aria-hidden={multiSelectActive}
       >
-        <div className="floating-dock">
-          <div className="dock-wing is-left">{LEFT_TABS.map(renderTab)}</div>
-          <div className="dock-center-slot">{centerButton}</div>
-          <div className="dock-wing is-right">{RIGHT_TABS.map(renderTab)}</div>
-        </div>
+        <LayoutGroup id="bento-floating-dock">
+          <div className="floating-dock">
+            <div className="dock-wing is-left">{LEFT_TABS.map(renderTab)}</div>
+            <div className="dock-center-slot">{centerButton}</div>
+            <div className="dock-wing is-right">{RIGHT_TABS.map(renderTab)}</div>
+          </div>
+        </LayoutGroup>
       </nav>
 
       <AnimatePresence>
