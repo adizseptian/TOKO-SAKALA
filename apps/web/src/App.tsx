@@ -16,7 +16,7 @@ import {
   Check, ArrowRight,
   Database, ShieldCheck, History,
   CheckCircle2, Undo2,
-  Printer, Pencil, Coins,
+  FileDown, Printer, Pencil, Coins,
   Boxes, TrendingUp, ArrowUpRight, ArrowDownLeft,
   CheckSquare, Square,
   AlertCircle, BarChart3, ClipboardCheck, Clock, Home, LayoutGrid, Receipt, RefreshCw, Search, ShoppingBag
@@ -58,6 +58,9 @@ const CatatBottomSheet = lazy(() =>
 );
 const DepositReceiptSheet = lazy(() =>
   import('@/components/ui/DepositReceiptSheet').then((m) => ({ default: m.DepositReceiptSheet }))
+);
+const ExportReportSheet = lazy(() =>
+  import('@/components/ui/ExportReportSheet').then((m) => ({ default: m.ExportReportSheet }))
 );
 const SetoranCausalPanel = lazy(() =>
   import('@/components/SetoranCausalPanel').then((m) => ({ default: m.SetoranCausalPanel }))
@@ -334,6 +337,7 @@ function AppInner({
   const [catatSheetMode, setCatatSheetMode] = useState<CatatSheetMode>('BELANJA');
   const [activeReceiptData, setActiveReceiptData] = useState<DepositReceiptData | null>(null);
   const [showReceiptSheet, setShowReceiptSheet] = useState(false);
+  const [exportSheetMode, setExportSheetMode] = useState<'laporan' | 'riwayat' | null>(null);
   const [showNotificationsSheet, setShowNotificationsSheet] = useState(false);
   const [bellRingKey, setBellRingKey] = useState(0);
 
@@ -706,6 +710,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
   const [mountedLazySheets, setMountedLazySheets] = useState({
     catat: false,
     receipt: false,
+    exportSheet: false,
     pack: false,
     katalogFilter: false,
     stokFilter: false,
@@ -2790,6 +2795,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
     setMountedLazySheets((prev) => {
       const nextCatat = prev.catat || showCatatSheet;
       const nextReceipt = prev.receipt || showReceiptSheet;
+      const nextExportSheet = prev.exportSheet || exportSheetMode !== null;
       const nextPack = prev.pack || showPackPickerSheet;
       const nextKatalogFilter = prev.katalogFilter || showKatalogFilterSheet;
       const nextStokFilter = prev.stokFilter || showStokFilterSheet;
@@ -2800,6 +2806,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
       if (
         nextCatat === prev.catat &&
         nextReceipt === prev.receipt &&
+        nextExportSheet === prev.exportSheet &&
         nextPack === prev.pack &&
         nextKatalogFilter === prev.katalogFilter &&
         nextStokFilter === prev.stokFilter &&
@@ -2813,6 +2820,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
       return {
         catat: nextCatat,
         receipt: nextReceipt,
+        exportSheet: nextExportSheet,
         pack: nextPack,
         katalogFilter: nextKatalogFilter,
         stokFilter: nextStokFilter,
@@ -2825,6 +2833,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
   }, [
     showCatatSheet,
     showReceiptSheet,
+    exportSheetMode,
     showPackPickerSheet,
     showKatalogFilterSheet,
     showStokFilterSheet,
@@ -4034,11 +4043,11 @@ function correctionHistoryValue(json: string, targetType: string): string {
                 </div>
               )}
 
-              {currentScreen === 'laporan' && (
+              {(currentScreen === 'laporan' || currentScreen === 'riwayat') && (
                 <button
                   type="button"
                   className="btn btn-paper"
-                  onClick={() => window.print()}
+                  onClick={() => setExportSheetMode(currentScreen === 'riwayat' ? 'riwayat' : 'laporan')}
                   style={{
                     minHeight: '44px',
                     fontSize: '12px',
@@ -4049,10 +4058,10 @@ function correctionHistoryValue(json: string, targetType: string): string {
                     fontWeight: 800,
                     flexShrink: 0,
                   }}
-                  title="Cetak atau simpan laporan sebagai PDF"
+                  aria-label={currentScreen === 'riwayat' ? 'Ekspor riwayat PDF atau Excel' : 'Ekspor laporan PDF atau Excel'}
                 >
-                  <Printer size={14} />
-                  <span>Cetak / PDF</span>
+                  <FileDown size={15} aria-hidden="true" />
+                  <span>PDF / Excel</span>
                 </button>
               )}
 
@@ -6646,6 +6655,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
               serverDataLoaded={serverDataLoaded}
               hasRecordedStock={hasRecordedStock}
               handleShareReport={handleShareReport}
+              onOpenExport={() => setExportSheetMode('laporan')}
               setDetailModal={setDetailModal}
               executeSaveTransaction={executeSaveTransaction}
             />
@@ -7769,6 +7779,68 @@ function correctionHistoryValue(json: string, targetType: string): string {
                   open={showReceiptSheet}
                   onOpenChange={setShowReceiptSheet}
                   receipt={activeReceiptData}
+                  onToast={showToast}
+                />
+              )}
+
+              {mountedLazySheets.exportSheet && (
+                <ExportReportSheet
+                  open={exportSheetMode !== null}
+                  onOpenChange={(open) => {
+                    if (!open) setExportSheetMode(null);
+                  }}
+                  contextTitle={exportSheetMode === 'riwayat' ? 'Ekspor Riwayat & Siklus' : 'Ekspor & Cetak Laporan'}
+                  contextSubtitle={
+                    exportSheetMode === 'riwayat'
+                      ? `${filteredSortedHistory.length} catatan · Filter: ${riwayatFilter === 'semua' ? 'Semua' : riwayatFilter}`
+                      : `Periode: ${laporanPeriodCapsuleLabel}`
+                  }
+                  onExportPdf={async () => {
+                    const mod = await import('@/utils/exportReports');
+                    if (exportSheetMode === 'riwayat') {
+                      return mod.exportRiwayatPdf({
+                        viewMode: riwayatViewMode,
+                        filterLabel: riwayatFilter === 'semua' ? 'Semua' : riwayatFilter,
+                        searchQuery: riwayatSearch,
+                        depositCycles,
+                        historyItems: filteredSortedHistory,
+                      });
+                    }
+                    return mod.exportLaporanPdf({
+                      periodLabel: laporanPeriodCapsuleLabel,
+                      periodKind: ringkasanPeriod,
+                      ringkasanData,
+                      laporanAsOfEngine,
+                      catalogList,
+                      depositCycles,
+                      historyItems: filteredSortedHistory,
+                      hasRecordedStock,
+                    });
+                  }}
+                  onExportXlsx={async () => {
+                    const mod = await import('@/utils/exportReports');
+                    if (exportSheetMode === 'riwayat') {
+                      return mod.exportRiwayatXlsx({
+                        viewMode: riwayatViewMode,
+                        filterLabel: riwayatFilter === 'semua' ? 'Semua' : riwayatFilter,
+                        searchQuery: riwayatSearch,
+                        depositCycles,
+                        historyItems: filteredSortedHistory,
+                      });
+                    }
+                    return mod.exportLaporanXlsx({
+                      periodLabel: laporanPeriodCapsuleLabel,
+                      periodKind: ringkasanPeriod,
+                      ringkasanData,
+                      laporanAsOfEngine,
+                      catalogList,
+                      depositCycles,
+                      historyItems: filteredSortedHistory,
+                      hasRecordedStock,
+                    });
+                  }}
+                  onBrowserPrint={() => window.print()}
+                  onShareText={exportSheetMode === 'laporan' ? handleShareReport : undefined}
                   onToast={showToast}
                 />
               )}

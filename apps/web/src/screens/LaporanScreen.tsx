@@ -4,6 +4,7 @@ import {
   Calendar,
   ChevronLeft,
   ChevronRight,
+  FileDown,
   Info,
   Share2,
   TrendingUp,
@@ -46,6 +47,7 @@ export interface LaporanScreenProps {
   serverDataLoaded: boolean;
   hasRecordedStock: (productId: string) => boolean;
   handleShareReport: () => void | Promise<void>;
+  onOpenExport?: () => void;
   setDetailModal: Dispatch<SetStateAction<DetailModalState | null>>;
   executeSaveTransaction: (
     nextPayload: TokoSakalaPayload,
@@ -74,6 +76,7 @@ export function LaporanScreen({
   serverDataLoaded,
   hasRecordedStock,
   handleShareReport,
+  onOpenExport,
   setDetailModal,
   executeSaveTransaction,
 }: LaporanScreenProps) {
@@ -164,14 +167,27 @@ export function LaporanScreen({
 
           <div className="laporan-laba-head">
             <h2 className="laporan-laba-title">Laba rugi</h2>
-            <button
-              type="button"
-              className="laporan-bagikan-btn"
-              onClick={handleShareReport}
-            >
-              <Share2 size={15} aria-hidden="true" />
-              <span>Bagikan</span>
-            </button>
+            <div className="laporan-head-actions">
+              {onOpenExport && (
+                <button
+                  type="button"
+                  className="laporan-bagikan-btn"
+                  onClick={onOpenExport}
+                  aria-label="Ekspor laporan PDF atau Excel"
+                >
+                  <FileDown size={15} aria-hidden="true" />
+                  <span>PDF / Excel</span>
+                </button>
+              )}
+              <button
+                type="button"
+                className="laporan-bagikan-btn"
+                onClick={handleShareReport}
+              >
+                <Share2 size={15} aria-hidden="true" />
+                <span>Bagikan</span>
+              </button>
+            </div>
           </div>
 
           {/* HERO DECK: 2 Executive Anchor Cards */}

@@ -1,0 +1,1346 @@
+import type ExcelJS from 'exceljs';
+import type { jsPDF as JsPdfType } from 'jspdf';
+import type { UserOptions as AutoTableOptions } from 'jspdf-autotable';
+import type { DepositCycleSummary } from '@/domain/deposit-cycles';
+import type { DateRangePeriodSummary, StoreFinancialSummary } from '@/engine/v1/engineBridge';
+import type { DepositReceiptData } from '@/components/ui/DepositReceiptSheet';
+import type { ProductItem, UnifiedHistoryItem } from '@/screens/appShared';
+
+const IDR_NUM_FMT = '"Rp "#,##0;-"Rp "#,##0;"Rp 0"';
+const QTY_NUM_FMT = '#,##0" pcs"';
+const INT_NUM_FMT = '#,##0';
+
+const EMERALD_DARK = 'FF064E3B';
+const EMERALD_HEADER = 'FF047857';
+const EMERALD_TINT = 'FFECFDF5';
+const SLATE_HEAD_BG = 'FFF1F5F9';
+const SLATE_TEXT = 'FF0F172A';
+const BORDER_HEX = 'FFCBD5E1';
+
+const PDF_EMERALD: [number, number, number] = [4, 120, 87];
+const PDF_EMERALD_DARK: [number, number, number] = [6, 78, 59];
+const PDF_SLATE: [number, number, number] = [15, 23, 42];
+const PDF_MUTED: [number, number, number] = [71, 85, 105];
+const PDF_TINT_BG: [number, number, number] = [240, 253, 244];
+const PDF_ALT_BG: [number, number, number] = [248, 250, 252];
+const PDF_RED: [number, number, number] = [185, 28, 28];
+
+type AutoTableFn = (doc: JsPdfType, options: AutoTableOptions) => void;
+
+interface JsPdfWithAutoTable extends JsPdfType {
+  lastAutoTable?: { finalY?: number };
+}
+
+export interface LaporanExportInput {
+  periodLabel: string;
+  periodKind: 'HARI' | 'MINGGU' | 'BULAN' | 'TAHUN';
+  ringkasanData: DateRangePeriodSummary;
+  laporanAsOfEngine: StoreFinancialSummary;
+  catalogList: ProductItem[];
+  depositCycles: DepositCycleSummary[];
+  historyItems: UnifiedHistoryItem[];
+  hasRecordedStock: (productId: string) => boolean;
+  exportedAt?: Date;
+}
+
+export interface RiwayatExportInput {
+  viewMode: 'siklus' | 'kartu' | 'tabel';
+  filterLabel: string;
+  searchQuery: string;
+  depositCycles: DepositCycleSummary[];
+  historyItems: UnifiedHistoryItem[];
+  exportedAt?: Date;
+}
+
+/**
+ * Guards text strings against spreadsheet formula injection (=, +, -, @, tab, CR).
+ */
+export function sanitizeSpreadsheetText(raw: string | null | undefined): string {
+  const value = String(raw ?? '');
+  if (!value) return '';
+  if (/^[\t\r ]*[=+\-@]/.test(value) || /^[\t\r]/.test(value)) {
+    return `'${value}`;
+  }
+  return value;
+}
+
+export function sanitizeFilenamePart(raw: string): string {
+  const cleaned = raw
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^A-Za-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 48);
+  return cleaned || 'laporan';
+}
+
+export function formatIdrText(amount: number): string {
+  const safe = Number.isFinite(amount) ? Math.round(amount) : 0;
+  const abs = new Intl.NumberFormat('id-ID').format(Math.abs(safe));
+  return safe < 0 ? `-Rp ${abs}` : `Rp ${abs}`;
+}
+
+export function formatDateWib(value: string | Date): string {
+  const d = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(d.getTime())) return '-';
+  return new Intl.DateTimeFormat('id-ID', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Asia/Jakarta',
+  }).format(d);
+}
+
+function getDateStamp(d: Date): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    timeZone: 'Asia/Jakarta',
+  }).format(d);
+  return parts;
+}
+
+async function loadExcelJs(): Promise<typeof ExcelJS> {
+  const mod = await import('exceljs');
+  const candidate =
+    (mod as unknown as { default?: typeof ExcelJS }).default ??
+    (mod as unknown as typeof ExcelJS) ??
+    (globalThis as unknown as { ExcelJS?: typeof ExcelJS }).ExcelJS;
+  if (!candidate || typeof candidate.Workbook !== 'function') {
+    throw new Error('Modul ExcelJS tidak dapat dimuat.');
+  }
+  return candidate;
+}
+
+async function loadPdfTools(): Promise<{ JsPDF: typeof JsPdfType; autoTable: AutoTableFn }> {
+  const [jspdfMod, autoTableMod] = await Promise.all([
+    import('jspdf'),
+    import('jspdf-autotable'),
+  ]);
+  const JsPDF = jspdfMod.jsPDF;
+  const autoTable =
+    (autoTableMod as unknown as { default?: AutoTableFn; autoTable?: AutoTableFn }).default ??
+    (autoTableMod as unknown as { autoTable?: AutoTableFn }).autoTable;
+  if (typeof JsPDF !== 'function' || typeof autoTable !== 'function') {
+    throw new Error('Modul PDF tidak dapat dimuat.');
+  }
+  return { JsPDF, autoTable };
+}
+
+export function triggerBlobDownload(bytes: Uint8Array | ArrayBuffer, filename: string, mimeType: string): void {
+  if (typeof document === 'undefined' || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
+    throw new Error('Unduhan file hanya tersedia di browser.');
+  }
+  const normalizedBytes = bytes instanceof Uint8Array ? new Uint8Array(bytes) : new Uint8Array(bytes);
+  const blob = new Blob([normalizedBytes.buffer], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.rel = 'noopener noreferrer';
+  anchor.style.display = 'none';
+  document.body.appendChild(anchor);
+  anchor.click();
+  document.body.removeChild(anchor);
+  window.setTimeout(() => {
+    URL.revokeObjectURL(url);
+  }, 4000);
+}
+
+function styleBannerRow(
+  sheet: ExcelJS.Worksheet,
+  rowIndex: number,
+  colCount: number,
+  title: string,
+  subtitle?: string
+): void {
+  const lastColLetter = sheet.getColumn(colCount).letter;
+  sheet.mergeCells(`A${rowIndex}:${lastColLetter}${rowIndex}`);
+  const row = sheet.getRow(rowIndex);
+  row.height = 28;
+  const cell = row.getCell(1);
+  cell.value = sanitizeSpreadsheetText(title);
+  cell.font = { name: 'Calibri', size: 13, bold: true, color: { argb: 'FFFFFFFF' } };
+  cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: EMERALD_DARK } };
+  cell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+
+  if (subtitle) {
+    const subRowIdx = rowIndex + 1;
+    sheet.mergeCells(`A${subRowIdx}:${lastColLetter}${subRowIdx}`);
+    const subRow = sheet.getRow(subRowIdx);
+    subRow.height = 20;
+    const subCell = subRow.getCell(1);
+    subCell.value = sanitizeSpreadsheetText(subtitle);
+    subCell.font = { name: 'Calibri', size: 10, italic: true, color: { argb: EMERALD_DARK } };
+    subCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: EMERALD_TINT } };
+    subCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+  }
+}
+
+function styleTableHeaderRow(row: ExcelJS.Row): void {
+  row.height = 22;
+  row.eachCell((cell) => {
+    cell.font = { name: 'Calibri', size: 10.5, bold: true, color: { argb: 'FFFFFFFF' } };
+    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: EMERALD_HEADER } };
+    cell.border = {
+      top: { style: 'thin', color: { argb: BORDER_HEX } },
+      bottom: { style: 'thin', color: { argb: BORDER_HEX } },
+      left: { style: 'thin', color: { argb: BORDER_HEX } },
+      right: { style: 'thin', color: { argb: BORDER_HEX } },
+    };
+    cell.alignment = { vertical: 'middle', wrapText: true };
+  });
+}
+
+function styleSectionRow(sheet: ExcelJS.Worksheet, rowIdx: number, colCount: number, title: string): void {
+  const lastCol = sheet.getColumn(colCount).letter;
+  sheet.mergeCells(`A${rowIdx}:${lastCol}${rowIdx}`);
+  const row = sheet.getRow(rowIdx);
+  row.height = 21;
+  const cell = row.getCell(1);
+  cell.value = sanitizeSpreadsheetText(title);
+  cell.font = { name: 'Calibri', size: 10.5, bold: true, color: { argb: SLATE_TEXT } };
+  cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: SLATE_HEAD_BG } };
+  cell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+}
+
+function applyDataRowBorder(row: ExcelJS.Row, isBold = false, isHighlight = false): void {
+  row.height = 20;
+  row.eachCell((cell) => {
+    cell.font = {
+      name: 'Calibri',
+      size: 10,
+      bold: isBold,
+      color: { argb: isHighlight ? EMERALD_DARK : SLATE_TEXT },
+    };
+    if (isHighlight) {
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: EMERALD_TINT } };
+    }
+    cell.border = {
+      top: { style: 'thin', color: { argb: BORDER_HEX } },
+      bottom: { style: 'thin', color: { argb: BORDER_HEX } },
+      left: { style: 'thin', color: { argb: BORDER_HEX } },
+      right: { style: 'thin', color: { argb: BORDER_HEX } },
+    };
+    if (!cell.alignment?.horizontal) {
+      cell.alignment = { vertical: 'middle' };
+    }
+  });
+}
+
+function appendDepositCyclesSheet(
+  workbook: ExcelJS.Workbook,
+  depositCycles: DepositCycleSummary[],
+  subtitle: string
+): void {
+  const sheet = workbook.addWorksheet('Siklus Setoran', {
+    views: [{ state: 'frozen', ySplit: 4 }],
+  });
+  sheet.columns = [
+    { width: 22 }, // Siklus
+    { width: 15 }, // Status
+    { width: 28 }, // Periode
+    { width: 14 }, // Terjual
+    { width: 19 }, // Penjualan Kotor
+    { width: 18 }, // Jasa / Lainnya
+    { width: 18 }, // Biaya Laci
+    { width: 20 }, // Seharusnya
+    { width: 20 }, // Diterima
+    { width: 19 }, // Selisih
+    { width: 15 }, // Sisa Stok
+    { width: 20 }, // Nilai Jual Stok
+    { width: 32 }, // Catatan
+  ];
+  styleBannerRow(sheet, 1, 13, 'TOKO SAKALA — RINGKASAN SIKLUS SETORAN', subtitle);
+
+  const headRow = sheet.getRow(4);
+  headRow.values = [
+    'Siklus Setoran',
+    'Status',
+    'Rentang Waktu',
+    'Terjual (pcs)',
+    'Penjualan Kotor',
+    'Pemasukan Lain',
+    'Biaya Laci',
+    'Setoran Seharusnya',
+    'Setoran Diterima',
+    'Selisih',
+    'Sisa Stok',
+    'Nilai Jual Stok',
+    'Catatan',
+  ];
+  styleTableHeaderRow(headRow);
+  for (let c = 4; c <= 12; c += 1) {
+    headRow.getCell(c).alignment = { vertical: 'middle', horizontal: 'right', wrapText: true };
+  }
+
+  const ordered = [...depositCycles].reverse();
+  const startRow = 5;
+  ordered.forEach((cycle, index) => {
+    const r = startRow + index;
+    const row = sheet.getRow(r);
+    const statusLabel =
+      cycle.depositStatus === 'BERJALAN'
+        ? 'Berjalan'
+        : cycle.depositStatus === 'COCOK'
+          ? 'Cocok'
+          : cycle.depositStatus === 'KURANG'
+            ? 'Kurang Setor'
+            : 'Lebih Setor';
+    const rangeLabel = `${cycle.startAt ? formatDateWib(cycle.startAt) : 'Awal toko'} - ${cycle.endAt ? formatDateWib(cycle.endAt) : 'Sekarang'}`;
+
+    row.getCell(1).value = sanitizeSpreadsheetText(
+      cycle.isCurrent ? `Siklus Berjalan (#${cycle.cycleNumber})` : `Setoran #${cycle.cycleNumber}`
+    );
+    row.getCell(2).value = statusLabel;
+    row.getCell(3).value = sanitizeSpreadsheetText(rangeLabel);
+    row.getCell(4).value = cycle.soldUnits;
+    row.getCell(4).numFmt = QTY_NUM_FMT;
+    row.getCell(5).value = cycle.grossSales;
+    row.getCell(5).numFmt = IDR_NUM_FMT;
+    row.getCell(6).value = cycle.otherIncomeTotal;
+    row.getCell(6).numFmt = IDR_NUM_FMT;
+    row.getCell(7).value = cycle.expensesLaci;
+    row.getCell(7).numFmt = IDR_NUM_FMT;
+    row.getCell(8).value = cycle.expectedDeposit;
+    row.getCell(8).numFmt = IDR_NUM_FMT;
+    row.getCell(9).value = cycle.receivedAmount !== null ? cycle.receivedAmount : 'Menunggu';
+    if (cycle.receivedAmount !== null) {
+      row.getCell(9).numFmt = IDR_NUM_FMT;
+    }
+    row.getCell(10).value =
+      cycle.receivedAmount !== null
+        ? {
+            formula: `I${r}-H${r}`,
+            result: cycle.discrepancy ?? 0,
+          }
+        : 'Menunggu';
+    if (cycle.receivedAmount !== null) {
+      row.getCell(10).numFmt = IDR_NUM_FMT;
+    }
+    row.getCell(11).value = cycle.endingUnits;
+    row.getCell(11).numFmt = QTY_NUM_FMT;
+    row.getCell(12).value = cycle.endingRetailValue;
+    row.getCell(12).numFmt = IDR_NUM_FMT;
+    row.getCell(13).value = sanitizeSpreadsheetText(cycle.depositNotes || '-');
+
+    applyDataRowBorder(row, false, cycle.isCurrent);
+    for (let c = 4; c <= 12; c += 1) {
+      row.getCell(c).alignment = { vertical: 'middle', horizontal: 'right' };
+    }
+  });
+
+  if (ordered.length > 0) {
+    const endRow = startRow + ordered.length - 1;
+    const totalRow = sheet.getRow(endRow + 1);
+    totalRow.getCell(1).value = 'TOTAL SELURUH SIKLUS';
+    totalRow.getCell(4).value = { formula: `SUM(D${startRow}:D${endRow})` };
+    totalRow.getCell(4).numFmt = QTY_NUM_FMT;
+    totalRow.getCell(5).value = { formula: `SUM(E${startRow}:E${endRow})` };
+    totalRow.getCell(5).numFmt = IDR_NUM_FMT;
+    totalRow.getCell(6).value = { formula: `SUM(F${startRow}:F${endRow})` };
+    totalRow.getCell(6).numFmt = IDR_NUM_FMT;
+    totalRow.getCell(7).value = { formula: `SUM(G${startRow}:G${endRow})` };
+    totalRow.getCell(7).numFmt = IDR_NUM_FMT;
+    totalRow.getCell(8).value = { formula: `SUM(H${startRow}:H${endRow})` };
+    totalRow.getCell(8).numFmt = IDR_NUM_FMT;
+    totalRow.getCell(9).value = { formula: `SUM(I${startRow}:I${endRow})` };
+    totalRow.getCell(9).numFmt = IDR_NUM_FMT;
+    totalRow.getCell(10).value = { formula: `SUM(J${startRow}:J${endRow})` };
+    totalRow.getCell(10).numFmt = IDR_NUM_FMT;
+    applyDataRowBorder(totalRow, true, true);
+    for (let c = 4; c <= 12; c += 1) {
+      totalRow.getCell(c).alignment = { vertical: 'middle', horizontal: 'right' };
+    }
+  }
+}
+
+function appendHistorySheet(
+  workbook: ExcelJS.Workbook,
+  historyItems: UnifiedHistoryItem[],
+  subtitle: string
+): void {
+  const sheet = workbook.addWorksheet('Riwayat Catatan', {
+    views: [{ state: 'frozen', ySplit: 4 }],
+  });
+  sheet.columns = [
+    { width: 22 }, // Waktu
+    { width: 16 }, // Jenis
+    { width: 38 }, // Ringkasan
+    { width: 20 }, // Nilai Text
+    { width: 18 }, // Nominal (Rp)
+    { width: 34 }, // Rumus / Detail
+    { width: 32 }, // Catatan
+  ];
+  styleBannerRow(sheet, 1, 7, 'TOKO SAKALA — ARSIP RIWAYAT CATATAN', subtitle);
+
+  const headRow = sheet.getRow(4);
+  headRow.values = ['Waktu (WIB)', 'Jenis', 'Ringkasan Transaksi', 'Status / Tampilan Nilai', 'Nominal (Rp)', 'Rumus / Keterangan', 'Catatan'];
+  styleTableHeaderRow(headRow);
+  headRow.getCell(5).alignment = { vertical: 'middle', horizontal: 'right', wrapText: true };
+
+  const startRow = 5;
+  historyItems.forEach((item, index) => {
+    const r = startRow + index;
+    const row = sheet.getRow(r);
+    const hasMoney = item.nominalText.includes('Rp') && Number.isFinite(item.nominal) && item.nominal !== 0;
+
+    row.getCell(1).value = sanitizeSpreadsheetText(formatDateWib(item.time));
+    row.getCell(2).value = sanitizeSpreadsheetText(item.typeLabel);
+    row.getCell(3).value = sanitizeSpreadsheetText(item.summary);
+    row.getCell(4).value = sanitizeSpreadsheetText(item.nominalText);
+    if (hasMoney) {
+      row.getCell(5).value = item.nominal;
+      row.getCell(5).numFmt = IDR_NUM_FMT;
+    } else {
+      row.getCell(5).value = '-';
+    }
+    row.getCell(6).value = sanitizeSpreadsheetText(item.detailFormula || item.detailTitle || '-');
+    row.getCell(7).value = sanitizeSpreadsheetText(item.detailNote || '-');
+
+    applyDataRowBorder(row, false, false);
+    row.getCell(5).alignment = { vertical: 'middle', horizontal: hasMoney ? 'right' : 'center' };
+  });
+}
+
+export async function buildLaporanXlsxBuffer(input: LaporanExportInput): Promise<Uint8Array> {
+  const Excel = await loadExcelJs();
+  const exportedAt = input.exportedAt ?? new Date();
+  const stamp = formatDateWib(exportedAt);
+  const workbook = new Excel.Workbook();
+  workbook.creator = 'TOKO SAKALA';
+  workbook.created = exportedAt;
+
+  // Sheet 1: Ringkasan Keuangan
+  const summarySheet = workbook.addWorksheet('Ringkasan Keuangan', {
+    views: [{ state: 'frozen', ySplit: 4 }],
+  });
+  summarySheet.columns = [
+    { width: 34 },
+    { width: 22 },
+    { width: 22 },
+    { width: 44 },
+  ];
+
+  const certaintyText =
+    input.laporanAsOfEngine.certainty === 'PASTI'
+      ? 'Pasti'
+      : input.laporanAsOfEngine.reviewReason || 'Perlu diperiksa';
+
+  styleBannerRow(
+    summarySheet,
+    1,
+    4,
+    'TOKO SAKALA — LAPORAN KEUANGAN & POSISI KAS',
+    `Periode: ${input.periodLabel} (${input.periodKind}) · Dicetak: ${stamp} WIB · Status: ${certaintyText}`
+  );
+
+  styleSectionRow(summarySheet, 4, 4, `1. LABA RUGI & KAS PERIODE (${input.periodLabel})`);
+  const h1 = summarySheet.getRow(5);
+  h1.values = ['Komponen', 'Cakupan', 'Nilai (Rp)', 'Rumus / Penjelasan'];
+  styleTableHeaderRow(h1);
+  h1.getCell(3).alignment = { vertical: 'middle', horizontal: 'right' };
+
+  const p1Rows: Array<{
+    row: number;
+    label: string;
+    scope: string;
+    value: number | ExcelJS.CellFormulaValue;
+    note: string;
+    fmt?: string;
+    bold?: boolean;
+    highlight?: boolean;
+  }> = [
+    {
+      row: 6,
+      label: 'Penjualan Kotor',
+      scope: 'Periode terpilih',
+      value: input.ringkasanData.grossSales.min,
+      note: 'Selisih cek sisa stok sebelum diskon',
+    },
+    {
+      row: 7,
+      label: 'Diskon Promosi',
+      scope: 'Periode terpilih',
+      value: input.ringkasanData.discountTotal.max,
+      note: 'Potongan diskon hari tertentu pada rentang',
+    },
+    {
+      row: 8,
+      label: 'Omzet Bersih',
+      scope: 'Periode terpilih',
+      value: { formula: 'MAX(0,C6-C7)', result: input.ringkasanData.untungKotor.min },
+      note: '= Penjualan Kotor - Diskon Promosi',
+      bold: true,
+    },
+    {
+      row: 9,
+      label: 'Pemasukan Lain / Jasa',
+      scope: 'Periode terpilih',
+      value: input.ringkasanData.otherIncomeTotal,
+      note: 'Jasa seduh & pemasukan sampingan',
+    },
+    {
+      row: 10,
+      label: 'Biaya Operasional Toko',
+      scope: 'Periode terpilih',
+      value: input.ringkasanData.expensesTotal,
+      note: `Termasuk biaya laci ${formatIdrText(input.ringkasanData.expensesLaciTotal)}`,
+    },
+    {
+      row: 11,
+      label: 'Kas Bersih Toko',
+      scope: 'Periode terpilih',
+      value: { formula: 'C8+C9-C10', result: input.ringkasanData.untungBersih.min },
+      note: '= Omzet Bersih + Pemasukan Lain - Biaya Operasional (belum potong modal belanja)',
+      bold: true,
+      highlight: true,
+    },
+  ];
+
+  for (const item of p1Rows) {
+    const r = summarySheet.getRow(item.row);
+    r.getCell(1).value = item.label;
+    r.getCell(2).value = item.scope;
+    r.getCell(3).value = item.value;
+    r.getCell(3).numFmt = item.fmt ?? IDR_NUM_FMT;
+    r.getCell(4).value = sanitizeSpreadsheetText(item.note);
+    applyDataRowBorder(r, Boolean(item.bold), Boolean(item.highlight));
+    r.getCell(3).alignment = { vertical: 'middle', horizontal: 'right' };
+  }
+
+  styleSectionRow(summarySheet, 13, 4, '2. LABA SETELAH MODAL & SUSUT (POSISI KUMULATIF S/D AKHIR PERIODE)');
+  const h2 = summarySheet.getRow(14);
+  h2.values = ['Komponen', 'Cakupan', 'Nilai (Rp)', 'Rumus / Penjelasan'];
+  styleTableHeaderRow(h2);
+  h2.getCell(3).alignment = { vertical: 'middle', horizontal: 'right' };
+
+  const cumKasBersih = input.laporanAsOfEngine.untungBersih?.min ?? 0;
+  const labaSetelahModalVal = input.laporanAsOfEngine.labaSetelahModal?.min ?? 0;
+  const labaAkhirVal = input.laporanAsOfEngine.labaSetelahModalDanRusak?.min ?? 0;
+
+  const p2Rows: Array<{
+    row: number;
+    label: string;
+    scope: string;
+    value: number | ExcelJS.CellFormulaValue;
+    note: string;
+    bold?: boolean;
+    highlight?: boolean;
+  }> = [
+    {
+      row: 15,
+      label: 'Kas Bersih Toko Kumulatif',
+      scope: 'Kumulatif s/d akhir',
+      value: cumKasBersih,
+      note: 'Posisi kas bersih kumulatif sejak awal pencatatan',
+    },
+    {
+      row: 16,
+      label: 'Modal Barang Terjual (HPP)',
+      scope: 'Kumulatif s/d akhir',
+      value: input.laporanAsOfEngine.cogsKnown,
+      note: 'Moving Average untuk barang bermodal diketahui',
+    },
+    {
+      row: 17,
+      label: 'Laba Setelah Modal',
+      scope: 'Kumulatif s/d akhir',
+      value: { formula: 'C15-C16', result: labaSetelahModalVal },
+      note: '= Kas Bersih Kumulatif - Modal Barang Terjual',
+      bold: true,
+    },
+    {
+      row: 18,
+      label: 'Rugi Barang Rusak (Modal)',
+      scope: 'Kumulatif s/d akhir',
+      value: input.laporanAsOfEngine.damageLossTotal,
+      note: 'Tidak memotong kewajiban setoran kasir',
+    },
+    {
+      row: 19,
+      label: 'Laba Akhir (Setelah Modal & Rusak)',
+      scope: 'Kumulatif s/d akhir',
+      value: { formula: 'C17-C18', result: labaAkhirVal },
+      note: '= Laba Setelah Modal - Rugi Barang Rusak',
+      bold: true,
+      highlight: true,
+    },
+  ];
+
+  for (const item of p2Rows) {
+    const r = summarySheet.getRow(item.row);
+    r.getCell(1).value = item.label;
+    r.getCell(2).value = item.scope;
+    r.getCell(3).value = item.value;
+    r.getCell(3).numFmt = IDR_NUM_FMT;
+    r.getCell(4).value = sanitizeSpreadsheetText(item.note);
+    applyDataRowBorder(r, Boolean(item.bold), Boolean(item.highlight));
+    r.getCell(3).alignment = { vertical: 'middle', horizontal: 'right' };
+  }
+
+  styleSectionRow(summarySheet, 21, 4, '3. REKONSILIASI SETORAN, KAS DI TANGAN & PERSEDIAAN');
+  const h3 = summarySheet.getRow(22);
+  h3.values = ['Komponen', 'Cakupan', 'Nilai', 'Rumus / Penjelasan'];
+  styleTableHeaderRow(h3);
+  h3.getCell(3).alignment = { vertical: 'middle', horizontal: 'right' };
+
+  const p3Rows: Array<{
+    row: number;
+    label: string;
+    scope: string;
+    value: number | string | ExcelJS.CellFormulaValue;
+    fmt: string;
+    note: string;
+    bold?: boolean;
+    highlight?: boolean;
+  }> = [
+    {
+      row: 23,
+      label: 'Kewajiban Setoran Kumulatif',
+      scope: 'Kumulatif',
+      value: input.laporanAsOfEngine.cumulativeExpectedDeposit,
+      fmt: IDR_NUM_FMT,
+      note: 'Omzet Bersih + Jasa - Biaya Laci Kasir',
+    },
+    {
+      row: 24,
+      label: 'Total Setoran Diterima',
+      scope: 'Kumulatif',
+      value: input.laporanAsOfEngine.totalDeposits,
+      fmt: IDR_NUM_FMT,
+      note: 'Akumulasi uang diterima pemilik dari kasir',
+    },
+    {
+      row: 25,
+      label: 'Selisih Setoran (Diterima - Seharusnya)',
+      scope: 'Kumulatif',
+      value: { formula: 'C24-C23', result: input.laporanAsOfEngine.depositDiscrepancy },
+      fmt: IDR_NUM_FMT,
+      note: 'Negatif = kurang setor, Positif = lebih setor',
+      bold: true,
+    },
+    {
+      row: 26,
+      label: 'Belanja dari Kas Setoran',
+      scope: 'Kumulatif',
+      value: input.laporanAsOfEngine.purchasesFromSetoran,
+      fmt: IDR_NUM_FMT,
+      note: 'Restok barang menggunakan uang kas setoran',
+    },
+    {
+      row: 27,
+      label: 'Pengambilan Pribadi (Prive)',
+      scope: 'Kumulatif',
+      value: input.laporanAsOfEngine.ownerWithdrawalsTotal,
+      fmt: IDR_NUM_FMT,
+      note: 'Penarikan pribadi pemilik dari kas toko',
+    },
+    {
+      row: 28,
+      label: 'Uang Kas di Tangan Pemilik',
+      scope: 'Kumulatif',
+      value: input.laporanAsOfEngine.isCashInHandCalculable
+        ? { formula: 'C24-C26-C27', result: input.laporanAsOfEngine.cashInHand }
+        : 'Belum dihitung',
+      fmt: IDR_NUM_FMT,
+      note: input.laporanAsOfEngine.isCashInHandCalculable
+        ? '= Setoran Diterima - Belanja Kas Setoran - Prive'
+        : 'Belum ada setoran kas yang diterima',
+      bold: true,
+      highlight: true,
+    },
+    {
+      row: 29,
+      label: 'Total Stok Tersedia (Fisik)',
+      scope: 'Saat ini',
+      value: input.laporanAsOfEngine.totalAvailableUnits,
+      fmt: QTY_NUM_FMT,
+      note: 'Akumulasi unit seluruh produk aktif',
+    },
+    {
+      row: 30,
+      label: 'Nilai Modal Stok Diketahui',
+      scope: 'Saat ini',
+      value: input.laporanAsOfEngine.knownInventoryValue,
+      fmt: IDR_NUM_FMT,
+      note: 'Stok dengan modal belum diketahui tidak ditaksir nol',
+    },
+    {
+      row: 31,
+      label: 'Potensi Nilai Jual Stok',
+      scope: 'Saat ini',
+      value: input.laporanAsOfEngine.totalRetailInventoryValue,
+      fmt: IDR_NUM_FMT,
+      note: 'Total sisa stok x harga jual satuan',
+      bold: true,
+    },
+  ];
+
+  for (const item of p3Rows) {
+    const r = summarySheet.getRow(item.row);
+    r.getCell(1).value = item.label;
+    r.getCell(2).value = item.scope;
+    r.getCell(3).value = item.value;
+    if (typeof item.value !== 'string') {
+      r.getCell(3).numFmt = item.fmt;
+    }
+    r.getCell(4).value = sanitizeSpreadsheetText(item.note);
+    applyDataRowBorder(r, Boolean(item.bold), Boolean(item.highlight));
+    r.getCell(3).alignment = {
+      vertical: 'middle',
+      horizontal: typeof item.value === 'string' ? 'center' : 'right',
+    };
+  }
+
+  // Sheet 2: Siklus Setoran
+  appendDepositCyclesSheet(
+    workbook,
+    input.depositCycles,
+    `Periode laporan: ${input.periodLabel} · Dicetak: ${stamp} WIB`
+  );
+
+  // Sheet 3: Stok & Nilai Barang
+  const stockSheet = workbook.addWorksheet('Stok & Nilai Barang', {
+    views: [{ state: 'frozen', ySplit: 4 }],
+  });
+  stockSheet.columns = [
+    { width: 6 },
+    { width: 32 },
+    { width: 16 },
+    { width: 18 },
+    { width: 14 },
+    { width: 14 },
+    { width: 18 },
+    { width: 18 },
+    { width: 20 },
+    { width: 20 },
+  ];
+  styleBannerRow(
+    stockSheet,
+    1,
+    10,
+    'TOKO SAKALA — STOK & VALUASI BARANG',
+    `Posisi stok s/d ${input.periodLabel} · Dicetak: ${stamp} WIB`
+  );
+  const stockHead = stockSheet.getRow(4);
+  stockHead.values = [
+    'No',
+    'Nama Barang',
+    'Kategori',
+    'Status',
+    'Sisa (pcs)',
+    'Terjual (pcs)',
+    'Modal/pcs',
+    'Harga Jual',
+    'Total Modal Stok',
+    'Nilai Jual Stok',
+  ];
+  styleTableHeaderRow(stockHead);
+  for (let c = 5; c <= 10; c += 1) {
+    stockHead.getCell(c).alignment = { vertical: 'middle', horizontal: 'right', wrapText: true };
+  }
+
+  const activeProducts = input.catalogList.filter((p) => p.active !== false);
+  const stockStartRow = 5;
+  activeProducts.forEach((prod, idx) => {
+    const r = stockStartRow + idx;
+    const row = stockSheet.getRow(r);
+    const pool = input.laporanAsOfEngine.stockByProduct.get(prod.id);
+    const hasStock = input.hasRecordedStock(prod.id);
+    const avail = pool?.availableUnits ?? 0;
+    const sold = pool?.unitsSold ?? 0;
+    const unitCost = pool?.latestUnitCost ?? null;
+    const statusLabel = !hasStock ? 'Belum dicek' : avail > 0 ? 'Tersedia' : 'Habis';
+
+    row.getCell(1).value = idx + 1;
+    row.getCell(1).numFmt = INT_NUM_FMT;
+    row.getCell(2).value = sanitizeSpreadsheetText(prod.name);
+    row.getCell(3).value = sanitizeSpreadsheetText(prod.category);
+    row.getCell(4).value = statusLabel;
+    row.getCell(5).value = avail;
+    row.getCell(5).numFmt = QTY_NUM_FMT;
+    row.getCell(6).value = sold;
+    row.getCell(6).numFmt = QTY_NUM_FMT;
+
+    if (unitCost !== null) {
+      row.getCell(7).value = Math.round(unitCost);
+      row.getCell(7).numFmt = IDR_NUM_FMT;
+    } else {
+      row.getCell(7).value = 'Belum diketahui';
+    }
+
+    row.getCell(8).value = prod.sellingPricePerUnit;
+    row.getCell(8).numFmt = IDR_NUM_FMT;
+
+    if (unitCost !== null) {
+      row.getCell(9).value = {
+        formula: `E${r}*G${r}`,
+        result: Math.round(avail * unitCost),
+      };
+      row.getCell(9).numFmt = IDR_NUM_FMT;
+    } else {
+      row.getCell(9).value = 'Belum diketahui';
+    }
+
+    row.getCell(10).value = {
+      formula: `E${r}*H${r}`,
+      result: avail * prod.sellingPricePerUnit,
+    };
+    row.getCell(10).numFmt = IDR_NUM_FMT;
+
+    applyDataRowBorder(row, false, false);
+    row.getCell(1).alignment = { vertical: 'middle', horizontal: 'center' };
+    for (let c = 5; c <= 10; c += 1) {
+      const isTextCost = (c === 7 || c === 9) && unitCost === null;
+      row.getCell(c).alignment = { vertical: 'middle', horizontal: isTextCost ? 'center' : 'right' };
+    }
+  });
+
+  if (activeProducts.length > 0) {
+    const stockEndRow = stockStartRow + activeProducts.length - 1;
+    const totalRow = stockSheet.getRow(stockEndRow + 1);
+    totalRow.getCell(2).value = 'TOTAL STOK AKTIF';
+    totalRow.getCell(5).value = { formula: `SUM(E${stockStartRow}:E${stockEndRow})` };
+    totalRow.getCell(5).numFmt = QTY_NUM_FMT;
+    totalRow.getCell(6).value = { formula: `SUM(F${stockStartRow}:F${stockEndRow})` };
+    totalRow.getCell(6).numFmt = QTY_NUM_FMT;
+    totalRow.getCell(9).value = { formula: `SUM(I${stockStartRow}:I${stockEndRow})` };
+    totalRow.getCell(9).numFmt = IDR_NUM_FMT;
+    totalRow.getCell(10).value = { formula: `SUM(J${stockStartRow}:J${stockEndRow})` };
+    totalRow.getCell(10).numFmt = IDR_NUM_FMT;
+    applyDataRowBorder(totalRow, true, true);
+    for (let c = 5; c <= 10; c += 1) {
+      totalRow.getCell(c).alignment = { vertical: 'middle', horizontal: 'right' };
+    }
+  }
+
+  // Sheet 4: Riwayat Catatan
+  appendHistorySheet(
+    workbook,
+    input.historyItems,
+    `Total catatan: ${input.historyItems.length} · Dicetak: ${stamp} WIB`
+  );
+
+  const rawBuffer = await workbook.xlsx.writeBuffer();
+  return new Uint8Array(rawBuffer);
+}
+
+export async function buildRiwayatXlsxBuffer(input: RiwayatExportInput): Promise<Uint8Array> {
+  const Excel = await loadExcelJs();
+  const exportedAt = input.exportedAt ?? new Date();
+  const stamp = formatDateWib(exportedAt);
+  const workbook = new Excel.Workbook();
+  workbook.creator = 'TOKO SAKALA';
+  workbook.created = exportedAt;
+
+  const filterNote = [
+    `Filter: ${input.filterLabel}`,
+    input.searchQuery.trim() ? `Pencarian: "${input.searchQuery.trim()}"` : '',
+    `Dicetak: ${stamp} WIB`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+  if (input.viewMode === 'siklus') {
+    appendDepositCyclesSheet(workbook, input.depositCycles, filterNote);
+    appendHistorySheet(workbook, input.historyItems, filterNote);
+  } else {
+    appendHistorySheet(workbook, input.historyItems, filterNote);
+    appendDepositCyclesSheet(workbook, input.depositCycles, filterNote);
+  }
+
+  const rawBuffer = await workbook.xlsx.writeBuffer();
+  return new Uint8Array(rawBuffer);
+}
+
+function addPdfFooterToAllPages(doc: JsPdfWithAutoTable, printedAtText: string): void {
+  const pageCount = doc.getNumberOfPages();
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  for (let i = 1; i <= pageCount; i += 1) {
+    doc.setPage(i);
+    doc.setDrawColor(226, 232, 240);
+    doc.line(14, pageHeight - 13, pageWidth - 14, pageHeight - 13);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.5);
+    doc.setTextColor(...PDF_MUTED);
+    doc.text(`TOKO SAKALA · Dicetak ${printedAtText} WIB`, 14, pageHeight - 8);
+    doc.text(`Halaman ${i} dari ${pageCount}`, pageWidth - 14, pageHeight - 8, { align: 'right' });
+  }
+}
+
+function drawPdfHeader(
+  doc: JsPdfWithAutoTable,
+  title: string,
+  subtitle: string,
+  badgeText?: string
+): number {
+  const pageWidth = doc.internal.pageSize.getWidth();
+  doc.setFillColor(...PDF_EMERALD_DARK);
+  doc.roundedRect(14, 12, pageWidth - 28, 22, 3, 3, 'F');
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(13.5);
+  doc.setTextColor(255, 255, 255);
+  doc.text('TOKO SAKALA', 19, 20.5);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9.5);
+  doc.setTextColor(209, 250, 229);
+  doc.text(title, 19, 26.5);
+  doc.text(subtitle, 19, 31.2);
+
+  if (badgeText) {
+    doc.setFillColor(236, 253, 245);
+    doc.roundedRect(pageWidth - 62, 16, 44, 9, 2, 2, 'F');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8.5);
+    doc.setTextColor(...PDF_EMERALD_DARK);
+    doc.text(badgeText, pageWidth - 40, 21.8, { align: 'center' });
+  }
+
+  return 39;
+}
+
+export async function buildLaporanPdfBytes(input: LaporanExportInput): Promise<Uint8Array> {
+  const { JsPDF, autoTable } = await loadPdfTools();
+  const exportedAt = input.exportedAt ?? new Date();
+  const stamp = formatDateWib(exportedAt);
+  const doc = new JsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' }) as JsPdfWithAutoTable;
+
+  const badgeText = input.laporanAsOfEngine.certainty === 'PASTI' ? 'Status: Pasti' : 'Perlu diperiksa';
+  let cursorY = drawPdfHeader(
+    doc,
+    `Laporan Keuangan (${input.periodKind})`,
+    `Periode: ${input.periodLabel} · Dicetak ${stamp} WIB`,
+    badgeText
+  );
+
+  // Executive Summary Strip
+  const kasBersihLabel = formatIdrText(input.ringkasanData.untungBersih.min);
+  const cashInHandLabel = input.laporanAsOfEngine.isCashInHandCalculable
+    ? formatIdrText(input.laporanAsOfEngine.cashInHand)
+    : 'Belum dihitung';
+  const expectedLabel = formatIdrText(input.ringkasanData.expectedDeposit);
+
+  autoTable(doc, {
+    startY: cursorY,
+    margin: { left: 14, right: 14 },
+    theme: 'grid',
+    head: [['Kas Bersih Toko (Periode)', 'Uang Kas di Tangan (Kumulatif)', 'Setoran Seharusnya']],
+    body: [[kasBersihLabel, cashInHandLabel, expectedLabel]],
+    headStyles: {
+      fillColor: PDF_TINT_BG,
+      textColor: PDF_EMERALD_DARK,
+      fontSize: 8.5,
+      fontStyle: 'bold',
+      halign: 'center',
+    },
+    bodyStyles: {
+      fontSize: 11,
+      fontStyle: 'bold',
+      textColor: PDF_SLATE,
+      halign: 'center',
+      cellPadding: 3.5,
+    },
+  });
+
+  cursorY = (doc.lastAutoTable?.finalY ?? cursorY + 20) + 6;
+
+  // Section 1: Laba Rugi & Kas
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(10.5);
+  doc.setTextColor(...PDF_SLATE);
+  doc.text(`1. Ringkasan Laba Rugi & Kas (${input.periodLabel})`, 14, cursorY);
+
+  autoTable(doc, {
+    startY: cursorY + 2.5,
+    margin: { left: 14, right: 14 },
+    theme: 'striped',
+    head: [['Komponen', 'Cakupan', 'Nilai']],
+    body: [
+      ['Penjualan Kotor (Sebelum Diskon)', 'Periode terpilih', formatIdrText(input.ringkasanData.grossSales.min)],
+      ['Diskon Promosi', 'Periode terpilih', formatIdrText(-input.ringkasanData.discountTotal.max)],
+      ['Omzet Bersih', 'Periode terpilih', formatIdrText(input.ringkasanData.untungKotor.min)],
+      ['Pemasukan Lain / Jasa', 'Periode terpilih', formatIdrText(input.ringkasanData.otherIncomeTotal)],
+      ['Biaya Operasional Toko', 'Periode terpilih', formatIdrText(-input.ringkasanData.expensesTotal)],
+      ['Kas Bersih Toko (Belum Potong Modal)', 'Periode terpilih', kasBersihLabel],
+      [
+        'Modal Barang Terjual (HPP)',
+        'Kumulatif s/d akhir',
+        formatIdrText(-input.laporanAsOfEngine.cogsKnown),
+      ],
+      [
+        'Laba Setelah Modal (Kumulatif)',
+        'Kumulatif s/d akhir',
+        input.laporanAsOfEngine.labaSetelahModal
+          ? formatIdrText(input.laporanAsOfEngine.labaSetelahModal.min)
+          : 'Belum dapat dihitung',
+      ],
+      [
+        'Rugi Barang Rusak (Modal)',
+        'Kumulatif s/d akhir',
+        formatIdrText(-input.laporanAsOfEngine.damageLossTotal),
+      ],
+      [
+        'Laba Akhir (Setelah Modal & Rusak)',
+        'Kumulatif s/d akhir',
+        input.laporanAsOfEngine.labaSetelahModalDanRusak
+          ? formatIdrText(input.laporanAsOfEngine.labaSetelahModalDanRusak.min)
+          : 'Belum dapat dihitung',
+      ],
+    ],
+    headStyles: { fillColor: PDF_EMERALD, textColor: 255, fontSize: 9 },
+    bodyStyles: { fontSize: 8.8, textColor: PDF_SLATE },
+    alternateRowStyles: { fillColor: PDF_ALT_BG },
+    columnStyles: {
+      1: { cellWidth: 36, textColor: PDF_MUTED },
+      2: { halign: 'right', fontStyle: 'bold', cellWidth: 42 },
+    },
+    didParseCell: (data) => {
+      if (data.section === 'body' && (data.row.index === 5 || data.row.index === 9)) {
+        data.cell.styles.fillColor = PDF_TINT_BG;
+        data.cell.styles.fontStyle = 'bold';
+      }
+    },
+  });
+
+  cursorY = (doc.lastAutoTable?.finalY ?? cursorY + 40) + 6;
+
+  // Section 2: Rekonsiliasi Setoran & Persediaan
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(10.5);
+  doc.setTextColor(...PDF_SLATE);
+  doc.text('2. Rekonsiliasi Setoran & Nilai Persediaan (Kumulatif)', 14, cursorY);
+
+  const discrepancyVal = input.laporanAsOfEngine.depositDiscrepancy;
+  const discrepancyText =
+    discrepancyVal < 0
+      ? `Kurang ${formatIdrText(Math.abs(discrepancyVal))}`
+      : discrepancyVal > 0
+        ? `Lebih ${formatIdrText(discrepancyVal)}`
+        : 'Rp 0 (Cocok)';
+
+  autoTable(doc, {
+    startY: cursorY + 2.5,
+    margin: { left: 14, right: 14 },
+    theme: 'striped',
+    head: [['Indikator Kas & Stok', 'Nilai']],
+    body: [
+      ['Kewajiban Setoran Kumulatif', formatIdrText(input.laporanAsOfEngine.cumulativeExpectedDeposit)],
+      ['Total Setoran Diterima Pemilik', formatIdrText(input.laporanAsOfEngine.totalDeposits)],
+      ['Selisih Setoran Kasir', discrepancyText],
+      ['Belanja dari Kas Setoran', formatIdrText(input.laporanAsOfEngine.purchasesFromSetoran)],
+      ['Pengambilan Pribadi (Prive)', formatIdrText(input.laporanAsOfEngine.ownerWithdrawalsTotal)],
+      ['Uang Kas di Tangan Pemilik', cashInHandLabel],
+      ['Sisa Kapasitas Belanja', formatIdrText(input.laporanAsOfEngine.sisaDanaBelanjaUntung)],
+      ['Total Fisik Stok Tersedia', `${new Intl.NumberFormat('id-ID').format(input.laporanAsOfEngine.totalAvailableUnits)} pcs`],
+      ['Nilai Modal Stok Diketahui', formatIdrText(input.laporanAsOfEngine.knownInventoryValue)],
+      ['Potensi Nilai Jual Stok', formatIdrText(input.laporanAsOfEngine.totalRetailInventoryValue)],
+    ],
+    headStyles: { fillColor: PDF_EMERALD, textColor: 255, fontSize: 9 },
+    bodyStyles: { fontSize: 8.8, textColor: PDF_SLATE },
+    alternateRowStyles: { fillColor: PDF_ALT_BG },
+    columnStyles: {
+      1: { halign: 'right', fontStyle: 'bold', cellWidth: 52 },
+    },
+    didParseCell: (data) => {
+      if (data.section === 'body' && data.row.index === 2 && data.column.index === 1 && discrepancyVal < 0) {
+        data.cell.styles.textColor = PDF_RED;
+      }
+      if (data.section === 'body' && (data.row.index === 5 || data.row.index === 9)) {
+        data.cell.styles.fillColor = PDF_TINT_BG;
+      }
+    },
+  });
+
+  // Section 3: Stok Barang Saat Ini (ringkasan item aktif)
+  const activeProducts = input.catalogList.filter((p) => p.active !== false);
+  if (activeProducts.length > 0) {
+    cursorY = (doc.lastAutoTable?.finalY ?? cursorY + 40) + 6;
+    if (cursorY > 245) {
+      doc.addPage();
+      cursorY = 18;
+    }
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10.5);
+    doc.setTextColor(...PDF_SLATE);
+    doc.text(`3. Daftar Stok Barang Aktif (${activeProducts.length} produk)`, 14, cursorY);
+
+    autoTable(doc, {
+      startY: cursorY + 2.5,
+      margin: { left: 14, right: 14 },
+      theme: 'striped',
+      head: [['Nama Barang', 'Kategori', 'Sisa', 'Harga Jual', 'Nilai Jual Stok']],
+      body: activeProducts.map((prod) => {
+        const pool = input.laporanAsOfEngine.stockByProduct.get(prod.id);
+        const hasStock = input.hasRecordedStock(prod.id);
+        const avail = pool?.availableUnits ?? 0;
+        return [
+          prod.name,
+          prod.category,
+          !hasStock ? 'Belum dicek' : `${avail} pcs`,
+          formatIdrText(prod.sellingPricePerUnit),
+          formatIdrText(avail * prod.sellingPricePerUnit),
+        ];
+      }),
+      headStyles: { fillColor: PDF_EMERALD, textColor: 255, fontSize: 8.8 },
+      bodyStyles: { fontSize: 8.5, textColor: PDF_SLATE },
+      alternateRowStyles: { fillColor: PDF_ALT_BG },
+      columnStyles: {
+        2: { halign: 'right', cellWidth: 26 },
+        3: { halign: 'right', cellWidth: 30 },
+        4: { halign: 'right', fontStyle: 'bold', cellWidth: 34 },
+      },
+    });
+  }
+
+  addPdfFooterToAllPages(doc, stamp);
+  return new Uint8Array(doc.output('arraybuffer'));
+}
+
+export async function buildRiwayatPdfBytes(input: RiwayatExportInput): Promise<Uint8Array> {
+  const { JsPDF, autoTable } = await loadPdfTools();
+  const exportedAt = input.exportedAt ?? new Date();
+  const stamp = formatDateWib(exportedAt);
+  const doc = new JsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' }) as JsPdfWithAutoTable;
+
+  const filterSummary = [
+    `Filter: ${input.filterLabel}`,
+    input.searchQuery.trim() ? `Cari: "${input.searchQuery.trim()}"` : '',
+    `Dicetak ${stamp} WIB`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+  let cursorY = drawPdfHeader(
+    doc,
+    'Arsip Riwayat Transaksi & Siklus Setoran',
+    filterSummary,
+    `${input.historyItems.length} Catatan`
+  );
+
+  if (input.depositCycles.length > 0) {
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10.5);
+    doc.setTextColor(...PDF_SLATE);
+    doc.text('Ringkasan Siklus Setoran', 14, cursorY);
+
+    autoTable(doc, {
+      startY: cursorY + 2.5,
+      margin: { left: 14, right: 14 },
+      theme: 'striped',
+      head: [['Siklus', 'Status', 'Terjual', 'Penjualan', 'Biaya Laci', 'Seharusnya', 'Diterima']],
+      body: [...input.depositCycles].reverse().map((cycle) => [
+        cycle.isCurrent ? `Berjalan (#${cycle.cycleNumber})` : `Setoran #${cycle.cycleNumber}`,
+        cycle.depositStatus === 'BERJALAN'
+          ? 'Berjalan'
+          : cycle.depositStatus === 'COCOK'
+            ? 'Cocok'
+            : cycle.depositStatus === 'KURANG'
+              ? 'Kurang'
+              : 'Lebih',
+        `${cycle.soldUnits} pcs`,
+        formatIdrText(cycle.grossSales),
+        formatIdrText(cycle.expensesLaci),
+        formatIdrText(cycle.expectedDeposit),
+        cycle.receivedAmount !== null ? formatIdrText(cycle.receivedAmount) : 'Menunggu',
+      ]),
+      headStyles: { fillColor: PDF_EMERALD, textColor: 255, fontSize: 8.5 },
+      bodyStyles: { fontSize: 8.3, textColor: PDF_SLATE },
+      alternateRowStyles: { fillColor: PDF_ALT_BG },
+      columnStyles: {
+        2: { halign: 'right' },
+        3: { halign: 'right' },
+        4: { halign: 'right' },
+        5: { halign: 'right', fontStyle: 'bold' },
+        6: { halign: 'right', fontStyle: 'bold' },
+      },
+    });
+    cursorY = (doc.lastAutoTable?.finalY ?? cursorY + 30) + 6;
+  }
+
+  if (cursorY > 245) {
+    doc.addPage();
+    cursorY = 18;
+  }
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(10.5);
+  doc.setTextColor(...PDF_SLATE);
+  doc.text(`Daftar Catatan Transaksi (${input.historyItems.length})`, 14, cursorY);
+
+  autoTable(doc, {
+    startY: cursorY + 2.5,
+    margin: { left: 14, right: 14 },
+    theme: 'striped',
+    head: [['Waktu (WIB)', 'Jenis', 'Ringkasan', 'Nilai']],
+    body:
+      input.historyItems.length > 0
+        ? input.historyItems.map((item) => [
+            formatDateWib(item.time),
+            item.typeLabel,
+            item.summary,
+            item.nominalText,
+          ])
+        : [['-', '-', 'Tidak ada catatan pada filter ini', '-']],
+    headStyles: { fillColor: PDF_EMERALD, textColor: 255, fontSize: 8.8 },
+    bodyStyles: { fontSize: 8.5, textColor: PDF_SLATE },
+    alternateRowStyles: { fillColor: PDF_ALT_BG },
+    columnStyles: {
+      0: { cellWidth: 32, textColor: PDF_MUTED },
+      1: { cellWidth: 24, fontStyle: 'bold' },
+      3: { halign: 'right', fontStyle: 'bold', cellWidth: 34 },
+    },
+  });
+
+  addPdfFooterToAllPages(doc, stamp);
+  return new Uint8Array(doc.output('arraybuffer'));
+}
+
+export async function buildDepositReceiptPdfBytes(
+  receipt: DepositReceiptData,
+  exportedAt: Date = new Date()
+): Promise<Uint8Array> {
+  const { JsPDF, autoTable } = await loadPdfTools();
+  const stamp = formatDateWib(exportedAt);
+  const occurredWib = formatDateWib(receipt.occurredAt);
+  const statusLabel =
+    receipt.discrepancy === 0
+      ? 'Cocok'
+      : receipt.discrepancy < 0
+        ? 'Kurang Setor'
+        : 'Lebih Setor';
+
+  const doc = new JsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' }) as JsPdfWithAutoTable;
+  let cursorY = drawPdfHeader(
+    doc,
+    `Struk Serah-Terima Setoran #${receipt.depositNumber}`,
+    `Waktu Setoran: ${occurredWib} WIB`,
+    statusLabel
+  );
+
+  const rows: Array<[string, string]> = [];
+  if (receipt.grossSalesAfterDiscount !== undefined) {
+    rows.push(['Penjualan bersih periode', formatIdrText(receipt.grossSalesAfterDiscount)]);
+  }
+  if (receipt.otherIncomeTotal !== undefined && receipt.otherIncomeTotal > 0) {
+    rows.push(['Pemasukan lain / jasa', `+${formatIdrText(receipt.otherIncomeTotal)}`]);
+  }
+  if (receipt.expensesLaci !== undefined && receipt.expensesLaci > 0) {
+    rows.push(['Potongan biaya laci', formatIdrText(-receipt.expensesLaci)]);
+  }
+  rows.push(['Uang siap setoran', formatIdrText(receipt.expectedAmount)]);
+  rows.push(['Uang diterima pemilik', formatIdrText(receipt.receivedAmount)]);
+  rows.push([
+    'Selisih serah-terima',
+    receipt.discrepancy > 0
+      ? `+${formatIdrText(receipt.discrepancy)}`
+      : formatIdrText(receipt.discrepancy),
+  ]);
+
+  autoTable(doc, {
+    startY: cursorY,
+    margin: { left: 14, right: 14 },
+    theme: 'grid',
+    head: [['Rincian Serah-Terima Kas', 'Nominal']],
+    body: rows,
+    headStyles: { fillColor: PDF_EMERALD, textColor: 255, fontSize: 10 },
+    bodyStyles: { fontSize: 10, textColor: PDF_SLATE, cellPadding: 4 },
+    columnStyles: {
+      1: { halign: 'right', fontStyle: 'bold', cellWidth: 58 },
+    },
+    didParseCell: (data) => {
+      if (data.section === 'body' && data.row.index === rows.length - 2) {
+        data.cell.styles.fillColor = PDF_TINT_BG;
+        data.cell.styles.fontStyle = 'bold';
+        data.cell.styles.fontSize = 11;
+      }
+      if (data.section === 'body' && data.row.index === rows.length - 1 && data.column.index === 1) {
+        if (receipt.discrepancy < 0) data.cell.styles.textColor = PDF_RED;
+        if (receipt.discrepancy === 0) data.cell.styles.textColor = PDF_EMERALD;
+      }
+    },
+  });
+
+  cursorY = (doc.lastAutoTable?.finalY ?? cursorY + 48) + 8;
+
+  if (receipt.notes) {
+    doc.setFillColor(...PDF_ALT_BG);
+    doc.roundedRect(14, cursorY, 182, 18, 2.5, 2.5, 'F');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9);
+    doc.setTextColor(...PDF_MUTED);
+    doc.text('Catatan Setoran:', 18, cursorY + 6);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9.5);
+    doc.setTextColor(...PDF_SLATE);
+    doc.text(receipt.notes, 18, cursorY + 12, { maxWidth: 174 });
+    cursorY += 26;
+  }
+
+  // Signature block
+  const sigY = Math.max(cursorY + 6, 150);
+  doc.setDrawColor(203, 213, 225);
+  doc.line(24, sigY + 18, 86, sigY + 18);
+  doc.line(124, sigY + 18, 186, sigY + 18);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  doc.setTextColor(...PDF_MUTED);
+  doc.text('Diserahkan oleh (Kasir)', 55, sigY + 23, { align: 'center' });
+  doc.text('Diterima oleh (Pemilik)', 155, sigY + 23, { align: 'center' });
+
+  addPdfFooterToAllPages(doc, stamp);
+  return new Uint8Array(doc.output('arraybuffer'));
+}
+
+export async function exportLaporanPdf(input: LaporanExportInput): Promise<string> {
+  const bytes = await buildLaporanPdfBytes(input);
+  const stamp = getDateStamp(input.exportedAt ?? new Date());
+  const filename = `TOKO-SAKALA-Laporan-${sanitizeFilenamePart(input.periodLabel)}-${stamp}.pdf`;
+  triggerBlobDownload(bytes, filename, 'application/pdf');
+  return filename;
+}
+
+export async function exportLaporanXlsx(input: LaporanExportInput): Promise<string> {
+  const bytes = await buildLaporanXlsxBuffer(input);
+  const stamp = getDateStamp(input.exportedAt ?? new Date());
+  const filename = `TOKO-SAKALA-Laporan-${sanitizeFilenamePart(input.periodLabel)}-${stamp}.xlsx`;
+  triggerBlobDownload(
+    bytes,
+    filename,
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+  );
+  return filename;
+}
+
+export async function exportRiwayatPdf(input: RiwayatExportInput): Promise<string> {
+  const bytes = await buildRiwayatPdfBytes(input);
+  const stamp = getDateStamp(input.exportedAt ?? new Date());
+  const filename = `TOKO-SAKALA-Riwayat-${sanitizeFilenamePart(input.filterLabel)}-${stamp}.pdf`;
+  triggerBlobDownload(bytes, filename, 'application/pdf');
+  return filename;
+}
+
+export async function exportRiwayatXlsx(input: RiwayatExportInput): Promise<string> {
+  const bytes = await buildRiwayatXlsxBuffer(input);
+  const stamp = getDateStamp(input.exportedAt ?? new Date());
+  const filename = `TOKO-SAKALA-Riwayat-${sanitizeFilenamePart(input.filterLabel)}-${stamp}.xlsx`;
+  triggerBlobDownload(
+    bytes,
+    filename,
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+  );
+  return filename;
+}
+
+export async function exportDepositReceiptPdf(receipt: DepositReceiptData): Promise<string> {
+  const bytes = await buildDepositReceiptPdfBytes(receipt);
+  const filename = `TOKO-SAKALA-Struk-Setoran-${receipt.depositNumber}.pdf`;
+  triggerBlobDownload(bytes, filename, 'application/pdf');
+  return filename;
+}

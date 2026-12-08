@@ -1,4 +1,4 @@
-import { Check, Copy, Printer } from 'lucide-react';
+import { Check, Copy, FileDown, Printer } from 'lucide-react';
 import { useState } from 'react';
 import { ResponsiveSheet } from '../ResponsiveSheet';
 import { MoneyDisplay } from './MoneyDisplay';
@@ -30,6 +30,7 @@ export function DepositReceiptSheet({
   onToast,
 }: DepositReceiptSheetProps) {
   const [copied, setCopied] = useState(false);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
 
   if (!receipt) return null;
 
@@ -71,6 +72,20 @@ export function DepositReceiptSheet({
       }
     } catch {
       onToast?.('Ringkasan siap dicetak.');
+    }
+  };
+
+  const handleDownloadPdf = async () => {
+    if (downloadingPdf) return;
+    setDownloadingPdf(true);
+    try {
+      const { exportDepositReceiptPdf } = await import('@/utils/exportReports');
+      await exportDepositReceiptPdf(receipt);
+      onToast?.(`PDF Struk Setoran #${receipt.depositNumber} berhasil diunduh.`);
+    } catch {
+      onToast?.('Gagal mengunduh PDF struk setoran.');
+    } finally {
+      setDownloadingPdf(false);
     }
   };
 
@@ -137,17 +152,27 @@ export function DepositReceiptSheet({
         )}
 
         <div className="deposit-receipt-actions">
-          <button type="button" className="btn btn-paper flex-1" onClick={handleCopy}>
-            {copied ? <Check size={15} /> : <Copy size={15} />}
-            <span>{copied ? 'Tersalin' : 'Salin Ringkasan'}</span>
+          <button
+            type="button"
+            className="btn btn-primary deposit-receipt-pdf-btn"
+            onClick={() => void handleDownloadPdf()}
+            disabled={downloadingPdf}
+            aria-busy={downloadingPdf}
+          >
+            <FileDown size={16} aria-hidden="true" />
+            <span>{downloadingPdf ? 'Menyiapkan PDF...' : 'Unduh PDF Struk'}</span>
+          </button>
+          <button type="button" className="btn btn-paper" onClick={handleCopy}>
+            {copied ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
+            <span>{copied ? 'Tersalin' : 'Salin Teks'}</span>
           </button>
           <button
             type="button"
-            className="btn btn-primary flex-1"
+            className="btn btn-paper"
             onClick={() => window.print()}
           >
-            <Printer size={15} />
-            <span>Cetak Struk</span>
+            <Printer size={15} aria-hidden="true" />
+            <span>Cetak</span>
           </button>
         </div>
       </div>
