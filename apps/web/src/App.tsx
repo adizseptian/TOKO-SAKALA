@@ -14,7 +14,7 @@ import {
   ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Calendar,
   Package, Wallet, ArrowLeft, SlidersHorizontal, Plus,
   Check, ArrowRight,
-  Database, ShieldCheck, History, KeyRound,
+  Database, ShieldCheck, History,
   CheckCircle2, Undo2,
   Printer, Pencil, Coins,
   Boxes, TrendingUp, ArrowUpRight, ArrowDownLeft,
@@ -40,6 +40,7 @@ import {
 } from '@/components/ui/animated-icons';
 import type { BentoThemeId } from '@/components/ui/ThemeSelectorPanel';
 import { FloatingDock, type PrimaryDockTab } from '@/components/ui/FloatingDock';
+import { SakalaBrandLogo, SakalaMonogramMark } from '@/components/ui/SakalaBrandLogo';
 import type { CatatSheetMode } from '@/components/ui/CatatBottomSheet';
 import type { DepositReceiptData } from '@/components/ui/DepositReceiptSheet';
 import {
@@ -3792,9 +3793,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
             border: '1px solid var(--border-hairline)', borderRadius: '20px',
             background: 'var(--paper)', color: 'var(--ink)', boxShadow: 'var(--shadow-lg)'
           }}>
-            <div style={{ width: '48px', height: '48px', borderRadius: '14px', background: 'var(--soft-active-bg)', color: 'var(--cta-accent)', display: 'grid', placeItems: 'center', marginBottom: '18px' }}>
-              <KeyRound size={23} />
-            </div>
+            <SakalaBrandLogo size="lg" className="auth-brand-lockup" subtitle="Pencatatan Toko Modern" />
             <h1 id="owner-auth-title" style={{ margin: '0 0 8px', fontSize: '20px', fontWeight: 700, color: 'var(--ink)' }}>Akses Pemilik TOKO SAKALA</h1>
             {!ownerSessionChecked ? (
               <p style={{ margin: 0, color: 'var(--muted)', fontSize: '13px' }}>Memeriksa sesi keamanan...</p>
@@ -3829,11 +3828,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
       {/* Desktop Navigation Rail (>= 760px) */}
       <aside className="desktop-rail" aria-label="Navigasi Desktop">
         <div className="rail-brand">
-          <div className="rail-brand-icon">T</div>
-          <div className="rail-brand-text">
-            <strong>TOKO SAKALA</strong>
-            <span>TOKO MODE</span>
-          </div>
+          <SakalaBrandLogo variant="horizontal" size="sm" subtitle="TOKO MODE" />
         </div>
 
         <nav className="rail-nav">
@@ -3955,7 +3950,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
                   aria-label="Profil Toko"
                   onClick={() => navigateToScreen('pengaturan')}
                 >
-                  TS
+                  <SakalaMonogramMark size={44} />
                 </button>
                 <div className="home-greeting-copy">
                   <span className="home-greeting-sub">{greetingTime}</span>
@@ -6682,7 +6677,9 @@ function correctionHistoryValue(json: string, targetType: string): string {
           <div className="screen-reveal" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
             <div className="kelola-profile-card bento-card">
               <div className="kelola-profile-left">
-                <div className="home-greeting-avatar" aria-hidden="true">TS</div>
+                <div className="home-greeting-avatar" aria-hidden="true">
+                  <SakalaMonogramMark size={44} />
+                </div>
                 <div className="kelola-profile-copy">
                   <strong className="kelola-profile-title">Toko Sakala</strong>
                   <span className="kelola-profile-sub">

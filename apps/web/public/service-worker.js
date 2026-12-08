@@ -1,9 +1,12 @@
-const CACHE_NAME = "toko-sakala-shell-v4";
+const CACHE_NAME = "toko-sakala-shell-v6";
 const APP_SHELL = [
   "/",
+  "/favicon.ico",
   "/manifest.webmanifest",
   "/manifest.json",
   "/icons/toko-sakala.svg",
+  "/icons/toko-sakala-logo.svg",
+  "/icons/favicon-32x32.png",
   "/icons/pwa-192x192.png",
   "/icons/pwa-512x512.png",
   "/icons/pwa-maskable-512x512.png",

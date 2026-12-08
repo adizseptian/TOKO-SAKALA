@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 468 160" fill="none">
+  <defs>
+    <linearGradient id="emblemSurface" x1="8" y1="8" x2="460" y2="152" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#F0FBF6" />
+    </linearGradient>
+    <linearGradient id="emblemFrame" x1="8" y1="8" x2="460" y2="152" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0D9488" stop-opacity="0.38" />
+      <stop offset="50%" stop-color="#064E3B" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0.45" />
+    </linearGradient>
+    <linearGradient id="crestBg" x1="26" y1="22" x2="130" y2="134" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0D9488" />
+      <stop offset="52%" stop-color="#064E3B" />
+      <stop offset="100%" stop-color="#022C22" />
+    </linearGradient>
+    <linearGradient id="crestRim" x1="24" y1="22" x2="132" y2="136" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE68A" stop-opacity="0.82" />
+      <stop offset="55%" stop-color="#34D399" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0.65" />
+    </linearGradient>
+    <linearGradient id="crestGold" x1="82" y1="50" x2="116" y2="106" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FEF3C7" />
+      <stop offset="50%" stop-color="#FBBF24" />
+      <stop offset="100%" stop-color="#F59E0B" />
+    </linearGradient>
+    <linearGradient id="crestBar" x1="50" y1="114" x2="106" y2="114" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34D399" />
+      <stop offset="100%" stop-color="#FBBF24" />
+    </linearGradient>
+  </defs>
+
+  <!-- Unified Fintech Emblem Capsule -->
+  <rect x="8" y="8" width="452" height="144" rx="34" fill="url(#emblemSurface)" stroke="url(#emblemFrame)" stroke-width="2.5" />
+
+  <!-- TS Monogram Crest Inside Emblem -->
+  <rect x="24" y="22" width="116" height="116" rx="28" fill="url(#crestBg)" />
+  <path d="M76 22H112C127.5 22 140 34.5 140 50V84L76 22Z" fill="#A7F3D0" fill-opacity="0.09" />
+  <rect x="25" y="23" width="114" height="114" rx="27" stroke="url(#crestRim)" stroke-width="2" />
+
+  <!-- Monogram T -->
+  <path
+    d="M46.5 52H77.5L81.5 56V59.5C81.5 61.7 79.7 63.5 77.5 63.5H68.5V101.5C68.5 103.7 66.7 105.5 64.5 105.5H60.5C58.3 105.5 56.5 103.7 56.5 101.5V63.5H46.5C44.3 63.5 42.5 61.7 42.5 59.5V56C42.5 53.8 44.3 52 46.5 52Z"
+    fill="#FFFFFF"
+  />
+
+  <!-- Monogram S -->
+  <path
+    d="M114.5 60C110.6 58 105.6 57.5 99.6 57.5C92.4 57.5 88 61.4 88 66.8C88 72.3 92.6 75.2 102.4 77.4C113 79.8 117.5 83.4 117.5 89.8C117.5 96.4 112 101.2 103 101.2C95.6 101.2 90.4 99.7 86.4 97.4"
+    stroke="url(#crestGold)"
+    stroke-width="11.2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <rect x="55" y="114" width="54" height="3.5" rx="1.75" fill="url(#crestBar)" />
+
+  <!-- Hairline Fintech Divider -->
+  <rect x="166" y="34" width="1.5" height="92" rx="0.75" fill="#064E3B" fill-opacity="0.14" />
+
+  <!-- Toko Sakala Wordmark Inside Emblem -->
+  <text
+    x="194"
+    y="62"
+    fill="#0F766E"
+    font-family="'Plus Jakarta Sans', Inter, system-ui, sans-serif"
+    font-size="22"
+    font-weight="800"
+    letter-spacing="6"
+  >TOKO</text>
+  <circle cx="292" cy="54" r="5" fill="#F59E0B" />
+  <text
+    x="192"
+    y="116"
+    fill="#064E3B"
+    font-family="'Plus Jakarta Sans', Inter, system-ui, sans-serif"
+    font-size="60"
+    font-weight="800"
+    letter-spacing="-2"
+  >SAKALA</text>
+</svg>

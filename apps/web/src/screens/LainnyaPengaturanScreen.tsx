@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import type { TransactionDiagnostic } from '@/api/transactionDiagnostics';
 import { BentoCardSkeleton } from '@/components/ui/BentoSkeleton';
+import { SakalaMonogramMark } from '@/components/ui/SakalaBrandLogo';
 import type { BentoThemeId } from '@/components/ui/ThemeSelectorPanel';
 import type { CatatSheetMode } from '@/components/ui/CatatBottomSheet';
 import type { ProductItem, SampleStats, Screen, SyncStatusState } from './appShared';
@@ -52,7 +53,9 @@ export function LainnyaScreen({
     <div className="screen-reveal" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
       <div className="kelola-profile-card bento-card">
         <div className="kelola-profile-left">
-          <div className="home-greeting-avatar" aria-hidden="true">TS</div>
+          <div className="home-greeting-avatar" aria-hidden="true">
+            <SakalaMonogramMark size={44} />
+          </div>
           <div className="kelola-profile-copy">
             <strong className="kelola-profile-title">Toko Sakala</strong>
             <span className="kelola-profile-sub">

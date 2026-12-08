@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react';
 import { ApiError, checkOwnerSessionStatus, createOwnerSession } from '@/api/authClient';
+import { SakalaBrandLogo } from '@/components/ui/SakalaBrandLogo';
 
 const LazyAuthenticatedApp = lazy(() => import('../App'));
 
@@ -20,13 +21,7 @@ function AuthTransitionFallback({ theme }: { theme: string }) {
   return (
     <div className="auth-overlay" data-theme={theme}>
       <div className="auth-card" aria-busy="true" aria-label="Membuka ruang kerja toko">
-        <div className="auth-icon-box" aria-hidden="true">
-          <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4" />
-            <path d="m21 2-9.6 9.6" />
-            <circle cx="7.5" cy="15.5" r="5.5" />
-          </svg>
-        </div>
+        <SakalaBrandLogo size="lg" className="auth-brand-lockup" subtitle="TOKO MODE" />
         <h1 className="auth-title">TOKO SAKALA</h1>
         <p className="auth-desc">Menyiapkan catatan dan ringkasan toko Anda...</p>
       </div>
@@ -121,13 +116,7 @@ export function OwnerAuthShell() {
   return (
     <div className="auth-overlay" data-theme={theme} role="dialog" aria-modal="true" aria-labelledby="owner-auth-title">
       <form className="auth-card" onSubmit={handleSubmit}>
-        <div className="auth-icon-box" aria-hidden="true">
-          <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4" />
-            <path d="m21 2-9.6 9.6" />
-            <circle cx="7.5" cy="15.5" r="5.5" />
-          </svg>
-        </div>
+        <SakalaBrandLogo size="lg" className="auth-brand-lockup" subtitle="Pencatatan Toko Modern" />
 
         <h1 id="owner-auth-title" className="auth-title">
           Akses Pemilik TOKO SAKALA

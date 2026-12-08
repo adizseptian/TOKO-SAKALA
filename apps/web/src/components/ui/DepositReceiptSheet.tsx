@@ -2,6 +2,7 @@ import { Check, Copy, Printer } from 'lucide-react';
 import { useState } from 'react';
 import { ResponsiveSheet } from '../ResponsiveSheet';
 import { MoneyDisplay } from './MoneyDisplay';
+import { SakalaBrandLogo } from './SakalaBrandLogo';
 
 export interface DepositReceiptData {
   depositNumber: number;
@@ -84,7 +85,9 @@ export function DepositReceiptSheet({
       <div className="deposit-receipt-paper">
         <div className="deposit-receipt-head">
           <div>
-            <span className="deposit-receipt-brand">TOKO SAKALA</span>
+            <div className="deposit-receipt-brand">
+              <SakalaBrandLogo variant="compact" size="sm" />
+            </div>
             <strong className="deposit-receipt-num">Setoran #{receipt.depositNumber}</strong>
             <span className="deposit-receipt-time">{formattedDate} WIB</span>
           </div>

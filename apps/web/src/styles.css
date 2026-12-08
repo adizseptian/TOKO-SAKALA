@@ -10069,15 +10069,17 @@ body {
 .home-greeting-avatar {
   width: 44px;
   height: 44px;
-  border-radius: 999px;
-  background: var(--avatar-bg);
+  border-radius: 13px;
+  background: transparent;
+  padding: 0;
   color: var(--avatar-fg);
   font-weight: 800;
   font-size: 15px;
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.14);
+  overflow: hidden;
+  box-shadow: 0 4px 12px -2px rgba(6, 78, 59, 0.24);
 }
 
 .home-greeting-copy {
@@ -11810,10 +11812,7 @@ body {
 }
 
 .deposit-receipt-brand {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  color: var(--brand-tint-text);
+  margin-bottom: 4px;
 }
 
 .deposit-receipt-num {
@@ -12562,4 +12561,151 @@ body {
 .riwayat-table tbody tr {
   content-visibility: auto;
   contain-intrinsic-size: auto 56px;
+}
+
+/* ============================================================================
+   TOKO SAKALA FINTECH UNIFIED EMBLEM (TS Monogram + Wordmark)
+   ============================================================================ */
+.auth-brand-lockup {
+  margin-bottom: 18px;
+}
+
+.sakala-emblem,
+.sakala-brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  width: fit-content;
+  gap: 11px;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 7px 16px 7px 7px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #ffffff 0%, #effaf5 100%);
+  border: 1px solid rgba(6, 78, 59, 0.16);
+  box-shadow:
+    0 4px 14px -4px rgba(6, 78, 59, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  min-width: 0;
+}
+
+.sakala-emblem.is-sm,
+.sakala-brand-lockup.is-sm {
+  gap: 9px;
+  padding: 5px 12px 5px 6px;
+  border-radius: 14px;
+}
+
+.sakala-emblem-crest,
+.sakala-brand-mascot {
+  flex-shrink: 0;
+  display: block;
+  filter: drop-shadow(0 3px 8px rgba(6, 78, 59, 0.22));
+}
+
+.sakala-emblem-divider {
+  width: 1px;
+  align-self: stretch;
+  margin: 4px 0;
+  background: rgba(6, 78, 59, 0.14);
+  flex-shrink: 0;
+}
+
+.sakala-brand-wordmark {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1;
+}
+
+.sakala-brand-kicker-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 3px;
+}
+
+.sakala-brand-kicker {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: #0f766e;
+}
+
+.sakala-brand-title {
+  display: inline-flex;
+  align-items: baseline;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: #064e3b;
+  line-height: 1.02;
+}
+
+.sakala-brand-lockup.is-lg .sakala-brand-title {
+  font-size: 20px;
+}
+
+.sakala-brand-lockup.is-sm .sakala-brand-kicker-row {
+  margin-bottom: 2px;
+}
+
+.sakala-brand-lockup.is-sm .sakala-brand-kicker {
+  font-size: 9px;
+}
+
+.sakala-brand-lockup.is-sm .sakala-brand-title {
+  font-size: 15px;
+}
+
+.sakala-brand-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: #f59e0b;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.sakala-brand-sub {
+  margin-top: 3px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+[data-theme="obsidian"] .sakala-emblem,
+[data-theme="dark"] .sakala-emblem,
+[data-theme="obsidian"] .sakala-brand-lockup,
+[data-theme="dark"] .sakala-brand-lockup {
+  background: linear-gradient(135deg, #0b1e19 0%, #062820 100%);
+  border-color: rgba(52, 211, 153, 0.24);
+  box-shadow:
+    0 6px 16px -4px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(167, 243, 208, 0.08);
+}
+
+[data-theme="obsidian"] .sakala-emblem-divider,
+[data-theme="dark"] .sakala-emblem-divider {
+  background: rgba(167, 243, 208, 0.16);
+}
+
+[data-theme="obsidian"] .sakala-brand-kicker,
+[data-theme="dark"] .sakala-brand-kicker {
+  color: #6ee7b7;
+}
+
+[data-theme="obsidian"] .sakala-brand-title,
+[data-theme="dark"] .sakala-brand-title {
+  color: #f8fafc;
+}
+
+[data-theme="obsidian"] .sakala-brand-dot,
+[data-theme="dark"] .sakala-brand-dot {
+  background: #fbbf24;
 }
