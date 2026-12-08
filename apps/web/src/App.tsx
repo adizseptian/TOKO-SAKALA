@@ -1,8 +1,15 @@
 import { lazy, Suspense, useDeferredValue, useState, useMemo, useEffect, useRef, type PointerEvent as ReactPointerEvent, type ReactNode, type TouchEvent as ReactTouchEvent } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { QueryClientProvider, useQueryClient } from '@tanstack/react-query';
+import { MotionConfig } from 'motion/react';
 import { Toaster, toast } from 'sonner';
+import '@fontsource/plus-jakarta-sans/latin-400.css';
+import '@fontsource/plus-jakarta-sans/latin-500.css';
+import '@fontsource/plus-jakarta-sans/latin-600.css';
+import '@fontsource/plus-jakarta-sans/latin-700.css';
+import '@fontsource/plus-jakarta-sans/latin-800.css';
+import './styles.css';
 import { useNativeGestures } from '@/hooks/useNativeGestures';
-import { TOKO_LEDGER_QUERY_KEY } from '@/lib/queryClient';
+import { appQueryClient, TOKO_LEDGER_QUERY_KEY } from '@/lib/queryClient';
 import {
   ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Calendar,
   Package, Wallet, ArrowLeft, SlidersHorizontal, Plus,
@@ -23,6 +30,7 @@ import { TemporalHeadlineBar } from '@/components/TemporalHeadlineBar';
 import { ExpandableSearch } from '@/components/ExpandableSearch';
 import { LiveStockIntelligenceStrip } from '@/components/LiveStockIntelligenceStrip';
 import { SwipeableItemCard } from '@/components/SwipeableItemCard';
+import { OnboardingEmptyCard } from '@/components/OnboardingEmptyCard';
 import { MoneyDisplay } from '@/components/ui/MoneyDisplay';
 import {
   AnimatedBell,
@@ -41,9 +49,6 @@ import {
   SolarFilterIcon,
 } from '@/components/icons/SolarIcons';
 
-const OnboardingEmptyCard = lazy(() =>
-  import('@/components/OnboardingEmptyCard').then((m) => ({ default: m.OnboardingEmptyCard }))
-);
 const ThemeSelectorPanel = lazy(() =>
   import('@/components/ui/ThemeSelectorPanel').then((m) => ({ default: m.ThemeSelectorPanel }))
 );
@@ -219,7 +224,27 @@ const INITIAL_CATALOG: ProductItem[] = [
   { id: 'sampoerna', name: 'Rokok Sampoerna', category: 'Rokok', unit: 'Slop (10 bks)', packSize: 10, costPerPack: 310000, sellingPricePerUnit: 34000, icon: '🚬' },
 ];
 
-export default function App() {
+export interface AppRootProps {
+  initialSessionChecked?: boolean;
+  initialAuthenticated?: boolean;
+  initialPreviewMode?: boolean;
+}
+
+export default function App(props: AppRootProps) {
+  return (
+    <QueryClientProvider client={appQueryClient}>
+      <MotionConfig reducedMotion="user">
+        <AppInner {...props} />
+      </MotionConfig>
+    </QueryClientProvider>
+  );
+}
+
+function AppInner({
+  initialSessionChecked = false,
+  initialAuthenticated = false,
+  initialPreviewMode = false,
+}: AppRootProps) {
   const [currentScreen, setCurrentScreen] = useState<Screen>('beranda');
 
   const navigateToScreen = (nextScreen: Screen, options?: { replace?: boolean }) => {
@@ -315,9 +340,9 @@ export default function App() {
   const [docPayload, setDocPayload] = useState<TokoSakalaPayload>(() => createDefaultPayload());
   const [ledgerEvents, setLedgerEvents] = useState<ApiEvent[]>([]);
   const [serverDataLoaded, setServerDataLoaded] = useState(false);
-  const [ownerSessionChecked, setOwnerSessionChecked] = useState(false);
-  const [ownerAuthenticated, setOwnerAuthenticated] = useState(false);
-  const [ownerAuthPreviewMode, setOwnerAuthPreviewMode] = useState(false);
+  const [ownerSessionChecked, setOwnerSessionChecked] = useState(initialSessionChecked);
+  const [ownerAuthenticated, setOwnerAuthenticated] = useState(initialAuthenticated);
+  const [ownerAuthPreviewMode, setOwnerAuthPreviewMode] = useState(initialPreviewMode);
   const [ownerKeyInput, setOwnerKeyInput] = useState('');
   const [ownerAuthBusy, setOwnerAuthBusy] = useState(false);
   const [ownerAuthError, setOwnerAuthError] = useState<string | null>(null);
@@ -551,12 +576,6 @@ function correctionHistoryValue(json: string, targetType: string): string {
   const [otherIncomeQty, setOtherIncomeQty] = useState<number>(1);
   const [otherIncomeNotes, setOtherIncomeNotes] = useState<string>('');
 
-  // Barang Rusak State (Rusak, Cacat, Dimakan Tikus)
-  const [showDamageModal, setShowDamageModal] = useState<boolean>(false);
-  const [damageProductId, setDamageProductId] = useState<string>('');
-  const [damageQty, setDamageQty] = useState<number>(1);
-  const [damageReason, setDamageReason] = useState<'rusak' | 'cacat' | 'dimakan tikus'>('rusak');
-
   // Diskon Cek Sisa Stok State: "Terjual saat diskon (pcs)"
   const [discountCounts, setDiscountCounts] = useState<Record<string, number | null>>({});
 
@@ -682,15 +701,6 @@ function correctionHistoryValue(json: string, targetType: string): string {
     }
   }, [catalogList, selectedProduct.id]);
 
-  useEffect(() => {
-    if (catalogList.length > 0 && !catalogList.some(product => product.id === damageProductId)) {
-      const firstWithStock = catalogList.find(
-        product => (storeSummary.stockByProduct.get(product.id)?.availableUnits ?? 0) > 0
-      );
-      setDamageProductId((firstWithStock || catalogList[0]).id);
-    }
-  }, [catalogList, damageProductId, storeSummary.stockByProduct]);
-
   const [mountedLazySheets, setMountedLazySheets] = useState({
     catat: false,
     receipt: false,
@@ -729,10 +739,14 @@ function correctionHistoryValue(json: string, targetType: string): string {
     (async () => {
       setSyncStatus(s => ({ ...s, isSyncing: true, lastError: null }));
       try {
-        const sessionStatus = await checkOwnerSessionStatus();
-        if (cancelled) return;
-        setOwnerAuthPreviewMode(sessionStatus.previewMode);
-        if (sessionStatus.ok) {
+        let sessionOk = initialAuthenticated;
+        if (!initialAuthenticated) {
+          const sessionStatus = await checkOwnerSessionStatus();
+          if (cancelled) return;
+          setOwnerAuthPreviewMode(sessionStatus.previewMode);
+          sessionOk = sessionStatus.ok;
+        }
+        if (sessionOk) {
           const snapshot = await fetchAuthoritativeSnapshot();
           if (cancelled) return;
           queryClient.setQueryData(TOKO_LEDGER_QUERY_KEY, snapshot);
@@ -746,9 +760,13 @@ function correctionHistoryValue(json: string, targetType: string): string {
           setOwnerAuthenticated(false);
           setSyncStatus(s => ({ ...s, isSyncing: false, lastError: null }));
         }
-      } catch {
+      } catch (error) {
         if (!cancelled) {
-          setOwnerAuthenticated(false);
+          if (error instanceof ApiError && error.status === 401) {
+            setOwnerAuthenticated(false);
+          } else {
+            setOwnerAuthenticated(initialAuthenticated);
+          }
           const message = typeof navigator !== 'undefined' && !navigator.onLine
             ? 'Koneksi internet terputus. Data toko belum dapat dimuat.'
             : 'Data toko belum dapat dimuat. Coba lagi.';
@@ -760,14 +778,24 @@ function correctionHistoryValue(json: string, targetType: string): string {
       }
     })();
     return () => { cancelled = true; };
-  }, [queryClient]);
+  }, [initialAuthenticated, queryClient]);
 
   useEffect(() => {
     if (!ownerAuthenticated || !serverDataLoaded) return;
-    const prefetchInteractiveChunks = () => {
+    const prefetchWave1 = () => {
       void import('@/components/ui/CatatBottomSheet');
       void import('@/components/ResponsiveSheetImpl');
       void import('@/screens/AppModals');
+      void import('@/screens/LaporanScreen');
+      void import('@/screens/RiwayatScreen');
+    };
+    const prefetchWave2 = () => {
+      void import('@/components/ui/ReportsChartCard');
+      void import('@/components/PeriodManagementPanel');
+      void import('@/components/DepositCyclesView');
+      void import('@/screens/BiayaScreen');
+      void import('@/components/SetoranCausalPanel');
+      void import('@/storage/sampleData');
     };
     if (typeof window !== 'undefined') {
       const idleWin = window as Window & {
@@ -775,13 +803,19 @@ function correctionHistoryValue(json: string, targetType: string): string {
         cancelIdleCallback?: (id: number) => void;
       };
       if (typeof idleWin.requestIdleCallback === 'function') {
-        const id = idleWin.requestIdleCallback(prefetchInteractiveChunks, { timeout: 1200 });
+        const id1 = idleWin.requestIdleCallback(prefetchWave1, { timeout: 1000 });
+        const id2 = idleWin.requestIdleCallback(prefetchWave2, { timeout: 2400 });
         return () => {
-          idleWin.cancelIdleCallback?.(id);
+          idleWin.cancelIdleCallback?.(id1);
+          idleWin.cancelIdleCallback?.(id2);
         };
       }
-      const timer = window.setTimeout(prefetchInteractiveChunks, 600);
-      return () => window.clearTimeout(timer);
+      const timer1 = window.setTimeout(prefetchWave1, 450);
+      const timer2 = window.setTimeout(prefetchWave2, 1200);
+      return () => {
+        window.clearTimeout(timer1);
+        window.clearTimeout(timer2);
+      };
     }
     return undefined;
   }, [ownerAuthenticated, serverDataLoaded]);
@@ -2599,50 +2633,6 @@ function correctionHistoryValue(json: string, targetType: string): string {
     }
   };
 
-  const handleSaveDamagedProduct = async () => {
-    const prod = catalogList.find(p => p.id === damageProductId);
-    if (!prod) {
-      showToast('Pilih barang terlebih dahulu.');
-      return;
-    }
-    const available = storeSummary.stockByProduct.get(damageProductId)?.availableUnits ?? 0;
-    if (available <= 0) {
-      showToast(`Stok ${prod.name} masih 0 pcs. Pilih barang yang masih memiliki stok.`);
-      return;
-    }
-    const qty = Math.max(1, damageQty);
-    if (qty > available) {
-      showToast(`Jumlah rusak (${qty} pcs) melebihi stok yang tersedia (${available} pcs).`);
-      return;
-    }
-
-    const nowIso = new Date().toISOString();
-    const newMovement = {
-      id: `mov-loss-${Date.now()}`,
-      occurredAt: nowIso,
-      productId: damageProductId,
-      type: 'LOSS_DAMAGE' as const,
-      quantity: qty,
-      unit: 'pcs',
-      notes: `Barang rusak: ${damageReason}`,
-    };
-
-    const nextPayload: TokoSakalaPayload = {
-      ...docPayload,
-      stockMovements: [newMovement, ...(docPayload.stockMovements || [])],
-    };
-
-    const ok = await executeSaveTransaction(
-      nextPayload,
-      `Barang rusak: ${prod.name} (-${qty} pcs, ${damageReason})`
-    );
-    if (ok) {
-      setShowDamageModal(false);
-      setDamageQty(1);
-      setDamageReason('rusak');
-    }
-  };
-
   const handleSaveWithdrawal = async () => {
     const nominal = parseRupiahInput(withdrawAmountStr);
     if (nominal <= 0) {
@@ -2779,7 +2769,6 @@ function correctionHistoryValue(json: string, targetType: string): string {
     showPriceCheckModal ||
     showWithdrawModal ||
     directCorrectionTarget ||
-    showDamageModal ||
     showRingkasanDatePicker ||
     showDeleteSampleModal ||
     showCartSheet ||
@@ -4038,15 +4027,8 @@ function correctionHistoryValue(json: string, targetType: string): string {
                         showToast('Tambahkan barang dulu lewat tombol + Produk.');
                         return;
                       }
-                      const currentAvail = storeSummary.stockByProduct.get(damageProductId)?.availableUnits ?? 0;
-                      const firstAvailableProd = catalogList.find(
-                        p => (storeSummary.stockByProduct.get(p.id)?.availableUnits ?? 0) > 0
-                      );
-                      if (currentAvail <= 0 && firstAvailableProd) {
-                        setDamageProductId(firstAvailableProd.id);
-                      }
-                      setDamageQty(1);
-                      setShowDamageModal(true);
+                      setCatatSheetMode('RUSAK');
+                      setShowCatatSheet(true);
                     }}
                     aria-label="Catat barang rusak"
                   >
@@ -4195,14 +4177,12 @@ function correctionHistoryValue(json: string, targetType: string): string {
               ) : (
                 <>
               {catalogList.length === 0 && (
-                <Suspense fallback={<div className="sakala-skeleton sakala-skeleton-card" style={{ marginBottom: '14px' }} aria-hidden="true" />}>
-                  <OnboardingEmptyCard
-                    onAddFirstProduct={openAddProductModal}
-                    onLoadSampleData={handleLoadSampleData}
-                    isBusy={syncStatus.isSyncing}
-                    canMutate={serverDataLoaded && syncStatus.isOnline}
-                  />
-                </Suspense>
+                <OnboardingEmptyCard
+                  onAddFirstProduct={openAddProductModal}
+                  onLoadSampleData={handleLoadSampleData}
+                  isBusy={syncStatus.isSyncing}
+                  canMutate={serverDataLoaded && syncStatus.isOnline}
+                />
               )}
 
               {/* Hero Bento Card */}
@@ -4683,14 +4663,12 @@ function correctionHistoryValue(json: string, targetType: string): string {
           <div style={{ paddingBottom: purchaseCart.length > 0 ? '96px' : '24px' }}>
 
             {activeCatalogList.length === 0 ? (
-              <Suspense fallback={<div className="sakala-skeleton sakala-skeleton-card" aria-hidden="true" />}>
-                <OnboardingEmptyCard
-                  onAddFirstProduct={openAddProductModal}
-                  onLoadSampleData={handleLoadSampleData}
-                  isBusy={syncStatus.isSyncing}
-                  canMutate={serverDataLoaded && syncStatus.isOnline}
-                />
-              </Suspense>
+              <OnboardingEmptyCard
+                onAddFirstProduct={openAddProductModal}
+                onLoadSampleData={handleLoadSampleData}
+                isBusy={syncStatus.isSyncing}
+                canMutate={serverDataLoaded && syncStatus.isOnline}
+              />
             ) : (
               <>
             {/* Temporal Headline Bar (WIB Date/Time + LIVE/Riwayat) */}
@@ -5305,14 +5283,12 @@ function correctionHistoryValue(json: string, targetType: string): string {
                   </div>
                 </div>
               ) : (
-                <Suspense fallback={<div className="sakala-skeleton sakala-skeleton-card" aria-hidden="true" />}>
-                  <OnboardingEmptyCard
-                    onAddFirstProduct={openAddProductModal}
-                    onLoadSampleData={handleLoadSampleData}
-                    isBusy={syncStatus.isSyncing}
-                    canMutate={serverDataLoaded && syncStatus.isOnline}
-                  />
-                </Suspense>
+                <OnboardingEmptyCard
+                  onAddFirstProduct={openAddProductModal}
+                  onLoadSampleData={handleLoadSampleData}
+                  isBusy={syncStatus.isSyncing}
+                  canMutate={serverDataLoaded && syncStatus.isOnline}
+                />
               )
             ) : (
               <>
@@ -6774,15 +6750,8 @@ function correctionHistoryValue(json: string, targetType: string): string {
                     showToast('Tambahkan barang dulu lewat katalog produk.');
                     return;
                   }
-                  const currentAvail = storeSummary.stockByProduct.get(damageProductId)?.availableUnits ?? 0;
-                  const firstAvailableProd = catalogList.find(
-                    p => (storeSummary.stockByProduct.get(p.id)?.availableUnits ?? 0) > 0
-                  );
-                  if (currentAvail <= 0 && firstAvailableProd) {
-                    setDamageProductId(firstAvailableProd.id);
-                  }
-                  setDamageQty(1);
-                  setShowDamageModal(true);
+                  setCatatSheetMode('RUSAK');
+                  setShowCatatSheet(true);
                 }}
               >
                 <div className="kelola-icon-plate tone-2"><AlertCircle size={19} /></div>
@@ -6869,14 +6838,12 @@ function correctionHistoryValue(json: string, targetType: string): string {
                   </div>
                 </div>
               ) : (
-                <Suspense fallback={<div className="sakala-skeleton sakala-skeleton-card" aria-hidden="true" />}>
-                  <OnboardingEmptyCard
-                    onAddFirstProduct={openAddProductModal}
-                    onLoadSampleData={handleLoadSampleData}
-                    isBusy={syncStatus.isSyncing}
-                    canMutate={serverDataLoaded && syncStatus.isOnline}
-                  />
-                </Suspense>
+                <OnboardingEmptyCard
+                  onAddFirstProduct={openAddProductModal}
+                  onLoadSampleData={handleLoadSampleData}
+                  isBusy={syncStatus.isSyncing}
+                  canMutate={serverDataLoaded && syncStatus.isOnline}
+                />
               )
             ) : (
               <>
@@ -7113,7 +7080,6 @@ function correctionHistoryValue(json: string, targetType: string): string {
           showPriceCheckModal ||
           showWithdrawModal ||
           directCorrectionTarget ||
-          showDamageModal ||
           showRingkasanDatePicker ||
           showDeleteSampleModal ||
           showCartSheet ||
@@ -7270,15 +7236,6 @@ function correctionHistoryValue(json: string, targetType: string): string {
               directCorrectionError={directCorrectionError}
               setDirectCorrectionError={setDirectCorrectionError}
               handleSaveDirectCorrection={handleSaveDirectCorrection}
-              showDamageModal={showDamageModal}
-              setShowDamageModal={setShowDamageModal}
-              damageProductId={damageProductId}
-              setDamageProductId={setDamageProductId}
-              damageQty={damageQty}
-              setDamageQty={setDamageQty}
-              damageReason={damageReason}
-              setDamageReason={setDamageReason}
-              handleSaveDamagedProduct={handleSaveDamagedProduct}
               showRingkasanDatePicker={showRingkasanDatePicker}
               setShowRingkasanDatePicker={setShowRingkasanDatePicker}
               ringkasanAnchorDate={ringkasanAnchorDate}
@@ -7483,11 +7440,9 @@ function correctionHistoryValue(json: string, targetType: string): string {
                       type="button"
                       className="btn btn-paper"
                       onClick={() => {
-                        const target = detailProd;
                         setSelectedCatalogProductDetail(null);
-                        setDamageProductId(target.id);
-                        setDamageQty(1);
-                        setShowDamageModal(true);
+                        setCatatSheetMode('RUSAK');
+                        setShowCatatSheet(true);
                       }}
                       style={{ minHeight: '44px', fontSize: '12px', fontWeight: 700 }}
                     >

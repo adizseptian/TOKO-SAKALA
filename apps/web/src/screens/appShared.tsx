@@ -105,6 +105,12 @@ export interface SyncStatusState {
   lastError: string | null;
 }
 
+export interface SampleStats {
+  count: number;
+  products: number;
+  transactions: number;
+}
+
 export function handleRoleButtonKeyDown(event: ReactKeyboardEvent<HTMLElement>): void {
   if (event.target !== event.currentTarget) return;
   if (event.key !== 'Enter' && event.key !== ' ') return;

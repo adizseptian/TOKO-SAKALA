@@ -1,4 +1,4 @@
-import { lazy, Suspense, type PointerEvent as ReactPointerEvent, type ReactNode, type TouchEvent as ReactTouchEvent } from 'react';
+import { lazy, Suspense, type Dispatch, type PointerEvent as ReactPointerEvent, type ReactNode, type SetStateAction, type TouchEvent as ReactTouchEvent } from 'react';
 import {
   ArrowUpRight,
   Calendar,
@@ -78,7 +78,7 @@ export interface SetoranScreenProps {
   depositReadiness: ReturnType<typeof getDepositReadinessStatus>;
   expectedAmount: number;
   receivedAmountInput: number | null;
-  setReceivedAmountInput: (val: number | null) => void;
+  setReceivedAmountInput: Dispatch<SetStateAction<number | null>>;
   depositDate: string;
   depositDateIso: string;
   selectedDateTab: 'HARI_INI' | 'KEMARIN' | 'PILIH_TANGGAL';
