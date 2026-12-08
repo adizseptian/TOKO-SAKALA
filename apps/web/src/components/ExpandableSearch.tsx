@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { X } from 'lucide-react';
 import { SolarSearchIcon } from './icons/SolarIcons';
 
 export interface ExpandableSearchProps {
@@ -8,44 +7,68 @@ export interface ExpandableSearchProps {
   onChange: (value: string) => void;
   placeholder?: string;
   ariaLabel?: string;
-  onExpandedChange?: (expanded: boolean) => void;
+  debounceMs?: number;
 }
 
 /**
  * GoPay / DANA style thumb-friendly expandable search:
- * Starts as a compact 44x44 icon button and smoothly expands to full toolbar width when tapped.
+ * Starts as a compact 44x44 icon button and smoothly expands on GPU compositor when tapped.
+ * Keeps keystrokes instantaneous locally while debouncing list filtering (~220ms).
  */
 export function ExpandableSearch({
   value,
   onChange,
   placeholder = 'Cari barang...',
   ariaLabel = 'Cari barang',
-  onExpandedChange,
+  debounceMs = 220,
 }: ExpandableSearchProps) {
   const [expanded, setExpanded] = useState(Boolean(value));
+  const [localValue, setLocalValue] = useState(value);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const timerRef = useRef<number | null>(null);
+  const latestOnChangeRef = useRef(onChange);
+  latestOnChangeRef.current = onChange;
 
   useEffect(() => {
+    setLocalValue(value);
     if (value && !expanded) {
       setExpanded(true);
     }
   }, [value, expanded]);
 
   useEffect(() => {
-    onExpandedChange?.(expanded);
-  }, [expanded, onExpandedChange]);
+    return () => {
+      if (timerRef.current !== null) {
+        window.clearTimeout(timerRef.current);
+      }
+    };
+  }, []);
+
+  const scheduleEmit = (nextValue: string, immediate = false) => {
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    if (immediate || nextValue === '' || debounceMs <= 0) {
+      latestOnChangeRef.current(nextValue);
+      return;
+    }
+    timerRef.current = window.setTimeout(() => {
+      timerRef.current = null;
+      latestOnChangeRef.current(nextValue);
+    }, debounceMs);
+  };
 
   const handleExpand = () => {
     setExpanded(true);
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        inputRef.current?.focus();
-      });
-    });
+    setTimeout(() => {
+      inputRef.current?.focus();
+    }, 40);
   };
 
   const handleClose = () => {
-    onChange('');
+    setLocalValue('');
+    scheduleEmit('', true);
     setExpanded(false);
   };
 
@@ -71,11 +94,11 @@ export function ExpandableSearch({
           key="search-bar"
           className="expandable-search-bar is-full"
           role="search"
-          initial={{ opacity: 0, scale: 0.97, x: 4 }}
+          initial={{ opacity: 0, scale: 0.96, x: 6 }}
           animate={{ opacity: 1, scale: 1, x: 0 }}
-          exit={{ opacity: 0, scale: 0.97, x: 4 }}
-          transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
-          style={{ transformOrigin: 'left center' }}
+          exit={{ opacity: 0, scale: 0.96, x: 6 }}
+          transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+          style={{ transformOrigin: 'right center' }}
         >
           <span className="expandable-search-icon" aria-hidden="true">
             <SolarSearchIcon size={17} />
@@ -85,28 +108,24 @@ export function ExpandableSearch({
             type="text"
             className="expandable-search-input"
             placeholder={placeholder}
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
+            value={localValue}
+            onChange={(e) => {
+              const nextVal = e.target.value;
+              setLocalValue(nextVal);
+              scheduleEmit(nextVal);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                scheduleEmit(localValue, true);
+              }
+            }}
             aria-label={ariaLabel}
           />
-          {value.length > 0 && (
-            <button
-              type="button"
-              className="expandable-search-clear"
-              onClick={() => {
-                onChange('');
-                inputRef.current?.focus();
-              }}
-              aria-label="Hapus kata kunci pencarian"
-            >
-              <X size={15} strokeWidth={2.4} />
-            </button>
-          )}
           <button
             type="button"
             className="expandable-search-cancel"
             onClick={handleClose}
-            aria-label={value ? 'Hapus dan tutup pencarian' : 'Batal pencarian'}
+            aria-label={localValue ? 'Hapus dan tutup pencarian' : 'Batal pencarian'}
           >
             Batal
           </button>

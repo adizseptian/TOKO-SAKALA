@@ -12391,10 +12391,57 @@ body {
   .vaul-sheet-close,
   .stok-bento-stat-card,
   .theme-swatch-card,
+  .sakala-skeleton,
   .is-spinning {
     transition: none !important;
     animation: none !important;
   }
 }
 
+@keyframes sakala-skeleton-pulse {
+  0%, 100% {
+    opacity: 0.52;
+  }
+  50% {
+    opacity: 0.92;
+  }
+}
 
+.sakala-skeleton {
+  background: var(--surface-subtle, rgba(148, 163, 184, 0.18));
+  border-radius: 16px;
+  animation: sakala-skeleton-pulse 1.35s ease-in-out infinite;
+}
+
+.sakala-skeleton-hero {
+  height: 218px;
+  border-radius: 26px;
+  margin-bottom: 14px;
+}
+
+.sakala-skeleton-bento {
+  height: 112px;
+  border-radius: 22px;
+}
+
+.sakala-skeleton-card {
+  height: 176px;
+  border-radius: 22px;
+}
+
+.sakala-skeleton-row {
+  height: 58px;
+  border-radius: 14px;
+}
+
+.katalog-card,
+.stock-check-card,
+.ledger-row-luxury {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 84px;
+}
+
+.riwayat-table tbody tr {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 56px;
+}

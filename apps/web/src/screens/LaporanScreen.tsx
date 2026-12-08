@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, type Dispatch, type SetStateAction } from 'react';
 import {
   ArrowRight,
   Calendar,
@@ -10,11 +10,14 @@ import {
   Wallet,
 } from 'lucide-react';
 import type { ApiEvent } from '@/api/client';
-import { MoneyDisplay } from '@/components/ui/MoneyDisplay';
-import { BentoCardSkeleton, BentoChartSkeleton } from '@/components/ui/BentoSkeleton';
 import type { DateRangePeriodSummary, StoreFinancialSummary } from '@/engine/v1/engineBridge';
 import type { TokoSakalaPayload } from '@/storage';
-import type { DetailModalState, ProductItem } from './appShared';
+import { MoneyDisplay } from '@/components/ui/MoneyDisplay';
+import {
+  handleRoleButtonKeyDown,
+  type DetailModalState,
+  type ProductItem,
+} from '@/screens/appShared';
 
 const ReportsChartCard = lazy(() =>
   import('@/components/ui/ReportsChartCard').then((m) => ({ default: m.ReportsChartCard }))
@@ -24,43 +27,47 @@ const PeriodManagementPanel = lazy(() =>
 );
 
 export interface LaporanScreenProps {
+  laporanTab: 'RINGKASAN' | 'KELOLA';
+  setLaporanTab: Dispatch<SetStateAction<'RINGKASAN' | 'KELOLA'>>;
+  ringkasanPeriod: 'HARI' | 'MINGGU' | 'BULAN' | 'TAHUN';
+  setRingkasanPeriod: Dispatch<SetStateAction<'HARI' | 'MINGGU' | 'BULAN' | 'TAHUN'>>;
+  ringkasanAnchorDate: string;
+  setRingkasanAnchorDate: Dispatch<SetStateAction<string>>;
+  computeSteppedAnchorDate: (direction: -1 | 1) => string;
+  canStepForwardAnchorDate: boolean;
+  laporanPeriodCapsuleLabel: string;
+  setShowRingkasanDatePicker: Dispatch<SetStateAction<boolean>>;
   docPayload: TokoSakalaPayload;
   catalogList: ProductItem[];
   ledgerEvents: ApiEvent[];
-  laporanTab: 'RINGKASAN' | 'KELOLA';
-  setLaporanTab: (tab: 'RINGKASAN' | 'KELOLA') => void;
-  ringkasanPeriod: 'HARI' | 'MINGGU' | 'BULAN' | 'TAHUN';
-  setRingkasanPeriod: (p: 'HARI' | 'MINGGU' | 'BULAN' | 'TAHUN') => void;
-  ringkasanAnchorDate: string;
-  setRingkasanAnchorDate: (d: string) => void;
-  laporanPeriodCapsuleLabel: string;
-  computeSteppedAnchorDate: (direction: -1 | 1) => string;
-  canStepForwardAnchorDate: boolean;
-  setShowRingkasanDatePicker: (open: boolean) => void;
   ringkasanData: DateRangePeriodSummary;
   laporanAsOfEngine: StoreFinancialSummary;
   privacyHidden: boolean;
   serverDataLoaded: boolean;
   hasRecordedStock: (productId: string) => boolean;
-  handleShareReport: () => void;
-  setDetailModal: (modal: DetailModalState | null) => void;
-  executeSaveTransaction: (nextPayload: TokoSakalaPayload, actionLabel: string) => Promise<boolean>;
+  handleShareReport: () => void | Promise<void>;
+  setDetailModal: Dispatch<SetStateAction<DetailModalState | null>>;
+  executeSaveTransaction: (
+    nextPayload: TokoSakalaPayload,
+    successTitle: string,
+    options?: { skipToast?: boolean }
+  ) => Promise<boolean>;
 }
 
 export function LaporanScreen({
-  docPayload,
-  catalogList,
-  ledgerEvents,
   laporanTab,
   setLaporanTab,
   ringkasanPeriod,
   setRingkasanPeriod,
   ringkasanAnchorDate,
   setRingkasanAnchorDate,
-  laporanPeriodCapsuleLabel,
   computeSteppedAnchorDate,
   canStepForwardAnchorDate,
+  laporanPeriodCapsuleLabel,
   setShowRingkasanDatePicker,
+  docPayload,
+  catalogList,
+  ledgerEvents,
   ringkasanData,
   laporanAsOfEngine,
   privacyHidden,
@@ -72,6 +79,7 @@ export function LaporanScreen({
 }: LaporanScreenProps) {
   return (
     <div className="screen-reveal" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+      {/* Sub-tab Laporan: Ringkasan vs Tutup & Koreksi */}
       <div className="segmented-tabs-bar" style={{ gridTemplateColumns: '1fr 1fr', marginBottom: 0 }}>
         <button
           type="button"
@@ -93,6 +101,7 @@ export function LaporanScreen({
 
       {laporanTab === 'RINGKASAN' ? (
         <>
+          {/* Kapsul Periode Analisis & Tab Hari / Minggu / Bulan / Tahun */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
             <div className="laporan-period-capsule" role="group" aria-label="Navigasi periode laporan">
               <button
@@ -144,7 +153,7 @@ export function LaporanScreen({
             </div>
           </div>
 
-          <Suspense fallback={<BentoChartSkeleton />}>
+          <Suspense fallback={<div className="reports-chart-card bento-card sakala-skeleton" style={{ minHeight: '220px' }} aria-hidden="true" />}>
             <ReportsChartCard
               docPayload={docPayload}
               catalog={catalogList}
@@ -165,10 +174,14 @@ export function LaporanScreen({
             </button>
           </div>
 
+          {/* HERO DECK: 2 Executive Anchor Cards */}
           <div className="laporan-hero-deck" style={{ marginBottom: 0 }}>
-            <button
-              type="button"
+            {/* Hero 1: Kas Bersih Toko */}
+            <div
               className="laporan-hero-card bento-card"
+              onKeyDown={handleRoleButtonKeyDown}
+              role="button"
+              tabIndex={0}
               onClick={() => setDetailModal({
                 title: 'Kas Bersih Toko',
                 formula: 'Omzet bersih − biaya operasional + pemasukan lain',
@@ -180,6 +193,7 @@ export function LaporanScreen({
                 ],
                 note: 'Belum dipotong modal beli barang. Untuk laba setelah modal, lihat baris Laba Setelah Modal.',
               })}
+              style={{ cursor: 'pointer' }}
             >
               <div className="laporan-hero-top">
                 <span className="laporan-hero-label" style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
@@ -209,11 +223,14 @@ export function LaporanScreen({
                   Biaya: <strong><MoneyDisplay amount={-ringkasanData.expensesTotal} size="sm" privacyHidden={privacyHidden} /></strong>
                 </span>
               </div>
-            </button>
+            </div>
 
-            <button
-              type="button"
+            {/* Hero 2: Uang di Tangan */}
+            <div
               className="laporan-hero-card bento-card"
+              onKeyDown={handleRoleButtonKeyDown}
+              role="button"
+              tabIndex={0}
               onClick={() => setDetailModal({
                 title: 'Uang di Tangan',
                 formula: 'Setoran diterima − Belanja dari setoran − Pengambilan pribadi',
@@ -225,6 +242,7 @@ export function LaporanScreen({
                 ],
                 note: laporanAsOfEngine.isCashInHandCalculable ? undefined : 'Belum ada setoran kas yang diterima dari karyawan.',
               })}
+              style={{ cursor: 'pointer' }}
             >
               <div className="laporan-hero-top">
                 <span className="laporan-hero-label" style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
@@ -251,7 +269,7 @@ export function LaporanScreen({
                   Selisih: <strong>{ringkasanData.depositDiscrepancy === 0 ? (privacyHidden ? 'Rp ••••••' : 'Rp 0') : <MoneyDisplay amount={Math.abs(ringkasanData.depositDiscrepancy)} size="sm" privacyHidden={privacyHidden} />}</strong>
                 </span>
               </div>
-            </button>
+            </div>
           </div>
 
           <button
@@ -275,12 +293,14 @@ export function LaporanScreen({
             <ArrowRight size={13} color="var(--muted)" aria-hidden="true" />
           </button>
 
+          {/* SLAB 1: Penjualan & Kas Bersih */}
           <div className="laporan-group-slab">
             <div className="laporan-group-head">
               <h3 className="laporan-group-title">1. Penjualan &amp; Kas Bersih</h3>
               <span className="laporan-group-tag">Omzet &amp; Biaya</span>
             </div>
 
+            {/* Penjualan */}
             <button
               type="button"
               className="laporan-row-btn"
@@ -334,6 +354,7 @@ export function LaporanScreen({
               </div>
             </button>
 
+            {/* Diskon */}
             {ringkasanData.discountTotal.max > 0 && (
               <button
                 type="button"
@@ -365,6 +386,7 @@ export function LaporanScreen({
               </button>
             )}
 
+            {/* Omzet Bersih */}
             <button
               type="button"
               className="laporan-row-btn"
@@ -388,6 +410,7 @@ export function LaporanScreen({
               </div>
             </button>
 
+            {/* Biaya Toko */}
             <button
               type="button"
               className="laporan-row-btn"
@@ -410,6 +433,7 @@ export function LaporanScreen({
               </div>
             </button>
 
+            {/* Pemasukan Lain */}
             {ringkasanData.otherIncomeTotal > 0 && (
               <button
                 type="button"
@@ -434,6 +458,7 @@ export function LaporanScreen({
               </button>
             )}
 
+            {/* Kas Bersih Toko Row */}
             <button
               type="button"
               className="laporan-row-btn highlight-row"
@@ -465,6 +490,7 @@ export function LaporanScreen({
               </div>
             </button>
 
+            {/* Laba Setelah Modal */}
             <button
               type="button"
               className="laporan-row-btn"
@@ -488,6 +514,7 @@ export function LaporanScreen({
               </div>
             </button>
 
+            {/* Rugi Barang Rusak */}
             <button
               type="button"
               className="laporan-row-btn"
@@ -509,6 +536,7 @@ export function LaporanScreen({
               </div>
             </button>
 
+            {/* Laba Akhir (Setelah Modal & Barang Rusak) */}
             <button
               type="button"
               className="laporan-row-btn"
@@ -548,12 +576,14 @@ export function LaporanScreen({
             </button>
           </div>
 
+          {/* SLAB 2: Kasir & Setoran */}
           <div className="laporan-group-slab">
             <div className="laporan-group-head">
               <h3 className="laporan-group-title">2. Rekonsiliasi Kasir &amp; Setoran</h3>
               <span className="laporan-group-tag">Arus Kas</span>
             </div>
 
+            {/* Setoran Seharusnya */}
             <button
               type="button"
               className="laporan-row-btn"
@@ -585,6 +615,7 @@ export function LaporanScreen({
               </div>
             </button>
 
+            {/* Setoran Diterima */}
             <button
               type="button"
               className="laporan-row-btn"
@@ -606,6 +637,7 @@ export function LaporanScreen({
               </div>
             </button>
 
+            {/* Selisih */}
             <button
               type="button"
               className="laporan-row-btn"
@@ -637,6 +669,7 @@ export function LaporanScreen({
               </div>
             </button>
 
+            {/* Uang di Tangan Row */}
             <button
               type="button"
               className="laporan-row-btn highlight-row"
@@ -662,6 +695,7 @@ export function LaporanScreen({
             </button>
           </div>
 
+          {/* SLAB 3: Persediaan & Modal Belanja */}
           <div className="laporan-group-slab">
             <div className="laporan-group-head">
               <h3 className="laporan-group-title">3. Persediaan &amp; Modal Belanja</h3>
@@ -791,7 +825,7 @@ export function LaporanScreen({
           </div>
         </>
       ) : (
-        <Suspense fallback={<BentoCardSkeleton minHeight={160} />}>
+        <Suspense fallback={<div className="bento-card sakala-skeleton" style={{ minHeight: '180px' }} aria-hidden="true" />}>
           <PeriodManagementPanel
             payload={docPayload}
             ledgerEvents={ledgerEvents}

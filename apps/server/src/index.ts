@@ -448,13 +448,26 @@ async function serveStatic(request: IncomingMessage, res: ServerResponse, url: U
       relativePath === "manifest.json";
     const isCompressible = COMPRESSIBLE_EXTENSIONS.has(extension) && resolvedStat.size >= MIN_COMPRESS_BYTES;
     const encoding = isCompressible ? pickEncoding(request) : null;
+    const etag = `"${resolvedStat.size.toString(16)}-${Math.trunc(resolvedStat.mtimeMs).toString(16)}${encoding ? `-${encoding}` : ""}"`;
+    const cacheControl = isHtml ? "no-store" : isMutablePwaMeta ? "no-cache" : "public, max-age=31536000, immutable";
     const baseHeaders: Record<string, string> = {
       ...SECURITY_HEADERS,
       "content-type": contentType,
-      "cache-control": isHtml ? "no-store" : isMutablePwaMeta ? "no-cache" : "public, max-age=31536000, immutable",
+      "cache-control": cacheControl,
+      etag,
       ...(isCompressible ? { vary: "Accept-Encoding" } : {}),
       ...(encoding ? { "content-encoding": encoding } : {}),
     };
+
+    const ifNoneMatch = request.headers["if-none-match"];
+    if (typeof ifNoneMatch === "string") {
+      const candidates = ifNoneMatch.split(",").map((tag) => tag.trim().replace(/^W\//, ""));
+      if (candidates.includes(etag) || candidates.includes("*")) {
+        res.writeHead(304, baseHeaders);
+        res.end();
+        return;
+      }
+    }
 
     if (encoding) {
       const cacheKey = `${filePath}:${resolvedStat.mtimeMs}:${encoding}`;

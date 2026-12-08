@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Calendar, ChevronLeft, ChevronRight, Clock, RotateCcw } from 'lucide-react';
 import { toast } from 'sonner';
 import { ResponsiveSheet } from './ResponsiveSheet';
@@ -10,8 +10,8 @@ export interface TemporalHeadlineBarProps {
   onChangeAsOfIso: (nextIso: string | null) => void;
   /** Optional label prefix, e.g., "Posisi Data" or "Tanggal Nota" */
   contextLabel?: string;
-  /** Fallback live clock timestamp passed by parent */
-  liveNowIso: string;
+  /** Optional fallback live clock timestamp; when omitted, TemporalHeadlineBar ticks internally */
+  liveNowIso?: string;
 }
 
 function formatWibDateParts(iso: string): {
@@ -86,10 +86,21 @@ export function TemporalHeadlineBar({
   liveNowIso,
 }: TemporalHeadlineBarProps) {
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [internalNowIso, setInternalNowIso] = useState<string>(() => new Date().toISOString());
   const isLive = selectedAsOfIso === null;
-  const effectiveIso = selectedAsOfIso ?? liveNowIso;
+
+  useEffect(() => {
+    if (!isLive || liveNowIso !== undefined) return;
+    const id = window.setInterval(() => {
+      setInternalNowIso(new Date().toISOString());
+    }, 30_000);
+    return () => window.clearInterval(id);
+  }, [isLive, liveNowIso]);
+
+  const activeLiveIso = liveNowIso ?? internalNowIso;
+  const effectiveIso = selectedAsOfIso ?? activeLiveIso;
   const formatted = formatWibDateParts(effectiveIso);
-  const todayWibKey = formatWibDateParts(liveNowIso).dateKey;
+  const todayWibKey = formatWibDateParts(activeLiveIso).dateKey;
 
   const [draftDate, setDraftDate] = useState(formatted.dateKey);
   const [draftTime, setDraftTime] = useState(formatted.timeInputVal);

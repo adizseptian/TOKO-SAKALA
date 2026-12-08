@@ -18,11 +18,9 @@ export const RIWAYAT_FILTER_ORDER = [
 
 export type RiwayatFilter = (typeof RIWAYAT_FILTER_ORDER)[number];
 
-export interface SampleStats {
-  count: number;
-  products: number;
-  transactions: number;
-}
+export const TIMELINE_FILTER_ORDER = [
+  'semua', 'belanja', 'cek stok', 'biaya', 'jasa', 'rusak',
+] as const;
 
 export interface UnifiedHistoryItem {
   id: string;
@@ -43,10 +41,6 @@ export interface UnifiedHistoryItem {
   detailRows: Array<{ label: string; value: string; isNegative?: boolean; isHighlight?: boolean }>;
   detailNote?: string;
 }
-
-export const TIMELINE_FILTER_ORDER = [
-  'semua', 'belanja', 'cek stok', 'biaya', 'jasa', 'rusak',
-] as const;
 
 export interface ProductItem {
   id: string;

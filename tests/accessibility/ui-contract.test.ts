@@ -1,15 +1,19 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-const screensDir = resolve(process.cwd(), "apps/web/src/screens");
-const screenFiles = readdirSync(screensDir)
-  .filter((name) => name.endsWith(".tsx"))
-  .map((name) => readFileSync(resolve(screensDir, name), "utf8"));
-const appSource = [
-  readFileSync(resolve(process.cwd(), "apps/web/src/App.tsx"), "utf8"),
-  ...screenFiles,
-].join("\n");
+const appScreenFiles = [
+  "apps/web/src/App.tsx",
+  "apps/web/src/screens/LaporanScreen.tsx",
+  "apps/web/src/screens/RiwayatScreen.tsx",
+  "apps/web/src/screens/BiayaScreen.tsx",
+  "apps/web/src/screens/AppModals.tsx",
+  "apps/web/src/screens/appShared.tsx",
+];
+
+const appSource = appScreenFiles
+  .map((relPath) => readFileSync(resolve(process.cwd(), relPath), "utf8"))
+  .join("\n");
 const cssSource = readFileSync(resolve(process.cwd(), "apps/web/src/styles.css"), "utf8");
 
 describe("TOKO MODE shared interaction contract", () => {
