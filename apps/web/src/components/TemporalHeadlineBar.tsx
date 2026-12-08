@@ -12,6 +12,8 @@ export interface TemporalHeadlineBarProps {
   contextLabel?: string;
   /** Optional fallback live clock timestamp; when omitted, TemporalHeadlineBar ticks internally */
   liveNowIso?: string;
+  /** Optional compact layout modifier */
+  compact?: boolean;
 }
 
 function formatWibDateParts(iso: string): {
@@ -84,6 +86,7 @@ export function TemporalHeadlineBar({
   onChangeAsOfIso,
   contextLabel,
   liveNowIso,
+  compact = false,
 }: TemporalHeadlineBarProps) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [internalNowIso, setInternalNowIso] = useState<string>(() => new Date().toISOString());
@@ -170,7 +173,7 @@ export function TemporalHeadlineBar({
   return (
     <>
       <section
-        className={`temporal-headline-bar native-touch-surface ${isLive ? 'is-live' : 'is-history'} ${isPressed ? 'is-pressing' : ''} ${isHolding ? 'is-holding' : ''}`}
+        className={`temporal-headline-bar native-touch-surface ${isLive ? 'is-live' : 'is-history'} ${compact ? 'is-compact' : ''} ${isPressed ? 'is-pressing' : ''} ${isHolding ? 'is-holding' : ''}`}
         aria-label={contextLabel ? `${contextLabel}: ${formatted.fullDateLabel}` : 'Waktu data toko'}
         {...gestureProps}
       >

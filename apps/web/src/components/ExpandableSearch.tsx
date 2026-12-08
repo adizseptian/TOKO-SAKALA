@@ -5,6 +5,7 @@ import { SolarSearchIcon } from './icons/SolarIcons';
 export interface ExpandableSearchProps {
   value: string;
   onChange: (value: string) => void;
+  onExpandedChange?: (expanded: boolean) => void;
   placeholder?: string;
   ariaLabel?: string;
   debounceMs?: number;
@@ -18,6 +19,7 @@ export interface ExpandableSearchProps {
 export function ExpandableSearch({
   value,
   onChange,
+  onExpandedChange,
   placeholder = 'Cari barang...',
   ariaLabel = 'Cari barang',
   debounceMs = 220,
@@ -28,11 +30,14 @@ export function ExpandableSearch({
   const timerRef = useRef<number | null>(null);
   const latestOnChangeRef = useRef(onChange);
   latestOnChangeRef.current = onChange;
+  const latestOnExpandedChangeRef = useRef(onExpandedChange);
+  latestOnExpandedChangeRef.current = onExpandedChange;
 
   useEffect(() => {
     setLocalValue(value);
     if (value && !expanded) {
       setExpanded(true);
+      latestOnExpandedChangeRef.current?.(true);
     }
   }, [value, expanded]);
 
@@ -61,6 +66,7 @@ export function ExpandableSearch({
 
   const handleExpand = () => {
     setExpanded(true);
+    latestOnExpandedChangeRef.current?.(true);
     setTimeout(() => {
       inputRef.current?.focus();
     }, 40);
@@ -70,6 +76,7 @@ export function ExpandableSearch({
     setLocalValue('');
     scheduleEmit('', true);
     setExpanded(false);
+    latestOnExpandedChangeRef.current?.(false);
   };
 
   return (

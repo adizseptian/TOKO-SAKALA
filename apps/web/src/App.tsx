@@ -17,7 +17,7 @@ import {
   Database, ShieldCheck, History,
   CheckCircle2, Undo2,
   FileDown, Printer, Pencil, Coins,
-  Boxes, TrendingUp, ArrowUpRight, ArrowDownLeft,
+  Boxes, TrendingUp,
   CheckSquare, Square,
   AlertCircle, BarChart3, ClipboardCheck, Clock, Home, LayoutGrid, Receipt, RefreshCw, Search, ShoppingBag
 } from 'lucide-react';
@@ -36,6 +36,10 @@ import {
   AnimatedBell,
   AnimatedEye,
   AnimatedPlus,
+  KineticAlertPulseIcon,
+  KineticCashFlowIcon,
+  KineticPromoTagIcon,
+  KineticStockTrendIcon,
   ProductSemanticIcon,
 } from '@/components/ui/animated-icons';
 import type { BentoThemeId } from '@/components/ui/ThemeSelectorPanel';
@@ -94,9 +98,6 @@ const SwipeToConfirm = lazy(() =>
 );
 const TideProgress = lazy(() =>
   import('@/components/micro/StrokeChecklist').then((m) => ({ default: m.TideProgress }))
-);
-const StrokeChecklist = lazy(() =>
-  import('@/components/micro/StrokeChecklist').then((m) => ({ default: m.StrokeChecklist }))
 );
 const OdometerCounter = lazy(() =>
   import('@/components/micro/OdometerStepper').then((m) => ({ default: m.OdometerCounter }))
@@ -339,6 +340,7 @@ function AppInner({
   const [showReceiptSheet, setShowReceiptSheet] = useState(false);
   const [exportSheetMode, setExportSheetMode] = useState<'laporan' | 'riwayat' | null>(null);
   const [showNotificationsSheet, setShowNotificationsSheet] = useState(false);
+  const [showReviewChecklistSheet, setShowReviewChecklistSheet] = useState(false);
   const [bellRingKey, setBellRingKey] = useState(0);
 
   // Single validated business data payload from schema + TanStack Query 0ms cache
@@ -527,6 +529,8 @@ function correctionHistoryValue(json: string, targetType: string): string {
     onConfirm: () => void | Promise<void>;
   } | null>(null);
   const [selectedCatalogProductDetail, setSelectedCatalogProductDetail] = useState<ProductItem | null>(null);
+  const [quickPriceTarget, setQuickPriceTarget] = useState<ProductItem | null>(null);
+  const [quickPriceInput, setQuickPriceInput] = useState<string>('');
 
   // Quick Restok Modal (terhubung langsung dari Cek Sisa Stok & Katalog)
   const [showQuickRestokModal, setShowQuickRestokModal] = useState<boolean>(false);
@@ -2122,6 +2126,10 @@ function correctionHistoryValue(json: string, targetType: string): string {
     }
     const packSize = Math.max(1, Number(newProdPackSize) || 1);
     const sellingPrice = Math.max(0, parseRupiahInput(newProdSellingPrice));
+    if (sellingPrice <= 0) {
+      showToast('Isi harga jual per pcs (lebih dari Rp 0).');
+      return;
+    }
     const costPerPack = newProdIsCostUnknown || !newProdCostPerPack.trim()
       ? null
       : Math.max(0, parseRupiahInput(newProdCostPerPack));
@@ -2203,12 +2211,50 @@ function correctionHistoryValue(json: string, targetType: string): string {
     }
   };
 
-  const handleSaveStockCheck = async () => {
-    const nowIso = new Date().toISOString();
-    const entries = Object.entries(stockCounts).filter(
-      ([_, count]) => count !== null && count !== undefined
-    );
+  const openQuickPriceSheet = (prod: ProductItem) => {
+    setQuickPriceTarget(prod);
+    setQuickPriceInput(prod.sellingPricePerUnit > 0 ? String(prod.sellingPricePerUnit) : '');
+  };
 
+  const handleSaveQuickPrice = async () => {
+    if (!quickPriceTarget) return;
+    const nextPrice = Math.max(0, parseRupiahInput(quickPriceInput));
+    if (nextPrice <= 0) {
+      showToast('Harga jual harus lebih dari Rp 0.');
+      return;
+    }
+    const existingRecord = (docPayload.products || []).find((p) => p.id === quickPriceTarget.id);
+    const updatedProd = {
+      ...(existingRecord ?? quickPriceTarget),
+      sellingPricePerUnit: nextPrice,
+      costPerPack: existingRecord?.costPerPack ?? quickPriceTarget.costPerPack ?? null,
+      active: existingRecord?.active ?? quickPriceTarget.active ?? true,
+    };
+    const nextProducts = existingRecord
+      ? (docPayload.products || []).map((p) => (p.id === updatedProd.id ? updatedProd : p))
+      : [...(docPayload.products || []), updatedProd];
+    const nextPayload: TokoSakalaPayload = {
+      ...docPayload,
+      products: nextProducts,
+    };
+    const ok = await executeSaveTransaction(
+      nextPayload,
+      `Harga jual ${updatedProd.name} diatur ke Rp ${new Intl.NumberFormat('id-ID').format(nextPrice)}/pcs`
+    );
+    if (ok) {
+      if (selectedProduct.id === updatedProd.id) {
+        setSelectedProduct(updatedProd);
+      }
+      setQuickPriceTarget(null);
+      setQuickPriceInput('');
+    }
+  };
+
+  const commitStockCheckEntries = async (
+    entries: Array<[string, number | null]>,
+    options?: { singleItemToast?: boolean }
+  ) => {
+    const nowIso = new Date().toISOString();
     if (entries.length === 0) {
       showToast('Belum ada item sisa fisik yang diisi untuk disimpan.');
       return;
@@ -2221,8 +2267,10 @@ function correctionHistoryValue(json: string, targetType: string): string {
     let totalCogs = 0;
     let itemsCounted = 0;
     let openingStockCount = 0;
+    let lastSingleSummary: { name: string; sold: number; revenue: number; price: number; physical: number; isInitial: boolean } | null = null;
 
     for (const [pId, count] of entries) {
+      if (count === null || count === undefined) continue;
       const prod = catalogList.find(c => c.id === pId);
       if (!prod) continue;
       itemsCounted++;
@@ -2256,28 +2304,45 @@ function correctionHistoryValue(json: string, targetType: string): string {
           : `Cek fisik sisa stok: ${physicalCount} pcs (catatan: ${currentAvailable} pcs)`,
       });
 
+      let soldUnitsForItem = 0;
+      let salesValueForItem = 0;
+
       // Penjualan HANYA dihitung jika barang BUKAN stok awal dan physicalCount < currentAvailable
       if (!isInitial && physicalCount < currentAvailable) {
-        const soldUnits = currentAvailable - physicalCount;
-        const totalSalesValue = soldUnits * prod.sellingPricePerUnit;
+        soldUnitsForItem = currentAvailable - physicalCount;
+        salesValueForItem = soldUnitsForItem * prod.sellingPricePerUnit;
         const latestUnitCost = getProductAverageUnitCost(pId, docPayload, catalogList);
 
-        totalPcsSold += soldUnits;
-        totalSalesRevenue += totalSalesValue;
+        totalPcsSold += soldUnitsForItem;
+        totalSalesRevenue += salesValueForItem;
         if (latestUnitCost !== null) {
-          totalCogs += soldUnits * latestUnitCost;
+          totalCogs += soldUnitsForItem * latestUnitCost;
         }
 
         newSales.push({
           id: `sale-${pId}-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
           occurredAt: nowIso,
           productId: pId,
-          soldUnits,
+          soldUnits: soldUnitsForItem,
           unitSellingPrice: prod.sellingPricePerUnit,
-          totalSalesValue,
+          totalSalesValue: salesValueForItem,
           isCalculatedFromStockCheck: true,
         });
       }
+
+      lastSingleSummary = {
+        name: prod.name,
+        sold: soldUnitsForItem,
+        revenue: salesValueForItem,
+        price: prod.sellingPricePerUnit,
+        physical: physicalCount,
+        isInitial,
+      };
+    }
+
+    if (itemsCounted === 0) {
+      showToast('Belum ada item sisa fisik yang diisi untuk disimpan.');
+      return;
     }
 
     const nextPayload: TokoSakalaPayload = {
@@ -2288,34 +2353,64 @@ function correctionHistoryValue(json: string, targetType: string): string {
 
     const ok = await executeSaveTransaction(
       nextPayload,
-      `Pemeriksaan sisa stok (${itemsCounted} barang)`
+      itemsCounted === 1 && lastSingleSummary
+        ? lastSingleSummary.sold > 0
+          ? lastSingleSummary.price > 0
+            ? `Tersimpan · ${lastSingleSummary.name} terjual ${lastSingleSummary.sold} pcs (+Rp ${new Intl.NumberFormat('id-ID').format(lastSingleSummary.revenue)})`
+            : `Tersimpan · ${lastSingleSummary.name} terjual ${lastSingleSummary.sold} pcs (isi harga jual agar nominal Rp muncul)`
+          : lastSingleSummary.isInitial
+          ? `Tersimpan · Stok awal ${lastSingleSummary.name}: ${lastSingleSummary.physical} pcs`
+          : `Tersimpan · ${lastSingleSummary.name} pas (${lastSingleSummary.physical} pcs)`
+        : `Pemeriksaan sisa stok (${itemsCounted} barang)`
     );
-    if (ok) {
-      let notes = '';
-      if (openingStockCount > 0) {
-        notes = `${openingStockCount} barang disimpan sebagai stok awal. Penjualan mulai dihitung pada cek berikutnya.${totalPcsSold > 0 ? ` ${totalPcsSold} pcs terjual dari barang lain.` : ''}`;
-      } else if (totalPcsSold > 0) {
-        notes = `${totalPcsSold} pcs terjual dihitung otomatis dari selisih catatan dan fisik.`;
-      } else {
-        notes = 'Sisa fisik sesuai atau lebih besar dari catatan. Tidak ada penjualan yang dihitung.';
-      }
 
-      setSaveResultModal({
-        isOpen: true,
-        title: 'Hasil Cek Sisa Stok Disimpan',
-        itemsChecked: itemsCounted,
-        unitsSold: totalPcsSold,
-        salesRevenue: totalSalesRevenue,
-        cogsKnown: totalCogs,
-        grossProfit: totalSalesRevenue - totalCogs,
-        certainty: storeSummary.certainty,
-        notes,
+    if (ok) {
+      const savedIds = new Set(entries.map(([pId]) => pId));
+
+      // Bersihkan draft yang sudah tersimpan agar tidak memunculkan tombol simpan ganda
+      setStockCounts((prev) => {
+        const next = { ...prev };
+        savedIds.forEach((pId) => {
+          delete next[pId];
+        });
+        return next;
+      });
+      setDiscountCounts((prev) => {
+        const next = { ...prev };
+        savedIds.forEach((pId) => {
+          delete next[pId];
+        });
+        return next;
       });
 
-      // Tandai item yang sudah dicek hari ini, dan jangan reset hitungan kembali ke 0
       const newlyChecked = new Set(checkedTodayIds);
-      entries.forEach(([pId]) => newlyChecked.add(pId));
+      savedIds.forEach((pId) => newlyChecked.add(pId));
       setCheckedTodayIds(newlyChecked);
+
+      if (!options?.singleItemToast && itemsCounted > 1) {
+        let notes = '';
+        if (openingStockCount > 0) {
+          notes = `${openingStockCount} barang disimpan sebagai stok awal. Penjualan mulai dihitung pada cek berikutnya.${totalPcsSold > 0 ? ` ${totalPcsSold} pcs terjual dari barang lain.` : ''}`;
+        } else if (totalPcsSold > 0) {
+          notes = `${totalPcsSold} pcs terjual dihitung otomatis dari selisih catatan dan fisik.`;
+        } else {
+          notes = 'Sisa fisik sesuai atau lebih besar dari catatan. Tidak ada penjualan yang dihitung.';
+        }
+
+        const freshSummary = runStoreFinancialEngine(nextPayload, catalogList);
+        setSaveResultModal({
+          isOpen: true,
+          title: 'Hasil Cek Sisa Stok Disimpan',
+          itemsChecked: itemsCounted,
+          unitsSold: totalPcsSold,
+          salesRevenue: totalSalesRevenue,
+          cogsKnown: totalCogs,
+          grossProfit: totalSalesRevenue - totalCogs,
+          certainty: freshSummary.certainty,
+          notes,
+        });
+      }
+
       if (typeof window !== 'undefined') {
         window.history.replaceState(
           { screen: 'stok', committed: 'stock_check' },
@@ -2324,6 +2419,19 @@ function correctionHistoryValue(json: string, targetType: string): string {
         );
       }
     }
+  };
+
+  const handleSaveStockCheck = async () => {
+    const entries = Object.entries(stockCounts).filter(
+      ([_, count]) => count !== null && count !== undefined
+    );
+    await commitStockCheckEntries(entries, { singleItemToast: entries.length === 1 });
+  };
+
+  const handleSaveSingleStockCheck = async (productId: string) => {
+    const count = stockCounts[productId];
+    if (count === null || count === undefined) return;
+    await commitStockCheckEntries([[productId, count]], { singleItemToast: true });
   };
 
   const handleSaveDeposit = async () => {
@@ -3401,18 +3509,24 @@ function correctionHistoryValue(json: string, targetType: string): string {
     return null;
   }, [currentScreen]);
 
-  const isCategoryCollapsed = (scopeKey: string, catName: string) => {
+  const isCategoryCollapsed = (scopeKey: string, catName: string, totalVisibleCount?: number) => {
     if (Object.prototype.hasOwnProperty.call(collapsedCategories, scopeKey)) {
       return Boolean(collapsedCategories[scopeKey]);
+    }
+    if (totalVisibleCount !== undefined && totalVisibleCount <= 12) {
+      return false;
     }
     return catName !== 'Makanan';
   };
 
-  const toggleCategoryAccordion = (scopeKey: string, catName = 'Makanan') => {
+  const toggleCategoryAccordion = (scopeKey: string, catName = 'Makanan', totalVisibleCount?: number) => {
     setCollapsedCategories((prev) => {
+      const defaultCollapsed = totalVisibleCount !== undefined && totalVisibleCount <= 12
+        ? false
+        : catName !== 'Makanan';
       const current = Object.prototype.hasOwnProperty.call(prev, scopeKey)
         ? Boolean(prev[scopeKey])
-        : catName !== 'Makanan';
+        : defaultCollapsed;
       return {
         ...prev,
         [scopeKey]: !current,
@@ -4221,30 +4335,36 @@ function correctionHistoryValue(json: string, targetType: string): string {
                     {privacyHidden
                       ? 'Mode privasi aktif'
                       : needsReview
-                      ? 'Ada cek stok atau harga yang perlu dilengkapi'
+                      ? 'Ada stok atau modal yang perlu dilengkapi'
                       : hasOutstandingHandover
                       ? 'Siap diserahkan ke pemilik toko'
                       : storeSummary.totalDeposits > 0
-                      ? 'Semua kewajiban setoran sudah diterima'
-                      : 'Belum ada kewajiban setoran baru'}
+                      ? 'Semua setoran sudah diterima'
+                      : 'Belum ada tagihan setoran'}
                   </div>
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', marginBottom: '14px', position: 'relative', zIndex: 1 }}>
                   <span className="home-hero-pill home-priority-status">
                     {needsReview ? (
-                      <AlertCircle size={13} strokeWidth={2.2} aria-hidden="true" />
+                      <KineticAlertPulseIcon size={13} />
                     ) : hasOutstandingHandover ? (
                       <Clock size={13} strokeWidth={2.2} aria-hidden="true" />
                     ) : (
-                      <CheckCircle2 size={13} strokeWidth={2.2} aria-hidden="true" />
+                      <KineticStockTrendIcon trend="pas" size={13} />
                     )}
                     <span>{statusPillText}</span>
                   </span>
                   <button
                     type="button"
                     className="home-hero-cta"
-                    onClick={() => navigateToScreen(needsReview ? 'stok' : 'setoran')}
+                    onClick={() => {
+                      if (needsReview) {
+                        setShowReviewChecklistSheet(true);
+                      } else {
+                        navigateToScreen('setoran');
+                      }
+                    }}
                   >
                     <span>{needsReview ? 'Periksa Data' : hasOutstandingHandover ? 'Proses Setoran' : 'Lihat Setoran'}</span>
                     <ArrowRight size={14} />
@@ -4268,8 +4388,8 @@ function correctionHistoryValue(json: string, targetType: string): string {
                       note: 'Belum dipotong modal beli barang.',
                     })}
                   >
-                    <span className="home-hero-footer-badge" aria-hidden="true">
-                      <ArrowDownLeft size={16} strokeWidth={2.3} />
+                    <span className="home-hero-footer-badge is-in" aria-hidden="true">
+                      <KineticCashFlowIcon direction="in" size={16} />
                     </span>
                     <span className="home-hero-footer-copy">
                       <span className="home-priority-meta-label">Kas Bersih</span>
@@ -4289,8 +4409,8 @@ function correctionHistoryValue(json: string, targetType: string): string {
                     style={{ textAlign: 'left', background: 'transparent' }}
                     onClick={() => navigateToScreen('setoran')}
                   >
-                    <span className="home-hero-footer-badge" aria-hidden="true">
-                      <ArrowUpRight size={16} strokeWidth={2.3} />
+                    <span className="home-hero-footer-badge is-out" aria-hidden="true">
+                      <KineticCashFlowIcon direction="out" size={16} />
                     </span>
                     <span className="home-hero-footer-copy">
                       <span className="home-priority-meta-label">Sudah Disetor</span>
@@ -5304,52 +5424,54 @@ function correctionHistoryValue(json: string, targetType: string): string {
               contextLabel="Posisi Stok & Harga"
             />
 
-            {/* Compact 3-Column Pastel Stok Bento Summary Strip */}
-            <div className="stok-bento-summary-strip" role="region" aria-label="Ringkasan stok toko">
-              <button
-                type="button"
-                className={`stok-bento-stat-card tone-stok ${stockIntelBucket === 'LATEST_STOCK' ? 'active' : ''}`}
-                aria-pressed={stockIntelBucket === 'LATEST_STOCK'}
-                onClick={() => {
-                  setStockIntelBucket((prev) => (prev === 'LATEST_STOCK' ? null : 'LATEST_STOCK'));
-                  setStokPage(1);
-                  setKatalogPage(1);
-                }}
-              >
-                <span className="stok-bento-stat-label">Total Stok</span>
-                <strong className="stok-bento-stat-val tabular-nums">
-                  {new Intl.NumberFormat('id-ID').format(activeStoreSummary.totalAvailableUnits)} pcs
-                </strong>
-              </button>
-              <button
-                type="button"
-                className="stok-bento-stat-card tone-potensi"
-                onClick={() => {
-                  setStokTab('KATALOG');
-                  setStockIntelBucket(null);
-                }}
-              >
-                <span className="stok-bento-stat-label">Potensi Jual</span>
-                <strong className="stok-bento-stat-val tabular-nums" style={{ color: 'var(--green)' }}>
-                  <MoneyDisplay amount={activeStoreSummary.totalRetailInventoryValue} size="sm" privacyHidden={privacyHidden} />
-                </strong>
-              </button>
-              <button
-                type="button"
-                className={`stok-bento-stat-card tone-rak ${stockIntelBucket === 'UNSOLD' ? 'active' : ''}`}
-                aria-pressed={stockIntelBucket === 'UNSOLD'}
-                onClick={() => {
-                  setStockIntelBucket((prev) => (prev === 'UNSOLD' ? null : 'UNSOLD'));
-                  setStokPage(1);
-                  setKatalogPage(1);
-                }}
-              >
-                <span className="stok-bento-stat-label">Belum Terjual</span>
-                <strong className="stok-bento-stat-val tabular-nums">
-                  {stockIntelligence.unsoldItems.length} barang
-                </strong>
-              </button>
-            </div>
+            {/* Compact 3-Column Pastel Stok Bento Summary Strip (only in Katalog tab so Cek Stok shows products above the fold) */}
+            {stokTab === 'KATALOG' && (
+              <div className="stok-bento-summary-strip" role="region" aria-label="Ringkasan stok toko">
+                <button
+                  type="button"
+                  className={`stok-bento-stat-card tone-stok ${stockIntelBucket === 'LATEST_STOCK' ? 'active' : ''}`}
+                  aria-pressed={stockIntelBucket === 'LATEST_STOCK'}
+                  onClick={() => {
+                    setStockIntelBucket((prev) => (prev === 'LATEST_STOCK' ? null : 'LATEST_STOCK'));
+                    setStokPage(1);
+                    setKatalogPage(1);
+                  }}
+                >
+                  <span className="stok-bento-stat-label">Total Stok</span>
+                  <strong className="stok-bento-stat-val tabular-nums">
+                    {new Intl.NumberFormat('id-ID').format(activeStoreSummary.totalAvailableUnits)} pcs
+                  </strong>
+                </button>
+                <button
+                  type="button"
+                  className="stok-bento-stat-card tone-potensi"
+                  onClick={() => {
+                    setStokTab('KATALOG');
+                    setStockIntelBucket(null);
+                  }}
+                >
+                  <span className="stok-bento-stat-label">Potensi Jual</span>
+                  <strong className="stok-bento-stat-val tabular-nums" style={{ color: 'var(--green)' }}>
+                    <MoneyDisplay amount={activeStoreSummary.totalRetailInventoryValue} size="sm" privacyHidden={privacyHidden} />
+                  </strong>
+                </button>
+                <button
+                  type="button"
+                  className={`stok-bento-stat-card tone-rak ${stockIntelBucket === 'UNSOLD' ? 'active' : ''}`}
+                  aria-pressed={stockIntelBucket === 'UNSOLD'}
+                  onClick={() => {
+                    setStockIntelBucket((prev) => (prev === 'UNSOLD' ? null : 'UNSOLD'));
+                    setStokPage(1);
+                    setKatalogPage(1);
+                  }}
+                >
+                  <span className="stok-bento-stat-label">Belum Terjual</span>
+                  <strong className="stok-bento-stat-val tabular-nums">
+                    {stockIntelligence.unsoldItems.length} barang
+                  </strong>
+                </button>
+              </div>
+            )}
 
             {/* Segmented Switch Hub: WAJIB URUTAN Katalog PERTAMA, Cek Sisa Stok KEDUA */}
             {(() => {
@@ -5439,17 +5561,10 @@ function correctionHistoryValue(json: string, targetType: string): string {
               );
             })()}
 
-            {/* Stock Check Compact 1-Row Progress Header + Cek Tersimpan Sheet Trigger */}
+            {/* Slim 1-Row Audit Strip + Progress Bar */}
             {(() => {
-              const checkedCount = Object.values(stockCounts).filter(v => v !== null && v !== undefined).length;
+              const draftCount = Object.values(stockCounts).filter(v => v !== null && v !== undefined).length;
               const totalCount = activeCatalogList.length;
-              const pct = totalCount > 0 ? Math.round((checkedCount / totalCount) * 100) : 0;
-              const untouchedStockedItems = activeCatalogList.filter((item) => {
-                const avail = activeStoreSummary.stockByProduct.get(item.id)?.availableUnits ?? 0;
-                const val = stockCounts[item.id];
-                return hasRecordedStock(item.id) && avail > 0 && (val === null || val === undefined);
-              });
-
               const lastDepositTimeMs = Math.max(
                 0,
                 ...(docPayload.deposits || []).map((d) => Date.parse(d.occurredAt) || 0)
@@ -5457,71 +5572,81 @@ function correctionHistoryValue(json: string, targetType: string): string {
               const cycleCheckMovements = (docPayload.stockMovements || [])
                 .filter((m) => m.type === 'CHECK_ADJUSTMENT' && Date.parse(m.occurredAt) > lastDepositTimeMs)
                 .sort((a, b) => Date.parse(b.occurredAt) - Date.parse(a.occurredAt));
+              const checkedCycleIds = new Set(cycleCheckMovements.map((m) => m.productId));
+              const doneCount = activeCatalogList.filter((item) => {
+                const hasDraft = stockCounts[item.id] !== null && stockCounts[item.id] !== undefined;
+                return hasDraft || checkedTodayIds.has(item.id) || checkedCycleIds.has(item.id);
+              }).length;
+              const pct = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
+              const untouchedStockedItems = activeCatalogList.filter((item) => {
+                const avail = activeStoreSummary.stockByProduct.get(item.id)?.availableUnits ?? 0;
+                const val = stockCounts[item.id];
+                return hasRecordedStock(item.id) && avail > 0 && (val === null || val === undefined) && !checkedTodayIds.has(item.id);
+              });
 
               return (
                 <div className="audit-status-strip is-compact">
                   <div className="audit-compact-top">
                     <div className="audit-compact-progress-wrap">
-                      <span
-                        style={{
-                          width: '7px',
-                          height: '7px',
-                          borderRadius: '50%',
-                          flexShrink: 0,
-                          background: pct === 100 ? 'var(--green)' : 'var(--cta-accent)',
-                        }}
-                      />
-                      <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--ink)', whiteSpace: 'nowrap' }}>
-                        Pemeriksaan Sisa
-                      </span>
-                      <span className="tabular-nums" style={{ fontSize: '12px', fontWeight: 700, color: 'var(--muted)', whiteSpace: 'nowrap' }}>
-                        {checkedCount}/{totalCount} ({pct}%)
-                      </span>
-                    </div>
-
-                    <div className="audit-compact-actions">
-                      {untouchedStockedItems.length > 0 && (
-                        <button
-                          type="button"
-                          className="audit-compact-btn primary"
-                          onClick={() => {
-                            setStockCounts((prev) => {
-                              const next = { ...prev };
-                              untouchedStockedItems.forEach((item) => {
-                                next[item.id] = activeStoreSummary.stockByProduct.get(item.id)?.availableUnits ?? 0;
-                              });
-                              return next;
-                            });
-                            showToast(`${untouchedStockedItems.length} barang berstok ditandai pas (0 terjual).`);
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '7px' }}>
+                        <span
+                          style={{
+                            width: '7px',
+                            height: '7px',
+                            borderRadius: '50%',
+                            flexShrink: 0,
+                            background: pct === 100 ? 'var(--green)' : 'var(--cta-accent)',
                           }}
-                        >
-                          <Check size={13} strokeWidth={2.5} />
-                          <span>Semua Pas ({untouchedStockedItems.length})</span>
-                        </button>
-                      )}
-                      {checkedCount > 0 && (
+                        />
+                        <span className="tabular-nums" style={{ fontSize: '12.5px', fontWeight: 800, color: 'var(--ink)' }}>
+                          {doneCount}/{totalCount} dicek
+                        </span>
+                      </span>
+
+                      <div className="audit-compact-actions">
+                        {untouchedStockedItems.length > 0 && (
+                          <button
+                            type="button"
+                            className="audit-compact-btn primary"
+                            onClick={() => {
+                              setStockCounts((prev) => {
+                                const next = { ...prev };
+                                untouchedStockedItems.forEach((item) => {
+                                  next[item.id] = activeStoreSummary.stockByProduct.get(item.id)?.availableUnits ?? 0;
+                                });
+                                return next;
+                              });
+                              showToast(`${untouchedStockedItems.length} barang diisi pas (${untouchedStockedItems.length > 1 ? 'ketuk Simpan di bawah' : 'ketuk Simpan'}).`);
+                            }}
+                          >
+                            <Check size={13} strokeWidth={2.5} />
+                            <span>Semua Pas ({untouchedStockedItems.length})</span>
+                          </button>
+                        )}
+                        {draftCount > 0 && (
+                          <button
+                            type="button"
+                            className="audit-compact-btn"
+                            onClick={() => setStockCounts({})}
+                          >
+                            Batal ({draftCount})
+                          </button>
+                        )}
                         <button
                           type="button"
                           className="audit-compact-btn"
-                          onClick={() => setStockCounts({})}
+                          onClick={() => setShowSavedChecksSheet(true)}
+                          aria-label={`Lihat riwayat cek (${cycleCheckMovements.length})`}
                         >
-                          Reset
+                          <History size={13} />
+                          <span className="tabular-nums">{cycleCheckMovements.length}</span>
                         </button>
-                      )}
-                      <button
-                        type="button"
-                        className="audit-compact-btn"
-                        onClick={() => setShowSavedChecksSheet(true)}
-                        aria-label={`Lihat cek tersimpan (${cycleCheckMovements.length})`}
-                      >
-                        <History size={13} />
-                        <span className="tabular-nums">Cek tersimpan ({cycleCheckMovements.length})</span>
-                      </button>
+                      </div>
                     </div>
                   </div>
-                  <Suspense fallback={<div style={{ height: '8px' }} />}>
+                  <Suspense fallback={<div style={{ height: '6px' }} />}>
                     <TideProgress
-                      value={checkedCount}
+                      value={doneCount}
                       max={totalCount}
                       ariaLabel={`Kemajuan pemeriksaan ${pct}%`}
                     />
@@ -5599,33 +5724,12 @@ function correctionHistoryValue(json: string, targetType: string): string {
                 groupedStokByCategory.set(it.category, list);
               });
 
-              const markSingleItemChecked = (prod: ProductItem) => {
-                const avail = activeStoreSummary.stockByProduct.get(prod.id)?.availableUnits ?? 0;
-                const alreadyChecked = checkedTodayIds.has(prod.id);
-                if (alreadyChecked) {
-                  setCheckedTodayIds((prev) => {
-                    const next = new Set(prev);
-                    next.delete(prod.id);
-                    return next;
-                  });
-                  setStockCounts((prev) => {
-                    const next = { ...prev };
-                    delete next[prod.id];
-                    return next;
-                  });
-                  showToast(`${prod.name} dikembalikan ke status belum dicek.`);
-                } else {
-                  setCheckedTodayIds((prev) => {
-                    const next = new Set(prev);
-                    next.add(prod.id);
-                    return next;
-                  });
-                  setStockCounts((prev) => ({
-                    ...prev,
-                    [prod.id]: prev[prod.id] ?? avail,
-                  }));
-                  showToast(`${prod.name} ditandai sudah dicek ✓`);
-                }
+              const clearSingleDraft = (prodId: string) => {
+                setStockCounts((prev) => {
+                  const next = { ...prev };
+                  delete next[prodId];
+                  return next;
+                });
               };
 
               const renderStockCheckCard = (item: ProductItem) => {
@@ -5659,7 +5763,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
                   <SwipeableItemCard
                     key={item.id}
                     onSwipeRight={() => quickCheckProductWithUndo(item.id, item.name, currentAvailable)}
-                    rightLabel="Sudah Dicek ✓"
+                    rightLabel="Pas & Simpan ✓"
                     onQuickEdit={() => openEditProductModal(item)}
                     onQuickDelete={() => requestRemoveProducts([item.id], item.name)}
                     deleteLabel="Hapus"
@@ -5669,8 +5773,8 @@ function correctionHistoryValue(json: string, targetType: string): string {
                       showToast(`Mode pilih aktif (${item.name})`);
                     }}
                   >
-                    <div className={`stock-check-card ${extraUnits > 0 ? 'has-excess' : isExactMatch ? 'is-pas' : ''}`}>
-                      {/* ROW 1: Icon + Product Name + Inline Sisa & Harga + StrokeChecklist */}
+                    <div className={`stock-check-card ${extraUnits > 0 ? 'has-excess' : isExactMatch ? 'is-pas' : previewSold > 0 ? 'has-sold' : ''}`}>
+                      {/* ROW 1: Icon + Product Name + Inline Sisa & Harga + Single Smart Status Chip */}
                       <div className="stock-card-row1">
                         {stokMultiSelect && (
                           <TriStateCheckbox
@@ -5702,22 +5806,79 @@ function correctionHistoryValue(json: string, targetType: string): string {
                               )}
                             </div>
                             <span className="stock-card-inline-sub">
-                              {isStokAwal ? 'Belum ada stok (0 pcs)' : `Sisa ${currentAvailable} pcs`} · Rp {new Intl.NumberFormat('id-ID').format(item.sellingPricePerUnit)}/pcs
+                              {isStokAwal ? 'Belum ada stok (0 pcs)' : `Sisa ${currentAvailable} pcs`}
+                              {item.sellingPricePerUnit > 0
+                                ? ` · Rp ${new Intl.NumberFormat('id-ID').format(item.sellingPricePerUnit)}/pcs`
+                                : ' · Harga jual Rp 0'}
                             </span>
                           </div>
                         </button>
 
-                        <Suspense fallback={<div style={{ width: '92px', height: '36px' }} />}>
-                          <StrokeChecklist
-                            checked={isCheckedToday}
-                            label="Dicek ✓"
-                            checkedLabel="Sudah Dicek ✓"
-                            onClick={() => markSingleItemChecked(item)}
-                          />
-                        </Suspense>
+                        {/* Single Unified Status Pill (menggantikan tombol Tandai Pas + chip Pas ganda) */}
+                        {!isStokAwal && previewSold > 0 ? (
+                          <button
+                            type="button"
+                            className="stock-status-pill is-sold"
+                            aria-pressed={true}
+                            onClick={() => clearSingleDraft(item.id)}
+                            title="Ketuk untuk batalkan perubahan"
+                          >
+                            <span>Terjual {previewSold}</span>
+                          </button>
+                        ) : extraUnits > 0 ? (
+                          <button
+                            type="button"
+                            className="stock-status-pill is-excess"
+                            aria-pressed={true}
+                            onClick={() => clearSingleDraft(item.id)}
+                          >
+                            <span>+{extraUnits} lebih</span>
+                          </button>
+                        ) : !isStokAwal && isExactMatch ? (
+                          <button
+                            type="button"
+                            className="stock-status-pill is-pas"
+                            aria-pressed={true}
+                            onClick={() => clearSingleDraft(item.id)}
+                          >
+                            <Check size={13} strokeWidth={2.6} />
+                            <span>Pas</span>
+                          </button>
+                        ) : !isStokAwal && !isFilled && isCheckedToday ? (
+                          <button
+                            type="button"
+                            className="stock-status-pill is-saved"
+                            aria-pressed={true}
+                            onClick={() => setStockCounts(prev => ({ ...prev, [item.id]: currentAvailable }))}
+                          >
+                            <Check size={13} strokeWidth={2.6} />
+                            <span>Dicek</span>
+                          </button>
+                        ) : !isStokAwal && currentAvailable > 0 ? (
+                          <button
+                            type="button"
+                            className="stock-status-pill"
+                            aria-pressed={false}
+                            onClick={() => setStockCounts(prev => ({ ...prev, [item.id]: currentAvailable }))}
+                          >
+                            <span>Pas</span>
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            className={`stock-status-pill ${isFilled ? 'is-pas' : ''}`}
+                            aria-pressed={isFilled}
+                            onClick={() => {
+                              if (isFilled) clearSingleDraft(item.id);
+                              else setStockCounts(prev => ({ ...prev, [item.id]: 0 }));
+                            }}
+                          >
+                            <span>{isFilled ? `Stok ${physicalVal}` : 'Isi stok'}</span>
+                          </button>
+                        )}
                       </div>
 
-                      {/* ROW 2: OdometerStepper + 3 Quick Chips (Pas, Habis, +Restok) */}
+                      {/* ROW 2: OdometerStepper + 2 Neutral Actions (Habis & +Restok) */}
                       <div className="stock-card-row2">
                         <Suspense fallback={<div style={{ width: '132px', height: '44px' }} />}>
                           <OdometerStepper
@@ -5746,17 +5907,6 @@ function correctionHistoryValue(json: string, targetType: string): string {
                             <>
                               <button
                                 type="button"
-                                className={`stock-quick-chip ${isExactMatch ? 'active-pas' : ''}`}
-                                aria-label={`Pas (${currentAvailable} pcs)`}
-                                onClick={() => {
-                                  setStockCounts(prev => ({ ...prev, [item.id]: currentAvailable }));
-                                }}
-                              >
-                                <Check size={12} strokeWidth={2.8} />
-                                <span>Pas</span>
-                              </button>
-                              <button
-                                type="button"
                                 className={`stock-quick-chip ${isFilled && Number(count) === 0 ? 'active-zero' : ''}`}
                                 onClick={() => {
                                   setStockCounts(prev => ({ ...prev, [item.id]: 0 }));
@@ -5769,20 +5919,13 @@ function correctionHistoryValue(json: string, targetType: string): string {
                                 className="stock-quick-chip restok"
                                 onClick={() => openQuickRestokModal(item, extraUnits > 0 ? extraUnits : undefined)}
                               >
-                                <Plus size={12} strokeWidth={2.8} />
+                                <Plus size={12} strokeWidth={2.6} />
                                 <span>Restok</span>
                               </button>
                             </>
                           ) : (
                             <>
-                              <button
-                                type="button"
-                                className={`stock-quick-chip ${isFilled && Number(count) === 0 ? 'active-pas' : ''}`}
-                                onClick={() => setStockCounts(prev => ({ ...prev, [item.id]: 0 }))}
-                              >
-                                Isi 0
-                              </button>
-                              {item.packSize > 1 && (
+                              {item.packSize > 1 ? (
                                 <button
                                   type="button"
                                   className="stock-quick-chip"
@@ -5794,13 +5937,21 @@ function correctionHistoryValue(json: string, targetType: string): string {
                                 >
                                   +1 {packLabel}
                                 </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  className={`stock-quick-chip ${isFilled && Number(count) === 0 ? 'active-pas' : ''}`}
+                                  onClick={() => setStockCounts(prev => ({ ...prev, [item.id]: 0 }))}
+                                >
+                                  Isi 0
+                                </button>
                               )}
                               <button
                                 type="button"
                                 className="stock-quick-chip restok"
                                 onClick={() => openQuickRestokModal(item)}
                               >
-                                <Plus size={12} strokeWidth={2.8} />
+                                <Plus size={12} strokeWidth={2.6} />
                                 <span>Restok</span>
                               </button>
                             </>
@@ -5808,15 +5959,59 @@ function correctionHistoryValue(json: string, targetType: string): string {
                         </div>
                       </div>
 
-                      {/* Live Causal Meta when sold preview is active */}
-                      {!isStokAwal && isFilled && previewSold > 0 && (
+                      {/* ROW 3: Live Causal Meta + Instant 1-Tap Price Fix + Direct 1-Tap Simpan */}
+                      {isFilled && ((!isStokAwal && (previewSold > 0 || isExactMatch)) || isStokAwal) && (
                         <div className="stock-card-live-meta tabular-nums">
-                          <span style={{ color: 'var(--red)', fontWeight: 700 }}>
-                            Terjual {previewSold} pcs
-                          </span>
-                          <span style={{ color: 'var(--green)', fontWeight: 700 }}>
-                            +Rp {new Intl.NumberFormat('id-ID').format(previewRevenue)}
-                          </span>
+                          {!isStokAwal && previewSold > 0 ? (
+                            <>
+                              <div className="stock-live-left">
+                                <span style={{ color: 'var(--red)', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                                  <KineticStockTrendIcon trend="sold" size={14} />
+                                  <span>Terjual {previewSold} pcs</span>
+                                </span>
+                                {item.sellingPricePerUnit > 0 ? (
+                                  <span style={{ color: 'var(--green)', fontWeight: 800 }}>
+                                    +Rp {new Intl.NumberFormat('id-ID').format(previewRevenue)}
+                                  </span>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    className="stock-inline-price-btn"
+                                    onClick={() => openQuickPriceSheet(item)}
+                                  >
+                                    Isi harga jual →
+                                  </button>
+                                )}
+                              </div>
+                              <button
+                                type="button"
+                                className="stock-inline-save-btn"
+                                disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
+                                onClick={() => handleSaveSingleStockCheck(item.id)}
+                              >
+                                Simpan
+                              </button>
+                            </>
+                          ) : (
+                            <>
+                              <span style={{ color: 'var(--green)', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                                <KineticStockTrendIcon trend="pas" size={14} />
+                                <span>
+                                  {isStokAwal
+                                    ? `Stok awal ${physicalVal} pcs`
+                                    : `Stok pas (${physicalVal} pcs)`}
+                                </span>
+                              </span>
+                              <button
+                                type="button"
+                                className="stock-inline-save-btn"
+                                disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
+                                onClick={() => handleSaveSingleStockCheck(item.id)}
+                              >
+                                Simpan
+                              </button>
+                            </>
+                          )}
                         </div>
                       )}
 
@@ -5824,8 +6019,11 @@ function correctionHistoryValue(json: string, targetType: string): string {
                       {extraUnits > 0 && (
                         <div className="stock-excess-bridge">
                           <div className="stock-excess-copy">
-                            <strong>Ada tambahan +{extraUnits} pcs?</strong>
-                            <span>Catat sebagai restok agar stok bertambah sah &amp; modal ikut terhitung.</span>
+                            <strong style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                              <KineticStockTrendIcon trend="excess" size={14} />
+                              <span>Tambah +{extraUnits} pcs?</span>
+                            </strong>
+                            <span>Catat restok supaya stok &amp; modal ikut bertambah.</span>
                           </div>
                           <div className="stock-excess-actions">
                             <button
@@ -5848,41 +6046,73 @@ function correctionHistoryValue(json: string, targetType: string): string {
                         </div>
                       )}
 
-                      {/* Input Terjual saat diskon dengan Perforated Ticket Dash */}
+                      {/* Input Terjual saat diskon (hanya muncul jika BUKAN stok awal, melintasi hari diskon, dan ada unit terjual) */}
                       {(() => {
-                        if (!item.discountDay || !item.discountPerUnit) return null;
+                        if (isStokAwal || !item.discountDay || !item.discountPerUnit) return null;
                         const prodChecks = (docPayload.stockMovements || [])
                           .filter(m => m.productId === item.id && m.type === 'CHECK_ADJUSTMENT')
                           .sort((a, b) => Date.parse(b.occurredAt) - Date.parse(a.occurredAt));
-                        const prevCheckTime = prodChecks[0]?.occurredAt || (docPayload.purchaseRecords || []).filter(pr => pr.productId === item.id)[0]?.occurredAt || new Date(Date.now() - 86400000).toISOString();
+                        if (prodChecks.length === 0) return null;
+                        const prevCheckTime = prodChecks[0].occurredAt;
                         const crossedDiscountDay = hasDayInInterval(prevCheckTime, new Date().toISOString(), item.discountDay);
+                        const hasDraftDiscountVal = discountCounts[item.id] !== undefined && discountCounts[item.id] !== null;
 
-                        if (!crossedDiscountDay) return null;
+                        if (!crossedDiscountDay || (previewSold <= 0 && !hasDraftDiscountVal)) return null;
+                        const currentDiscountDraft = discountCounts[item.id];
 
                         return (
                           <div className="perforated-ticket-row">
-                            <span style={{ fontSize: '12px', color: 'var(--ink)', fontWeight: 600 }}>
-                              Terjual saat diskon Hari {item.discountDay} <span style={{ color: 'var(--muted)', fontSize: '12px' }}>(−Rp {new Intl.NumberFormat('id-ID').format(item.discountPerUnit)}/pcs)</span>
-                            </span>
-                            <input
-                              type="number"
-                              min="0"
-                              step="1"
-                              inputMode="numeric"
-                              className="stepper-input"
-                              style={{ width: '72px', height: '44px', textAlign: 'center', fontSize: '14px', borderRadius: '10px', border: 'none', background: 'var(--surface-inset)' }}
-                              placeholder="0"
-                              aria-label={`Terjual saat diskon ${item.name}`}
-                              value={discountCounts[item.id] !== undefined && discountCounts[item.id] !== null ? discountCounts[item.id]! : ''}
-                              onChange={(e) => {
-                                const val = e.target.value.trim();
-                                if (val === '') {
-                                  setDiscountCounts(prev => ({ ...prev, [item.id]: null }));
-                                } else if (/^\d+$/.test(val)) {
-                                  setDiscountCounts(prev => ({ ...prev, [item.id]: Number(val) }));
-                                }
-                              }}
-                            />
+                            <div className="perforated-ticket-head">
+                              <span className="perforated-ticket-title">
+                                <KineticPromoTagIcon size={15} />
+                                <span>
+                                  Terjual hari {item.discountDay}? <small>(−Rp {new Intl.NumberFormat('id-ID').format(item.discountPerUnit)}/pcs)</small>
+                                </span>
+                              </span>
+                              <input
+                                type="number"
+                                min="0"
+                                max={previewSold > 0 ? previewSold : undefined}
+                                step="1"
+                                inputMode="numeric"
+                                className="stepper-input"
+                                style={{ width: '72px', height: '44px', textAlign: 'center', fontSize: '14px', borderRadius: '10px', border: 'none', background: 'var(--surface-inset)' }}
+                                placeholder="0"
+                                aria-label={`Terjual saat diskon ${item.name}`}
+                                value={currentDiscountDraft !== undefined && currentDiscountDraft !== null ? currentDiscountDraft : ''}
+                                onChange={(e) => {
+                                  const val = e.target.value.trim();
+                                  if (val === '') {
+                                    setDiscountCounts(prev => ({ ...prev, [item.id]: null }));
+                                  } else if (/^\d+$/.test(val)) {
+                                    setDiscountCounts(prev => ({ ...prev, [item.id]: Number(val) }));
+                                  }
+                                }}
+                              />
+                            </div>
+                            <div className="perforated-ticket-quick">
+                              <button
+                                type="button"
+                                className={`stock-quick-chip ${currentDiscountDraft === 0 ? 'active-pas' : ''}`}
+                                onClick={() => setDiscountCounts(prev => ({ ...prev, [item.id]: 0 }))}
+                              >
+                                0 pcs (Bukan {item.discountDay})
+                              </button>
+                              {previewSold > 0 && (
+                                <button
+                                  type="button"
+                                  className={`stock-quick-chip ${currentDiscountDraft === previewSold ? 'active-zero' : ''}`}
+                                  onClick={() => setDiscountCounts(prev => ({ ...prev, [item.id]: previewSold }))}
+                                >
+                                  Semua ({previewSold})
+                                </button>
+                              )}
+                            </div>
+                            {(currentDiscountDraft === null || currentDiscountDraft === undefined) && previewSold > 0 && (
+                              <span className="perforated-ticket-warn">
+                                Kosong = dianggap diskon semua &amp; masuk Perlu Diperiksa
+                              </span>
+                            )}
                           </div>
                         );
                       })()}
@@ -5911,14 +6141,14 @@ function correctionHistoryValue(json: string, targetType: string): string {
                   <div className="stock-check-list" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                     {Array.from(groupedStokByCategory.entries()).map(([catName, catItems]) => {
                       const accKey = `stok-${catName}`;
-                      const isCollapsed = isCategoryCollapsed(accKey, catName);
+                      const isCollapsed = isCategoryCollapsed(accKey, catName, pagedStokCatalog.length);
                       return (
                         <div key={catName} className="category-accordion-group">
                           <button
                             type="button"
                             className="category-accordion-header"
                             aria-expanded={!isCollapsed}
-                            onClick={() => toggleCategoryAccordion(accKey, catName)}
+                            onClick={() => toggleCategoryAccordion(accKey, catName, pagedStokCatalog.length)}
                           >
                             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
                               <Suspense fallback={<span style={{ width: '22px', height: '22px', display: 'inline-block' }} />}>
@@ -6027,44 +6257,6 @@ function correctionHistoryValue(json: string, targetType: string): string {
         {/* SCREEN 4: SETORAN KARYAWAN (LUXURY HANDOVER LEDGER V2)   */}
         {/* ======================================================== */}
         {currentScreen === 'setoran' && (() => {
-          const isCashCounted = receivedAmountInput !== null;
-          const actualReceived = receivedAmountInput ?? 0;
-          const discrepancy = actualReceived - expectedAmount;
-
-          let statusTag = 'MENUNGGU SETORAN';
-          let statusColor = 'var(--muted)';
-          let statusBg = 'var(--surface-subtle)';
-
-          if (isCashCounted) {
-            if (storeSummary.certainty !== 'PASTI') {
-              statusTag = 'PERLU DIPERIKSA';
-              statusColor = 'var(--blue)';
-              statusBg = 'var(--blue-pale)';
-            } else if (actualReceived === expectedAmount) {
-              statusTag = 'COCOK';
-              statusColor = 'var(--green)';
-              statusBg = 'var(--green-pale)';
-            } else if (actualReceived > expectedAmount) {
-              statusTag = 'BELUM COCOK';
-              statusColor = 'var(--blue)';
-              statusBg = 'var(--blue-pale)';
-            } else {
-              statusTag = 'BELUM COCOK';
-              statusColor = 'var(--red)';
-              statusBg = 'var(--red-pale)';
-            }
-          }
-
-          const reconciliationDescription = !isCashCounted
-            ? 'Isi nominal uang fisik diterima pemilik untuk mencocokkan.'
-            : storeSummary.certainty !== 'PASTI'
-            ? 'Selisih belum pasti. Cek data stok dan catatan terkait.'
-            : actualReceived === expectedAmount
-            ? 'Uang diterima cocok dengan target setoran.'
-            : actualReceived < expectedAmount
-            ? `Uang diterima kurang Rp ${new Intl.NumberFormat('id-ID').format(expectedAmount - actualReceived)}.`
-            : `Uang diterima lebih Rp ${new Intl.NumberFormat('id-ID').format(actualReceived - expectedAmount)}.`;
-
           const sortedDeposits = [...(docPayload.deposits || [])].sort(
             (a, b) => Date.parse(b.occurredAt) - Date.parse(a.occurredAt)
           );
@@ -6082,8 +6274,59 @@ function correctionHistoryValue(json: string, targetType: string): string {
           const cycleExpensesLaci = activeDepositCycle?.expensesLaci ?? storeSummary.expensesLaci;
           const cycleNetCashDelta = cycleNetSalesAfterDiscount + cycleOtherIncome - cycleExpensesLaci;
           const hasLaciDeficit = cycleNetCashDelta < 0;
+          const isCashCounted = receivedAmountInput !== null;
+          const actualReceived = receivedAmountInput ?? 0;
+          const discrepancy = actualReceived - expectedAmount;
           const canConfirmDeposit =
             serverDataLoaded && syncStatus.isOnline && !syncStatus.isSyncing && isCashCounted;
+          const awaitingInitialSalesCheck =
+            needsSalesCheckBeforeDeposit && expectedAmount === 0 && actualReceived === 0;
+
+          let statusTag = 'MENUNGGU SETORAN';
+          let statusColor = 'var(--muted)';
+          let statusBg = 'var(--surface-subtle)';
+
+          if (isCashCounted) {
+            if (awaitingInitialSalesCheck || storeSummary.certainty !== 'PASTI') {
+              statusTag = 'PERLU DIPERIKSA';
+              statusColor = 'var(--amber)';
+              statusBg = 'var(--amber-pale)';
+            } else if (actualReceived === expectedAmount) {
+              statusTag = 'COCOK';
+              statusColor = 'var(--green)';
+              statusBg = 'var(--green-pale)';
+            } else if (actualReceived > expectedAmount) {
+              statusTag = 'BELUM COCOK';
+              statusColor = 'var(--blue)';
+              statusBg = 'var(--blue-pale)';
+            } else {
+              statusTag = 'BELUM COCOK';
+              statusColor = 'var(--red)';
+              statusBg = 'var(--red-pale)';
+            }
+          }
+
+          const reconciliationDescription = !isCashCounted
+            ? 'Isi uang tunai yang diterima untuk dicocokkan.'
+            : awaitingInitialSalesCheck
+            ? 'Belum ada cek jual. Cek sisa stok dulu sebelum terima Rp 0.'
+            : storeSummary.certainty !== 'PASTI'
+            ? 'Hitungan masih perkiraan. Lengkapi data stok atau diskon dulu.'
+            : actualReceived === expectedAmount
+            ? 'Uang diterima pas dengan target setoran.'
+            : actualReceived < expectedAmount
+            ? `Kurang Rp ${new Intl.NumberFormat('id-ID').format(expectedAmount - actualReceived)} dari target.`
+            : `Lebih Rp ${new Intl.NumberFormat('id-ID').format(actualReceived - expectedAmount)} dari target.`;
+
+          const compactDepositDateLabel = (() => {
+            const d = depositDateIso ? new Date(depositDateIso) : new Date();
+            if (Number.isNaN(d.getTime())) return depositDate;
+            return new Intl.DateTimeFormat('id-ID', {
+              weekday: 'short',
+              day: 'numeric',
+              month: 'short',
+            }).format(d);
+          })();
 
           return (
             <div className="setoran-v2-root screen-reveal">
@@ -6093,11 +6336,11 @@ function correctionHistoryValue(json: string, targetType: string): string {
                   <div className="slip-docket-title">
                     <span className="slip-docket-dot" />
                     <div>
-                      <span>Catatan Setoran ke-{(docPayload.deposits?.length || 0) + 1}</span>
+                      <span>Setoran ke-{(docPayload.deposits?.length || 0) + 1}</span>
                       <span className="slip-docket-sub">
                         {salesStockChecksCount > 0
-                          ? `Siklus berjalan · ${salesStockChecksCount} cek jual`
-                          : 'Siklus berjalan · Belum ada cek jual'}
+                          ? `${salesStockChecksCount}× cek stok terjual`
+                          : 'Belum ada cek jual'}
                       </span>
                     </div>
                   </div>
@@ -6112,7 +6355,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
                     title="Ubah Tanggal Setoran"
                   >
                     <Calendar size={14} color="var(--brand-tint-text)" aria-hidden="true" />
-                    <span>{depositDate}</span>
+                    <span>{compactDepositDateLabel}</span>
                     {selectedDateTab !== 'HARI_INI' && <span className="slip-date-badge-modified">Kustom</span>}
                     <ChevronDown size={14} style={{ opacity: 0.6 }} aria-hidden="true" />
                   </button>
@@ -6120,11 +6363,21 @@ function correctionHistoryValue(json: string, targetType: string): string {
 
                 {/* Warning Callout only if data has accounting uncertainty */}
                 {isCashCounted && storeSummary.certainty !== 'PASTI' && (
-                  <div className="warning-callout" style={{ marginBottom: '12px' }}>
-                    <div className="warning-callout-icon">!</div>
-                    <div style={{ fontSize: '12px', lineHeight: 1.4 }}>
-                      Perhatian: {storeSummary.reviewReason || 'Angka penjualan belum final'}. Cek modal atau sisa stok terlebih dahulu.
+                  <div className="warning-callout" style={{ marginBottom: '12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+                      <KineticAlertPulseIcon size={16} />
+                      <div style={{ fontSize: '12px', lineHeight: 1.4 }}>
+                        {storeSummary.reviewReason || 'Hitungan belum final'}. Lengkapi dulu biar angka pasti.
+                      </div>
                     </div>
+                    <button
+                      type="button"
+                      className="setoran-clear-btn"
+                      style={{ flexShrink: 0 }}
+                      onClick={() => setShowReviewChecklistSheet(true)}
+                    >
+                      Lihat
+                    </button>
                   </div>
                 )}
 
@@ -6223,7 +6476,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
                   <div className="slip-sales-reference">
                     <div className="slip-sales-ref-copy">
                       <span>Penjualan kotor terhitung</span>
-                      <small>Dari cek sisa stok, sebelum diskon</small>
+                      <small>Hasil cek stok (sebelum diskon)</small>
                     </div>
                     <strong className="tabular-nums">
                       {privacyHidden
@@ -6370,19 +6623,31 @@ function correctionHistoryValue(json: string, targetType: string): string {
                       <span className="setoran-note-row-left">
                         <Pencil size={14} aria-hidden="true" />
                         <span className="setoran-note-row-text">
-                          {depositNote ? `Catatan: ${depositNote}` : 'Tambah catatan serah terima (opsional)'}
+                          {depositNote ? `Catatan: ${depositNote}` : 'Tambah catatan (opsional)'}
                         </span>
                       </span>
                       <ChevronRight size={15} style={{ opacity: 0.55, flexShrink: 0 }} aria-hidden="true" />
                     </button>
 
                     {/* Integrated Reconciliation Footer inside Counterpad */}
-                    <div className={`slip-reconcile-card ${!isCashCounted ? 'neutral' : storeSummary.certainty !== 'PASTI' ? 'review' : actualReceived === expectedAmount ? 'match' : actualReceived > expectedAmount ? 'over' : 'short'}`}>
+                    <div className={`slip-reconcile-card ${!isCashCounted ? 'neutral' : awaitingInitialSalesCheck || storeSummary.certainty !== 'PASTI' ? 'review' : actualReceived === expectedAmount ? 'match' : actualReceived > expectedAmount ? 'over' : 'short'}`}>
                       <div className="slip-reconcile-content">
                         <span className="slip-status-label" style={{ color: statusColor, background: statusBg }}>
                           {statusTag}
                         </span>
                         <span className="slip-reconcile-description">{reconciliationDescription}</span>
+                        {awaitingInitialSalesCheck && (
+                          <button
+                            type="button"
+                            className="setoran-reconcile-action-link"
+                            onClick={() => {
+                              setStokTab('CEK');
+                              navigateToScreen('stok');
+                            }}
+                          >
+                            Cek Sisa Stok dulu →
+                          </button>
+                        )}
                       </div>
 
                       {isCashCounted && (
@@ -6411,13 +6676,13 @@ function correctionHistoryValue(json: string, targetType: string): string {
                 </div>
               </div>
 
-              {/* TIER 3: SINGLE IN-FLOW PRIMARY SETTLEMENT ACTION (ZERO DOUBLE-STICKY COLLISION) */}
+              {/* TIER 3: SINGLE IN-FLOW PRIMARY SETTLEMENT ACTION (ZERO DOUBLE-BUTTON CLUTTER) */}
               <div className="setoran-sticky-confirm">
                 {!isCashCounted && (
                   <p className="setoran-confirm-hint" role="status">
                     {expectedAmount === 0
-                      ? 'Ketuk “Nol (Rp 0)” atau ketik nominal uang fisik untuk mengaktifkan simpan.'
-                      : `Ketuk “Pas Target” atau ketik nominal uang fisik untuk mengaktifkan simpan.`}
+                      ? 'Ketuk “Nol (Rp 0)” atau isi nominal uang untuk mengaktifkan simpan.'
+                      : 'Ketuk “Pas Target” atau isi nominal uang untuk mengaktifkan simpan.'}
                   </p>
                 )}
 
@@ -6438,11 +6703,11 @@ function correctionHistoryValue(json: string, targetType: string): string {
                 {isCashCounted && (
                   <button
                     type="button"
-                    className="setoran-tap-fallback-btn"
+                    className="setoran-tap-fallback-link"
                     disabled={!canConfirmDeposit}
                     onClick={handleSaveDeposit}
                   >
-                    Atau ketuk di sini untuk simpan setoran
+                    Susah menggeser? Ketuk di sini untuk simpan
                   </button>
                 )}
               </div>
@@ -6580,10 +6845,10 @@ function correctionHistoryValue(json: string, targetType: string): string {
                   </span>
                   <span>
                     <strong>Ambil Uang Pribadi (Prive)</strong>
-                    <small>Diambil dari uang kas di tangan pemilik, bukan setoran kasir</small>
+                    <small>Pakai uang pribadi pemilik, bukan uang setoran kasir</small>
                   </span>
                 </span>
-                <ArrowUpRight size={16} style={{ opacity: 0.6, flexShrink: 0 }} aria-hidden="true" />
+                <KineticCashFlowIcon direction="out" size={16} />
               </button>
             </div>
           );
@@ -7850,7 +8115,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
               open={showNotificationsSheet}
               onOpenChange={setShowNotificationsSheet}
               title="Pengingat & Status Kas"
-              description="Ringkasan pemeriksaan rak dan status setoran kasir saat ini."
+              description="Ringkasan cek rak dan setoran kasir saat ini."
             >
               <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', paddingBottom: '12px' }}>
                 <button
@@ -7868,12 +8133,12 @@ function correctionHistoryValue(json: string, targetType: string): string {
                   </span>
                   <span style={{ display: 'flex', flexDirection: 'column', gap: '2px', textAlign: 'left' }}>
                     <strong style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--ink)' }}>
-                      Audit Rak Terverifikasi ({catalogList.filter((p) => hasRecordedStock(p.id)).length}/{catalogList.length})
+                      Cek Rak ({catalogList.filter((p) => hasRecordedStock(p.id)).length}/{catalogList.length} barang)
                     </strong>
                     <span style={{ fontSize: '12px', color: 'var(--muted)', lineHeight: 1.4 }}>
                       {catalogList.filter((p) => hasRecordedStock(p.id)).length === catalogList.length
-                        ? 'Semua produk aktif memiliki catatan fisik yang sinkron.'
-                        : 'Masih ada barang yang perlu diisi atau dicek sisa fisiknya.'}
+                        ? 'Semua barang punya catatan stok.'
+                        : 'Masih ada barang yang belum diisi stok fisiknya.'}
                     </span>
                   </span>
                 </button>
@@ -7896,12 +8161,265 @@ function correctionHistoryValue(json: string, targetType: string): string {
                     </strong>
                     <span style={{ fontSize: '12px', color: 'var(--muted)', lineHeight: 1.4 }}>
                       {storeSummary.remainingDeposit > 0
-                        ? `Ada sisa setoran Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.remainingDeposit)} yang perlu diterima pemilik.`
-                        : 'Seluruh kas siap setoran pada siklus ini sudah diterima.'}
+                        ? `Ada Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.remainingDeposit)} yang belum disetor ke pemilik.`
+                        : 'Semua uang setoran sudah diterima.'}
                     </span>
                   </span>
                 </button>
               </div>
+            </ResponsiveSheet>
+
+            {/* Actionable Perlu Diperiksa Checklist Sheet */}
+            <ResponsiveSheet
+              open={showReviewChecklistSheet}
+              onOpenChange={setShowReviewChecklistSheet}
+              title="Daftar Perlu Diperiksa"
+              description="Lengkapi daftar di bawah agar angka penjualan & setoran pasti."
+            >
+              {(() => {
+                const uncheckedProducts = catalogList.filter((p) => !hasRecordedStock(p.id));
+                const issueCards: Array<{
+                  id: string;
+                  title: string;
+                  desc: string;
+                  actionLabel: string;
+                  tone: 'amber' | 'red' | 'blue';
+                  onAction: () => void;
+                }> = [];
+
+                if (uncheckedProducts.length > 0) {
+                  issueCards.push({
+                    id: 'unchecked-products',
+                    title: `${uncheckedProducts.length} barang belum isi stok`,
+                    desc: `Contoh: ${uncheckedProducts.slice(0, 2).map((p) => p.name).join(', ')}${uncheckedProducts.length > 2 ? ', dll.' : '.'}`,
+                    actionLabel: 'Isi Stok',
+                    tone: 'amber',
+                    onAction: () => {
+                      setShowReviewChecklistSheet(false);
+                      setStokStatusFilter('STOK_KOSONG');
+                      setStokTab('CEK');
+                      navigateToScreen('stok');
+                    },
+                  });
+                }
+
+                // Check open discount review items directly from recorded checks
+                catalogList.forEach((prod) => {
+                  if (!prod.discountDay || !prod.discountPerUnit || prod.discountPerUnit <= 0) return;
+                  const checks = (docPayload.stockMovements || [])
+                    .filter((m) => m.productId === prod.id && m.type === 'CHECK_ADJUSTMENT')
+                    .sort((a, b) => Date.parse(a.occurredAt) - Date.parse(b.occurredAt));
+                  for (let i = 1; i < checks.length; i++) {
+                    const prev = checks[i - 1];
+                    const cur = checks[i];
+                    const soldInInterval = Math.max(0, prev.quantity - cur.quantity);
+                    if (
+                      soldInInterval > 0 &&
+                      (cur.discountSoldUnits === null || cur.discountSoldUnits === undefined) &&
+                      hasDayInInterval(prev.occurredAt, cur.occurredAt, prod.discountDay)
+                    ) {
+                      issueCards.push({
+                        id: `disc-${cur.id}`,
+                        title: `Diskon ${prod.discountDay}: ${prod.name}`,
+                        desc: `${soldInInterval} pcs terjual lintas hari ${prod.discountDay}, jumlah diskonnya belum diisi.`,
+                        actionLabel: 'Koreksi',
+                        tone: 'amber',
+                        onAction: () => {
+                          setShowReviewChecklistSheet(false);
+                          openDirectCorrection({
+                            type: 'STOCK_COUNT',
+                            targetId: cur.id,
+                            title: `Cek ${prod.name}`,
+                          });
+                        },
+                      });
+                    }
+                  }
+                });
+
+                const seenIssueKeys = new Set<string>();
+                (storeSummary.engineOutput.issues || []).forEach((issue, idx) => {
+                  if (issue.code === 'PRODUCT_NOT_CHECKED') return;
+                  const key = `${issue.code}-${issue.productId ?? 'store'}`;
+                  if (seenIssueKeys.has(key)) return;
+                  seenIssueKeys.add(key);
+                  const prod = issue.productId ? catalogById.get(issue.productId) : undefined;
+
+                  if (issue.code === 'UNKNOWN_MODAL_SOLD' && prod) {
+                    issueCards.push({
+                      id: `issue-${key}-${idx}`,
+                      title: `Modal belum diisi: ${prod.name}`,
+                      desc: 'Isi harga modal agar laba bersih bisa dihitung.',
+                      actionLabel: 'Isi Modal',
+                      tone: 'amber',
+                      onAction: () => {
+                        setShowReviewChecklistSheet(false);
+                        openEditProductModal(prod);
+                      },
+                    });
+                  } else if (issue.code === 'STOCK_EXCESS' && prod) {
+                    issueCards.push({
+                      id: `issue-${key}-${idx}`,
+                      title: `Stok lebih: ${prod.name}`,
+                      desc: 'Sisa rak lebih banyak dari catatan. Catat restok jika baru belanja.',
+                      actionLabel: 'Restok',
+                      tone: 'blue',
+                      onAction: () => {
+                        setShowReviewChecklistSheet(false);
+                        openQuickRestokModal(prod);
+                      },
+                    });
+                  } else if (issue.code === 'MIXED_SELLING_PRICE' && prod) {
+                    issueCards.push({
+                      id: `issue-${key}-${idx}`,
+                      title: `Harga jual berubah: ${prod.name}`,
+                      desc: 'Harga sempat diubah di antara cek stok. Lakukan cek stok baru.',
+                      actionLabel: 'Cek Stok',
+                      tone: 'blue',
+                      onAction: () => {
+                        setShowReviewChecklistSheet(false);
+                        setStokTab('CEK');
+                        navigateToScreen('stok');
+                      },
+                    });
+                  }
+                });
+
+                catalogList.forEach((prod) => {
+                  if (prod.sellingPricePerUnit > 0) return;
+                  const avail = storeSummary.stockByProduct.get(prod.id)?.availableUnits ?? 0;
+                  if (!hasRecordedStock(prod.id) && avail <= 0) return;
+                  issueCards.push({
+                    id: `zero-price-${prod.id}`,
+                    title: `Harga jual masih Rp 0: ${prod.name}`,
+                    desc: 'Isi harga jual agar nominal penjualan tidak tertulis +Rp 0.',
+                    actionLabel: 'Isi Harga',
+                    tone: 'amber',
+                    onAction: () => {
+                      setShowReviewChecklistSheet(false);
+                      openQuickPriceSheet(prod);
+                    },
+                  });
+                });
+
+                if (issueCards.length === 0) {
+                  issueCards.push({
+                    id: 'fallback-check',
+                    title: 'Lengkapi Cek Sisa Stok',
+                    desc: 'Pastikan semua barang sudah dicek sisa fisiknya.',
+                    actionLabel: 'Cek Stok',
+                    tone: 'amber',
+                    onAction: () => {
+                      setShowReviewChecklistSheet(false);
+                      setStokTab('CEK');
+                      navigateToScreen('stok');
+                    },
+                  });
+                }
+
+                return (
+                  <div className="review-checklist-list">
+                    {issueCards.map((card) => (
+                      <div key={card.id} className={`review-checklist-row is-${card.tone}`}>
+                        <div className="review-checklist-head">
+                          <div className="review-checklist-icon">
+                            <KineticAlertPulseIcon size={16} />
+                          </div>
+                          <div className="review-checklist-copy">
+                            <strong>{card.title}</strong>
+                            <span>{card.desc}</span>
+                          </div>
+                        </div>
+                        <div className="review-checklist-footer">
+                          <button
+                            type="button"
+                            className="review-checklist-cta"
+                            onClick={card.onAction}
+                          >
+                            <span>{card.actionLabel}</span>
+                            <ArrowRight size={14} strokeWidth={2.4} aria-hidden="true" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                );
+              })()}
+            </ResponsiveSheet>
+
+            {/* Quick 1-Field Selling Price Sheet when user spots Rp 0 during Cek Stok */}
+            <ResponsiveSheet
+              open={Boolean(quickPriceTarget)}
+              onOpenChange={(open) => {
+                if (!open) setQuickPriceTarget(null);
+              }}
+              title={quickPriceTarget ? `Harga Jual: ${quickPriceTarget.name}` : 'Isi Harga Jual'}
+              description="Nominal penjualan langsung dihitung setelah harga jual disimpan."
+              snapPoints={[0.52, 0.72]}
+            >
+              {quickPriceTarget && (() => {
+                const modalPerPcs = getProductAverageUnitCost(quickPriceTarget.id, docPayload, catalogList);
+                const parsedPrice = Math.max(0, parseRupiahInput(quickPriceInput));
+                const estMargin = modalPerPcs !== null && parsedPrice > 0 ? parsedPrice - modalPerPcs : null;
+                return (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                    {modalPerPcs !== null && (
+                      <div style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--muted)' }}>
+                        Modal rata-rata: <strong className="tabular-nums" style={{ color: 'var(--ink)' }}>Rp {new Intl.NumberFormat('id-ID').format(modalPerPcs)}/pcs</strong>
+                      </div>
+                    )}
+                    <label style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                      <span style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--ink)' }}>
+                        Harga jual per pcs (Rp)
+                      </span>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        autoFocus
+                        className="field-input tabular-nums"
+                        placeholder="Contoh: 3000"
+                        value={quickPriceInput}
+                        onChange={(e) => {
+                          const digits = e.target.value.replace(/\D/g, '');
+                          setQuickPriceInput(digits);
+                        }}
+                      />
+                    </label>
+                    {modalPerPcs !== null && modalPerPcs > 0 && (
+                      <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                        {[500, 1000, 1500].map((marginStep) => {
+                          const suggested = Math.ceil((modalPerPcs + marginStep) / 500) * 500;
+                          return (
+                            <button
+                              key={marginStep}
+                              type="button"
+                              className="stock-quick-chip"
+                              onClick={() => setQuickPriceInput(String(suggested))}
+                            >
+                              Rp {new Intl.NumberFormat('id-ID').format(suggested)}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                    {estMargin !== null && (
+                      <div style={{ fontSize: '12px', fontWeight: 700, color: estMargin >= 0 ? 'var(--green)' : 'var(--red)' }}>
+                        {estMargin >= 0
+                          ? `Untung +Rp ${new Intl.NumberFormat('id-ID').format(estMargin)}/pcs`
+                          : `Rugi Rp ${new Intl.NumberFormat('id-ID').format(Math.abs(estMargin))}/pcs`}
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      disabled={parsedPrice <= 0 || !serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
+                      onClick={handleSaveQuickPrice}
+                    >
+                      Simpan Harga Jual
+                    </button>
+                  </div>
+                );
+              })()}
             </ResponsiveSheet>
           </>
         );

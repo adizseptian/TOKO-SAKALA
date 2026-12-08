@@ -431,11 +431,15 @@ export function RiwayatScreen({
                               ? 'var(--red)'
                               : 'var(--ink)',
                           }}>
-                            {isDuplicateType
-                              ? '—'
-                              : privacyHidden && item.nominalText.includes('Rp')
-                              ? 'Rp ••••••'
-                              : item.nominalText}
+                            {(() => {
+                              if (!isDuplicateType) {
+                                return privacyHidden && item.nominalText.includes('Rp')
+                                  ? 'Rp ••••••'
+                                  : item.nominalText;
+                              }
+                              const pcsMatch = item.summary.match(/(\d+\s*pcs)/i);
+                              return pcsMatch ? pcsMatch[1] : 'Detail →';
+                            })()}
                           </td>
                         </tr>
                       );

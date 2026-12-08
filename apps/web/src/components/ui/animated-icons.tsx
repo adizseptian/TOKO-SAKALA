@@ -1,7 +1,11 @@
 import React from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
+  AlertTriangle,
   Archive,
+  ArrowDownLeft,
+  ArrowDownRight,
+  ArrowUpRight,
   Banana,
   Banknote,
   Bell,
@@ -11,6 +15,7 @@ import {
   Candy,
   Car,
   Check,
+  CheckCircle2,
   Cigarette,
   CircleDollarSign,
   Coffee,
@@ -38,6 +43,7 @@ import {
   Sparkles,
   SprayCan,
   Tag,
+  TicketPercent,
   Trash2,
   Truck,
   Utensils,
@@ -383,3 +389,110 @@ export function IncomeSemanticIcon({
   }
   return <CircleDollarSign size={size} strokeWidth={2} className={className} aria-hidden="true" />;
 }
+
+/**
+ * KineticStockTrendIcon: Actively shows stock direction with color & micro-motion:
+ * - 'sold': red downward-right arrow with subtle downward nudge indicating units left the shelf
+ * - 'excess': amber upward-right arrow indicating surplus/restock needed
+ * - 'pas': emerald check indicating physical count matches records
+ */
+export function KineticStockTrendIcon({
+  trend,
+  size = 14,
+  className = '',
+}: {
+  trend: 'sold' | 'excess' | 'pas';
+  size?: number;
+  className?: string;
+}) {
+  if (trend === 'sold') {
+    return (
+      <span className={`kinetic-icon kinetic-trend-down ${className}`.trim()} aria-hidden="true">
+        <ArrowDownRight size={size} strokeWidth={2.5} />
+      </span>
+    );
+  }
+  if (trend === 'excess') {
+    return (
+      <span className={`kinetic-icon kinetic-trend-up ${className}`.trim()} aria-hidden="true">
+        <ArrowUpRight size={size} strokeWidth={2.5} />
+      </span>
+    );
+  }
+  return (
+    <span className={`kinetic-icon kinetic-trend-pas ${className}`.trim()} aria-hidden="true">
+      <CheckCircle2 size={size} strokeWidth={2.4} />
+    </span>
+  );
+}
+
+/**
+ * KineticCashFlowIcon: Directional cash-flow indicator for Beranda/Setoran:
+ * - 'in': downward-left arrow sliding softly inward (uang masuk ke laci / kas bersih)
+ * - 'out': upward-right arrow sliding softly outward (uang sudah diserahkan ke pemilik)
+ * - 'expense': downward-right red arrow indicating cash leaving drawer
+ */
+export function KineticCashFlowIcon({
+  direction,
+  size = 15,
+  className = '',
+}: {
+  direction: 'in' | 'out' | 'expense';
+  size?: number;
+  className?: string;
+}) {
+  if (direction === 'in') {
+    return (
+      <span className={`kinetic-icon kinetic-cash-in ${className}`.trim()} aria-hidden="true">
+        <ArrowDownLeft size={size} strokeWidth={2.4} />
+      </span>
+    );
+  }
+  if (direction === 'expense') {
+    return (
+      <span className={`kinetic-icon kinetic-trend-down ${className}`.trim()} aria-hidden="true">
+        <ArrowDownRight size={size} strokeWidth={2.4} />
+      </span>
+    );
+  }
+  return (
+    <span className={`kinetic-icon kinetic-cash-out ${className}`.trim()} aria-hidden="true">
+      <ArrowUpRight size={size} strokeWidth={2.4} />
+    </span>
+  );
+}
+
+/**
+ * KineticAlertPulseIcon: Amber warning icon with a crisp gentle pulse cue for items needing attention.
+ */
+export function KineticAlertPulseIcon({
+  size = 14,
+  className = '',
+}: {
+  size?: number;
+  className?: string;
+}) {
+  return (
+    <span className={`kinetic-icon kinetic-alert-pulse ${className}`.trim()} aria-hidden="true">
+      <AlertTriangle size={size} strokeWidth={2.3} />
+    </span>
+  );
+}
+
+/**
+ * KineticPromoTagIcon: Semantic day-promo ticket icon that gently rocks to highlight active discount days.
+ */
+export function KineticPromoTagIcon({
+  size = 15,
+  className = '',
+}: {
+  size?: number;
+  className?: string;
+}) {
+  return (
+    <span className={`kinetic-icon kinetic-promo-tag ${className}`.trim()} aria-hidden="true">
+      <TicketPercent size={size} strokeWidth={2.2} />
+    </span>
+  );
+}
+

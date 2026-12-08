@@ -178,18 +178,18 @@ export function SetoranCausalPanel({
   };
 
   return (
-    <section className="setoran-causal-panel bento-card" aria-label="Pembentuk target setoran dan kas operasional">
+    <section className="setoran-causal-panel bento-card" aria-label="Rincian hitungan kas laci">
       <div className="setoran-causal-header">
         <span className="setoran-causal-heading">
           <ReceiptText size={14} color="var(--brand-accent)" style={{ flexShrink: 0 }} aria-hidden="true" />
-          <span>Alur Hitung Kas Laci</span>
+          <span>Hitungan Kas Laci</span>
         </span>
         <button
           type="button"
           className="setoran-causal-link"
           onClick={() => onOpenBiayaScreen(activeDrawer === 'JASA' ? 'PEMASUKAN' : 'PENGELUARAN')}
         >
-          <span>Semua Biaya</span>
+          <span>Kelola Biaya</span>
           <ArrowUpRight size={13} aria-hidden="true" />
         </button>
       </div>
@@ -198,7 +198,7 @@ export function SetoranCausalPanel({
       <div className="setoran-ledger-list">
         <div className="setoran-ledger-row">
           <div className="setoran-ledger-meta">
-            <span>Penjualan cek stok ({stockChecksCount} cek)</span>
+            <span>Jual dari cek stok ({stockChecksCount}×)</span>
             {stockChecksCount === 0 && (activeCycle?.openingUnits ?? 0) + (activeCycle?.totalPurchaseUnits ?? 0) > 0 && (
               <button
                 type="button"
@@ -217,7 +217,7 @@ export function SetoranCausalPanel({
         <div className="setoran-ledger-row">
           <div className="setoran-ledger-meta">
             <span>
-              Pemasukan jasa / lain{cycleIncomes.length > 0 ? ` (${cycleIncomes.length})` : ''}
+              Pemasukan lain{cycleIncomes.length > 0 ? ` (${cycleIncomes.length})` : ''}
             </span>
           </div>
           <strong className={`tabular-nums ${otherIncomeTotal > 0 ? 'is-positive' : 'is-muted'}`}>
@@ -228,7 +228,7 @@ export function SetoranCausalPanel({
         <div className="setoran-ledger-row">
           <div className="setoran-ledger-meta">
             <span>
-              Biaya dari laci kasir{cycleLaciExpenses.length > 0 ? ` (${cycleLaciExpenses.length})` : ''}
+              Biaya dari laci{cycleLaciExpenses.length > 0 ? ` (${cycleLaciExpenses.length})` : ''}
             </span>
           </div>
           <strong className={`tabular-nums ${expensesLaciTotal > 0 ? 'is-negative' : 'is-muted'}`}>
@@ -239,7 +239,7 @@ export function SetoranCausalPanel({
         {(activeCycle?.expensesOther ?? 0) > 0 && (
           <div className="setoran-ledger-row is-info">
             <div className="setoran-ledger-meta">
-              <span>Biaya pribadi ({cycleOtherExpenses.length} catatan · tidak memotong laci)</span>
+              <span>Biaya pribadi ({cycleOtherExpenses.length} · tidak potong laci)</span>
             </div>
             <span className="tabular-nums">
               <MoneyDisplay amount={activeCycle?.expensesOther ?? 0} size="sm" />
