@@ -5,6 +5,8 @@ export const GESTURE_HOLD_DELAY_MS = 420;
 export const GESTURE_HOLD_CANCEL_PX = 8;
 export const GESTURE_DIRECTION_LOCK_PX = 12;
 export const GESTURE_HORIZONTAL_BIAS = 1.5;
+export const GESTURE_FLICK_VELOCITY_PX_MS = 0.35;
+export const GESTURE_FLICK_MIN_DISTANCE_PX = 24;
 
 export interface GesturePoint {
   x: number;
@@ -40,6 +42,27 @@ export function evaluateDirectionalLock(
  */
 export function shouldCancelHoldOnMove(dx: number, dy: number): boolean {
   return Math.hypot(dx, dy) > GESTURE_HOLD_CANCEL_PX;
+}
+
+/**
+ * Determines whether a horizontal release commits left, right, or cancels,
+ * combining distance threshold and iOS flick velocity.
+ */
+export function resolveSwipeOutcome(
+  dx: number,
+  velocityPxMs: number,
+  swipeThresholdPx: number,
+): 'left' | 'right' | null {
+  const isFlick =
+    velocityPxMs >= GESTURE_FLICK_VELOCITY_PX_MS &&
+    Math.abs(dx) >= GESTURE_FLICK_MIN_DISTANCE_PX;
+  if (dx >= swipeThresholdPx || (isFlick && dx > 0)) {
+    return 'right';
+  }
+  if (dx <= -swipeThresholdPx || (isFlick && dx < 0)) {
+    return 'left';
+  }
+  return null;
 }
 
 export function triggerHaptic(durationMs = 12): void {
@@ -90,6 +113,8 @@ export interface UseNativeGesturesReturn {
 /**
  * Unified Native Touch & Pointer Gesture Hook:
  * - Directional Lock: horizontal only activates if |dx| > 12px and |dx| > |dy| * 1.5
+ * - Momentum Flick: recognizes fast iOS horizontal flicks (|vx| >= 0.35 px/ms)
+ * - Multi-touch safe: locks to initial touch identifier / pointerId
  * - Hold / Long-Press: 420ms with automatic > 8px movement cancel
  * - Optional progressive auto-repeat for quantity +/- controls
  * - Haptic feedback via navigator.vibrate?.(12)
@@ -116,8 +141,13 @@ export function useNativeGestures(options: UseNativeGesturesOptions): UseNativeG
   const stateRef = useRef<{
     active: boolean;
     source: 'touch' | 'pointer' | null;
+    pointerId: number | null;
     startX: number;
     startY: number;
+    startTime: number;
+    lastX: number;
+    lastTime: number;
+    instantVx: number;
     lastDx: number;
     lockedAxis: GestureAxis;
     holdTriggered: boolean;
@@ -131,8 +161,13 @@ export function useNativeGestures(options: UseNativeGesturesOptions): UseNativeG
   }>({
     active: false,
     source: null,
+    pointerId: null,
     startX: 0,
     startY: 0,
+    startTime: 0,
+    lastX: 0,
+    lastTime: 0,
+    instantVx: 0,
     lastDx: 0,
     lockedAxis: null,
     holdTriggered: false,
@@ -175,7 +210,6 @@ export function useNativeGestures(options: UseNativeGesturesOptions): UseNativeG
       disarmGlobalClickSuppression();
     };
     const resetOnNextPress = () => {
-      // Wait one microtask before disarming if still holding, or only disarm once touch ended
       if (!s.active) {
         s.suppressNextClick = false;
         disarmGlobalClickSuppression();
@@ -207,7 +241,9 @@ export function useNativeGestures(options: UseNativeGesturesOptions): UseNativeG
     const wasLockedX = s.lockedAxis === 'x';
     s.active = false;
     s.source = null;
+    s.pointerId = null;
     s.lastDx = 0;
+    s.instantVx = 0;
     s.lockedAxis = null;
     s.holdTriggered = false;
     s.repeatCount = 0;
@@ -239,15 +275,21 @@ export function useNativeGestures(options: UseNativeGesturesOptions): UseNativeG
   }, []);
 
   const beginGesture = useCallback(
-    (x: number, y: number, source: 'touch' | 'pointer') => {
-      if (disabled) return;
+    (x: number, y: number, source: 'touch' | 'pointer', pointerId: number | null) => {
+      if (disabled || stateRef.current.active) return;
       clearTimers();
       disarmGlobalClickSuppression();
+      const now = performance.now();
       const s = stateRef.current;
       s.active = true;
       s.source = source;
+      s.pointerId = pointerId;
       s.startX = x;
       s.startY = y;
+      s.startTime = now;
+      s.lastX = x;
+      s.lastTime = now;
+      s.instantVx = 0;
       s.lastDx = 0;
       s.lockedAxis = null;
       s.holdTriggered = false;
@@ -280,6 +322,16 @@ export function useNativeGestures(options: UseNativeGesturesOptions): UseNativeG
       const s = stateRef.current;
       if (!s.active) return;
 
+      const now = performance.now();
+      const dt = now - s.lastTime;
+      if (dt > 0) {
+        const currentVx = Math.abs(x - s.lastX) / dt;
+        // Exponential moving average filters jagged sample intervals cleanly
+        s.instantVx = s.instantVx * 0.45 + currentVx * 0.55;
+        s.lastX = x;
+        s.lastTime = now;
+      }
+
       const dx = x - s.startX;
       const dy = y - s.startY;
 
@@ -298,6 +350,8 @@ export function useNativeGestures(options: UseNativeGesturesOptions): UseNativeG
         if (nextAxis === 'y') {
           clearTimers();
           s.active = false;
+          s.source = null;
+          s.pointerId = null;
           setIsPressed(false);
           setIsHolding(false);
           return;
@@ -321,10 +375,14 @@ export function useNativeGestures(options: UseNativeGesturesOptions): UseNativeG
       const dx = s.lastDx;
       const axis = s.lockedAxis;
       const held = s.holdTriggered;
+      const totalElapsed = Math.max(1, performance.now() - s.startTime);
+      const releaseVelocity = Math.max(s.instantVx, Math.abs(dx) / totalElapsed);
 
       s.active = false;
       s.source = null;
+      s.pointerId = null;
       s.lastDx = 0;
+      s.instantVx = 0;
       s.lockedAxis = null;
       s.holdTriggered = false;
       s.repeatCount = 0;
@@ -342,12 +400,13 @@ export function useNativeGestures(options: UseNativeGesturesOptions): UseNativeG
       }
 
       if (!suppressSwipe && axis === 'x') {
-        if (dx >= swipeThresholdPx && onSwipeRight) {
+        const outcome = resolveSwipeOutcome(dx, releaseVelocity, swipeThresholdPx);
+        if (outcome === 'right' && onSwipeRight) {
           triggerHaptic(12);
           onSwipeRight(dx);
           return;
         }
-        if (dx <= -swipeThresholdPx && onSwipeLeft) {
+        if (outcome === 'left' && onSwipeLeft) {
           triggerHaptic(12);
           onSwipeLeft(dx);
           return;
@@ -358,32 +417,40 @@ export function useNativeGestures(options: UseNativeGesturesOptions): UseNativeG
         onSwipeCancel?.();
       }
     },
-    [clearTimers, onSwipeCancel, onSwipeLeft, onSwipeRight, swipeThresholdPx],
+    [clearTimers, disarmGlobalClickSuppression, onSwipeCancel, onSwipeLeft, onSwipeRight, swipeThresholdPx],
   );
 
   const onTouchStart = useCallback(
     (e: ReactTouchEvent<HTMLElement>) => {
       const touch = e.touches[0];
       if (!touch) return;
-      beginGesture(touch.clientX, touch.clientY, 'touch');
+      beginGesture(touch.clientX, touch.clientY, 'touch', touch.identifier);
     },
     [beginGesture],
   );
 
   const onTouchMove = useCallback(
     (e: ReactTouchEvent<HTMLElement>) => {
-      if (stateRef.current.source !== 'touch') return;
-      const touch = e.touches[0];
+      const s = stateRef.current;
+      if (s.source !== 'touch') return;
+      const touch = Array.from(e.touches).find((t) => t.identifier === s.pointerId) ?? e.touches[0];
       if (!touch) return;
       moveGesture(touch.clientX, touch.clientY);
     },
     [moveGesture],
   );
 
-  const onTouchEnd = useCallback(() => {
-    if (stateRef.current.source !== 'touch') return;
-    endGesture(false);
-  }, [endGesture]);
+  const onTouchEnd = useCallback(
+    (e: ReactTouchEvent<HTMLElement>) => {
+      const s = stateRef.current;
+      if (s.source !== 'touch') return;
+      if (s.pointerId !== null && Array.from(e.touches).some((t) => t.identifier === s.pointerId)) {
+        return;
+      }
+      endGesture(false);
+    },
+    [endGesture],
+  );
 
   const onTouchCancel = useCallback(() => {
     if (stateRef.current.source !== 'touch') return;
@@ -393,14 +460,16 @@ export function useNativeGestures(options: UseNativeGesturesOptions): UseNativeG
   const onPointerDown = useCallback(
     (e: ReactPointerEvent<HTMLElement>) => {
       if (e.pointerType === 'touch' || e.button !== 0) return;
-      beginGesture(e.clientX, e.clientY, 'pointer');
+      beginGesture(e.clientX, e.clientY, 'pointer', e.pointerId);
     },
     [beginGesture],
   );
 
   const onPointerMove = useCallback(
     (e: ReactPointerEvent<HTMLElement>) => {
-      if (stateRef.current.source !== 'pointer' || e.pointerType === 'touch') return;
+      const s = stateRef.current;
+      if (s.source !== 'pointer' || e.pointerType === 'touch') return;
+      if (s.pointerId !== null && e.pointerId !== s.pointerId) return;
       moveGesture(e.clientX, e.clientY);
     },
     [moveGesture],
@@ -408,7 +477,9 @@ export function useNativeGestures(options: UseNativeGesturesOptions): UseNativeG
 
   const onPointerUp = useCallback(
     (e: ReactPointerEvent<HTMLElement>) => {
-      if (stateRef.current.source !== 'pointer' || e.pointerType === 'touch') return;
+      const s = stateRef.current;
+      if (s.source !== 'pointer' || e.pointerType === 'touch') return;
+      if (s.pointerId !== null && e.pointerId !== s.pointerId) return;
       endGesture(false);
     },
     [endGesture],

@@ -409,7 +409,6 @@ export function CatatBottomSheet({
       onOpenChange={onOpenChange}
       title={sheetTitle}
       description={sheetDescription}
-      snapPoints={[0.92, 1]}
       footer={stickyFooter}
     >
       <div className="catat-sheet-stack">

@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { motion } from 'motion/react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { InteractiveDeleteIcon } from '../icons/SolarIcons';
 
 export interface HoldToConfirmProps {
@@ -14,10 +13,15 @@ export interface HoldToConfirmProps {
   ariaLabel?: string;
 }
 
+const RING_RADIUS = 8;
+const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+const SLIP_CANCEL_THRESHOLD_PX = 14;
+
 /**
  * HoldToConfirm (600ms press-and-hold with radial SVG progress ring):
- * Prevents accidental destructive taps (Hapus Riwayat / Hapus Permanen) while
- * giving immediate tactile visual progress and keyboard Space/Enter hold support.
+ * Zero React re-renders during hold — progress bar (`scaleX`) and SVG ring
+ * (`stroke-dashoffset`) are driven directly via DOM refs at 60/120fps, with
+ * asymmetric iOS retract easing when released early.
  */
 export function HoldToConfirm({
   label,
@@ -30,35 +34,52 @@ export function HoldToConfirm({
   icon,
   ariaLabel,
 }: HoldToConfirmProps) {
-  const [progress, setProgress] = useState(0);
   const [isHolding, setIsHolding] = useState(false);
+  const fillRef = useRef<HTMLSpanElement | null>(null);
+  const circleRef = useRef<SVGCircleElement | null>(null);
   const rafRef = useRef<number | null>(null);
   const startTimeRef = useRef<number>(0);
-  const triggeredRef = useRef<boolean>(false);
+  const pointerStartRef = useRef<{ x: number; y: number } | null>(null);
+  const isHoldingRef = useRef(false);
 
-  const stopHold = () => {
+  const setVisualProgress = useCallback((pct: number) => {
+    const clamped = Math.max(0, Math.min(1, pct));
+    if (fillRef.current) {
+      fillRef.current.style.transform = `scaleX(${clamped})`;
+    }
+    if (circleRef.current) {
+      circleRef.current.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - clamped));
+    }
+  }, []);
+
+  const stopHold = useCallback(() => {
     if (rafRef.current !== null) {
       cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
     }
-    setIsHolding(false);
-    setProgress(0);
-  };
+    pointerStartRef.current = null;
+    if (isHoldingRef.current) {
+      isHoldingRef.current = false;
+      setIsHolding(false);
+    }
+    setVisualProgress(0);
+  }, [setVisualProgress]);
 
-  useEffect(() => stopHold, []);
+  useEffect(() => stopHold, [stopHold]);
 
-  const startHold = () => {
-    if (disabled || isHolding) return;
-    triggeredRef.current = false;
+  const startHold = useCallback(() => {
+    if (disabled || isHoldingRef.current) return;
+    isHoldingRef.current = true;
     setIsHolding(true);
+    setVisualProgress(0);
     startTimeRef.current = performance.now();
 
     const step = (now: number) => {
+      if (!isHoldingRef.current) return;
       const elapsed = now - startTimeRef.current;
       const pct = Math.min(1, elapsed / holdDurationMs);
-      setProgress(pct);
+      setVisualProgress(pct);
       if (pct >= 1) {
-        triggeredRef.current = true;
         if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
           navigator.vibrate(18);
         }
@@ -70,26 +91,48 @@ export function HoldToConfirm({
     };
 
     rafRef.current = requestAnimationFrame(step);
-  };
-
-  const radius = 8;
-  const circumference = 2 * Math.PI * radius;
-  const dashOffset = circumference * (1 - progress);
+  }, [disabled, holdDurationMs, onConfirm, setVisualProgress, stopHold]);
 
   return (
-    <motion.button
+    <button
       type="button"
       disabled={disabled}
       aria-label={ariaLabel || `${label} (tekan dan tahan 0,6 detik)`}
       className={`hold-confirm-btn ${variant} ${isHolding ? 'is-holding' : ''} ${className}`.trim()}
-      whileTap={{ scale: 0.97 }}
       onPointerDown={(e) => {
         if (e.button !== 0 && e.pointerType === 'mouse') return;
+        pointerStartRef.current = { x: e.clientX, y: e.clientY };
+        try {
+          e.currentTarget.setPointerCapture?.(e.pointerId);
+        } catch {
+          // Ignore synthetic events that lack active pointerId
+        }
         startHold();
       }}
-      onPointerUp={stopHold}
-      onPointerLeave={stopHold}
+      onPointerMove={(e) => {
+        if (!isHoldingRef.current || !pointerStartRef.current) return;
+        const dist = Math.hypot(
+          e.clientX - pointerStartRef.current.x,
+          e.clientY - pointerStartRef.current.y,
+        );
+        if (dist > SLIP_CANCEL_THRESHOLD_PX) {
+          stopHold();
+        }
+      }}
+      onPointerUp={(e) => {
+        try {
+          if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+            e.currentTarget.releasePointerCapture(e.pointerId);
+          }
+        } catch {
+          // Ignore
+        }
+        stopHold();
+      }}
       onPointerCancel={stopHold}
+      onContextMenu={(e) => {
+        if (isHoldingRef.current) e.preventDefault();
+      }}
       onKeyDown={(e) => {
         if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) {
           e.preventDefault();
@@ -101,34 +144,43 @@ export function HoldToConfirm({
           stopHold();
         }
       }}
+      onBlur={stopHold}
     >
       <span
+        ref={fillRef}
         className="hold-confirm-fill"
-        style={{ transform: `scaleX(${progress})` }}
+        style={{ transform: 'scaleX(0)' }}
         aria-hidden="true"
       />
       <span className="hold-confirm-inner">
-        {isHolding ? (
-          <svg width="20" height="20" viewBox="0 0 20 20" className="hold-confirm-ring" aria-hidden="true">
-            <circle cx="10" cy="10" r={radius} fill="none" stroke="rgba(255,255,255,0.28)" strokeWidth="2.4" />
+        <span className="hold-confirm-icon-slot" aria-hidden="true">
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 20 20"
+            className={`hold-confirm-ring ${isHolding ? 'is-visible' : ''}`}
+          >
+            <circle cx="10" cy="10" r={RING_RADIUS} fill="none" stroke="rgba(255,255,255,0.28)" strokeWidth="2.4" />
             <circle
+              ref={circleRef}
               cx="10"
               cy="10"
-              r={radius}
+              r={RING_RADIUS}
               fill="none"
               stroke="#FFFFFF"
               strokeWidth="2.4"
               strokeLinecap="round"
-              strokeDasharray={circumference}
-              strokeDashoffset={dashOffset}
+              strokeDasharray={RING_CIRCUMFERENCE}
+              strokeDashoffset={RING_CIRCUMFERENCE}
               transform="rotate(-90 10 10)"
             />
           </svg>
-        ) : (
-          icon ?? <InteractiveDeleteIcon size={16} />
-        )}
+          <span className={`hold-confirm-idle-icon ${isHolding ? 'is-hidden' : ''}`}>
+            {icon ?? <InteractiveDeleteIcon size={16} />}
+          </span>
+        </span>
         <span>{isHolding ? holdingLabel : label}</span>
       </span>
-    </motion.button>
+    </button>
   );
 }

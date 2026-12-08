@@ -12,13 +12,16 @@ export interface SwipeToConfirmProps {
   className?: string;
 }
 
+const THUMB_SIZE = 44;
+const TRACK_PADDING = 4;
+
 /**
- * SwipeToConfirm (GoPay / Bank Jago Settlement Slider):
- * Drag the thumb to the right (>= 76% of track) or press Enter/Space when focused
- * to confirm and save the deposit without accidental taps.
+ * SwipeToConfirm (iOS Slide-to-Act Settlement Slider):
+ * Drag the thumb to the right (>= 76% of track or brisk flick past 52%) or press
+ * Enter/Space when focused to confirm and save the deposit cleanly.
  *
- * Performance: Animates `scaleX` on the fill bar and `translate3d` on the thumb
- * directly via refs so dragging stays strictly on the GPU compositor at 60fps+.
+ * Performance: Measures track width once on mount/resize/drag-start — zero per-frame
+ * clientWidth layout reads, purely composited `translate3d` and `opacity` during drag.
  */
 export function SwipeToConfirm({
   label = 'Geser untuk Simpan Setoran',
@@ -33,54 +36,77 @@ export function SwipeToConfirm({
   const thumbRef = useRef<HTMLButtonElement | null>(null);
   const labelRef = useRef<HTMLSpanElement | null>(null);
   const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const metricsRef = useRef<{ trackWidth: number; maxTravel: number }>({
+    trackWidth: 300,
+    maxTravel: 248,
+  });
   const [isDragging, setIsDragging] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
 
-  const THUMB_SIZE = 44;
-  const PADDING = 4;
-
-  const getTrackWidth = () => trackRef.current?.clientWidth ?? 300;
-
-  const getMaxTravel = () => {
-    const width = getTrackWidth();
-    return Math.max(80, width - THUMB_SIZE - PADDING * 2);
-  };
+  const measureTrack = useCallback(() => {
+    const width = trackRef.current?.clientWidth || 300;
+    const maxTravel = Math.max(80, width - THUMB_SIZE - TRACK_PADDING * 2);
+    metricsRef.current = { trackWidth: width, maxTravel };
+    return metricsRef.current;
+  }, []);
 
   const applyVisualProgress = useCallback((dragX: number) => {
-    const trackWidth = Math.max(1, getTrackWidth());
-    const maxTravel = Math.max(80, trackWidth - THUMB_SIZE - PADDING * 2);
+    const { trackWidth, maxTravel } = metricsRef.current;
     const pct = Math.min(1, Math.max(0, dragX / maxTravel));
-    const fillScale = Math.min(1, Math.max((THUMB_SIZE + PADDING) / trackWidth, (dragX + THUMB_SIZE + PADDING) / trackWidth));
+    // Slide fill layer using translate3d so pill radius never stretches horizontally
+    const visibleTail = THUMB_SIZE + TRACK_PADDING * 2 + dragX;
+    const fillOffsetPx = Math.min(0, visibleTail - trackWidth);
 
     if (thumbRef.current) {
       thumbRef.current.style.transform = `translate3d(${dragX}px, 0, 0)`;
     }
     if (fillRef.current) {
-      fillRef.current.style.transform = `scaleX(${fillScale})`;
+      fillRef.current.style.transform = `translate3d(${fillOffsetPx}px, 0, 0)`;
     }
     if (labelRef.current) {
-      labelRef.current.style.opacity = String(Math.max(0.2, 1 - pct * 1.1));
+      labelRef.current.style.opacity = String(Math.max(0.14, 1 - pct * 1.25));
     }
   }, []);
 
   useEffect(() => {
+    measureTrack();
     applyVisualProgress(0);
+
+    const track = trackRef.current;
+    const ro =
+      typeof ResizeObserver !== 'undefined' && track
+        ? new ResizeObserver(() => {
+            measureTrack();
+            if (!isDragging && !confirmed) {
+              applyVisualProgress(0);
+            }
+          })
+        : null;
+    if (ro && track) ro.observe(track);
+
     return () => {
+      ro?.disconnect();
       if (resetTimerRef.current) {
         clearTimeout(resetTimerRef.current);
       }
     };
-  }, [applyVisualProgress]);
+  }, [applyVisualProgress, confirmed, isDragging, measureTrack]);
 
   const bind = useDrag(
-    ({ first, active, last, movement: [mx] }) => {
+    ({ first, active, last, movement: [mx], velocity: [vx], direction: [dirX] }) => {
       if (disabled || isBusy || confirmed) return;
-      const maxTravel = getMaxTravel();
-      const clamped = Math.max(0, Math.min(maxTravel, mx));
 
       if (first) {
+        measureTrack();
         setIsDragging(true);
       }
+
+      const { maxTravel } = metricsRef.current;
+      // Micro rubber-band resistance only if pulled slightly left of start
+      const clamped =
+        mx < 0
+          ? Math.max(-8, mx * 0.18)
+          : Math.min(maxTravel, mx);
 
       if (active) {
         applyVisualProgress(clamped);
@@ -88,7 +114,11 @@ export function SwipeToConfirm({
 
       if (last) {
         setIsDragging(false);
-        if (clamped >= maxTravel * 0.76) {
+        const projected = clamped + (dirX > 0 ? vx * 90 : 0);
+        const passedDistance = clamped >= maxTravel * 0.76;
+        const passedFlick = dirX > 0 && vx >= 0.4 && clamped >= maxTravel * 0.52 && projected >= maxTravel * 0.76;
+
+        if (passedDistance || passedFlick) {
           applyVisualProgress(maxTravel);
           setConfirmed(true);
           if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
@@ -119,7 +149,7 @@ export function SwipeToConfirm({
       role="group"
       aria-label={label}
     >
-      {/* Progressive Sovereign Emerald Reveal Fill (GPU scaleX) */}
+      {/* Progressive Sovereign Emerald Reveal Fill (GPU translate3d, undistorted pill radius) */}
       <div
         ref={fillRef}
         className="swipe-to-confirm-fill"

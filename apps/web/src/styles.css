@@ -5834,6 +5834,18 @@ a,
   background: rgba(15, 23, 42, 0.56);
 }
 
+[data-vaul-drawer] {
+  transition-duration: 0.38s !important;
+  transition-timing-function: var(--ease-drawer) !important;
+  animation-duration: 0.38s !important;
+  animation-timing-function: var(--ease-drawer) !important;
+}
+
+[data-vaul-overlay] {
+  animation-duration: 0.34s !important;
+  animation-timing-function: var(--ease-drawer) !important;
+}
+
 .vaul-sheet-content {
   position: fixed;
   left: 0;
@@ -5851,9 +5863,10 @@ a,
   color: var(--ink);
   border: 1px solid var(--border-hairline);
   border-bottom: none;
-  padding: 10px 20px calc(24px + env(safe-area-inset-bottom));
+  padding: 4px 20px calc(24px + env(safe-area-inset-bottom));
   box-shadow: 0 -14px 40px rgba(15, 23, 42, 0.16);
   outline: none;
+  overscroll-behavior: contain;
 }
 
 @media (min-width: 768px) {
@@ -5863,15 +5876,39 @@ a,
     border-bottom: 1px solid var(--border-hairline);
     padding-bottom: 22px;
   }
+
+  [data-vaul-drawer][data-vaul-drawer-direction="bottom"]::after {
+    display: none;
+  }
+}
+
+.vaul-sheet-handle-hitbox {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  padding: 6px 0 8px;
+  margin: 0 -20px;
+  flex-shrink: 0;
+  touch-action: none;
+  cursor: grab;
+}
+
+.vaul-sheet-handle-hitbox:active {
+  cursor: grabbing;
 }
 
 .vaul-sheet-handle {
-  width: 36px;
+  width: 38px;
   height: 4px;
   border-radius: 999px;
   background: #cbd5e1;
-  margin: 2px auto 12px;
-  flex-shrink: 0;
+  transition: transform 160ms var(--ease-out), background-color 160ms ease;
+}
+
+.vaul-sheet-handle-hitbox:active .vaul-sheet-handle {
+  transform: scaleX(1.12);
+  background: #94a3b8;
 }
 
 [data-theme="dark"] .vaul-sheet-handle {
@@ -5886,6 +5923,9 @@ a,
   padding-bottom: 12px;
   border-bottom: 1px solid var(--line);
   flex-shrink: 0;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .vaul-sheet-title {
@@ -5927,6 +5967,9 @@ a,
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
   padding: 14px 4px 8px;
   margin: 0 -4px;
   display: flex;
@@ -6667,10 +6710,11 @@ a,
 .swipe-foreground {
   position: relative;
   z-index: 2;
+  transform-origin: center;
 }
 
 .swipe-foreground:not(.is-dragging) {
-  transition: transform 240ms var(--ease-drawer);
+  transition: transform 320ms var(--ease-drawer);
 }
 
 .swipe-foreground.is-dragging {
@@ -6696,6 +6740,8 @@ a,
   padding-left: 16px;
   font-size: 13px;
   font-weight: 700;
+  pointer-events: none;
+  transition: opacity 120ms ease-out;
 }
 
 .swipe-bg-left {
@@ -6708,6 +6754,7 @@ a,
   align-items: stretch;
   gap: 6px;
   padding: 4px;
+  transition: opacity 120ms ease-out;
 }
 
 .swipe-action-btn {
@@ -6722,6 +6769,12 @@ a,
   gap: 3px;
   font-size: 12px;
   font-weight: 700;
+  transition: transform 140ms var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.swipe-action-btn:active {
+  transform: scale(0.94);
 }
 
 .swipe-action-btn.edit {
@@ -7698,9 +7751,12 @@ button,
   transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.native-touch-surface.is-pressing,
+.native-touch-surface.is-pressing {
+  transform: scale(0.97);
+}
+
 .native-touch-surface.is-holding {
-  transform: scale(0.98);
+  transform: scale(0.955);
 }
 
 .swipe-card-shell {
@@ -7712,7 +7768,7 @@ button,
 }
 
 .swipe-foreground.is-pressing {
-  transform: scale(0.98);
+  transform: scale(0.985);
 }
 
 /* Docked Minimal Frosted FAB Pill */
@@ -9474,7 +9530,17 @@ button:active .sakala-save-check {
   justify-content: center;
   cursor: pointer;
   user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
   white-space: nowrap;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hold-confirm-btn.is-holding,
+.hold-confirm-btn:active:not(:disabled) {
+  transform: scale(0.965);
 }
 
 .hold-confirm-btn.danger {
@@ -9499,6 +9565,12 @@ button:active .sakala-save-check {
   transform-origin: left center;
   pointer-events: none;
   z-index: 0;
+  transition: transform 200ms var(--ease-out);
+}
+
+.hold-confirm-btn.is-holding .hold-confirm-fill {
+  transition: none !important;
+  will-change: transform;
 }
 
 .hold-confirm-inner {
@@ -9508,6 +9580,41 @@ button:active .sakala-save-check {
   align-items: center;
   justify-content: center;
   gap: 6px;
+}
+
+.hold-confirm-icon-slot {
+  position: relative;
+  width: 20px;
+  height: 20px;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.hold-confirm-ring {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform: scale(0.84);
+  transition: opacity 150ms var(--ease-out), transform 180ms var(--ease-out);
+}
+
+.hold-confirm-ring.is-visible {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.hold-confirm-idle-icon {
+  display: inline-grid;
+  place-items: center;
+  opacity: 1;
+  transform: scale(1);
+  transition: opacity 140ms var(--ease-out), transform 160ms var(--ease-out);
+}
+
+.hold-confirm-idle-icon.is-hidden {
+  opacity: 0;
+  transform: scale(0.75);
 }
 
 /* SwipeToConfirm (Setoran Settlement Slider) */
@@ -9525,6 +9632,9 @@ button:active .sakala-save-check {
   justify-content: center;
   box-shadow: 0 8px 20px rgba(4, 120, 87, 0.24);
   user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
   padding: 4px;
 }
 
@@ -9541,12 +9651,11 @@ button:active .sakala-save-check {
   border-radius: 16px;
   pointer-events: none;
   z-index: 0;
-  transform-origin: left center;
-  transform: scaleX(0.16);
+  transform: translate3d(calc(-100% + 52px), 0, 0);
 }
 
 .swipe-to-confirm-track:not(.is-dragging) .swipe-to-confirm-fill {
-  transition: transform 240ms var(--ease-drawer);
+  transition: transform 340ms var(--ease-drawer);
 }
 
 .swipe-to-confirm-label {
@@ -9564,7 +9673,7 @@ button:active .sakala-save-check {
 }
 
 .swipe-to-confirm-track:not(.is-dragging) .swipe-to-confirm-label {
-  transition: opacity 180ms var(--ease-out);
+  transition: opacity 220ms var(--ease-out);
 }
 
 .swipe-to-confirm-thumb {
@@ -9584,10 +9693,11 @@ button:active .sakala-save-check {
   place-items: center;
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.22);
   cursor: grab;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .swipe-to-confirm-track:not(.is-dragging) .swipe-to-confirm-thumb {
-  transition: transform 240ms var(--ease-drawer);
+  transition: transform 340ms var(--ease-drawer);
 }
 
 .swipe-to-confirm-track.is-dragging .swipe-to-confirm-fill,
@@ -12386,9 +12496,17 @@ body {
   .swipe-to-confirm-fill,
   .swipe-to-confirm-label,
   .swipe-to-confirm-thumb,
+  .swipe-action-btn,
+  .hold-confirm-btn,
+  .hold-confirm-fill,
+  .hold-confirm-ring,
+  .hold-confirm-idle-icon,
   .category-accordion-header,
   .setoran-causal-accordion-btn,
   .vaul-sheet-close,
+  .vaul-sheet-handle,
+  [data-vaul-drawer],
+  [data-vaul-overlay],
   .stok-bento-stat-card,
   .theme-swatch-card,
   .sakala-skeleton,
