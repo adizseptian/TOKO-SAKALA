@@ -293,26 +293,34 @@ export function RiwayatScreen({
                             !item.nominalText.startsWith('+') &&
                             !item.nominalText.startsWith('-') &&
                             !item.nominalText.includes('Rp');
+                          const isDuplicateType =
+                            item.nominalText.trim().toLowerCase() === item.typeLabel.trim().toLowerCase();
                           return (
-                            <span
-                              style={{
-                                fontSize: isMutedStatus ? '12px' : '14px',
-                                fontWeight: isMutedStatus ? 600 : 700,
-                                fontVariantNumeric: 'tabular-nums',
-                                color: item.nominalText.startsWith('+')
-                                  ? 'var(--green)'
-                                  : item.nominalText.startsWith('-')
-                                  ? 'var(--red)'
-                                  : isMutedStatus
-                                  ? 'var(--muted)'
-                                  : 'var(--ink)',
-                              }}
-                            >
-                              {privacyHidden && item.nominalText.includes('Rp') ? 'Rp ••••••' : item.nominalText}
-                            </span>
+                            <>
+                              {!isDuplicateType && (
+                                <span
+                                  style={{
+                                    fontSize: isMutedStatus ? '12px' : '14px',
+                                    fontWeight: isMutedStatus ? 600 : 700,
+                                    fontVariantNumeric: 'tabular-nums',
+                                    color: item.nominalText.startsWith('+')
+                                      ? 'var(--green)'
+                                      : item.nominalText.startsWith('-')
+                                      ? 'var(--red)'
+                                      : isMutedStatus
+                                      ? 'var(--muted)'
+                                      : 'var(--ink)',
+                                  }}
+                                >
+                                  {privacyHidden && item.nominalText.includes('Rp') ? 'Rp ••••••' : item.nominalText}
+                                </span>
+                              )}
+                              <span style={{ fontSize: '12px', color: 'var(--muted)', display: 'block', marginTop: isDuplicateType ? '0px' : '2px' }}>
+                                Detail →
+                              </span>
+                            </>
                           );
                         })()}
-                        <span style={{ fontSize: '12px', color: 'var(--muted)', display: 'block', marginTop: '2px' }}>Rincian →</span>
                       </div>
                     </div>
                   </SwipeableItemCard>
@@ -345,7 +353,7 @@ export function RiwayatScreen({
                       <th style={{ textAlign: 'left', fontWeight: 700 }}>Waktu</th>
                       <th style={{ textAlign: 'left', fontWeight: 700 }}>Jenis</th>
                       <th style={{ textAlign: 'left', fontWeight: 700 }}>Ringkas</th>
-                      <th style={{ textAlign: 'right', fontWeight: 700 }}>Nominal</th>
+                      <th style={{ textAlign: 'right', fontWeight: 700 }}>Nilai</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -353,6 +361,8 @@ export function RiwayatScreen({
                       const timeDate = new Date(item.time);
                       const dateStr = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' }).format(timeDate);
                       const clockStr = new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit' }).format(timeDate);
+                      const isDuplicateType =
+                        item.nominalText.trim().toLowerCase() === item.typeLabel.trim().toLowerCase();
                       return (
                         <tr
                           key={item.id}
@@ -405,17 +415,27 @@ export function RiwayatScreen({
                               )}
                             </div>
                           </td>
-                          <td style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          <td className="riwayat-table-cell-summary">
                             {item.summary}
                           </td>
                           <td style={{
                             textAlign: 'right',
-                            fontWeight: 850,
+                            fontWeight: 700,
                             fontVariantNumeric: 'tabular-nums',
                             whiteSpace: 'nowrap',
-                            color: item.nominalText.startsWith('+') ? 'var(--green)' : item.nominalText.startsWith('-') ? 'var(--red)' : 'var(--ink)',
+                            color: isDuplicateType
+                              ? 'var(--muted)'
+                              : item.nominalText.startsWith('+')
+                              ? 'var(--green)'
+                              : item.nominalText.startsWith('-')
+                              ? 'var(--red)'
+                              : 'var(--ink)',
                           }}>
-                            {privacyHidden && item.nominalText.includes('Rp') ? 'Rp ••••••' : item.nominalText}
+                            {isDuplicateType
+                              ? '—'
+                              : privacyHidden && item.nominalText.includes('Rp')
+                              ? 'Rp ••••••'
+                              : item.nominalText}
                           </td>
                         </tr>
                       );

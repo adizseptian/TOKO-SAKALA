@@ -16,7 +16,11 @@ interface Props {
   onSave: (payload: TokoSakalaPayload, successTitle: string) => Promise<boolean>;
 }
 
-const money = (value: number) => `Rp ${new Intl.NumberFormat("id-ID").format(value)}`;
+const money = (value: number) => {
+  const truncated = Math.trunc(value);
+  const formatted = new Intl.NumberFormat("id-ID").format(Math.abs(truncated));
+  return truncated < 0 ? `−Rp ${formatted}` : `Rp ${formatted}`;
+};
 const dateInput = (date: Date) => {
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, "0");
@@ -336,21 +340,26 @@ export function PeriodManagementPanel({ payload, ledgerEvents, catalog, serverDa
           <label><span style={labelStyle}>Akhir periode</span><input aria-label="Akhir periode" type="date" value={periodEnd} onChange={e => setPeriodEnd(e.target.value)} style={inputStyle} /></label>
         </div>
         {summary && endEngine && (
-          <div style={{ marginTop: "12px", borderTop: "1px solid var(--line)", paddingTop: "10px", display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px", fontVariantNumeric: "tabular-nums" }}>
-            <div><span style={labelStyle}>Penjualan</span><strong>{money(summary.grossSales.min)}</strong></div>
-            <div><span style={labelStyle}>Diskon</span><strong>-{money(summary.discountTotal.max)}</strong></div>
-            <div><span style={labelStyle}>Pemasukan lain</span><strong>{money(summary.otherIncomeTotal)}</strong></div>
-            <div><span style={labelStyle}>Pengeluaran laci</span><strong>-{money(summary.expensesLaciTotal)}</strong></div>
-            <div><span style={labelStyle}>Setoran seharusnya</span><strong>{money(summary.expectedDeposit)}</strong></div>
-            <div><span style={labelStyle}>Setoran diterima</span><strong>{money(summary.depositsTotal)}</strong></div>
-            <div><span style={labelStyle}>Selisih setoran</span><strong>{money(summary.depositDiscrepancy)}</strong></div>
-            <div><span style={labelStyle}>Saldo kas akhir kumulatif</span><strong>{money(endEngine.engineOutput.totals.storeCashAfterDeposits.min - endEngine.discountTotal.max)}</strong></div>
+          <div style={{ marginTop: "14px", borderTop: "1px solid var(--border-hairline)", paddingTop: "10px", display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "10px 14px", fontVariantNumeric: "tabular-nums" }}>
+            <div style={{ paddingBottom: "8px", borderBottom: "1px solid var(--border-hairline)" }}><span style={labelStyle}>Penjualan</span><strong style={{ fontSize: "14px" }}>{money(summary.grossSales.min)}</strong></div>
+            <div style={{ paddingBottom: "8px", borderBottom: "1px solid var(--border-hairline)" }}><span style={labelStyle}>Diskon</span><strong style={{ fontSize: "14px", color: summary.discountTotal.max > 0 ? "var(--red)" : "var(--ink)" }}>{summary.discountTotal.max > 0 ? money(-summary.discountTotal.max) : money(0)}</strong></div>
+            <div style={{ paddingBottom: "8px", borderBottom: "1px solid var(--border-hairline)" }}><span style={labelStyle}>Pemasukan lain</span><strong style={{ fontSize: "14px" }}>{money(summary.otherIncomeTotal)}</strong></div>
+            <div style={{ paddingBottom: "8px", borderBottom: "1px solid var(--border-hairline)" }}><span style={labelStyle}>Pengeluaran laci</span><strong style={{ fontSize: "14px", color: summary.expensesLaciTotal > 0 ? "var(--red)" : "var(--ink)" }}>{summary.expensesLaciTotal > 0 ? money(-summary.expensesLaciTotal) : money(0)}</strong></div>
+            <div style={{ paddingBottom: "8px", borderBottom: "1px solid var(--border-hairline)" }}><span style={labelStyle}>Setoran seharusnya</span><strong style={{ fontSize: "14px" }}>{money(summary.expectedDeposit)}</strong></div>
+            <div style={{ paddingBottom: "8px", borderBottom: "1px solid var(--border-hairline)" }}><span style={labelStyle}>Setoran diterima</span><strong style={{ fontSize: "14px" }}>{money(summary.depositsTotal)}</strong></div>
+            <div style={{ paddingBottom: "8px", borderBottom: "1px solid var(--border-hairline)" }}><span style={labelStyle}>Selisih setoran</span><strong style={{ fontSize: "14px", color: summary.depositDiscrepancy < 0 ? "var(--red)" : summary.depositDiscrepancy > 0 ? "var(--green)" : "var(--ink)" }}>{money(summary.depositDiscrepancy)}</strong></div>
+            <div style={{ paddingBottom: "8px", borderBottom: "1px solid var(--border-hairline)" }}><span style={labelStyle}>Saldo kas akhir kumulatif</span><strong style={{ fontSize: "14px" }}>{money(endEngine.engineOutput.totals.storeCashAfterDeposits.min - endEngine.discountTotal.max)}</strong></div>
           </div>
         )}
         <p style={{ fontSize: "12px", color: "var(--muted)", marginTop: "9px", lineHeight: 1.45 }}>
           Saldo kas akhir dihitung menyeluruh sampai tanggal akhir periode.
         </p>
         {!rangeValid && <p role="alert" style={{ color: "var(--red)", fontSize: "12px", marginTop: "8px" }}>Tanggal akhir harus sama atau setelah tanggal mulai.</p>}
+        {rangeValid && !periodComplete && (
+          <p role="status" style={{ color: "var(--muted)", fontSize: "12px", marginTop: "8px", lineHeight: 1.45 }}>
+            Tombol kunci aktif setelah tanggal akhir periode ({new Date(`${periodEnd}T00:00:00`).toLocaleDateString("id-ID")}) selesai.
+          </p>
+        )}
         {!serverDataLoaded && <p role="status" style={{ color: "var(--muted)", fontSize: "12px", marginTop: "8px" }}>Menunggu data server siap dimuat.</p>}
         {overlap && <p role="alert" style={{ color: "var(--red)", fontSize: "12px", marginTop: "8px" }}>Periode bertumpang tindih dengan periode yang sudah ditutup.</p>}
         {endEngine && endEngine.certainty !== "PASTI" && <p role="alert" style={{ color: "var(--amber)", fontSize: "12px", marginTop: "8px" }}>Angka periode belum pasti. Selesaikan pemeriksaan sebelum penutupan.</p>}

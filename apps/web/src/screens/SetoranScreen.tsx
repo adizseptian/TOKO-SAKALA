@@ -193,7 +193,7 @@ export function SetoranScreen({
 
   let statusTag = 'MENUNGGU SETORAN';
   let statusColor = 'var(--muted)';
-  let statusBg = 'var(--canvas)';
+  let statusBg = 'var(--surface-subtle)';
 
   if (isCashCounted) {
     if (storeSummary.certainty !== 'PASTI') {
@@ -216,7 +216,7 @@ export function SetoranScreen({
   }
 
   const reconciliationDescription = !isCashCounted
-    ? 'Isi jumlah uang diterima pemilik.'
+    ? 'Isi nominal uang fisik diterima pemilik untuk mencocokkan.'
     : storeSummary.certainty !== 'PASTI'
     ? 'Selisih belum pasti. Cek data stok dan catatan terkait.'
     : actualReceived === expectedAmount
@@ -230,93 +230,35 @@ export function SetoranScreen({
   );
   const activeDepositCycle =
     depositCycles.find((c) => c.isCurrent) ?? depositCycles[depositCycles.length - 1] ?? null;
+  const salesStockChecksCount = activeDepositCycle?.stockChecksCount ?? 0;
+  const hasOnlyOpeningStock =
+    salesStockChecksCount === 0 && depositReadiness.stockedProductsCount > 0;
+  const needsSalesCheckBeforeDeposit =
+    depositReadiness.needsStockCheck || hasOnlyOpeningStock;
+  const cycleNetSalesAfterDiscount = activeDepositCycle
+    ? Math.max(0, activeDepositCycle.grossSales - activeDepositCycle.discountTotal.max)
+    : Math.max(0, storeSummary.untungKotor.min);
+  const cycleOtherIncome = activeDepositCycle?.otherIncomeTotal ?? storeSummary.otherIncomeTotal;
+  const cycleExpensesLaci = activeDepositCycle?.expensesLaci ?? storeSummary.expensesLaci;
+  const cycleNetCashDelta = cycleNetSalesAfterDiscount + cycleOtherIncome - cycleExpensesLaci;
+  const hasLaciDeficit = cycleNetCashDelta < 0;
+  const canConfirmDeposit =
+    serverDataLoaded && syncStatus.isOnline && !syncStatus.isSyncing && isCashCounted;
 
   return (
-    <div>
-      {depositReadiness.needsStockCheck ? (
-        <div
-          role="region"
-          aria-label="Pengingat cek sisa stok sebelum setoran"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '10px',
-            flexWrap: 'wrap',
-            padding: '12px 14px',
-            borderRadius: '14px',
-            background: 'var(--amber-pale)',
-            border: '1px solid rgba(180, 83, 9, 0.25)',
-            marginBottom: '12px',
-          }}
-        >
-          <div style={{ flex: '1 1 200px', minWidth: 0 }}>
-            <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--ink)' }}>
-              Cek sisa stok dulu ({depositReadiness.checkedProductsCount}/{depositReadiness.stockedProductsCount} barang dicek)
-            </div>
-            <div style={{ fontSize: '12px', color: 'var(--ink)', opacity: 0.85, marginTop: '2px', lineHeight: 1.35 }}>
-              {expectedAmount === 0
-                ? 'Sisa stok siklus ini belum dihitung sehingga target setoran masih Rp 0.'
-                : `Masih ada ${depositReadiness.uncheckedProductsCount} barang berstok yang belum dicek di siklus ini.`}
-            </div>
-          </div>
-          <button
-            type="button"
-            className="btn btn-paper"
-            onClick={() => {
-              setStokTab('CEK');
-              navigateToScreen('stok');
-            }}
-            style={{
-              minHeight: '44px',
-              padding: '8px 14px',
-              fontSize: '12px',
-              fontWeight: 700,
-              borderColor: 'var(--border-hairline)',
-              whiteSpace: 'nowrap',
-              flexShrink: 0,
-            }}
-          >
-            Cek Sisa Stok →
-          </button>
-        </div>
-      ) : depositReadiness.stockedProductsCount > 0 ? (
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            padding: '8px 12px',
-            borderRadius: '12px',
-            background: 'var(--green-pale)',
-            border: '1px solid var(--green)',
-            fontSize: '12px',
-            fontWeight: 700,
-            color: 'var(--green)',
-            marginBottom: '12px',
-          }}
-        >
-          <CheckCircle2 size={15} />
-          <span>
-            Stok siklus ini sudah dicek ({depositReadiness.checkedProductsCount}/{depositReadiness.stockedProductsCount} barang)
-          </span>
-        </div>
-      ) : null}
-
-      {isCashCounted && storeSummary.certainty !== 'PASTI' && (
-        <div className="warning-callout" style={{ marginBottom: '12px' }}>
-          <div className="warning-callout-icon">!</div>
-          <div style={{ fontSize: '12px', lineHeight: 1.4 }}>
-            Perhatian: {storeSummary.reviewReason || 'Angka penjualan belum final'}. Cek modal atau sisa stok terlebih dahulu.
-          </div>
-        </div>
-      )}
-
+    <div className="setoran-v2-root screen-reveal">
       <div className="master-settlement-slip">
         <div className="slip-header-bar">
           <div className="slip-docket-title">
             <span className="slip-docket-dot" />
-            <span>Catatan Setoran ke-{(docPayload.deposits?.length || 0) + 1}</span>
+            <div>
+              <span>Catatan Setoran ke-{(docPayload.deposits?.length || 0) + 1}</span>
+              <span className="slip-docket-sub">
+                {salesStockChecksCount > 0
+                  ? `Siklus berjalan · ${salesStockChecksCount} cek jual`
+                  : 'Siklus berjalan · Belum ada cek jual'}
+              </span>
+            </div>
           </div>
 
           <button
@@ -328,24 +270,137 @@ export function SetoranScreen({
             }}
             title="Ubah Tanggal Setoran"
           >
-            <Calendar size={13} color="var(--blue)" />
+            <Calendar size={14} color="var(--brand-tint-text)" aria-hidden="true" />
             <span>{depositDate}</span>
             {selectedDateTab !== 'HARI_INI' && <span className="slip-date-badge-modified">Kustom</span>}
-            <ChevronDown size={14} style={{ opacity: 0.55 }} />
+            <ChevronDown size={14} style={{ opacity: 0.6 }} aria-hidden="true" />
           </button>
         </div>
 
-        <div className="slip-sales-reference">
-          <span>Penjualan kotor terhitung</span>
-          <strong className="tabular-nums">
-            {storeSummary.grossSales.min !== storeSummary.grossSales.max ? '≈ ' : ''}
-            Rp {new Intl.NumberFormat('id-ID').format(storeSummary.grossSales.min)}
-            {storeSummary.grossSales.min !== storeSummary.grossSales.max
-              ? ` – Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.grossSales.max)}`
-              : ''}
-          </strong>
-          <small>Dari cek sisa stok, sebelum diskon</small>
-        </div>
+        {isCashCounted && storeSummary.certainty !== 'PASTI' && (
+          <div className="warning-callout" style={{ marginBottom: '12px' }}>
+            <div className="warning-callout-icon">!</div>
+            <div style={{ fontSize: '12px', lineHeight: 1.4 }}>
+              Perhatian: {storeSummary.reviewReason || 'Angka penjualan belum final'}. Cek modal atau sisa stok terlebih dahulu.
+            </div>
+          </div>
+        )}
+
+        <section className="setoran-hero-sheet" aria-label="Target uang siap setoran">
+          <div className="setoran-hero-top">
+            <span className="setoran-hero-overline">Uang siap setoran</span>
+
+            {depositReadiness.stockedProductsCount > 0 && (
+              needsSalesCheckBeforeDeposit ? (
+                <button
+                  type="button"
+                  className="setoran-readiness-pill is-warning"
+                  onClick={() => {
+                    setStokTab('CEK');
+                    navigateToScreen('stok');
+                  }}
+                >
+                  <span>
+                    {hasOnlyOpeningStock
+                      ? 'Belum cek jual · Cek Stok →'
+                      : `Cek stok (${depositReadiness.checkedProductsCount}/${depositReadiness.stockedProductsCount}) →`}
+                  </span>
+                </button>
+              ) : (
+                <span className="setoran-readiness-pill is-ready">
+                  <CheckCircle2 size={13} aria-hidden="true" />
+                  <span>
+                    Stok dicek ({depositReadiness.checkedProductsCount}/{depositReadiness.stockedProductsCount})
+                  </span>
+                </span>
+              )
+            )}
+          </div>
+
+          <button
+            type="button"
+            className="setoran-target-row chromatic-pocket-card"
+            aria-label="Lihat rincian Uang siap setoran"
+            onClick={() => {
+              const breakdown = catalogList.map(item => {
+                const sold = storeSummary.stockByProduct.get(item.id)?.unitsSold || 0;
+                return {
+                  name: item.name,
+                  calculation: `${sold} pcs × Rp ${new Intl.NumberFormat('id-ID').format(item.sellingPricePerUnit)}`,
+                  total: `Rp ${new Intl.NumberFormat('id-ID').format(sold * item.sellingPricePerUnit)}`,
+                };
+              }).filter(i => !i.total.includes('Rp 0'));
+
+              setDetailModal({
+                title: 'Uang Siap Setoran',
+                formula: 'Kewajiban setoran kumulatif − nilai seharusnya pada setoran sebelumnya',
+                rows: [
+                  { label: 'Penjualan sebelum diskon', value: `+Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.grossSales.min)}` },
+                  { label: 'Potongan diskon (batas atas)', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.discountTotal.max)}`, isNegative: true },
+                  { label: 'Omzet bersih (setelah diskon)', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.untungKotor.min)}` },
+                  { label: 'Pemasukan lain', value: `+Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.otherIncomeTotal)}` },
+                  { label: 'Pengeluaran dari laci', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.expensesLaci)}`, isNegative: true },
+                  { label: 'Kewajiban setoran kumulatif', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.cumulativeExpectedDeposit)}` },
+                  { label: 'Uang siap setoran sebelumnya', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.previousExpectedTotal)}`, isNegative: true },
+                  { label: 'Kewajiban baru periode berjalan', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.runningExpectedDeposit)}` },
+                  ...(storeSummary.hasNewDepositDue || storeSummary.previousExpectedTotal === 0
+                    ? [{ label: 'Uang siap setoran saat ini', value: `Rp ${new Intl.NumberFormat('id-ID').format(expectedAmount)}`, isHighlight: true }]
+                    : [{ label: 'Acuan setoran terakhir (tidak ada kewajiban baru)', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.lastDepositExpectedAmount)}`, isHighlight: true }]),
+                ],
+                note: 'Setoran berjalan dihitung dari kewajiban kumulatif dikurangi nilai seharusnya pada setoran sebelumnya.',
+                showItemsLink: breakdown.length > 0,
+                itemsBreakdown: breakdown,
+              });
+            }}
+          >
+            <div className="setoran-hero-amount-row">
+              <div className="slip-target-amount tabular-nums">
+                <Suspense fallback={<MoneyDisplay amount={expectedAmount} size="hero" privacyHidden={privacyHidden} />}>
+                  {privacyHidden ? (
+                    <MoneyDisplay amount={expectedAmount} size="hero" privacyHidden />
+                  ) : (
+                    <OdometerCounter prefix="Rp " value={expectedAmount} />
+                  )}
+                </Suspense>
+              </div>
+              <span className="setoran-hero-audit-cue">
+                <span>Rincian</span>
+                <ChevronRight size={14} aria-hidden="true" />
+              </span>
+            </div>
+
+            {!storeSummary.hasNewDepositDue && storeSummary.previousExpectedTotal > 0 && (
+              <p className="setoran-pocket-sub">
+                Tidak ada kewajiban baru. Nilai terakhir sebagai acuan.
+              </p>
+            )}
+          </button>
+
+          <div className="slip-sales-reference">
+            <div className="slip-sales-ref-copy">
+              <span>Penjualan kotor terhitung</span>
+              <small>Dari cek sisa stok, sebelum diskon</small>
+            </div>
+            <strong className="tabular-nums">
+              {privacyHidden
+                ? 'Rp ••••••'
+                : `${storeSummary.grossSales.min !== storeSummary.grossSales.max ? '≈ ' : ''}Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.grossSales.min)}${storeSummary.grossSales.min !== storeSummary.grossSales.max ? ` – Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.grossSales.max)}` : ''}`}
+            </strong>
+          </div>
+
+          {hasLaciDeficit && (
+            <div className="setoran-deficit-note" role="note">
+              <span>
+                Biaya laci ({`−Rp ${new Intl.NumberFormat('id-ID').format(cycleExpensesLaci)}`}) melebihi penjualan siklus ini.
+                Target setoran saat ini <strong>Rp 0</strong>, selisih{' '}
+                <strong className="tabular-nums">
+                  −Rp {new Intl.NumberFormat('id-ID').format(Math.abs(cycleNetCashDelta))}
+                </strong>{' '}
+                otomatis diperhitungkan saat penjualan masuk.
+              </span>
+            </div>
+          )}
+        </section>
 
         <Suspense fallback={<BentoCardSkeleton minHeight={140} />}>
           <SetoranCausalPanel
@@ -370,230 +425,179 @@ export function SetoranScreen({
         </Suspense>
 
         <div className="setoran-focus-stack">
-          <div className="setoran-pocket-card">
-            <button
-              type="button"
-              className="setoran-target-row chromatic-pocket-card"
-              style={{ width: '100%', textAlign: 'left' }}
-              aria-label="Lihat rincian Uang siap setoran"
-              onClick={() => {
-                const breakdown = catalogList.map(item => {
-                  const sold = storeSummary.stockByProduct.get(item.id)?.unitsSold || 0;
-                  return {
-                    name: item.name,
-                    calculation: `${sold} pcs × Rp ${new Intl.NumberFormat('id-ID').format(item.sellingPricePerUnit)}`,
-                    total: `Rp ${new Intl.NumberFormat('id-ID').format(sold * item.sellingPricePerUnit)}`,
-                  };
-                }).filter(i => !i.total.includes('Rp 0'));
-
-                setDetailModal({
-                  title: 'Uang Siap Setoran',
-                  formula: 'Kewajiban setoran kumulatif − nilai seharusnya pada setoran sebelumnya',
-                  rows: [
-                    { label: 'Penjualan sebelum diskon', value: `+Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.grossSales.min)}` },
-                    { label: 'Potongan diskon (batas atas)', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.discountTotal.max)}`, isNegative: true },
-                    { label: 'Omzet bersih (setelah diskon)', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.untungKotor.min)}` },
-                    { label: 'Pemasukan lain', value: `+Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.otherIncomeTotal)}` },
-                    { label: 'Pengeluaran dari laci', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.expensesLaci)}`, isNegative: true },
-                    { label: 'Kewajiban setoran kumulatif', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.cumulativeExpectedDeposit)}` },
-                    { label: 'Uang siap setoran sebelumnya', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.previousExpectedTotal)}`, isNegative: true },
-                    { label: 'Kewajiban baru periode berjalan', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.runningExpectedDeposit)}` },
-                    ...(storeSummary.hasNewDepositDue || storeSummary.previousExpectedTotal === 0
-                      ? [{ label: 'Uang siap setoran saat ini', value: `Rp ${new Intl.NumberFormat('id-ID').format(expectedAmount)}`, isHighlight: true }]
-                      : [{ label: 'Acuan setoran terakhir (tidak ada kewajiban baru)', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.lastDepositExpectedAmount)}`, isHighlight: true }]),
-                  ],
-                  note: 'Setoran berjalan dihitung dari kewajiban kumulatif dikurangi nilai seharusnya pada setoran sebelumnya.',
-                  showItemsLink: breakdown.length > 0,
-                  itemsBreakdown: breakdown,
-                });
-              }}
-            >
-              <div style={{ minWidth: 0, flex: 1 }}>
-                <div className="slip-metric-label">
-                  <span>Uang siap setoran</span>
-                </div>
-                {storeSummary.expensesLaci > 0 && (
-                  <p className="setoran-pocket-sub">
-                    {expectedAmount === 0
-                      ? `Terpotong biaya laci Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.expensesLaci)}`
-                      : `Sudah potong biaya laci Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.expensesLaci)}`}
-                  </p>
+          <div
+            className={`setoran-nominal-card bento-card native-touch-surface ${setoranNominalHoldGestures.isPressed ? 'is-pressing' : ''} ${setoranNominalHoldGestures.isHolding ? 'is-holding' : ''}`}
+            {...guardedSetoranHoldProps}
+          >
+            <div className="setoran-counter-head">
+              <label htmlFor="dep-received-amount" className="slip-metric-label" style={{ marginBottom: 0 }}>
+                <span>Uang diterima pemilik</span>
+              </label>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                {isCashCounted && (
+                  <span
+                    className={`setoran-diff-pill ${
+                      discrepancy === 0 ? 'pas' : discrepancy < 0 ? 'kurang' : 'lebih'
+                    }`}
+                  >
+                    {discrepancy === 0 ? 'Pas' : discrepancy < 0 ? 'Kurang' : 'Lebih'}
+                  </span>
                 )}
-                {!storeSummary.hasNewDepositDue && storeSummary.previousExpectedTotal > 0 && (
-                  <p className="setoran-pocket-sub">
-                    Tidak ada kewajiban baru. Nilai terakhir sebagai acuan.
-                  </p>
+                {receivedAmountInput !== null && (
+                  <button
+                    type="button"
+                    className="setoran-clear-btn"
+                    onClick={() => setReceivedAmountInput(null)}
+                  >
+                    Reset
+                  </button>
                 )}
-              </div>
-
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
-                <div className="slip-target-amount tabular-nums">
-                  <Suspense fallback={<span className="tabular-nums">Rp {new Intl.NumberFormat('id-ID').format(expectedAmount)}</span>}>
-                    <OdometerCounter prefix="Rp " value={expectedAmount} />
-                  </Suspense>
-                </div>
-                <ChevronRight size={16} style={{ opacity: 0.55 }} aria-hidden="true" />
-              </div>
-            </button>
-
-            <div
-              className={`setoran-nominal-card native-touch-surface ${setoranNominalHoldGestures.isPressed ? 'is-pressing' : ''} ${setoranNominalHoldGestures.isHolding ? 'is-holding' : ''}`}
-              {...guardedSetoranHoldProps}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-                <label htmlFor="dep-received-amount" className="slip-metric-label" style={{ marginBottom: 0 }}>
-                  <span>Uang diterima pemilik</span>
-                </label>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  {isCashCounted && (
-                    <span
-                      className={`setoran-diff-pill ${
-                        discrepancy === 0 ? 'pas' : discrepancy < 0 ? 'kurang' : 'lebih'
-                      }`}
-                    >
-                      {discrepancy === 0 ? 'Pas' : discrepancy < 0 ? 'Kurang' : 'Lebih'}
-                    </span>
-                  )}
-                  {receivedAmountInput !== null && receivedAmountInput > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setReceivedAmountInput(null)}
-                      style={{
-                        minHeight: '44px',
-                        padding: '0 12px',
-                        borderRadius: '10px',
-                        fontSize: '12px',
-                        fontWeight: 600,
-                        color: 'var(--muted)',
-                        background: 'var(--surface-subtle)',
-                      }}
-                    >
-                      Reset
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              <div className="slip-inline-input-box">
-                <span className="slip-inline-prefix">Rp</span>
-                <Suspense fallback={<input id="dep-received-amount" type="text" inputMode="numeric" className="slip-inline-input tabular-nums" disabled placeholder="0" />}>
-                  <CurrencyInput
-                    id="dep-received-amount"
-                    prefix=""
-                    className="slip-inline-input tabular-nums"
-                    placeholder="0"
-                    value={receivedAmountInput ?? ''}
-                    onValueChange={(raw) => {
-                      setReceivedAmountInput(raw === '' ? null : Number(raw));
-                    }}
-                    onFocus={(e) => e.target.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' })}
-                  />
-                </Suspense>
-              </div>
-
-              <div className="quick-amount-strip" role="group" aria-label="Pilih nominal cepat">
-                <HoldableQuickChip
-                  active={receivedAmountInput === expectedAmount}
-                  onSelect={() => setReceivedAmountInput(expectedAmount)}
-                  onHoldReset={() => {
-                    setReceivedAmountInput(0);
-                    showToast('Nominal setoran direset ke Rp 0');
-                  }}
-                >
-                  Pas Total
-                </HoldableQuickChip>
-                <HoldableQuickChip
-                  onSelect={() => setReceivedAmountInput((prev) => (prev ?? 0) + 50_000)}
-                  onHoldReset={() => {
-                    setReceivedAmountInput(0);
-                    showToast('Nominal setoran direset ke Rp 0');
-                  }}
-                >
-                  +Rp 50.000
-                </HoldableQuickChip>
-                <HoldableQuickChip
-                  onSelect={() => setReceivedAmountInput((prev) => (prev ?? 0) + 100_000)}
-                  onHoldReset={() => {
-                    setReceivedAmountInput(0);
-                    showToast('Nominal setoran direset ke Rp 0');
-                  }}
-                >
-                  +Rp 100.000
-                </HoldableQuickChip>
               </div>
             </div>
+
+            <div className="slip-inline-input-box">
+              <span className="slip-inline-prefix">Rp</span>
+              <Suspense fallback={<input id="dep-received-amount" type="text" inputMode="numeric" className="slip-inline-input tabular-nums" disabled placeholder="Ketik nominal..." />}>
+                <CurrencyInput
+                  id="dep-received-amount"
+                  prefix=""
+                  className="slip-inline-input tabular-nums"
+                  placeholder="Ketik nominal..."
+                  value={receivedAmountInput ?? ''}
+                  onValueChange={(raw) => {
+                    setReceivedAmountInput(raw === '' ? null : Number(raw));
+                  }}
+                  onFocus={(e) => e.target.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' })}
+                />
+              </Suspense>
+            </div>
+
+            <div className="quick-amount-strip" role="group" aria-label="Pilih nominal cepat">
+              <HoldableQuickChip
+                active={isCashCounted && receivedAmountInput === expectedAmount}
+                onSelect={() => setReceivedAmountInput(expectedAmount)}
+                onHoldReset={() => {
+                  setReceivedAmountInput(0);
+                  showToast('Nominal setoran direset ke Rp 0');
+                }}
+              >
+                {expectedAmount > 0 ? 'Pas Target' : 'Nol (Rp 0)'}
+              </HoldableQuickChip>
+              <HoldableQuickChip
+                onSelect={() => setReceivedAmountInput((prev) => (prev ?? 0) + 10_000)}
+                onHoldReset={() => {
+                  setReceivedAmountInput(0);
+                  showToast('Nominal setoran direset ke Rp 0');
+                }}
+              >
+                +10 rb
+              </HoldableQuickChip>
+              <HoldableQuickChip
+                onSelect={() => setReceivedAmountInput((prev) => (prev ?? 0) + 50_000)}
+                onHoldReset={() => {
+                  setReceivedAmountInput(0);
+                  showToast('Nominal setoran direset ke Rp 0');
+                }}
+              >
+                +50 rb
+              </HoldableQuickChip>
+              <HoldableQuickChip
+                onSelect={() => setReceivedAmountInput((prev) => (prev ?? 0) + 100_000)}
+                onHoldReset={() => {
+                  setReceivedAmountInput(0);
+                  showToast('Nominal setoran direset ke Rp 0');
+                }}
+              >
+                +100 rb
+              </HoldableQuickChip>
+            </div>
+
+            <button
+              type="button"
+              className={`setoran-note-row ${showDepositNoteInput || depositNote ? 'active' : ''}`}
+              aria-pressed={showDepositNoteInput || Boolean(depositNote)}
+              onClick={() => setShowDepositNoteInput(true)}
+            >
+              <span className="setoran-note-row-left">
+                <Pencil size={14} aria-hidden="true" />
+                <span className="setoran-note-row-text">
+                  {depositNote ? `Catatan: ${depositNote}` : 'Tambah catatan serah terima (opsional)'}
+                </span>
+              </span>
+              <ChevronRight size={15} style={{ opacity: 0.55, flexShrink: 0 }} aria-hidden="true" />
+            </button>
+
+            <div className={`slip-reconcile-card ${!isCashCounted ? 'neutral' : storeSummary.certainty !== 'PASTI' ? 'review' : actualReceived === expectedAmount ? 'match' : actualReceived > expectedAmount ? 'over' : 'short'}`}>
+              <div className="slip-reconcile-content">
+                <span className="slip-status-label" style={{ color: statusColor, background: statusBg }}>
+                  {statusTag}
+                </span>
+                <span className="slip-reconcile-description">{reconciliationDescription}</span>
+              </div>
+
+              {isCashCounted && (
+                <InfoButton
+                  size={11}
+                  onClick={() => setDetailModal({
+                    title: 'Selisih Setoran',
+                    formula: 'Uang diterima − Uang siap setoran',
+                    rows: [
+                      { label: 'Uang diterima', value: `Rp ${new Intl.NumberFormat('id-ID').format(actualReceived)}` },
+                      { label: 'Uang siap setoran', value: `-Rp ${new Intl.NumberFormat('id-ID').format(expectedAmount)}`, isNegative: true },
+                      {
+                        label: 'Selisih penyerahan',
+                        value: `${discrepancy < 0 ? 'Kurang' : discrepancy > 0 ? 'Lebih' : 'Cocok'} Rp ${new Intl.NumberFormat('id-ID').format(Math.abs(discrepancy))}`,
+                        isHighlight: true,
+                        isNegative: discrepancy < 0,
+                      },
+                    ],
+                    note: 'Selisih disimpan apa adanya dan tidak mengubah catatan penjualan barang.',
+                  })}
+                  label="Rincian Selisih"
+                />
+              )}
+            </div>
           </div>
-        </div>
-
-        <div className="slip-utility-deck">
-          <button
-            type="button"
-            className={`slip-utility-btn ${showDepositNoteInput || depositNote ? 'active' : ''}`}
-            aria-pressed={showDepositNoteInput || Boolean(depositNote)}
-            onClick={() => setShowDepositNoteInput(true)}
-          >
-            <Pencil size={13} color={(showDepositNoteInput || depositNote) ? 'var(--cta-accent)' : 'var(--ink)'} />
-            <span>{depositNote ? 'Ubah Catatan' : 'Catatan'}</span>
-            {depositNote ? <span className="slip-utility-dot" /> : null}
-          </button>
-
-          <button
-            type="button"
-            className="slip-utility-btn"
-            onClick={() => setShowWithdrawModal(true)}
-          >
-            <Wallet size={13} color="var(--ink)" />
-            <span>Ambil Prive</span>
-            <ArrowUpRight size={13} style={{ opacity: 0.6 }} />
-          </button>
-        </div>
-
-        <div className={`slip-reconcile-card ${!isCashCounted ? 'neutral' : storeSummary.certainty !== 'PASTI' ? 'review' : actualReceived === expectedAmount ? 'match' : actualReceived > expectedAmount ? 'over' : 'short'}`}>
-          <div className="slip-reconcile-content">
-            <span className="slip-status-label" style={{ color: statusColor, background: statusBg }}>
-              {statusTag}
-            </span>
-            <span className="slip-reconcile-description">{reconciliationDescription}</span>
-          </div>
-
-          {isCashCounted && (
-            <InfoButton
-              size={11}
-              onClick={() => setDetailModal({
-                title: 'Selisih Setoran',
-                formula: 'Uang diterima − Uang siap setoran',
-                rows: [
-                  { label: 'Uang diterima', value: `Rp ${new Intl.NumberFormat('id-ID').format(actualReceived)}` },
-                  { label: 'Uang siap setoran', value: `-Rp ${new Intl.NumberFormat('id-ID').format(expectedAmount)}`, isNegative: true },
-                  {
-                    label: 'Selisih penyerahan',
-                    value: `${discrepancy < 0 ? 'Kurang' : discrepancy > 0 ? 'Lebih' : 'Cocok'} Rp ${new Intl.NumberFormat('id-ID').format(Math.abs(discrepancy))}`,
-                    isHighlight: true,
-                    isNegative: discrepancy < 0,
-                  },
-                ],
-                note: 'Selisih disimpan apa adanya dan tidak mengubah catatan penjualan barang.',
-              })}
-              label="Rincian Selisih"
-            />
-          )}
         </div>
       </div>
 
       <div className="setoran-sticky-confirm">
+        {!isCashCounted && (
+          <p className="setoran-confirm-hint" role="status">
+            {expectedAmount === 0
+              ? 'Ketuk “Nol (Rp 0)” atau ketik nominal uang fisik untuk mengaktifkan simpan.'
+              : 'Ketuk “Pas Target” atau ketik nominal uang fisik untuk mengaktifkan simpan.'}
+          </p>
+        )}
+
         <Suspense fallback={<div style={{ height: '54px' }} />}>
           <SwipeToConfirm
-            label="Geser untuk Simpan Setoran"
+            label={
+              isCashCounted
+                ? `Geser Simpan (Rp ${new Intl.NumberFormat('id-ID').format(actualReceived)})`
+                : 'Geser untuk Simpan Setoran'
+            }
             busyLabel="Menyimpan Setoran..."
             isBusy={syncStatus.isSyncing}
-            disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
+            disabled={!canConfirmDeposit}
             onConfirm={handleSaveDeposit}
           />
         </Suspense>
+
+        {isCashCounted && (
+          <button
+            type="button"
+            className="setoran-tap-fallback-btn"
+            disabled={!canConfirmDeposit}
+            onClick={handleSaveDeposit}
+          >
+            Atau ketuk di sini untuk simpan setoran
+          </button>
+        )}
       </div>
 
       {sortedDeposits.length > 0 && (
-        <section aria-label="Riwayat setoran terakhir" style={{ marginBottom: '20px' }}>
+        <section aria-label="Riwayat setoran terakhir" style={{ marginBottom: '16px' }}>
           <div className="section-label-luxury" style={{ marginBottom: '8px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
             <span>Riwayat Setoran Terakhir</span>
             <button
@@ -602,7 +606,7 @@ export function SetoranScreen({
                 setRiwayatFilter('setoran');
                 navigateToScreen('riwayat');
               }}
-              style={{ fontSize: '12px', fontWeight: 700, color: 'var(--blue)' }}
+              style={{ fontSize: '12px', fontWeight: 800, color: 'var(--blue)', minHeight: '44px', padding: '0 4px' }}
             >
               Lihat Semua →
             </button>
@@ -645,13 +649,13 @@ export function SetoranScreen({
                     justifyContent: 'space-between',
                     gap: '10px',
                     padding: '10px 12px',
-                    borderRadius: '12px',
-                    background: 'var(--surface-elevated)',
+                    borderRadius: '14px',
+                    background: 'var(--paper)',
                     border: '1px solid var(--border-hairline)',
                   }}
                 >
                   <div style={{ minWidth: 0, flex: 1 }}>
-                    <strong style={{ fontSize: '12.5px', display: 'block' }}>
+                    <strong style={{ fontSize: '13px', display: 'block' }}>
                       Setoran #{sortedDeposits.length - idx}
                     </strong>
                     <span className="tabular-nums" style={{ fontSize: '12px', color: 'var(--muted)' }}>
@@ -711,6 +715,23 @@ export function SetoranScreen({
           </div>
         </section>
       )}
+
+      <button
+        type="button"
+        className="setoran-owner-prive-card bento-card"
+        onClick={() => setShowWithdrawModal(true)}
+      >
+        <span className="setoran-owner-prive-left">
+          <span className="setoran-owner-prive-icon">
+            <Wallet size={16} aria-hidden="true" />
+          </span>
+          <span>
+            <strong>Ambil Uang Pribadi (Prive)</strong>
+            <small>Diambil dari uang kas di tangan pemilik, bukan setoran kasir</small>
+          </span>
+        </span>
+        <ArrowUpRight size={16} style={{ opacity: 0.6, flexShrink: 0 }} aria-hidden="true" />
+      </button>
     </div>
   );
 }

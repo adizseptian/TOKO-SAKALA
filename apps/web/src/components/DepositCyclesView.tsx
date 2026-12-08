@@ -329,7 +329,7 @@ export function DepositCyclesView({
                         <span>
                           {exp.description} ({exp.sourceMoney === 'LACI' ? 'Laci' : 'Pribadi'})
                         </span>
-                        <span className="tabular-nums is-negative">-Rp {fmt(exp.amount)}</span>
+                        <span className="tabular-nums is-negative">−Rp {fmt(exp.amount)}</span>
                       </div>
                     ))}
                   </div>
@@ -341,7 +341,7 @@ export function DepositCyclesView({
                     {cycle.damagesList.map((dmg) => (
                       <div key={dmg.id} className="cycle-detail-item">
                         <span>{dmg.productName}</span>
-                        <span className="tabular-nums is-negative">-{fmt(dmg.units)} pcs</span>
+                        <span className="tabular-nums is-negative">−{fmt(dmg.units)} pcs</span>
                       </div>
                     ))}
                   </div>

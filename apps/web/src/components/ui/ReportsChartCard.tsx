@@ -76,13 +76,13 @@ export function ReportsChartCard({
         )}
       </div>
 
-      <div className="reports-chart-bars-area" role="group" aria-label="Perbandingan pendapatan bersih dan laba bersih per bulan">
-        {!hasAnyValues ? (
-          <div className="reports-chart-empty-hint">
-            Grafik otomatis terisi saat penjualan &amp; kas tercatat
-          </div>
-        ) : null}
+      {!hasAnyValues ? (
+        <div className="reports-chart-empty-hint">
+          Grafik otomatis terisi saat penjualan &amp; kas tercatat
+        </div>
+      ) : null}
 
+      <div className="reports-chart-bars-area" role="group" aria-label="Perbandingan pendapatan bersih dan laba bersih per bulan">
         <div className="reports-chart-columns">
           {monthsData.map((datum, idx) => {
             const isSelected = idx === safeIndex;

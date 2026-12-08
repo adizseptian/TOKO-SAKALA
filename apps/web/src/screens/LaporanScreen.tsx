@@ -250,7 +250,13 @@ export function LaporanScreen({
                   <span>Uang Kas di Tangan</span>
                 </span>
                 <span className="laporan-hero-badge">
-                  {ringkasanData.depositDiscrepancy === 0 ? 'Cocok' : ringkasanData.depositDiscrepancy < 0 ? 'Kurang' : 'Lebih'}
+                  {!laporanAsOfEngine.isCashInHandCalculable
+                    ? 'Belum ada setor'
+                    : ringkasanData.depositDiscrepancy === 0
+                    ? 'Cocok'
+                    : ringkasanData.depositDiscrepancy < 0
+                    ? 'Kurang'
+                    : 'Lebih'}
                 </span>
               </div>
               <div className="laporan-hero-val">
@@ -347,10 +353,10 @@ export function LaporanScreen({
               <span className="laporan-row-name">Penjualan Kotor</span>
               <div className="laporan-row-value-group">
                 <span className="laporan-row-num">
-                  {ringkasanData.grossSales.min !== ringkasanData.grossSales.max ? '≈ ' : ''}
-                  Rp {new Intl.NumberFormat('id-ID').format(ringkasanData.grossSales.min)}
+                  {!privacyHidden && ringkasanData.grossSales.min !== ringkasanData.grossSales.max ? '≈ ' : ''}
+                  <MoneyDisplay amount={ringkasanData.grossSales.min} size="sm" privacyHidden={privacyHidden} />
                 </span>
-                <span className="laporan-row-info-hint" aria-hidden="true"><Info size={12} strokeWidth={2.5} /></span>
+                <ChevronRight size={14} className="laporan-row-chevron" aria-hidden="true" />
               </div>
             </button>
 
@@ -379,9 +385,9 @@ export function LaporanScreen({
                 <span className="laporan-row-name">Diskon Promosi</span>
                 <div className="laporan-row-value-group">
                   <span className="laporan-row-num red">
-                    -Rp {new Intl.NumberFormat('id-ID').format(ringkasanData.discountTotal.min)}
+                    <MoneyDisplay amount={-ringkasanData.discountTotal.min} size="sm" privacyHidden={privacyHidden} />
                   </span>
-                  <span className="laporan-row-info-hint" aria-hidden="true"><Info size={12} strokeWidth={2.5} /></span>
+                  <ChevronRight size={14} className="laporan-row-chevron" aria-hidden="true" />
                 </div>
               </button>
             )}
@@ -403,10 +409,10 @@ export function LaporanScreen({
               <span className="laporan-row-name bold">Omzet Bersih</span>
               <div className="laporan-row-value-group">
                 <span className={`laporan-row-num ${ringkasanData.untungKotor.min >= 0 ? 'green' : 'red'}`}>
-                  {ringkasanData.untungKotor.min !== ringkasanData.untungKotor.max ? '≈ ' : ''}
-                  Rp {new Intl.NumberFormat('id-ID').format(ringkasanData.untungKotor.min)}
+                  {!privacyHidden && ringkasanData.untungKotor.min !== ringkasanData.untungKotor.max ? '≈ ' : ''}
+                  <MoneyDisplay amount={ringkasanData.untungKotor.min} size="sm" privacyHidden={privacyHidden} />
                 </span>
-                <span className="laporan-row-info-hint" aria-hidden="true"><Info size={12} strokeWidth={2.5} /></span>
+                <ChevronRight size={14} className="laporan-row-chevron" aria-hidden="true" />
               </div>
             </button>
 
@@ -426,10 +432,10 @@ export function LaporanScreen({
             >
               <span className="laporan-row-name">Biaya Operasional</span>
               <div className="laporan-row-value-group">
-                <span className="laporan-row-num muted">
-                  -Rp {new Intl.NumberFormat('id-ID').format(ringkasanData.expensesTotal)}
+                <span className={`laporan-row-num ${ringkasanData.expensesTotal > 0 ? 'red' : 'muted'}`}>
+                  <MoneyDisplay amount={ringkasanData.expensesTotal > 0 ? -ringkasanData.expensesTotal : 0} size="sm" privacyHidden={privacyHidden} />
                 </span>
-                <span className="laporan-row-info-hint" aria-hidden="true"><Info size={12} strokeWidth={2.5} /></span>
+                <ChevronRight size={14} className="laporan-row-chevron" aria-hidden="true" />
               </div>
             </button>
 
@@ -451,9 +457,9 @@ export function LaporanScreen({
                 <span className="laporan-row-name">Pemasukan Sampingan</span>
                 <div className="laporan-row-value-group">
                   <span className="laporan-row-num green">
-                    +Rp {new Intl.NumberFormat('id-ID').format(ringkasanData.otherIncomeTotal)}
+                    <MoneyDisplay amount={ringkasanData.otherIncomeTotal} size="sm" showPlus privacyHidden={privacyHidden} />
                   </span>
-                  <span className="laporan-row-info-hint" aria-hidden="true"><Info size={12} strokeWidth={2.5} /></span>
+                  <ChevronRight size={14} className="laporan-row-chevron" aria-hidden="true" />
                 </div>
               </button>
             )}
@@ -479,14 +485,14 @@ export function LaporanScreen({
                 <strong className={`laporan-row-num ${ringkasanData.untungBersih ? (ringkasanData.untungBersih.min >= 0 ? 'green' : 'red') : 'muted'}`} style={{ fontSize: '13.5px' }}>
                   {ringkasanData.untungBersih ? (
                     <>
-                      {ringkasanData.untungBersih.min !== ringkasanData.untungBersih.max ? '≈ ' : ''}
-                      Rp {new Intl.NumberFormat('id-ID').format(ringkasanData.untungBersih.min)}
+                      {!privacyHidden && ringkasanData.untungBersih.min !== ringkasanData.untungBersih.max ? '≈ ' : ''}
+                      <MoneyDisplay amount={ringkasanData.untungBersih.min} size="sm" privacyHidden={privacyHidden} />
                     </>
                   ) : (
                     'Belum pasti'
                   )}
                 </strong>
-                <span className="laporan-row-info-hint" aria-hidden="true"><Info size={12} strokeWidth={2.5} /></span>
+                <ChevronRight size={14} className="laporan-row-chevron" aria-hidden="true" />
               </div>
             </button>
 
@@ -507,10 +513,14 @@ export function LaporanScreen({
             >
               <span className="laporan-row-name">Laba Setelah Modal (Kumulatif)</span>
               <div className="laporan-row-value-group">
-                <span className="laporan-row-num">
-                  {laporanAsOfEngine.labaSetelahModal ? `Rp ${new Intl.NumberFormat('id-ID').format(laporanAsOfEngine.labaSetelahModal.min)}` : 'Belum dapat dihitung'}
+                <span className={`laporan-row-num ${laporanAsOfEngine.labaSetelahModal && laporanAsOfEngine.labaSetelahModal.min < 0 ? 'red' : ''}`}>
+                  {laporanAsOfEngine.labaSetelahModal ? (
+                    <MoneyDisplay amount={laporanAsOfEngine.labaSetelahModal.min} size="sm" privacyHidden={privacyHidden} />
+                  ) : (
+                    'Belum dapat dihitung'
+                  )}
                 </span>
-                <span className="laporan-row-info-hint" aria-hidden="true"><Info size={12} strokeWidth={2.5} /></span>
+                <ChevronRight size={14} className="laporan-row-chevron" aria-hidden="true" />
               </div>
             </button>
 
@@ -530,9 +540,9 @@ export function LaporanScreen({
               <span className="laporan-row-name">Rugi Barang Rusak</span>
               <div className="laporan-row-value-group">
                 <span className={`laporan-row-num ${laporanAsOfEngine.damageLossTotal > 0 ? 'red' : 'muted'}`}>
-                  Rp {new Intl.NumberFormat('id-ID').format(laporanAsOfEngine.damageLossTotal)}
+                  <MoneyDisplay amount={laporanAsOfEngine.damageLossTotal > 0 ? -laporanAsOfEngine.damageLossTotal : 0} size="sm" privacyHidden={privacyHidden} />
                 </span>
-                <span className="laporan-row-info-hint" aria-hidden="true"><Info size={12} strokeWidth={2.5} /></span>
+                <ChevronRight size={14} className="laporan-row-chevron" aria-hidden="true" />
               </div>
             </button>
 
@@ -569,9 +579,13 @@ export function LaporanScreen({
               <span className="laporan-row-name bold">Laba Akhir (Setelah Modal &amp; Rusak)</span>
               <div className="laporan-row-value-group">
                 <strong className={`laporan-row-num ${laporanAsOfEngine.labaSetelahModalDanRusak ? (laporanAsOfEngine.labaSetelahModalDanRusak.min >= 0 ? 'green' : 'red') : 'muted'}`}>
-                  {laporanAsOfEngine.labaSetelahModalDanRusak ? `Rp ${new Intl.NumberFormat('id-ID').format(laporanAsOfEngine.labaSetelahModalDanRusak.min)}` : 'Belum dapat dihitung'}
+                  {laporanAsOfEngine.labaSetelahModalDanRusak ? (
+                    <MoneyDisplay amount={laporanAsOfEngine.labaSetelahModalDanRusak.min} size="sm" privacyHidden={privacyHidden} />
+                  ) : (
+                    'Belum dapat dihitung'
+                  )}
                 </strong>
-                <span className="laporan-row-info-hint" aria-hidden="true"><Info size={12} strokeWidth={2.5} /></span>
+                <ChevronRight size={14} className="laporan-row-chevron" aria-hidden="true" />
               </div>
             </button>
           </div>
@@ -609,9 +623,9 @@ export function LaporanScreen({
               <span className="laporan-row-name">Setoran Seharusnya</span>
               <div className="laporan-row-value-group">
                 <span className="laporan-row-num">
-                  Rp {new Intl.NumberFormat('id-ID').format(ringkasanData.expectedDeposit)}
+                  <MoneyDisplay amount={ringkasanData.expectedDeposit} size="sm" privacyHidden={privacyHidden} />
                 </span>
-                <span className="laporan-row-info-hint" aria-hidden="true"><Info size={12} strokeWidth={2.5} /></span>
+                <ChevronRight size={14} className="laporan-row-chevron" aria-hidden="true" />
               </div>
             </button>
 
@@ -631,9 +645,9 @@ export function LaporanScreen({
               <span className="laporan-row-name">Setoran Diterima</span>
               <div className="laporan-row-value-group">
                 <span className="laporan-row-num">
-                  Rp {new Intl.NumberFormat('id-ID').format(ringkasanData.depositsTotal)}
+                  <MoneyDisplay amount={ringkasanData.depositsTotal} size="sm" privacyHidden={privacyHidden} />
                 </span>
-                <span className="laporan-row-info-hint" aria-hidden="true"><Info size={12} strokeWidth={2.5} /></span>
+                <ChevronRight size={14} className="laporan-row-chevron" aria-hidden="true" />
               </div>
             </button>
 
@@ -665,7 +679,7 @@ export function LaporanScreen({
                     ? `Lebih Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.depositDiscrepancy)}`
                     : 'Rp 0 (Cocok)'}
                 </span>
-                <span className="laporan-row-info-hint" aria-hidden="true"><Info size={12} strokeWidth={2.5} /></span>
+                <ChevronRight size={14} className="laporan-row-chevron" aria-hidden="true" />
               </div>
             </button>
 
@@ -688,9 +702,13 @@ export function LaporanScreen({
               <span className="laporan-row-name bold" style={{ fontSize: '13px' }}>Uang di Tangan Pemilik</span>
               <div className="laporan-row-value-group">
                 <strong className="laporan-row-num" style={{ fontSize: '13.5px' }}>
-                  {laporanAsOfEngine.isCashInHandCalculable ? `Rp ${new Intl.NumberFormat('id-ID').format(laporanAsOfEngine.cashInHand)}` : 'Belum dihitung'}
+                  {laporanAsOfEngine.isCashInHandCalculable ? (
+                    <MoneyDisplay amount={laporanAsOfEngine.cashInHand} size="sm" privacyHidden={privacyHidden} />
+                  ) : (
+                    'Belum dihitung'
+                  )}
                 </strong>
-                <span className="laporan-row-info-hint" aria-hidden="true"><Info size={12} strokeWidth={2.5} /></span>
+                <ChevronRight size={14} className="laporan-row-chevron" aria-hidden="true" />
               </div>
             </button>
           </div>
@@ -716,7 +734,7 @@ export function LaporanScreen({
               <span className="laporan-row-name">Total Fisik Tersedia</span>
               <div className="laporan-row-value-group">
                 <span className="laporan-row-num">{laporanAsOfEngine.totalAvailableUnits} pcs</span>
-                <span className="laporan-row-info-hint" aria-hidden="true"><Info size={12} strokeWidth={2.5} /></span>
+                <ChevronRight size={14} className="laporan-row-chevron" aria-hidden="true" />
               </div>
             </button>
 
@@ -733,8 +751,10 @@ export function LaporanScreen({
             >
               <span className="laporan-row-name">Nilai Modal Persediaan</span>
               <div className="laporan-row-value-group">
-                <span className="laporan-row-num">Rp {new Intl.NumberFormat('id-ID').format(laporanAsOfEngine.knownInventoryValue)}</span>
-                <span className="laporan-row-info-hint" aria-hidden="true"><Info size={12} strokeWidth={2.5} /></span>
+                <span className="laporan-row-num">
+                  <MoneyDisplay amount={laporanAsOfEngine.knownInventoryValue} size="sm" privacyHidden={privacyHidden} />
+                </span>
+                <ChevronRight size={14} className="laporan-row-chevron" aria-hidden="true" />
               </div>
             </button>
 
@@ -754,8 +774,10 @@ export function LaporanScreen({
             >
               <span className="laporan-row-name bold">Nilai Jual Stok di Toko</span>
               <div className="laporan-row-value-group">
-                <span className="laporan-row-num green">Rp {new Intl.NumberFormat('id-ID').format(laporanAsOfEngine.totalRetailInventoryValue)}</span>
-                <span className="laporan-row-info-hint" aria-hidden="true"><Info size={12} strokeWidth={2.5} /></span>
+                <span className="laporan-row-num green">
+                  <MoneyDisplay amount={laporanAsOfEngine.totalRetailInventoryValue} size="sm" privacyHidden={privacyHidden} />
+                </span>
+                <ChevronRight size={14} className="laporan-row-chevron" aria-hidden="true" />
               </div>
             </button>
 
@@ -773,9 +795,9 @@ export function LaporanScreen({
               <span className="laporan-row-name">Belanja dari Kas Toko</span>
               <div className="laporan-row-value-group">
                 <span className="laporan-row-num muted">
-                  -Rp {new Intl.NumberFormat('id-ID').format(laporanAsOfEngine.purchasesFromSetoran)}
+                  <MoneyDisplay amount={laporanAsOfEngine.purchasesFromSetoran > 0 ? -laporanAsOfEngine.purchasesFromSetoran : 0} size="sm" privacyHidden={privacyHidden} />
                 </span>
-                <span className="laporan-row-info-hint" aria-hidden="true"><Info size={12} strokeWidth={2.5} /></span>
+                <ChevronRight size={14} className="laporan-row-chevron" aria-hidden="true" />
               </div>
             </button>
 
@@ -796,9 +818,9 @@ export function LaporanScreen({
               <span className="laporan-row-name bold">Sisa Kapasitas Belanja</span>
               <div className="laporan-row-value-group">
                 <span className={`laporan-row-num ${laporanAsOfEngine.sisaDanaBelanjaUntung < 0 ? 'red' : ''}`}>
-                  Rp {new Intl.NumberFormat('id-ID').format(laporanAsOfEngine.sisaDanaBelanjaUntung)}
+                  <MoneyDisplay amount={laporanAsOfEngine.sisaDanaBelanjaUntung} size="sm" privacyHidden={privacyHidden} />
                 </span>
-                <span className="laporan-row-info-hint" aria-hidden="true"><Info size={12} strokeWidth={2.5} /></span>
+                <ChevronRight size={14} className="laporan-row-chevron" aria-hidden="true" />
               </div>
             </button>
 
@@ -817,9 +839,9 @@ export function LaporanScreen({
               <span className="laporan-row-name" style={{ color: 'var(--muted)' }}>Belanja Uang Pribadi (Info)</span>
               <div className="laporan-row-value-group">
                 <span className="laporan-row-num muted">
-                  Rp {new Intl.NumberFormat('id-ID').format(laporanAsOfEngine.totalPurchases - laporanAsOfEngine.purchasesFromSetoran)}
+                  <MoneyDisplay amount={laporanAsOfEngine.totalPurchases - laporanAsOfEngine.purchasesFromSetoran} size="sm" privacyHidden={privacyHidden} />
                 </span>
-                <span className="laporan-row-info-hint" aria-hidden="true"><Info size={12} strokeWidth={2.5} /></span>
+                <ChevronRight size={14} className="laporan-row-chevron" aria-hidden="true" />
               </div>
             </button>
           </div>
