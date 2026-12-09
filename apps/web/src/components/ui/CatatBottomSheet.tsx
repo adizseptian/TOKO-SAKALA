@@ -684,9 +684,10 @@ export function CatatBottomSheet({
                           <span className="catat-all-cat-icon">
                             <Receipt size={17} aria-hidden="true" />
                           </span>
-                          <span>Baca Nota / Struk (Foto atau Teks WA)</span>
+                          <span>Baca Nota / Struk Belanja</span>
                         </span>
                         <span className="catat-all-cat-right">
+                          <span className="receipt-catat-badge">Kamera · Galeri</span>
                           <ChevronRight size={16} />
                         </span>
                       </button>

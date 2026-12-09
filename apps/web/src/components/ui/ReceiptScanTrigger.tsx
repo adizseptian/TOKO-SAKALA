@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Camera, ClipboardPaste, FileSpreadsheet, Image as ImageIcon, Loader2, ReceiptText, X } from 'lucide-react';
+import {
+  Camera,
+  Image as ImageIcon,
+  Loader2,
+  ReceiptText,
+  ShieldCheck,
+} from 'lucide-react';
 import { ResponsiveSheet } from '@/components/ResponsiveSheet';
-import { isSupportedReceiptDocumentFile } from '@/utils/documentToMarkdown';
 import type { ReceiptCatalogProduct } from '@/utils/receiptParser';
 import {
-  processReceiptDocumentSource,
   processReceiptImageSource,
-  processReceiptTextSource,
   type ReceiptProcessResult,
 } from '@/utils/receiptPipeline';
 
@@ -27,12 +30,9 @@ export function ReceiptScanTrigger({
 }: ReceiptScanTriggerProps) {
   const cameraInputRef = useRef<HTMLInputElement | null>(null);
   const galleryInputRef = useRef<HTMLInputElement | null>(null);
-  const documentInputRef = useRef<HTMLInputElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
 
-  const [showTextBox, setShowTextBox] = useState(false);
-  const [pastedText, setPastedText] = useState('');
   const [busyStage, setBusyStage] = useState<string | null>(null);
   const [showLiveCamera, setShowLiveCamera] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
@@ -93,7 +93,7 @@ export function ReceiptScanTrigger({
       })
       .catch(() => {
         if (!cancelled) {
-          setCameraError('Izin kamera belum aktif atau kamera tidak terdeteksi. Anda bisa memilih file nota secara manual.');
+          setCameraError('Izin kamera belum aktif atau kamera tidak terdeteksi. Anda bisa memilih foto nota dari galeri.');
         }
       });
 
@@ -105,15 +105,9 @@ export function ReceiptScanTrigger({
 
   const handleFileSelected = async (file: File | Blob | null) => {
     if (!file) return;
-    if ('name' in file && isSupportedReceiptDocumentFile(file)) {
-      await handleDocumentSelected(file);
-      return;
-    }
     setBusyStage('Menyiapkan foto nota...');
     try {
       const result = await processReceiptImageSource(file, catalog, setBusyStage);
-      setShowTextBox(false);
-      setPastedText('');
       onScanResult(result);
     } catch (error) {
       onError(error instanceof Error ? error.message : 'Gagal membaca foto nota. Coba ulangi atau input manual.');
@@ -124,21 +118,7 @@ export function ReceiptScanTrigger({
     }
   };
 
-  const handleDocumentSelected = async (file: File | Blob | null) => {
-    if (!file) return;
-    setBusyStage('Membaca dokumen faktur...');
-    try {
-      const result = await processReceiptDocumentSource(file, catalog, setBusyStage);
-      setShowTextBox(false);
-      setPastedText('');
-      onScanResult(result);
-    } catch (error) {
-      onError(error instanceof Error ? error.message : 'Gagal membaca file dokumen faktur.');
-    } finally {
-      setBusyStage(null);
-      if (documentInputRef.current) documentInputRef.current.value = '';
-    }
-  };
+  const isBusy = Boolean(busyStage);
 
   const handleDirectCameraClick = () => {
     if (disabled || isBusy) return;
@@ -164,7 +144,7 @@ export function ReceiptScanTrigger({
   const handleSnapLiveCamera = () => {
     const video = videoRef.current;
     if (!video || video.videoWidth <= 0 || video.videoHeight <= 0) {
-      onError('Kamera belum siap. Tunggu sejenak atau pilih foto dari file.');
+      onError('Kamera belum siap. Tunggu sejenak atau pilih foto dari galeri.');
       return;
     }
     const canvas = document.createElement('canvas');
@@ -193,28 +173,8 @@ export function ReceiptScanTrigger({
     );
   };
 
-  const handleParseText = async () => {
-    if (!pastedText.trim()) {
-      onError('Tempel teks nota atau pesan supplier terlebih dahulu.');
-      return;
-    }
-    setBusyStage('Membaca teks nota...');
-    try {
-      const result = await processReceiptTextSource(pastedText, catalog, setBusyStage);
-      setShowTextBox(false);
-      setPastedText('');
-      onScanResult(result);
-    } catch (error) {
-      onError(error instanceof Error ? error.message : 'Gagal memetakan teks nota.');
-    } finally {
-      setBusyStage(null);
-    }
-  };
-
-  const isBusy = Boolean(busyStage);
-
   return (
-    <div className={`receipt-trigger-card ${compact ? 'is-compact' : ''}`}>
+    <div className={`receipt-trigger-card ${compact ? 'is-compact' : 'is-studio'}`}>
       {/* Dedicated native rear-camera capture input */}
       <input
         ref={cameraInputRef}
@@ -242,115 +202,101 @@ export function ReceiptScanTrigger({
         }}
       />
 
-      {/* 0-Token Document picker input (Excel, CSV, digital PDF, Word) */}
-      <input
-        ref={documentInputRef}
-        type="file"
-        accept=".xlsx,.xls,.csv,.tsv,.pdf,.docx,application/pdf,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-        className="sr-only"
-        aria-label="Pilih file faktur Excel, PDF, atau Word"
-        onChange={(e) => {
-          const picked = e.target.files?.[0] ?? null;
-          void handleDocumentSelected(picked);
-        }}
-      />
+      {compact ? (
+        <div className="receipt-compact-stack">
+          <div className="receipt-compact-head">
+            <div className="receipt-compact-brand">
+              <span className="receipt-trigger-icon is-compact" aria-hidden="true">
+                <ReceiptText size={14} strokeWidth={2.2} />
+              </span>
+              <strong className="receipt-trigger-title">Isi dari Nota / Struk</strong>
+            </div>
 
-      <div className="receipt-trigger-head">
-        <div className="receipt-trigger-title-wrap">
-          <span className="receipt-trigger-icon" aria-hidden="true">
-            <ReceiptText size={16} />
-          </span>
-          <div>
-            <strong className="receipt-trigger-title">Isi dari Nota / Struk</strong>
-            <p className="receipt-trigger-sub">
-              Foto nota atau dokumen hanya diproses sementara di memori lalu langsung dibuang.
-            </p>
+            <span className="receipt-compact-meta">
+              <ShieldCheck size={12} aria-hidden="true" />
+              <span>
+                <span className="receipt-ram-prefix">RAM · </span>Auto-Hapus
+              </span>
+            </span>
           </div>
-        </div>
-      </div>
 
-      {busyStage ? (
-        <div className="receipt-busy-banner" role="status" aria-live="polite">
-          <Loader2 size={16} className="receipt-spin-icon" aria-hidden="true" />
-          <span>{busyStage}</span>
+          {busyStage ? (
+            <div className="receipt-busy-banner is-compact" role="status" aria-live="polite">
+              <Loader2 size={15} className="receipt-spin-icon" aria-hidden="true" />
+              <span>{busyStage}</span>
+            </div>
+          ) : (
+            <div className="receipt-compact-actions" role="group" aria-label="Pilih sumber foto nota">
+              <button
+                type="button"
+                className="receipt-pill-btn is-camera"
+                aria-label="Foto Kamera"
+                disabled={disabled || isBusy}
+                onClick={handleDirectCameraClick}
+              >
+                <Camera size={15} strokeWidth={2.2} aria-hidden="true" />
+                <span>Foto Kamera</span>
+              </button>
+              <button
+                type="button"
+                className="receipt-pill-btn"
+                aria-label="Pilih Galeri"
+                disabled={disabled || isBusy}
+                onClick={() => galleryInputRef.current?.click()}
+              >
+                <ImageIcon size={15} strokeWidth={2.1} aria-hidden="true" />
+                <span>Pilih Galeri</span>
+              </button>
+            </div>
+          )}
         </div>
       ) : (
-        <div className="receipt-trigger-actions-stack">
-          <div className="receipt-trigger-actions">
-            <button
-              type="button"
-              className="btn btn-primary receipt-trigger-btn"
-              disabled={disabled || isBusy}
-              onClick={handleDirectCameraClick}
-            >
-              <Camera size={16} aria-hidden="true" />
-              <span>Foto Kamera</span>
-            </button>
-            <button
-              type="button"
-              className="btn btn-paper receipt-trigger-btn"
-              disabled={disabled || isBusy}
-              onClick={() => galleryInputRef.current?.click()}
-            >
-              <ImageIcon size={16} aria-hidden="true" />
-              <span>Pilih Galeri</span>
-            </button>
+        <div className="receipt-studio-hero">
+          <div className="receipt-studio-top">
+            <span className="receipt-studio-eyebrow">
+              <ReceiptText size={14} aria-hidden="true" />
+              <span>Isi dari Nota / Struk</span>
+            </span>
+            <span className="receipt-studio-ram-pill">
+              <ShieldCheck size={12} aria-hidden="true" />
+              <span>RAM · Auto-Hapus</span>
+            </span>
           </div>
-          <div className="receipt-trigger-actions">
-            <button
-              type="button"
-              className={`btn btn-paper receipt-trigger-btn is-paste ${showTextBox ? 'is-active' : ''}`}
-              disabled={disabled || isBusy}
-              aria-expanded={showTextBox}
-              onClick={() => setShowTextBox((prev) => !prev)}
-            >
-              <ClipboardPaste size={16} aria-hidden="true" />
-              <span>Tempel Teks / WA</span>
-            </button>
-            <button
-              type="button"
-              className="btn btn-paper receipt-trigger-btn"
-              disabled={disabled || isBusy}
-              onClick={() => documentInputRef.current?.click()}
-            >
-              <FileSpreadsheet size={16} aria-hidden="true" />
-              <span>File Excel / PDF / Word</span>
-            </button>
-          </div>
-        </div>
-      )}
 
-      {showTextBox && !isBusy && (
-        <div className="receipt-paste-box">
-          <div className="receipt-paste-head">
-            <label htmlFor="receipt-paste-textarea" className="receipt-paste-label">
-              Tempel teks nota / rincian WhatsApp supplier
-            </label>
-            <button
-              type="button"
-              className="receipt-paste-close"
-              aria-label="Tutup kolom tempel teks nota"
-              onClick={() => setShowTextBox(false)}
-            >
-              <X size={15} />
-            </button>
+          <div className="receipt-studio-body">
+            <h3 className="receipt-studio-headline">Foto Nota atau Struk Belanja</h3>
+            <p className="receipt-studio-desc">
+              Foto struk thermal, bon kontan, atau galeri dibaca otomatis ke keranjang belanja, lalu langsung dihapus dari memori.
+            </p>
           </div>
-          <textarea
-            id="receipt-paste-textarea"
-            rows={4}
-            className="field-input receipt-paste-textarea"
-            placeholder={'Contoh:\nToko Grosir Maju\nMIE GRG 2 DS @112.000 = 224.000\nKopi Kapal Api 3 rcg @12rb'}
-            value={pastedText}
-            onChange={(e) => setPastedText(e.target.value)}
-          />
-          <button
-            type="button"
-            className="btn btn-primary receipt-paste-submit"
-            disabled={disabled || !pastedText.trim()}
-            onClick={() => void handleParseText()}
-          >
-            Proses Teks Nota
-          </button>
+
+          {busyStage ? (
+            <div className="receipt-studio-busy" role="status" aria-live="polite">
+              <Loader2 size={16} className="receipt-spin-icon" aria-hidden="true" />
+              <span>{busyStage}</span>
+            </div>
+          ) : (
+            <div className="receipt-studio-actions">
+              <button
+                type="button"
+                className="receipt-studio-primary-btn"
+                disabled={disabled || isBusy}
+                onClick={handleDirectCameraClick}
+              >
+                <Camera size={17} strokeWidth={2.2} aria-hidden="true" />
+                <span>Foto Kamera</span>
+              </button>
+              <button
+                type="button"
+                className="receipt-studio-secondary-btn"
+                disabled={disabled || isBusy}
+                onClick={() => galleryInputRef.current?.click()}
+              >
+                <ImageIcon size={17} strokeWidth={2.1} aria-hidden="true" />
+                <span>Pilih Galeri</span>
+              </button>
+            </div>
+          )}
         </div>
       )}
 
@@ -393,7 +339,12 @@ export function ReceiptScanTrigger({
                   muted
                   className="receipt-camera-video"
                 />
-                <div className="receipt-camera-guide" aria-hidden="true" />
+                <div className="receipt-camera-guide" aria-hidden="true">
+                  <span className="receipt-camera-corner is-tl" />
+                  <span className="receipt-camera-corner is-tr" />
+                  <span className="receipt-camera-corner is-bl" />
+                  <span className="receipt-camera-corner is-br" />
+                </div>
               </div>
               <div className="receipt-camera-controls">
                 <button

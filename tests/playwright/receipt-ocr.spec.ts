@@ -15,7 +15,13 @@ interface StoredMockEvent {
 const SAMPLE_PNG_BASE64 =
   "iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEklEQVR42mP8z8AARAwMjIwgAA8JAQHBm/4GAAAAAElFTkSuQmCC";
 
-async function setupAuthenticatedMockStore(page: Page, capturedBatches: Array<Record<string, unknown>>) {
+type ImageOcrScenario = "single_teh" | "multi_sanity" | "chitato_edit" | "shorthand_bonus";
+
+async function setupAuthenticatedMockStore(
+  page: Page,
+  capturedBatches: Array<Record<string, unknown>>,
+  getScenario: () => ImageOcrScenario = () => "single_teh",
+) {
   let currentSeq = 1;
   const events: StoredMockEvent[] = [
     {
@@ -105,28 +111,40 @@ async function setupAuthenticatedMockStore(page: Page, capturedBatches: Array<Re
   });
 
   await page.route("**/api/receipt-ocr", async (route) => {
-    const req = route.request();
-    const payload = req.postDataJSON() as { mode: "image" | "text"; text?: string };
-    if (payload.mode === "image") {
+    const scenario = getScenario();
+
+    if (scenario === "multi_sanity") {
       await route.fulfill({
         status: 200,
         contentType: "application/json",
         body: JSON.stringify({
           provider: "gemini",
-          supplierName: "Agen Berkah Jaya",
+          supplierName: "Toko Grosir Maju",
           receiptDate: "2026-12-08",
-          grandTotal: 75_000,
+          grandTotal: 248_000,
           items: [
             {
-              rawName: "Teh Pucuk Harum 1 dus",
-              cleanName: "Teh Pucuk Harum",
-              suggestedCategory: "Minuman",
+              rawName: "Indomie Goreng 2 dsn @112.000 = 230.000",
+              cleanName: "Indomie Goreng",
+              suggestedCategory: "Makanan",
               packagingUnit: "Dus",
+              jumlahKemasanDibeli: 2,
+              isiPerKemasanPcs: 40,
+              isPackSizeExplicit: true,
+              modalPerKemasan: 112_000,
+              rowSubtotal: 230_000,
+              confidence: "MEDIUM",
+            },
+            {
+              rawName: "Chitato Sapi Panggang 1 rcg @18.000 = 18.000",
+              cleanName: "Chitato Sapi Panggang",
+              suggestedCategory: "Snack",
+              packagingUnit: "Renceng",
               jumlahKemasanDibeli: 1,
-              isiPerKemasanPcs: null,
-              isPackSizeExplicit: false,
-              modalPerKemasan: 75_000,
-              rowSubtotal: 75_000,
+              isiPerKemasanPcs: 10,
+              isPackSizeExplicit: true,
+              modalPerKemasan: 18_000,
+              rowSubtotal: 18_000,
               confidence: "HIGH",
             },
           ],
@@ -135,27 +153,113 @@ async function setupAuthenticatedMockStore(page: Page, capturedBatches: Array<Re
       return;
     }
 
-    // Trigger Layer 2 local parser for text mode just like unconfigured Gemini fallback
+    if (scenario === "chitato_edit") {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          provider: "gemini",
+          supplierName: "Agen Sembako Nusantara",
+          receiptDate: "2026-12-08",
+          grandTotal: 37_000,
+          items: [
+            {
+              rawName: "Chitato Keju 2 rcg @18.500",
+              cleanName: "Chitato Keju",
+              suggestedCategory: "Snack",
+              packagingUnit: "Renceng",
+              jumlahKemasanDibeli: 2,
+              isiPerKemasanPcs: 10,
+              isPackSizeExplicit: true,
+              modalPerKemasan: 18_500,
+              rowSubtotal: 37_000,
+              confidence: "HIGH",
+            },
+          ],
+        }),
+      });
+      return;
+    }
+
+    if (scenario === "shorthand_bonus") {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          provider: "gemini",
+          supplierName: "Agen Grosir Sejahtera",
+          receiptDate: "2026-12-08",
+          grandTotal: 224_000,
+          items: [
+            {
+              rawName: "INDM GRG 2 dsn @ 112 = 224",
+              cleanName: "Indomie Goreng",
+              suggestedCategory: "Makanan",
+              packagingUnit: "Dus",
+              jumlahKemasanDibeli: 2,
+              isiPerKemasanPcs: 40,
+              isPackSizeExplicit: true,
+              modalPerKemasan: 112,
+              rowSubtotal: 224,
+              confidence: "MEDIUM",
+            },
+            {
+              rawName: "Aqua 600ml 1 dsn F.O.C",
+              cleanName: "Aqua 600ml",
+              suggestedCategory: "Minuman",
+              packagingUnit: "Dus",
+              jumlahKemasanDibeli: 1,
+              isiPerKemasanPcs: 24,
+              isPackSizeExplicit: true,
+              modalPerKemasan: 0,
+              rowSubtotal: 0,
+              isFreeBonus: true,
+              confidence: "HIGH",
+            },
+          ],
+        }),
+      });
+      return;
+    }
+
     await route.fulfill({
-      status: 503,
+      status: 200,
       contentType: "application/json",
-      body: JSON.stringify({ ok: false, error: "GEMINI_API_KEY_NOT_CONFIGURED" }),
+      body: JSON.stringify({
+        provider: "gemini",
+        supplierName: "Agen Berkah Jaya",
+        receiptDate: "2026-12-08",
+        grandTotal: 75_000,
+        items: [
+          {
+            rawName: "Teh Pucuk Harum 1 dus",
+            cleanName: "Teh Pucuk Harum",
+            suggestedCategory: "Minuman",
+            packagingUnit: "Dus",
+            jumlahKemasanDibeli: 1,
+            isiPerKemasanPcs: null,
+            isPackSizeExplicit: false,
+            modalPerKemasan: 75_000,
+            rowSubtotal: 75_000,
+            confidence: "HIGH",
+          },
+        ],
+      }),
     });
   });
 }
 
 test.describe("TOKO SAKALA Baca Nota / Receipt OCR E2E", () => {
-  test("Catat -> Baca Nota WA fallback parser + math sanity + atomic save without binary data", async ({ page }) => {
+  test("Catat -> Baca Nota foto galeri + math sanity + atomic save without binary data", async ({ page }) => {
     const consoleErrors: string[] = [];
     const pageErrors: string[] = [];
     const capturedBatches: Array<Record<string, unknown>> = [];
+    const scenario: ImageOcrScenario = "multi_sanity";
 
     page.on("console", (msg) => {
       if (msg.type() !== "error") return;
       const text = msg.text();
-      if (text.includes("websocket") || text.includes("WebSocket") || text.includes("503 (Service Unavailable)")) {
-        return;
-      }
+      if (text.includes("websocket") || text.includes("WebSocket")) return;
       consoleErrors.push(text);
     });
     page.on("pageerror", (err) => {
@@ -163,7 +267,7 @@ test.describe("TOKO SAKALA Baca Nota / Receipt OCR E2E", () => {
       pageErrors.push(err.message);
     });
 
-    await setupAuthenticatedMockStore(page, capturedBatches);
+    await setupAuthenticatedMockStore(page, capturedBatches, () => scenario);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
 
@@ -173,19 +277,22 @@ test.describe("TOKO SAKALA Baca Nota / Receipt OCR E2E", () => {
     await page.getByRole("button", { name: /Baca Nota \/ Struk/ }).click();
 
     await expect(page.getByRole("heading", { name: "Baca Nota / Struk Belanja" })).toBeVisible();
-    await page.getByRole("button", { name: "Tempel Teks / WA" }).click();
-    await page.getByLabel("Tempel teks nota / rincian WhatsApp supplier").fill(
-      [
-        "Toko Grosir Maju",
-        "Indomie Goreng 2 dsn @112.000 = 230.000",
-        "Chitato Sapi Panggang 1 rcg @18.000 = 18.000",
-        "Total: Rp 248.000",
-      ].join("\n"),
-    );
-    await page.getByRole("button", { name: "Proses Teks Nota" }).click();
+    await expect(page.getByRole("heading", { name: "Foto Nota atau Struk Belanja" })).toBeVisible();
+
+    // Verify WA text & Excel/PDF upload options were completely removed
+    await expect(page.getByRole("button", { name: /Tempel Teks/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /Excel|PDF|Word/ })).toHaveCount(0);
+
+    // Upload receipt via gallery picker -> hits mocked multi-item OCR response with math mismatch
+    const galleryInput = page.getByLabel("Pilih atau foto nota belanja");
+    await galleryInput.setInputFiles({
+      name: "nota-grosir.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(SAMPLE_PNG_BASE64, "base64"),
+    });
 
     await expect(page.getByRole("heading", { name: "Tinjauan & Edit Nota Belanja" })).toBeVisible();
-    await expect(page.getByText("Pembaca Offline").first()).toBeVisible();
+    await expect(page.getByText("AI Gemini").first()).toBeVisible();
     await expect(page.getByText("Periksa angka").first()).toBeVisible();
 
     // Select mandatory source money
@@ -210,27 +317,25 @@ test.describe("TOKO SAKALA Baca Nota / Receipt OCR E2E", () => {
     expect(pageErrors).toEqual([]);
   });
 
-  test("P1 & P2: SearchableCombobox Restock sync, duplicate warning inline, dan editable supplier/tanggal nota", async ({ page }) => {
+  test("SearchableCombobox Restock sync, duplicate warning inline, dan editable supplier/tanggal nota", async ({ page }) => {
     const capturedBatches: Array<Record<string, unknown>> = [];
-    await setupAuthenticatedMockStore(page, capturedBatches);
+    let scenario: ImageOcrScenario = "chitato_edit";
+    await setupAuthenticatedMockStore(page, capturedBatches, () => scenario);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
 
-    // 1. Buka Baca Nota -> Tempel teks format ringkas 2x112000 & @18.5k
+    // 1. Buka Baca Nota -> Pilih Galeri (1 item baru Chitato Keju)
     await page.getByRole("button", { name: "Catat" }).click();
     await page.getByRole("button", { name: /Baca Nota \/ Struk/ }).click();
-    await page.getByRole("button", { name: "Tempel Teks / WA" }).click();
-    await page.getByLabel("Tempel teks nota / rincian WhatsApp supplier").fill(
-      [
-        "Agen Sembako Nusantara",
-        "Chitato Keju 2x18.5k",
-      ].join("\n"),
-    );
-    await page.getByRole("button", { name: "Proses Teks Nota" }).click();
+    const galleryInput = page.getByLabel("Pilih atau foto nota belanja");
+    await galleryInput.setInputFiles({
+      name: "nota-chitato.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(SAMPLE_PNG_BASE64, "base64"),
+    });
 
     await expect(page.getByRole("heading", { name: "Tinjauan & Edit Nota Belanja" })).toBeVisible();
-    await expect(page.getByText("Pembaca Offline").first()).toBeVisible();
-    // Verifikasi hasil parsing 2x18.5k -> qty 2, modal Rp 18.500, nama bersih tanpa "2"
+    await expect(page.getByText("AI Gemini").first()).toBeVisible();
     await expect(page.locator("input[id^='rcpt-name-']").first()).toHaveValue("Chitato Keju");
     await expect(page.locator("input[id^='rcpt-cost-']").first()).toHaveValue("Rp 18.500");
 
@@ -256,6 +361,7 @@ test.describe("TOKO SAKALA Baca Nota / Receipt OCR E2E", () => {
     await page.getByRole("button", { name: "Tutup", exact: true }).click();
 
     // 3. Buka Tambah Produk Baru -> Foto nota -> Verifikasi AI Gemini badge + Supplier & Tanggal Nota bisa diedit
+    scenario = "single_teh";
     await page.getByRole("button", { name: "Catat" }).click();
     await page.getByRole("button", { name: "Produk Baru" }).click();
     await expect(page.getByRole("heading", { name: "Tambah Produk Baru" })).toBeVisible();
@@ -286,9 +392,9 @@ test.describe("TOKO SAKALA Baca Nota / Receipt OCR E2E", () => {
     expect(savedText).toContain("2026-12-07");
   });
 
-  test("Tambah Produk Baru -> Isi dari Nota foto (WebP RAM-only + Buang + responsive widths)", async ({ page }) => {
+  test("Tambah Produk Baru -> Isi dari Nota foto (compact split bar, WebP RAM-only, Buang, responsive widths)", async ({ page }) => {
     const capturedBatches: Array<Record<string, unknown>> = [];
-    await setupAuthenticatedMockStore(page, capturedBatches);
+    await setupAuthenticatedMockStore(page, capturedBatches, () => "single_teh");
     await page.setViewportSize({ width: 320, height: 740 });
     await page.goto("/");
 
@@ -298,6 +404,10 @@ test.describe("TOKO SAKALA Baca Nota / Receipt OCR E2E", () => {
 
     await expect(page.getByRole("heading", { name: "Tambah Produk Baru" })).toBeVisible();
     await expect(page.getByText("Isi dari Nota / Struk")).toBeVisible();
+
+    // Verify WA & Excel/PDF controls do not exist
+    await expect(page.getByRole("button", { name: /Tempel Teks/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /Excel|PDF|Word/ })).toHaveCount(0);
 
     // Verify dedicated rear camera input uses capture="environment" while gallery input does not
     const cameraInput = page.getByLabel("Ambil foto nota langsung dari kamera");
@@ -330,59 +440,69 @@ test.describe("TOKO SAKALA Baca Nota / Receipt OCR E2E", () => {
     await page.getByRole("button", { name: "Buang foto nota sementara" }).click();
     await expect(page.getByText(/Foto Sementara/)).toHaveCount(0);
 
-    // Check responsive geometry & 44px touch targets across all 7 required widths while sheet is open
-    for (const width of [320, 360, 390, 430, 768, 1024, 1440]) {
+    // Check compact bento header + symmetrical 50/50 CTA strip across all widths (including 360 & 375 Android sizes)
+    for (const width of [320, 360, 375, 390, 430, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 844 });
       const metrics = await page.evaluate(() => {
         const overflow = document.documentElement.scrollWidth - window.innerWidth;
-        const pasteBtn = Array.from(document.querySelectorAll("button")).find((b) =>
-          b.textContent?.includes("Tempel Teks / WA"),
-        );
-        const pasteBox = pasteBtn?.getBoundingClientRect();
+        const card = document.querySelector(".receipt-trigger-card.is-compact");
+        const title = document.querySelector(".receipt-trigger-title");
+        const meta = document.querySelector(".receipt-compact-meta");
+        const camBtn = document.querySelector('button[aria-label="Foto Kamera"]');
+        const galBtn = document.querySelector('button[aria-label="Pilih Galeri"]');
+        const titleRect = title?.getBoundingClientRect();
+        const metaRect = meta?.getBoundingClientRect();
+        const headGap = titleRect && metaRect ? metaRect.left - titleRect.right : 0;
+        const titleTruncated = title ? title.scrollWidth > title.clientWidth + 1 : false;
         const backdropUsed = Array.from(document.querySelectorAll("*")).some((el) => {
           const style = getComputedStyle(el);
           return style.backdropFilter !== "none" && style.backdropFilter !== "";
         });
         return {
           overflow,
-          btnHeight: pasteBox?.height ?? 0,
+          cardHeight: card?.getBoundingClientRect().height ?? 0,
+          camHeight: camBtn?.getBoundingClientRect().height ?? 0,
+          galHeight: galBtn?.getBoundingClientRect().height ?? 0,
+          headGap,
+          titleTruncated,
           backdropUsed,
         };
       });
       expect(metrics.overflow, `horizontal overflow at ${width}px`).toBeLessThanOrEqual(0);
-      expect(metrics.btnHeight, `button height at ${width}px`).toBeGreaterThanOrEqual(44);
+      expect(metrics.titleTruncated, `title truncated at ${width}px`).toBe(false);
+      expect(metrics.headGap, `header gap at ${width}px`).toBeGreaterThanOrEqual(8);
+      expect(metrics.camHeight, `camera pill height at ${width}px`).toBeGreaterThanOrEqual(44);
+      expect(metrics.galHeight, `gallery pill height at ${width}px`).toBeGreaterThanOrEqual(44);
+      expect(metrics.cardHeight, `compact card height at ${width}px`).toBeLessThanOrEqual(106);
       expect(metrics.backdropUsed, `backdrop-filter prohibition at ${width}px`).toBe(false);
     }
   });
 
-  test("Master Upgrade: File Excel/CSV 0-token upload, shorthand Kalikan x1.000 button, dan Barang bonus Rp 0", async ({ page }) => {
+  test("Input Nota Manual Tanpa Scan, shorthand Kalikan x1.000 button, dan Barang bonus Rp 0", async ({ page }) => {
     const capturedBatches: Array<Record<string, unknown>> = [];
-    await setupAuthenticatedMockStore(page, capturedBatches);
+    const scenario: ImageOcrScenario = "shorthand_bonus";
+    await setupAuthenticatedMockStore(page, capturedBatches, () => scenario);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
 
+    // 1. Uji tombol Input Nota Manual Tanpa Scan dulu
     await page.getByRole("button", { name: "Catat" }).click();
     await page.getByRole("button", { name: /Baca Nota \/ Struk/ }).click();
     await expect(page.getByRole("heading", { name: "Baca Nota / Struk Belanja" })).toBeVisible();
+    await page.getByRole("button", { name: "Input Nota Manual Tanpa Scan" }).click();
+    await expect(page.getByRole("heading", { name: "Tinjauan & Edit Nota Belanja" })).toBeVisible();
+    await expect(page.getByText("Input Manual").first()).toBeVisible();
 
-    // Unggah dokumen CSV 0-token langsung (tanpa panggilan API cloud)
-    const docInput = page.getByLabel("Pilih file faktur Excel, PDF, atau Word");
-    await docInput.setInputFiles({
-      name: "nota-agen.csv",
-      mimeType: "text/csv",
-      buffer: Buffer.from(
-        [
-          "Agen Grosir Sejahtera",
-          "INDM GRG,2 dsn,@ 112,224",
-          "Aqua 600ml,1 dsn,F.O.C",
-        ].join("\n"),
-        "utf8",
-      ),
+    // 2. Uji rescan via Pilih Galeri untuk skenario shorthand < 500 + barang bonus F.O.C
+    const galleryInput = page.getByLabel("Pilih atau foto nota belanja");
+    await galleryInput.setInputFiles({
+      name: "nota-agen.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(SAMPLE_PNG_BASE64, "base64"),
     });
 
-    await expect(page.getByRole("heading", { name: "Tinjauan & Edit Nota Belanja" })).toBeVisible();
-    await expect(page.getByText("Pembaca Offline").first()).toBeVisible();
-    await expect(page.locator("input[id^='rcpt-name-']").first()).toHaveValue("Indomie Goreng");
+    await expect(page.getByRole("button", { name: /Pilih Produk Katalog baris 1/ })).toContainText("Indomie Goreng");
+    await expect(page.locator("input[id^='rcpt-name-']").first()).toHaveValue("Aqua 600ml");
 
     // Verifikasi shorthand < 500 memunculkan tombol 1-tap Kalikan x 1.000
     const thousandsBtn = page.getByRole("button", { name: "Kalikan × 1.000" });

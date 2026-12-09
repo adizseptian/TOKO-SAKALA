@@ -6,6 +6,8 @@
   --ink: #111827;
   --muted: #3f4e63;
   --brand-primary: #064e3b;
+  --brand-accent: #d99b26;
+  --brand-tint: #e7f5ef;
   --brand-tint-text: #064e3b;
   --cta-accent: #064e3b;
   --cta-fg: #ffffff;
@@ -14,6 +16,8 @@
   --surface-inset: #e8e2d6;
   --border-hairline: rgba(15, 23, 42, 0.06);
   --border-soft: rgba(15, 23, 42, 0.14);
+  --canvas-ambient-a: rgba(6, 78, 59, 0.085);
+  --canvas-ambient-b: rgba(217, 155, 38, 0.08);
   --red: #be123c;
   --shadow-lg: 0 18px 36px -12px rgba(15, 23, 42, 0.18), 0 4px 10px rgba(15, 23, 42, 0.06);
   --font: "Plus Jakarta Sans", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -25,6 +29,8 @@
   --ink: #241703;
   --muted: #4a3412;
   --brand-primary: #0f4c4c;
+  --brand-accent: #df9b24;
+  --brand-tint: #e6f1f1;
   --brand-tint-text: #0f4c4c;
   --cta-accent: #0f4c4c;
   --cta-fg: #ffffff;
@@ -33,6 +39,8 @@
   --surface-inset: #ebe2d2;
   --border-hairline: rgba(36, 23, 3, 0.07);
   --border-soft: rgba(36, 23, 3, 0.16);
+  --canvas-ambient-a: rgba(223, 155, 36, 0.1);
+  --canvas-ambient-b: rgba(15, 76, 76, 0.065);
 }
 
 [data-theme="amethyst"] {
@@ -41,6 +49,8 @@
   --ink: #18142b;
   --muted: #3d375c;
   --brand-primary: #5b38f5;
+  --brand-accent: #10b981;
+  --brand-tint: #eeebfa;
   --brand-tint-text: #4d28db;
   --cta-accent: #5b38f5;
   --cta-fg: #ffffff;
@@ -49,6 +59,8 @@
   --surface-inset: #e2ddf5;
   --border-hairline: rgba(24, 20, 43, 0.06);
   --border-soft: rgba(24, 20, 43, 0.14);
+  --canvas-ambient-a: rgba(91, 56, 245, 0.085);
+  --canvas-ambient-b: rgba(16, 185, 129, 0.065);
 }
 
 [data-theme="obsidian"],
@@ -60,6 +72,8 @@
   --ink: #f8fafc;
   --muted: #cbd5e1;
   --brand-primary: #e5a93b;
+  --brand-accent: #10b981;
+  --brand-tint: #241d11;
   --brand-tint-text: #fcd34d;
   --cta-accent: #e5a93b;
   --cta-fg: #140f03;
@@ -68,6 +82,8 @@
   --surface-inset: #232c3d;
   --border-hairline: rgba(255, 255, 255, 0.08);
   --border-soft: rgba(255, 255, 255, 0.16);
+  --canvas-ambient-a: rgba(229, 169, 59, 0.09);
+  --canvas-ambient-b: rgba(16, 185, 129, 0.065);
 }
 
 html,
@@ -334,3 +350,291 @@ body {
   outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
 }
+
+/* ============================================================================
+   TOKO SAKALA Splash Screen (Store Goods Doodle + Centered Brand Spotlight)
+   ============================================================================ */
+
+.sakala-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 40000;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--bg-canvas);
+  color: var(--ink);
+  font-family: var(--font);
+  padding: max(20px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
+  box-sizing: border-box;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  --doodle-opacity: 0.21;
+  --spotlight-rx: 215px;
+  --spotlight-ry: 215px;
+}
+
+.sakala-splash[data-theme="obsidian"],
+.sakala-splash[data-theme="dark"] {
+  --doodle-opacity: 0.26;
+}
+
+.sakala-splash.is-leaving {
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(1.018);
+  transition:
+    opacity 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sakala-splash-doodle {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  color: var(--brand-primary);
+  opacity: var(--doodle-opacity);
+  -webkit-mask-image: radial-gradient(
+    ellipse var(--spotlight-rx) var(--spotlight-ry) at 50% 49%,
+    rgba(0, 0, 0, 0) 0%,
+    rgba(0, 0, 0, 0) 58%,
+    rgba(0, 0, 0, 0.45) 80%,
+    #000 100%
+  );
+  mask-image: radial-gradient(
+    ellipse var(--spotlight-rx) var(--spotlight-ry) at 50% 49%,
+    rgba(0, 0, 0, 0) 0%,
+    rgba(0, 0, 0, 0) 58%,
+    rgba(0, 0, 0, 0.45) 80%,
+    #000 100%
+  );
+  animation: sakala-splash-doodle-in 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.sakala-splash-spotlight {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse var(--spotlight-rx) var(--spotlight-ry) at 50% 49%,
+    var(--canvas-ambient-a) 0%,
+    var(--canvas-ambient-b) 42%,
+    transparent 78%
+  );
+}
+
+.sakala-splash-center {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  max-width: 340px;
+  width: 100%;
+  padding: 0 8px;
+  box-sizing: border-box;
+}
+
+.sakala-splash-emblem-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 112px;
+  height: 112px;
+  margin-bottom: 18px;
+  animation: sakala-splash-crest-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.sakala-splash-halo {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  border: 1px solid var(--border-soft);
+  background: radial-gradient(circle, var(--brand-tint) 0%, transparent 72%);
+  animation: sakala-splash-halo-breathe 2.6s ease-in-out infinite;
+}
+
+.sakala-splash-crest {
+  position: relative;
+  z-index: 1;
+  display: block;
+  border-radius: 999px;
+  box-shadow:
+    0 18px 34px -10px rgba(15, 23, 42, 0.24),
+    0 4px 10px rgba(15, 23, 42, 0.08);
+}
+
+.sakala-splash-wordmark {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: sakala-splash-wordmark-in 420ms cubic-bezier(0.22, 1, 0.36, 1) 70ms both;
+}
+
+.sakala-splash-kicker-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.sakala-splash-rule {
+  width: 22px;
+  height: 1.5px;
+  border-radius: 999px;
+  background: var(--brand-accent);
+  opacity: 0.78;
+}
+
+.sakala-splash-kicker {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.34em;
+  padding-left: 0.34em;
+  text-transform: uppercase;
+  color: var(--brand-tint-text);
+  line-height: 1;
+}
+
+.sakala-splash-title {
+  margin: 0;
+  font-size: clamp(26px, 7.2vw, 34px);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: var(--ink);
+  line-height: 1.04;
+}
+
+.sakala-splash-subtitle {
+  margin: 8px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  line-height: 1.45;
+  letter-spacing: 0.005em;
+}
+
+.sakala-splash-progress-track {
+  margin-top: 24px;
+  width: 132px;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--surface-inset);
+  overflow: hidden;
+}
+
+.sakala-splash-progress-bar {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--brand-primary), var(--brand-accent));
+  transform-origin: left center;
+  animation: sakala-splash-progress 760ms cubic-bezier(0.22, 1, 0.36, 1) 60ms both;
+}
+
+@media (min-width: 768px) {
+  .sakala-splash {
+    --spotlight-rx: 300px;
+    --spotlight-ry: 240px;
+  }
+}
+
+@media (max-width: 360px) {
+  .sakala-splash {
+    --spotlight-rx: 192px;
+    --spotlight-ry: 196px;
+  }
+
+  .sakala-splash-emblem-stage {
+    width: 102px;
+    height: 102px;
+    margin-bottom: 14px;
+  }
+
+  .sakala-splash-subtitle {
+    font-size: 12px;
+  }
+
+  .sakala-splash-progress-track {
+    margin-top: 20px;
+  }
+}
+
+@keyframes sakala-splash-doodle-in {
+  from {
+    opacity: 0;
+    transform: scale(1.03);
+  }
+  to {
+    opacity: var(--doodle-opacity, 0.21);
+    transform: scale(1);
+  }
+}
+
+@keyframes sakala-splash-crest-in {
+  from {
+    opacity: 0;
+    transform: scale(0.88) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes sakala-splash-halo-breathe {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.05);
+  }
+}
+
+@keyframes sakala-splash-wordmark-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sakala-splash-progress {
+  from {
+    transform: scaleX(0.08);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sakala-splash-doodle,
+  .sakala-splash-emblem-stage,
+  .sakala-splash-halo,
+  .sakala-splash-wordmark {
+    animation: none;
+  }
+
+  .sakala-splash-progress-bar {
+    animation: none;
+    transform: scaleX(1);
+  }
+
+  .sakala-splash.is-leaving {
+    transform: none;
+    transition: opacity 60ms linear;
+  }
+}
+

@@ -42,4 +42,23 @@ test.describe("TOKO SAKALA owner access shell", () => {
       await page.screenshot({ path: testInfo.outputPath(`owner-access-${width}.png`), fullPage: true });
     }
   });
+
+  test("renders store doodle splash screen with centered focal lockup and dismisses cleanly", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+
+    const splash = page.locator(".sakala-splash");
+    await expect(splash).toBeVisible();
+    await expect(splash.locator("pattern")).toHaveCount(1);
+    await expect(splash.getByRole("heading", { name: "SAKALA" })).toBeVisible();
+    await expect(splash.getByText("Pencatatan Toko Modern")).toBeVisible();
+
+    const backdropFilter = await splash.evaluate((el) => getComputedStyle(el).backdropFilter);
+    expect(backdropFilter === "none" || backdropFilter === "").toBe(true);
+
+    // Tap/click anywhere skips splash cleanly and exposes interactive auth dialog
+    await splash.click();
+    await expect(splash).toBeHidden({ timeout: 2000 });
+    await expect(page.getByRole("heading", { name: "Akses Pemilik TOKO SAKALA" })).toBeVisible();
+  });
 });

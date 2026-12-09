@@ -372,7 +372,7 @@ export function ReceiptReviewSheet({
       description={
         draft
           ? 'Semua hasil scan dapat diedit manual penuh sebelum masuk katalog dan kas toko.'
-          : 'Foto nota atau tempel rincian belanja WA — data foto otomatis dibuang dari memori setelah selesai.'
+          : 'Foto nota atau pilih dari galeri — foto otomatis dihapus dari memori setelah selesai.'
       }
       snapPoints={[0.92, 0.98]}
       zIndex={12050}

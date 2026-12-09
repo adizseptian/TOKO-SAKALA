@@ -292,9 +292,10 @@ export function ProductModals({
           };
 
           return (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               {!editingProductId && onReceiptScanInAddProduct && (
                 <ReceiptScanTrigger
+                  compact
                   catalog={catalogList}
                   disabled={npActionDisabled}
                   onScanResult={onReceiptScanInAddProduct}
