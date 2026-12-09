@@ -15,7 +15,7 @@ import {
   Package, Wallet, ArrowLeft, SlidersHorizontal, Plus,
   Check, ArrowRight,
   Database, ShieldCheck, History,
-  CheckCircle2, Undo2,
+  CheckCircle2, Clock, Undo2,
   FileDown, Printer, Pencil, Coins,
   Boxes,
   CheckSquare, Square,
@@ -40,11 +40,15 @@ import {
   KineticAlertPulseIcon,
   KineticCashFlowIcon,
   KineticPromoTagIcon,
-  KineticStatusClockIcon,
   KineticStockTrendIcon,
   ProductSemanticIcon,
 } from '@/components/ui/animated-icons';
-import { PlatinumContactlessMark, PlatinumEmvChip } from '@/components/ui/PlatinumCardChrome';
+import {
+  PlatinumContactlessMark,
+  PlatinumEmvChip,
+  SakalaCardMark,
+  SakalaCardWaves,
+} from '@/components/ui/PlatinumCardChrome';
 import type { BentoThemeId } from '@/components/ui/ThemeSelectorPanel';
 import { FloatingDock, type PrimaryDockTab } from '@/components/ui/FloatingDock';
 import { SakalaBrandLogo, SakalaMonogramMark } from '@/components/ui/SakalaBrandLogo';
@@ -3691,7 +3695,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
         {filteredProducts.length === 0 ? (
           <div className="stock-empty-state">
             <Package size={36} strokeWidth={1.6} style={{ opacity: 0.65 }} />
-            <div style={{ fontSize: '13.5px', fontWeight: 850, color: 'var(--ink)' }}>
+            <div style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--ink)' }}>
               {isViewingArchive ? 'Belum Ada Produk Nonaktif' : 'Produk Tidak Ditemukan'}
             </div>
             <div style={{ fontSize: '12px', color: 'var(--muted)', maxWidth: '240px', lineHeight: 1.4 }}>
@@ -3941,7 +3945,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
                 <button type="submit" disabled={ownerAuthBusy || !ownerKeyInput.trim()} style={{
                   width: '100%', minHeight: '48px', marginTop: '16px', border: 'none', borderRadius: '14px',
                   background: 'var(--cta-accent)', color: 'var(--cta-fg)', fontWeight: 600, fontSize: '14px',
-                  boxShadow: '0 4px 12px rgba(4, 120, 87, 0.24)', opacity: ownerAuthBusy ? 0.7 : 1
+                  boxShadow: 'var(--shadow-lg)', opacity: ownerAuthBusy ? 0.7 : 1
                 }}>{ownerAuthBusy ? 'Memverifikasi...' : 'Masuk ke TOKO SAKALA'}</button>
               </>
             )}
@@ -4195,7 +4199,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '5px',
-                    fontWeight: 850,
+                    fontWeight: 700,
                     flexShrink: 0,
                     whiteSpace: 'nowrap',
                   }}
@@ -4227,10 +4231,10 @@ function correctionHistoryValue(json: string, targetType: string): string {
           const totalCount = catalogList.length;
           const needsReview = storeSummary.certainty !== 'PASTI';
           const hasOutstandingHandover = storeSummary.remainingDeposit > 0;
-          const statusPillText = needsReview
-            ? 'Perlu Dicek • Sisa belum lengkap'
+          const heroStatusLabel = needsReview
+            ? 'Perlu Dicek'
             : hasOutstandingHandover
-            ? 'Menunggu Setoran'
+            ? 'Siap Disetor'
             : 'Semua Cocok';
 
           const rangeStartMs = Date.parse(ringkasanRange.start);
@@ -4307,18 +4311,19 @@ function correctionHistoryValue(json: string, targetType: string): string {
                 />
               )}
 
-              {/* Platinum Bank Card Hero Panel (Theme-Reactive, Zero Card Numbers) */}
+              {/* TOKO SAKALA Luxury Card Hero Panel */}
               <section
                 className={`home-priority-panel platinum-bank-card ${needsReview ? 'is-review' : hasOutstandingHandover ? 'is-pending' : 'is-clear'}`}
                 aria-labelledby="home-priority-title"
               >
+                <SakalaCardWaves />
+
                 <div className="platinum-card-header">
                   <div className="platinum-issuer-group">
-                    <SakalaMonogramMark size={24} className="platinum-issuer-seal" />
-                    <span className="platinum-issuer-name">TOKO SAKALA</span>
+                    <SakalaCardMark size={22} />
+                    <span className="platinum-issuer-name">SAKALA</span>
                   </div>
                   <div className="platinum-hardware-group">
-                    <PlatinumEmvChip theme={theme} />
                     <PlatinumContactlessMark />
                     <button
                       type="button"
@@ -4332,28 +4337,23 @@ function correctionHistoryValue(json: string, targetType: string): string {
                   </div>
                 </div>
 
+                <div className="platinum-chip-row" aria-hidden="true">
+                  <PlatinumEmvChip theme={theme} />
+                </div>
+
                 <div className="home-hero-balance-block">
                   <div id="home-priority-title" className="home-hero-label home-priority-label">
                     {needsReview ? 'Perkiraan sisa setoran' : 'Sisa setoran perlu diterima'}
                   </div>
                   <div className="home-hero-amount home-priority-amount">
-                    {!privacyHidden && needsReview ? <span style={{ marginRight: '4px', opacity: 0.85 }}>≈</span> : null}
+                    {!privacyHidden && needsReview ? (
+                      <span className="home-hero-approx" aria-hidden="true">≈</span>
+                    ) : null}
                     <MoneyDisplay
                       amount={storeSummary.remainingDeposit}
                       size="hero"
                       privacyHidden={privacyHidden}
                     />
-                  </div>
-                  <div className="home-hero-caption">
-                    {privacyHidden
-                      ? 'Mode privasi aktif'
-                      : needsReview
-                      ? 'Ada stok atau modal yang perlu dilengkapi'
-                      : hasOutstandingHandover
-                      ? 'Siap diserahkan ke pemilik toko'
-                      : storeSummary.totalDeposits > 0
-                      ? 'Semua setoran sudah diterima'
-                      : 'Belum ada tagihan setoran'}
                   </div>
                 </div>
 
@@ -4364,14 +4364,15 @@ function correctionHistoryValue(json: string, targetType: string): string {
                     }`}
                   >
                     {needsReview ? (
-                      <KineticAlertPulseIcon size={13} />
+                      <AlertCircle size={15} aria-hidden="true" />
                     ) : hasOutstandingHandover ? (
-                      <KineticStatusClockIcon size={13} />
+                      <Clock size={15} aria-hidden="true" />
                     ) : (
-                      <KineticStockTrendIcon trend="pas" size={13} />
+                      <CheckCircle2 size={15} aria-hidden="true" />
                     )}
-                    <span>{statusPillText}</span>
+                    <span>{heroStatusLabel}</span>
                   </span>
+
                   <button
                     type="button"
                     className={`home-hero-cta ${
@@ -4387,16 +4388,15 @@ function correctionHistoryValue(json: string, targetType: string): string {
                   >
                     <span>{needsReview ? 'Periksa Data' : hasOutstandingHandover ? 'Proses Setoran' : 'Lihat Setoran'}</span>
                     <span className="home-hero-cta-arrow" aria-hidden="true">
-                      <ArrowRight size={14} />
+                      <ArrowRight size={15} />
                     </span>
                   </button>
                 </div>
 
-                <div className="home-hero-footer-grid">
+                <div className="home-hero-footer-bar">
                   <button
                     type="button"
                     className="home-hero-footer-item"
-                    style={{ textAlign: 'left', background: 'transparent' }}
                     onClick={() => setDetailModal({
                       title: 'Kas Bersih Toko',
                       formula: 'Omzet bersih − pengeluaran + pemasukan lain',
@@ -4409,40 +4409,29 @@ function correctionHistoryValue(json: string, targetType: string): string {
                       note: 'Belum dipotong modal beli barang.',
                     })}
                   >
-                    <span className="home-hero-footer-badge is-in" aria-hidden="true">
-                      <KineticCashFlowIcon direction="in" size={16} />
-                    </span>
-                    <span className="home-hero-footer-copy">
-                      <span className="home-priority-meta-label">Kas Bersih</span>
-                      <strong className="home-priority-meta-val tabular-nums">
-                        <MoneyDisplay
-                          amount={ringkasanData.untungBersih.min}
-                          size="sm"
-                          privacyHidden={privacyHidden}
-                        />
-                      </strong>
-                    </span>
+                    <span className="home-priority-meta-label">Kas Bersih</span>
+                    <strong className="home-priority-meta-val tabular-nums">
+                      <MoneyDisplay
+                        amount={ringkasanData.untungBersih.min}
+                        size="sm"
+                        privacyHidden={privacyHidden}
+                      />
+                    </strong>
                   </button>
 
                   <button
                     type="button"
-                    className="home-hero-footer-item"
-                    style={{ textAlign: 'left', background: 'transparent' }}
+                    className="home-hero-footer-item is-right"
                     onClick={() => navigateToScreen('setoran')}
                   >
-                    <span className="home-hero-footer-badge is-out" aria-hidden="true">
-                      <KineticCashFlowIcon direction="out" size={16} />
-                    </span>
-                    <span className="home-hero-footer-copy">
-                      <span className="home-priority-meta-label">Sudah Disetor</span>
-                      <strong className="home-priority-meta-val tabular-nums">
-                        <MoneyDisplay
-                          amount={storeSummary.totalDeposits}
-                          size="sm"
-                          privacyHidden={privacyHidden}
-                        />
-                      </strong>
-                    </span>
+                    <span className="home-priority-meta-label">Sudah Disetor</span>
+                    <strong className="home-priority-meta-val is-metal tabular-nums">
+                      <MoneyDisplay
+                        amount={storeSummary.totalDeposits}
+                        size="sm"
+                        privacyHidden={privacyHidden}
+                      />
+                    </strong>
                   </button>
                 </div>
               </section>
@@ -4839,7 +4828,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
             />
 
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', gap: '8px' }}>
-              <h2 style={{ fontSize: '16px', fontWeight: 900, margin: 0 }}>Pilih barang ({activeCatalogList.length})</h2>
+              <h2 style={{ fontSize: '16px', fontWeight: 700, margin: 0 }}>Pilih barang ({activeCatalogList.length})</h2>
               <button
                 type="button"
                 className="btn btn-paper"
@@ -5113,7 +5102,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
                             background: 'transparent',
                             border: 'none',
                             fontSize: '16px',
-                            fontWeight: 900,
+                            fontWeight: 700,
                             cursor: 'pointer',
                           }}
                         >
@@ -5161,7 +5150,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
                             onBlur={() => {
                               if (cardDraftUnitsPerPack < 1) setCardDraftUnitsPerPack(1);
                             }}
-                            style={{ width: '100%', minHeight: '44px', textAlign: 'center', fontWeight: 850 }}
+                            style={{ width: '100%', minHeight: '44px', textAlign: 'center', fontWeight: 700 }}
                           />
                         </div>
                       </div>
@@ -5234,7 +5223,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
                             className={`filter-chip ${cardDraftUnit === 'kemasan' ? 'active' : ''}`}
                             aria-pressed={cardDraftUnit === 'kemasan'}
                             onClick={() => handleCardUnitChange('kemasan', item)}
-                            style={{ minHeight: '40px', minWidth: '44px', padding: '4px 12px' }}
+                            style={{ minHeight: '44px', minWidth: '44px', padding: '4px 12px' }}
                           >
                             Kemasan ({cardDraftPackType})
                           </button>
@@ -5243,7 +5232,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
                             className={`filter-chip ${cardDraftUnit === 'pcs' ? 'active' : ''}`}
                             aria-pressed={cardDraftUnit === 'pcs'}
                             onClick={() => handleCardUnitChange('pcs', item)}
-                            style={{ minHeight: '40px', minWidth: '44px', padding: '4px 12px' }}
+                            style={{ minHeight: '44px', minWidth: '44px', padding: '4px 12px' }}
                           >
                             Pcs
                           </button>
@@ -5285,7 +5274,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
                             className={`filter-chip ${cardDraftSourceMoney === 'SETORAN' ? 'active' : ''}`}
                             aria-pressed={cardDraftSourceMoney === 'SETORAN'}
                             onClick={() => setCardDraftSourceMoney('SETORAN')}
-                            style={{ minHeight: '40px', padding: '4px 12px', fontSize: '12px' }}
+                            style={{ minHeight: '44px', padding: '4px 12px', fontSize: '12px' }}
                           >
                             Uang toko
                           </button>
@@ -5294,7 +5283,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
                             className={`filter-chip ${cardDraftSourceMoney === 'PRIBADI' ? 'active' : ''}`}
                             aria-pressed={cardDraftSourceMoney === 'PRIBADI'}
                             onClick={() => setCardDraftSourceMoney('PRIBADI')}
-                            style={{ minHeight: '40px', padding: '4px 12px', fontSize: '12px' }}
+                            style={{ minHeight: '44px', padding: '4px 12px', fontSize: '12px' }}
                           >
                             Uang pribadi
                           </button>
@@ -5339,7 +5328,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
                             {netPotential !== null && (
                               <span style={{
                                 color: netPotential >= 0 ? 'var(--green)' : 'var(--red)',
-                                fontWeight: 850,
+                                fontWeight: 700,
                                 fontVariantNumeric: 'tabular-nums',
                               }}>
                                 ({netPotential >= 0 ? '+' : ''}Rp{new Intl.NumberFormat('id-ID').format(netPotential)})
@@ -5372,7 +5361,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
                             type="button"
                             className="btn btn-primary"
                             onClick={() => handleAddOrUpdateCart(item)}
-                            style={{ height: '48px', fontWeight: 900 }}
+                            style={{ height: '48px', fontWeight: 700 }}
                           >
                             Ubah
                           </button>
@@ -5380,7 +5369,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
                             type="button"
                             className="btn btn-paper"
                             onClick={() => requestRemoveCartItems([item.id], item.name)}
-                            style={{ height: '48px', fontWeight: 900, color: 'var(--red)', borderColor: 'var(--red)' }}
+                            style={{ height: '48px', fontWeight: 700, color: 'var(--red)', borderColor: 'var(--red)' }}
                           >
                             Hapus
                           </button>
@@ -5390,7 +5379,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
                           type="button"
                           className="btn btn-primary"
                           onClick={() => handleAddOrUpdateCart(item)}
-                          style={{ height: '48px', width: '100%', fontWeight: 900, marginTop: '2px' }}
+                          style={{ height: '48px', width: '100%', fontWeight: 700, marginTop: '2px' }}
                         >
                           Tambah ke keranjang
                         </button>
@@ -5414,7 +5403,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
               inactiveCatalogList.length > 0 ? (
                 <div className="katalog-archive-notice">
                   <Package size={34} strokeWidth={1.6} color="var(--blue)" />
-                  <div style={{ fontSize: '14px', fontWeight: 900, color: 'var(--ink)' }}>
+                  <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--ink)' }}>
                     Semua Produk Sedang Nonaktif
                   </div>
                   <p style={{ fontSize: '12.5px', color: 'var(--muted)', margin: 0, maxWidth: '290px', lineHeight: 1.45 }}>
@@ -5428,7 +5417,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
                         setKatalogStockFilter('NONAKTIF');
                         navigateToScreen('barang');
                       }}
-                      style={{ minHeight: '44px', fontSize: '12.5px', fontWeight: 850 }}
+                      style={{ minHeight: '44px', fontSize: '12.5px', fontWeight: 700 }}
                     >
                       Lihat {inactiveCatalogList.length} Produk Nonaktif
                     </button>
@@ -5724,7 +5713,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
                 return (
                   <div className="stock-empty-state">
                     <Search size={42} strokeWidth={1.6} style={{ opacity: 0.65, color: 'var(--brand-tint-text)' }} />
-                    <div style={{ fontSize: '13.5px', fontWeight: 850, color: 'var(--ink)' }}>Barang Tidak Ditemukan</div>
+                    <div style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--ink)' }}>Barang Tidak Ditemukan</div>
                     <div style={{ fontSize: '12px', color: 'var(--muted)', maxWidth: '240px', lineHeight: 1.4 }}>
                       Tidak ada barang yang cocok dengan kata kunci atau filter terpilih.
                     </div>
@@ -6065,7 +6054,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
                               type="button"
                               className="btn btn-primary"
                               onClick={() => openQuickRestokModal(item, extraUnits)}
-                              style={{ minHeight: '44px', flex: 1, fontSize: '12.5px', fontWeight: 900 }}
+                              style={{ minHeight: '44px', flex: 1, fontSize: '12.5px', fontWeight: 700 }}
                             >
                               + Catat Restok (+{extraUnits} pcs)
                             </button>
@@ -7141,7 +7130,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
               inactiveCatalogList.length > 0 ? (
                 <div className="katalog-archive-notice">
                   <Package size={34} strokeWidth={1.6} color="var(--blue)" />
-                  <div style={{ fontSize: '14px', fontWeight: 900, color: 'var(--ink)' }}>
+                  <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--ink)' }}>
                     Semua Produk Sedang Nonaktif
                   </div>
                   <p style={{ fontSize: '12.5px', color: 'var(--muted)', margin: 0, maxWidth: '290px', lineHeight: 1.45 }}>
@@ -7152,7 +7141,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
                       type="button"
                       className="btn btn-primary"
                       onClick={() => setKatalogStockFilter('NONAKTIF')}
-                      style={{ minHeight: '44px', fontSize: '12.5px', fontWeight: 850 }}
+                      style={{ minHeight: '44px', fontSize: '12.5px', fontWeight: 700 }}
                     >
                       Kelola {inactiveCatalogList.length} Produk Nonaktif
                     </button>
@@ -7820,7 +7809,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
               <span style={{ fontSize: '12.5px', fontWeight: 800 }}>
                 {purchaseCart.length} barang
               </span>
-              <span style={{ fontSize: '14px', fontWeight: 900, color: 'var(--ink)', fontVariantNumeric: 'tabular-nums' }}>
+              <span style={{ fontSize: '14px', fontWeight: 800, color: 'var(--ink)', fontVariantNumeric: 'tabular-nums' }}>
                 Rp{new Intl.NumberFormat('id-ID').format(cartTotalCost)}
               </span>
             </div>
@@ -7837,7 +7826,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
               height: '44px',
               padding: '0 14px',
               fontSize: '13px',
-              fontWeight: 900,
+              fontWeight: 700,
               background: 'var(--cta-accent)',
               color: 'var(--cta-fg)',
               borderRadius: '12px',

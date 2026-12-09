@@ -79,7 +79,7 @@ export function PWAInstallButton() {
           display: 'inline-flex',
           alignItems: 'center',
           gap: '7px',
-          fontWeight: 850,
+          fontWeight: 700,
         }}
       >
         {isIosSafari && !deferredPrompt ? <Share size={15} /> : <Download size={15} />}

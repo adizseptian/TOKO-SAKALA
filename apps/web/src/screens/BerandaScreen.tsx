@@ -1,13 +1,13 @@
 import { lazy, Suspense, type Dispatch, type SetStateAction } from 'react';
 import {
   AlertCircle,
-  ArrowDownLeft,
   ArrowRight,
-  ArrowUpRight,
   Boxes,
+  CheckCircle2,
   CheckSquare,
   ChevronRight,
   ClipboardCheck,
+  Clock,
   Coins,
   History,
   Package,
@@ -19,12 +19,13 @@ import {
 import {
   AnimatedEye,
   KPIStateIcon,
-  KineticAlertPulseIcon,
-  KineticStatusClockIcon,
-  KineticStockTrendIcon,
 } from '@/components/ui/animated-icons';
-import { PlatinumContactlessMark, PlatinumEmvChip } from '@/components/ui/PlatinumCardChrome';
-import { SakalaMonogramMark } from '@/components/ui/SakalaBrandLogo';
+import {
+  PlatinumContactlessMark,
+  PlatinumEmvChip,
+  SakalaCardMark,
+  SakalaCardWaves,
+} from '@/components/ui/PlatinumCardChrome';
 import type { BentoThemeId } from '@/components/ui/ThemeSelectorPanel';
 import { SwipeableItemCard } from '@/components/SwipeableItemCard';
 import { LeafTabs } from '@/components/micro/LeafTabs';
@@ -115,10 +116,10 @@ export function BerandaScreen({
   const totalCount = catalogList.length;
   const needsReview = storeSummary.certainty !== 'PASTI';
   const hasOutstandingHandover = storeSummary.remainingDeposit > 0;
-  const statusPillText = needsReview
-    ? 'Perlu Dicek · Sisa belum lengkap'
+  const heroStatusLabel = needsReview
+    ? 'Perlu Dicek'
     : hasOutstandingHandover
-    ? 'Menunggu Setoran'
+    ? 'Siap Disetor'
     : 'Semua Cocok';
 
   const rangeStartMs = Date.parse(ringkasanRange.start);
@@ -193,18 +194,19 @@ export function BerandaScreen({
         </Suspense>
       )}
 
-      {/* Platinum Bank Card Hero Panel (Theme-Reactive, Zero Card Numbers) */}
+      {/* TOKO SAKALA Luxury Card Hero Panel */}
       <section
         className={`home-priority-panel platinum-bank-card ${needsReview ? 'is-review' : hasOutstandingHandover ? 'is-pending' : 'is-clear'}`}
         aria-labelledby="home-priority-title"
       >
+        <SakalaCardWaves />
+
         <div className="platinum-card-header">
           <div className="platinum-issuer-group">
-            <SakalaMonogramMark size={24} className="platinum-issuer-seal" />
-            <span className="platinum-issuer-name">TOKO SAKALA</span>
+            <SakalaCardMark size={22} />
+            <span className="platinum-issuer-name">SAKALA</span>
           </div>
           <div className="platinum-hardware-group">
-            <PlatinumEmvChip theme={activeTheme} />
             <PlatinumContactlessMark />
             <button
               type="button"
@@ -218,28 +220,23 @@ export function BerandaScreen({
           </div>
         </div>
 
+        <div className="platinum-chip-row" aria-hidden="true">
+          <PlatinumEmvChip theme={activeTheme} />
+        </div>
+
         <div className="home-hero-balance-block">
           <div id="home-priority-title" className="home-hero-label home-priority-label">
             {needsReview ? 'Perkiraan sisa setoran' : 'Sisa setoran perlu diterima'}
           </div>
           <div className="home-hero-amount home-priority-amount">
-            {!privacyHidden && needsReview ? <span style={{ marginRight: '4px', opacity: 0.85 }}>≈</span> : null}
+            {!privacyHidden && needsReview ? (
+              <span className="home-hero-approx" aria-hidden="true">≈</span>
+            ) : null}
             <MoneyDisplay
               amount={storeSummary.remainingDeposit}
               size="hero"
               privacyHidden={privacyHidden}
             />
-          </div>
-          <div className="home-hero-caption">
-            {privacyHidden
-              ? 'Mode privasi aktif'
-              : needsReview
-              ? 'Ada cek stok atau harga yang perlu dilengkapi'
-              : hasOutstandingHandover
-              ? 'Siap diserahkan ke pemilik toko'
-              : storeSummary.totalDeposits > 0
-              ? 'Semua kewajiban setoran sudah diterima'
-              : 'Belum ada kewajiban setoran baru'}
           </div>
         </div>
 
@@ -250,14 +247,15 @@ export function BerandaScreen({
             }`}
           >
             {needsReview ? (
-              <KineticAlertPulseIcon size={13} />
+              <AlertCircle size={15} aria-hidden="true" />
             ) : hasOutstandingHandover ? (
-              <KineticStatusClockIcon size={13} />
+              <Clock size={15} aria-hidden="true" />
             ) : (
-              <KineticStockTrendIcon trend="pas" size={13} />
+              <CheckCircle2 size={15} aria-hidden="true" />
             )}
-            <span>{statusPillText}</span>
+            <span>{heroStatusLabel}</span>
           </span>
+
           <button
             type="button"
             className={`home-hero-cta ${
@@ -267,16 +265,15 @@ export function BerandaScreen({
           >
             <span>{needsReview ? 'Periksa Data' : hasOutstandingHandover ? 'Proses Setoran' : 'Lihat Setoran'}</span>
             <span className="home-hero-cta-arrow" aria-hidden="true">
-              <ArrowRight size={14} />
+              <ArrowRight size={15} />
             </span>
           </button>
         </div>
 
-        <div className="home-hero-footer-grid">
+        <div className="home-hero-footer-bar">
           <button
             type="button"
             className="home-hero-footer-item"
-            style={{ textAlign: 'left', background: 'transparent' }}
             onClick={() => setDetailModal({
               title: 'Kas Bersih Toko',
               formula: 'Omzet bersih − pengeluaran + pemasukan lain',
@@ -289,40 +286,29 @@ export function BerandaScreen({
               note: 'Belum dipotong modal beli barang.',
             })}
           >
-            <span className="home-hero-footer-badge" aria-hidden="true">
-              <ArrowDownLeft size={16} strokeWidth={2.3} />
-            </span>
-            <span className="home-hero-footer-copy">
-              <span className="home-priority-meta-label">Kas Bersih</span>
-              <strong className="home-priority-meta-val tabular-nums">
-                <MoneyDisplay
-                  amount={ringkasanData.untungBersih.min}
-                  size="sm"
-                  privacyHidden={privacyHidden}
-                />
-              </strong>
-            </span>
+            <span className="home-priority-meta-label">Kas Bersih</span>
+            <strong className="home-priority-meta-val tabular-nums">
+              <MoneyDisplay
+                amount={ringkasanData.untungBersih.min}
+                size="sm"
+                privacyHidden={privacyHidden}
+              />
+            </strong>
           </button>
 
           <button
             type="button"
-            className="home-hero-footer-item"
-            style={{ textAlign: 'left', background: 'transparent' }}
+            className="home-hero-footer-item is-right"
             onClick={() => navigateToScreen('setoran')}
           >
-            <span className="home-hero-footer-badge" aria-hidden="true">
-              <ArrowUpRight size={16} strokeWidth={2.3} />
-            </span>
-            <span className="home-hero-footer-copy">
-              <span className="home-priority-meta-label">Sudah Disetor</span>
-              <strong className="home-priority-meta-val tabular-nums">
-                <MoneyDisplay
-                  amount={storeSummary.totalDeposits}
-                  size="sm"
-                  privacyHidden={privacyHidden}
-                />
-              </strong>
-            </span>
+            <span className="home-priority-meta-label">Sudah Disetor</span>
+            <strong className="home-priority-meta-val is-metal tabular-nums">
+              <MoneyDisplay
+                amount={storeSummary.totalDeposits}
+                size="sm"
+                privacyHidden={privacyHidden}
+              />
+            </strong>
           </button>
         </div>
       </section>

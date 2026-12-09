@@ -7,8 +7,11 @@ const LazyAuthenticatedApp = lazy(() => import('../App'));
 function readSavedTheme(): string {
   if (typeof window === 'undefined') return 'emerald';
   try {
-    const saved = window.localStorage.getItem('toko-sakala-theme');
-    if (saved === 'emerald' || saved === 'gold' || saved === 'amethyst' || saved === 'obsidian' || saved === 'dark') {
+    const saved =
+      window.localStorage.getItem('toko_sakala_theme') ??
+      window.localStorage.getItem('toko-sakala-theme');
+    if (saved === 'dark') return 'obsidian';
+    if (saved === 'emerald' || saved === 'gold' || saved === 'amethyst' || saved === 'obsidian') {
       return saved;
     }
   } catch {
@@ -44,6 +47,12 @@ export function OwnerAuthShell() {
     preloadedAppRef.current = true;
     void import('../App');
   };
+
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.setAttribute('data-theme', theme);
+    }
+  }, [theme]);
 
   useEffect(() => {
     let cancelled = false;
