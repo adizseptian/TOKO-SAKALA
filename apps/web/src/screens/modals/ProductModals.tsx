@@ -5,10 +5,14 @@ import {
   ImageOff,
   Loader2,
   RotateCw,
+  Sparkles,
   Square,
+  Store,
   Trash2,
+  WifiOff,
 } from 'lucide-react';
 import type { ReceiptRotationDeg } from '@/utils/receiptImageOptimizer';
+import { toLocalDateKey } from '@/utils/localDate';
 import { ResponsiveSheet } from '@/components/ResponsiveSheet';
 import { SwipeableItemCard } from '@/components/SwipeableItemCard';
 import { ProductSemanticIcon } from '@/components/ui/animated-icons';
@@ -84,6 +88,7 @@ export function ProductModals({
   receiptSingleSourceMoney = null,
   setReceiptSingleSourceMoney,
   receiptSingleMeta = null,
+  setReceiptSingleMeta,
   onDiscardSingleReceiptImage,
   onReprocessSingleReceiptImage,
   receiptSingleReprocessing = false,
@@ -366,6 +371,74 @@ export function ProductModals({
                     </div>
                   )}
                 </div>
+              )}
+
+              {!editingProductId && receiptSingleMeta && (
+                <section className="receipt-single-meta-card" aria-label="Detail nota terdeteksi">
+                  <div
+                    className={`receipt-provider-banner ${
+                      receiptSingleMeta.sourceProvider === 'gemini' || receiptSingleMeta.sourceProvider === 'groq'
+                        ? 'is-ai'
+                        : 'is-offline'
+                    }`}
+                  >
+                    <span className="receipt-provider-badge">
+                      {receiptSingleMeta.sourceProvider === 'gemini' || receiptSingleMeta.sourceProvider === 'groq' ? (
+                        <>
+                          <Sparkles size={13} aria-hidden="true" />
+                          <span>{receiptSingleMeta.sourceProvider === 'groq' ? 'Groq AI' : 'AI Gemini'}</span>
+                        </>
+                      ) : (
+                        <>
+                          <WifiOff size={13} aria-hidden="true" />
+                          <span>Pembaca Offline</span>
+                        </>
+                      )}
+                    </span>
+                    <span className="receipt-provider-desc">
+                      Detail nota terdeteksi (bisa diedit)
+                    </span>
+                  </div>
+                  <div className="form-row-pair receipt-header-pair">
+                    <div className="field-group">
+                      <label htmlFor="np-receipt-supplier" className="field-label" style={{ fontSize: '12px' }}>
+                        Nama Supplier / Toko
+                      </label>
+                      <div className="receipt-input-icon-wrap">
+                        <Store size={14} className="receipt-input-icon" aria-hidden="true" />
+                        <input
+                          id="np-receipt-supplier"
+                          type="text"
+                          className="field-input"
+                          placeholder="Contoh: Toko Grosir Jaya"
+                          value={receiptSingleMeta.supplierName}
+                          onChange={(e) =>
+                            setReceiptSingleMeta?.((prev) =>
+                              prev ? { ...prev, supplierName: e.target.value } : prev,
+                            )
+                          }
+                        />
+                      </div>
+                    </div>
+                    <div className="field-group">
+                      <label htmlFor="np-receipt-date" className="field-label" style={{ fontSize: '12px' }}>
+                        Tanggal Nota
+                      </label>
+                      <input
+                        id="np-receipt-date"
+                        type="date"
+                        className="field-input tabular-nums"
+                        max={toLocalDateKey()}
+                        value={receiptSingleMeta.receiptDateKey}
+                        onChange={(e) =>
+                          setReceiptSingleMeta?.((prev) =>
+                            prev ? { ...prev, receiptDateKey: e.target.value } : prev,
+                          )
+                        }
+                      />
+                    </div>
+                  </div>
+                </section>
               )}
 
               <div>

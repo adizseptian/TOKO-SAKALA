@@ -6,6 +6,7 @@ Dokumen induk ini menggabungkan seluruh skill yang diunduh di `docs/skills/` ke 
 > - **Arsitektur aktif:** React + TypeScript + Vite + PWA (`apps/web`), Node.js + TypeScript API (`apps/server`), shared engine (`packages/core`), Google Cloud Run, dan Neon PostgreSQL sebagai satu-satunya database transaksi.
 > - **Integritas Finansial & Ledger:** Rumus finansial tetap berada di `packages/core`; tidak ada logika perhitungan paralel di UI, tidak ada database lokal/IndexedDB ledger atau offline write queue, serta tidak ada jalan pintas hapus/rollback pada event ledger immutable.
 > - **Bahasa Visual:** Pertahankan sistem desain **TOKO MODE** (kontras tinggi di warung, label Indonesia ringkas untuk pemula, target sentuh ramah ibu jari).
+> - **Aktivasi Otomatis `sakala-receipt-ocr`:** Setiap menyentuh alur **Belanja**, **Produk Baru**, **Stok Masuk**, atau **OCR Nota**, aktifkan `docs/skills/sakala-receipt-ocr/SKILL.md` berdampingan dengan `sakala-shop-rules`, `baseline-ui`, `fixing-accessibility`, dan `verification-before-completion`.
 
 ---
 

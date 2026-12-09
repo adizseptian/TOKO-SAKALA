@@ -1,4 +1,5 @@
 import { ApiError, scanReceiptViaServer } from '@/api/client';
+import { convertReceiptDocumentToMarkdown } from './documentToMarkdown';
 import {
   cleanupReceiptDraft,
   optimizeReceiptImageFile,
@@ -19,6 +20,14 @@ export interface ReceiptProcessResult {
   raw: ReceiptOcrRawResponse;
   imageDraft: ReceiptImageDraft | null;
   statusMessage: string;
+}
+
+function getCatalogContextNames(catalog: readonly ReceiptCatalogProduct[]): string[] {
+  return catalog
+    .filter((p) => p.active !== false)
+    .map((p) => p.name.trim())
+    .filter(Boolean)
+    .slice(0, 200);
 }
 
 function describeAiFallbackReason(error: unknown): { stageHint: string; statusHint: string } {
@@ -66,11 +75,17 @@ export async function processReceiptImageSource(
   onStageChange?: (stageText: string) => void,
   options: OptimizeReceiptOptions = {},
 ): Promise<ReceiptProcessResult> {
-  onStageChange?.('Mengompresi foto nota sementara (WebP)...');
+  onStageChange?.('Menajamkan & mengompresi foto nota (WebP)...');
   const imageDraft = await optimizeReceiptImageFile(file, options);
+  const catalogNames = getCatalogContextNames(catalog);
+  const tileCount = imageDraft.tiles?.length ?? 1;
 
   try {
-    onStageChange?.('Membaca item nota dengan AI...');
+    onStageChange?.(
+      tileCount > 1
+        ? `Membaca ${tileCount} potongan struk panjang dengan AI...`
+        : 'Membaca item nota dengan AI...',
+    );
     let raw: ReceiptOcrRawResponse | null = null;
     let fallbackReason: { stageHint: string; statusHint: string } | null = null;
 
@@ -79,6 +94,15 @@ export async function processReceiptImageSource(
         mode: 'image',
         mimeType: imageDraft.mimeType,
         imageBase64: imageDraft.base64Data,
+        ...(tileCount > 1 && imageDraft.tiles
+          ? {
+              tiles: imageDraft.tiles.map((t) => ({
+                mimeType: t.mimeType,
+                imageBase64: t.base64Data,
+              })),
+            }
+          : {}),
+        ...(catalogNames.length > 0 ? { catalogNames } : {}),
       });
       if (serverResult && Array.isArray(serverResult.items) && serverResult.items.length > 0) {
         raw = serverResult;
@@ -102,10 +126,17 @@ export async function processReceiptImageSource(
 
     const draft = buildReceiptReviewDraft(raw, catalog);
     const kb = Math.max(1, Math.round(imageDraft.compressedBytes / 1024));
-    const statusMessage =
+    const tileBadge = tileCount > 1 ? ` · ${tileCount} potongan` : '';
+    const providerLabel =
       raw.provider === 'gemini'
-        ? `Nota terbaca AI (${kb} KB WebP sementara · ${draft.items.length} baris)`
-        : `Dibaca OCR perangkat (${kb} KB WebP sementara · ${draft.items.length} baris${fallbackReason ? ` · ${fallbackReason.statusHint}` : ''}). Periksa hasil sebelum simpan.`;
+        ? 'AI Gemini'
+        : raw.provider === 'groq'
+          ? 'Groq AI'
+          : 'OCR perangkat';
+    const statusMessage =
+      raw.provider === 'gemini' || raw.provider === 'groq'
+        ? `Nota terbaca ${providerLabel} (${kb} KB WebP sementara${tileBadge} · ${draft.items.length} baris)`
+        : `Dibaca ${providerLabel} (${kb} KB WebP sementara${tileBadge} · ${draft.items.length} baris${fallbackReason ? ` · ${fallbackReason.statusHint}` : ''}). Periksa hasil sebelum simpan.`;
 
     return { draft, raw, imageDraft, statusMessage };
   } catch (error) {
@@ -125,12 +156,14 @@ export async function processReceiptTextSource(
   }
 
   onStageChange?.('Memetakan baris teks nota...');
+  const catalogNames = getCatalogContextNames(catalog);
   let raw: ReceiptOcrRawResponse | null = null;
 
   try {
     const serverResult = await scanReceiptViaServer({
       mode: 'text',
       text: trimmed,
+      ...(catalogNames.length > 0 ? { catalogNames } : {}),
     });
     if (serverResult && Array.isArray(serverResult.items) && serverResult.items.length > 0) {
       raw = serverResult;
@@ -152,6 +185,35 @@ export async function processReceiptTextSource(
   return {
     draft,
     raw,
+    imageDraft: null,
+    statusMessage,
+  };
+}
+
+/**
+ * 0-Token Client Document Flow: Extracts Excel/CSV/PDF/Word in browser RAM
+ * then parses locally with deterministic layout archetypes.
+ */
+export async function processReceiptDocumentSource(
+  file: File | Blob,
+  catalog: readonly ReceiptCatalogProduct[],
+  onStageChange?: (stageText: string) => void,
+): Promise<ReceiptProcessResult> {
+  onStageChange?.('Mengekstrak teks dokumen di perangkat...');
+  const extracted = await convertReceiptDocumentToMarkdown(file);
+
+  onStageChange?.(`Memetakan baris dari file ${extracted.format.toUpperCase()}...`);
+  const parsed = parseReceiptText(extracted.text);
+  const draft = buildReceiptReviewDraft(parsed, catalog);
+  const formatLabel = extracted.format.toUpperCase();
+  const statusMessage =
+    draft.items.length > 0
+      ? `File ${formatLabel} (${extracted.pageOrSheetCount} bagian) dipetakan lokal: ${draft.items.length} item siap dicek.`
+      : `File ${formatLabel} terbaca, silakan lengkapi atau tambah baris barang manual.`;
+
+  return {
+    draft,
+    raw: parsed,
     imageDraft: null,
     statusMessage,
   };

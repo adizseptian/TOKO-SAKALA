@@ -185,6 +185,7 @@ test.describe("TOKO SAKALA Baca Nota / Receipt OCR E2E", () => {
     await page.getByRole("button", { name: "Proses Teks Nota" }).click();
 
     await expect(page.getByRole("heading", { name: "Tinjauan & Edit Nota Belanja" })).toBeVisible();
+    await expect(page.getByText("Pembaca Offline").first()).toBeVisible();
     await expect(page.getByText("Periksa angka").first()).toBeVisible();
 
     // Select mandatory source money
@@ -207,6 +208,82 @@ test.describe("TOKO SAKALA Baca Nota / Receipt OCR E2E", () => {
 
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);
+  });
+
+  test("P1 & P2: SearchableCombobox Restock sync, duplicate warning inline, dan editable supplier/tanggal nota", async ({ page }) => {
+    const capturedBatches: Array<Record<string, unknown>> = [];
+    await setupAuthenticatedMockStore(page, capturedBatches);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+
+    // 1. Buka Baca Nota -> Tempel teks format ringkas 2x112000 & @18.5k
+    await page.getByRole("button", { name: "Catat" }).click();
+    await page.getByRole("button", { name: /Baca Nota \/ Struk/ }).click();
+    await page.getByRole("button", { name: "Tempel Teks / WA" }).click();
+    await page.getByLabel("Tempel teks nota / rincian WhatsApp supplier").fill(
+      [
+        "Agen Sembako Nusantara",
+        "Chitato Keju 2x18.5k",
+      ].join("\n"),
+    );
+    await page.getByRole("button", { name: "Proses Teks Nota" }).click();
+
+    await expect(page.getByRole("heading", { name: "Tinjauan & Edit Nota Belanja" })).toBeVisible();
+    await expect(page.getByText("Pembaca Offline").first()).toBeVisible();
+    // Verifikasi hasil parsing 2x18.5k -> qty 2, modal Rp 18.500, nama bersih tanpa "2"
+    await expect(page.locator("input[id^='rcpt-name-']").first()).toHaveValue("Chitato Keju");
+    await expect(page.locator("input[id^='rcpt-cost-']").first()).toHaveValue("Rp 18.500");
+
+    // 2. Uji peringatan duplikasi nama produk secara inline di kartu item & 1-tap Pindah ke Restock
+    await page.locator("input[id^='rcpt-name-']").first().fill("Indomie Goreng");
+    await expect(page.getByText(/Produk "Indomie Goreng" sudah ada di katalog/)).toBeVisible();
+    await page.getByRole("button", { name: /Pindah ke Restock \(Indomie Goreng\)/ }).click();
+
+    // Setelah pindah ke RESTOCK: SearchableCombobox terisi + isi kemasan otomatis sinkron ke 40 pcs (Dus)
+    const restockTrigger = page.getByRole("button", { name: /Pilih Produk Katalog baris 1/ });
+    await expect(restockTrigger).toBeVisible();
+    await expect(restockTrigger).toContainText("Indomie Goreng");
+    await expect(page.getByLabel("Isi per kemasan pcs baris 1")).toHaveValue("40");
+
+    // Buka SearchableCombobox untuk memilih ulang katalog Indomie Goreng
+    await restockTrigger.click();
+    await expect(page.getByRole("heading", { name: /Pilih Produk Katalog \(Baris #1\)/ })).toBeVisible();
+    await page.getByPlaceholder("Cari nama atau kategori barang...").fill("Indomie");
+    await page.getByRole("option", { name: /Indomie Goreng/ }).click();
+    await expect(restockTrigger).toContainText("Indomie Goreng");
+
+    // Tutup Baca Nota sheet agar lanjut uji form Tambah Produk Baru
+    await page.getByRole("button", { name: "Tutup", exact: true }).click();
+
+    // 3. Buka Tambah Produk Baru -> Foto nota -> Verifikasi AI Gemini badge + Supplier & Tanggal Nota bisa diedit
+    await page.getByRole("button", { name: "Catat" }).click();
+    await page.getByRole("button", { name: "Produk Baru" }).click();
+    await expect(page.getByRole("heading", { name: "Tambah Produk Baru" })).toBeVisible();
+
+    const cameraInput = page.getByLabel("Ambil foto nota langsung dari kamera");
+    await cameraInput.setInputFiles({
+      name: "nota.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(SAMPLE_PNG_BASE64, "base64"),
+    });
+
+    await expect(page.getByText("AI Gemini").first()).toBeVisible();
+    await expect(page.locator("#np-receipt-supplier")).toHaveValue("Agen Berkah Jaya");
+    await expect(page.locator("#np-receipt-date")).toHaveValue("2026-12-08");
+
+    // Edit supplier & tanggal nota langsung di form Tambah Produk Baru
+    await page.locator("#np-receipt-supplier").fill("Agen Berkah Baru");
+    await page.locator("#np-receipt-date").fill("2026-12-07");
+
+    // Lengkapi harga jual & sumber dana lalu simpan
+    await page.locator("#np-sell").fill("4000");
+    await page.getByRole("button", { name: /Uang Laci Kasir/ }).click();
+    await page.getByRole("button", { name: /Simpan Produk \(\+24 pcs\)/ }).click();
+
+    await expect.poll(() => capturedBatches.length).toBe(1);
+    const savedText = JSON.stringify(capturedBatches[0]);
+    expect(savedText).toContain("Agen Berkah Baru");
+    expect(savedText).toContain("2026-12-07");
   });
 
   test("Tambah Produk Baru -> Isi dari Nota foto (WebP RAM-only + Buang + responsive widths)", async ({ page }) => {
@@ -236,7 +313,9 @@ test.describe("TOKO SAKALA Baca Nota / Receipt OCR E2E", () => {
     });
 
     await expect(page.getByText(/Foto Sementara/)).toBeVisible();
+    await expect(page.getByText("AI Gemini").first()).toBeVisible();
     await expect(page.locator("#np-name")).toHaveValue("Teh Pucuk Harum");
+    await expect(page.locator("#np-receipt-supplier")).toHaveValue("Agen Berkah Jaya");
     await expect(page.getByText("Isi kemasan tidak tertulis di nota — cek angka ini")).toBeVisible();
     await expect(page.getByText("Isi harga jual eceran")).toBeVisible();
 
@@ -274,5 +353,58 @@ test.describe("TOKO SAKALA Baca Nota / Receipt OCR E2E", () => {
       expect(metrics.btnHeight, `button height at ${width}px`).toBeGreaterThanOrEqual(44);
       expect(metrics.backdropUsed, `backdrop-filter prohibition at ${width}px`).toBe(false);
     }
+  });
+
+  test("Master Upgrade: File Excel/CSV 0-token upload, shorthand Kalikan x1.000 button, dan Barang bonus Rp 0", async ({ page }) => {
+    const capturedBatches: Array<Record<string, unknown>> = [];
+    await setupAuthenticatedMockStore(page, capturedBatches);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+
+    await page.getByRole("button", { name: "Catat" }).click();
+    await page.getByRole("button", { name: /Baca Nota \/ Struk/ }).click();
+    await expect(page.getByRole("heading", { name: "Baca Nota / Struk Belanja" })).toBeVisible();
+
+    // Unggah dokumen CSV 0-token langsung (tanpa panggilan API cloud)
+    const docInput = page.getByLabel("Pilih file faktur Excel, PDF, atau Word");
+    await docInput.setInputFiles({
+      name: "nota-agen.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from(
+        [
+          "Agen Grosir Sejahtera",
+          "INDM GRG,2 dsn,@ 112,224",
+          "Aqua 600ml,1 dsn,F.O.C",
+        ].join("\n"),
+        "utf8",
+      ),
+    });
+
+    await expect(page.getByRole("heading", { name: "Tinjauan & Edit Nota Belanja" })).toBeVisible();
+    await expect(page.getByText("Pembaca Offline").first()).toBeVisible();
+    await expect(page.locator("input[id^='rcpt-name-']").first()).toHaveValue("Indomie Goreng");
+
+    // Verifikasi shorthand < 500 memunculkan tombol 1-tap Kalikan x 1.000
+    const thousandsBtn = page.getByRole("button", { name: "Kalikan × 1.000" });
+    await expect(thousandsBtn).toBeVisible();
+    const btnRect = await thousandsBtn.boundingBox();
+    expect(btnRect?.height ?? 0).toBeGreaterThanOrEqual(44);
+    await thousandsBtn.click();
+
+    await expect(page.locator("input[id^='rcpt-cost-']").first()).toHaveValue("Rp 112.000");
+
+    // Verifikasi item #2 F.O.C tampil sebagai Barang Bonus / Gratis (Rp 0)
+    await expect(page.getByText("Barang Bonus / Gratis (Rp 0)").first()).toBeVisible();
+    await expect(page.getByText("Rp 0/pcs (Bonus)")).toBeVisible();
+
+    // Isi harga jual untuk Aqua 600ml baru & pilih sumber dana lalu simpan
+    await page.getByPlaceholder("Wajib isi kasir").fill("3000");
+    await page.getByRole("button", { name: /Uang Laci Kasir/ }).click();
+    await page.getByRole("button", { name: "Simpan Belanja & Produk Baru" }).click();
+
+    await expect.poll(() => capturedBatches.length).toBe(1);
+    const savedText = JSON.stringify(capturedBatches[0]);
+    expect(savedText).toContain("Agen Grosir Sejahtera");
+    expect(savedText).toContain("Aqua 600ml");
   });
 });

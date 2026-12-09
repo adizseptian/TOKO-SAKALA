@@ -47,16 +47,23 @@ export interface ReceiptOcrRawItem {
   jumlahKemasanDibeli?: number | null;
   isiPerKemasanPcs?: number | null;
   isPackSizeExplicit?: boolean;
+  extraLoosePcs?: number | null;
+  isFreeBonus?: boolean;
+  needsThousandsSuggestion?: boolean;
+  shorthandDecimalModal?: number | null;
   modalPerKemasan?: number | null;
   rowSubtotal?: number | null;
   confidence?: 'HIGH' | 'MEDIUM' | 'LOW';
 }
 
 export interface ReceiptOcrRawResponse {
-  provider?: 'gemini' | 'tesseract' | 'text';
+  provider?: 'gemini' | 'groq' | 'tesseract' | 'text';
+  modelUsed?: string;
   supplierName?: string | null;
   receiptDate?: string | null;
   grandTotal?: number | null;
+  discountTotal?: number | null;
+  extraFeeTotal?: number | null;
   rawText?: string | null;
   items: ReceiptOcrRawItem[];
 }
@@ -72,7 +79,11 @@ export interface ReceiptDraftItem {
   kemasanPreset: ReceiptPackagingLabel;
   jumlahKemasanDibeli: number;
   isiPerKemasanPcs: number;
+  extraLoosePcs: number;
   needsPackSizeCheck: boolean;
+  needsThousandsSuggestion: boolean;
+  shorthandRawModal: number | null;
+  isFreeBonus: boolean;
   modalPerKemasan: number | null;
   isCostUnknown: boolean;
   subtotalDariNota: number | null;
@@ -84,26 +95,14 @@ export interface ReceiptDraftItem {
 }
 
 export interface ReceiptReviewDraft {
-  sourceProvider: 'gemini' | 'tesseract' | 'text';
+  sourceProvider: 'gemini' | 'groq' | 'tesseract' | 'text';
   supplierName: string;
   receiptDateKey: string;
   sourceMoney: ReceiptSourceMoney | null;
   grandTotalNota: number | null;
+  discountNota: number | null;
+  extraFeeNota: number | null;
   items: ReceiptDraftItem[];
-}
-
-export interface ReceiptSaveProductInput {
-  id: string;
-  name: string;
-  category: ProductCategory;
-  unit: string;
-  packSize: number;
-  costPerPack: number | null;
-  sellingPricePerUnit: number;
-  icon: string;
-  active?: boolean;
-  discountDay?: ReceiptWeekday | null;
-  discountPerUnit?: number | null;
 }
 
 export interface ReceiptSaveResult {
@@ -115,22 +114,54 @@ export interface ReceiptSaveResult {
 }
 
 const WHOLESALE_ABBR_REWRITES: ReadonlyArray<[RegExp, string]> = [
-  [/\bmie?\s*grg\b/gi, 'Mie Goreng'],
   [/\bindm\b/gi, 'Indomie'],
-  [/\bsks\b/gi, 'Suksess'],
+  [/\bidm\b/gi, 'Indomie'],
+  [/\bsdp\b/gi, 'Mie Sedaap'],
+  [/\bsks\b/gi, 'Mie Suksess'],
+  [/\bmie?\s*grg\b/gi, 'Mie Goreng'],
+  [/\bmyk\s*grg\b/gi, 'Minyak Goreng'],
+  [/\b(?:myk|mg)\b/gi, 'Minyak Goreng'],
+  [/\bgl\s*psr\b/gi, 'Gula Pasir'],
+  [/\bglp\b/gi, 'Gula Pasir'],
+  [/\btrg\b/gi, 'Terigu'],
+  [/\btlr\b/gi, 'Telur'],
+  [/\bkcp\b/gi, 'Kecap'],
   [/\bkpl\s*api\b/gi, 'Kapal Api'],
+  [/\bkpi\b/gi, 'Kopi'],
+  [/\bskm\b/gi, 'Susu Kental Manis'],
+  [/\bamdk\b/gi, 'Air Mineral'],
   [/\bg\.?\s*garam\b/gi, 'Gudang Garam'],
   [/\bgg\s*surya\b/gi, 'Gudang Garam Surya'],
   [/\bsmp\b/gi, 'Sampoerna'],
-  [/\brkk\b/gi, 'Rokok'],
   [/\bth\s*pck\b/gi, 'Teh Pucuk'],
-  [/\bmyk\s*grg\b/gi, 'Minyak Goreng'],
-  [/\bgl\s*psr\b/gi, 'Gula Pasir'],
+  [/\brkk\b/gi, 'Rokok'],
+  [/\bftr\b/gi, 'Filter'],
+  [/\bkrtk\b/gi, 'Kretek'],
+  [/\bmld\b/gi, 'Mild'],
+  [/\bsbn\b/gi, 'Sabun'],
+  [/\bdtr\b/gi, 'Deterjen'],
+  [/\bshp\b/gi, 'Shampoo'],
+  [/\bpsg\b/gi, 'Pasta Gigi'],
+  [/\btsu\b/gi, 'Tisu'],
+  [/\bgrg\b/gi, 'Goreng'],
+  [/\brbs\b/gi, 'Rebus'],
+  [/\bbwg\b/gi, 'Bawang'],
+  [/\baym\b/gi, 'Ayam'],
+  [/\brnd\b/gi, 'Rendang'],
+  [/\bpds\b/gi, 'Pedas'],
+  [/\bcklt\b/gi, 'Cokelat'],
+  [/\bkju\b/gi, 'Keju'],
   [/\bsrbk\b/gi, 'Serbuk'],
+  [/\brfl\b/gi, 'Refill'],
+  [/\bpch\b/gi, 'Pouch'],
   [/\bbtl\b/gi, 'Botol'],
   [/\bkcl\b/gi, 'Kecil'],
+  [/\bsdg\b/gi, 'Sedang'],
   [/\bbsr\b/gi, 'Besar'],
+  [/\bjmb\b/gi, 'Jumbo'],
 ];
+
+const BULK_PACKAGING_PRESETS = new Set<ReceiptPackagingLabel>(['Dus', 'Karton', 'Ball', 'Pack']);
 
 export function getDefaultEmojiForCategory(category: ProductCategory): string {
   switch (category) {
@@ -159,7 +190,6 @@ export function mapReceiptCategory(
   }
   const normalizedName = expanded.toLowerCase();
 
-  // Keyword taxonomy matches Indonesian warung inventory accurately.
   if (
     /\b(rokok|surya|gudang\s*garam|sampoerna|mild|djarum|marlboro|esse|magnum|camel|la\s*bold|kretek|filter|slop)\b/i.test(
       normalizedName,
@@ -189,7 +219,7 @@ export function mapReceiptCategory(
     return 'Snack';
   }
   if (
-    /\b(indomie|sarimi|sedaap|sedap|suksess|mie|mi\s+instan|beras|minyak\s*goreng|bimoli|sania|tropical|gula|gulaku|kecap|saos|saus|telur|sarden|tepung|royco|masako|garam|bumbu|santan)\b/i.test(
+    /\b(indomie|sarimi|sedaap|sedap|suksess|mie|mi\s+instan|beras|minyak\s*goreng|bimoli|sania|tropical|gula|gulaku|terigu|segitiga|kecap|saos|saus|telur|sarden|tepung|royco|masako|garam|bumbu|santan)\b/i.test(
       normalizedName,
     )
   ) {
@@ -218,20 +248,25 @@ const PACKAGING_LOOKUP: ReadonlyArray<{
   unitLabel: string;
   defaultSize: number;
   fixedSize?: number;
+  explicitFixed?: boolean;
 }> = [
-  { aliases: /^(?:dsn|dus)$/i, preset: 'Dus', unitLabel: 'Dus', defaultSize: 24 },
-  { aliases: /^(?:lsn|lusin)$/i, preset: 'Pack', unitLabel: 'Pack', defaultSize: 12, fixedSize: 12 },
-  { aliases: /^(?:pak|pack|slop|pk)$/i, preset: 'Pack', unitLabel: 'Pack', defaultSize: 12 },
-  { aliases: /^(?:tpl|toples)$/i, preset: 'Toples', unitLabel: 'Toples', defaultSize: 20 },
-  { aliases: /^(?:rcg|renceng|rtg)$/i, preset: 'Renceng', unitLabel: 'Renceng', defaultSize: 10 },
-  { aliases: /^(?:bal|ball)$/i, preset: 'Ball', unitLabel: 'Ball', defaultSize: 10 },
-  { aliases: /^(?:krtn|karton|box|ktn|crt)$/i, preset: 'Karton', unitLabel: 'Karton', defaultSize: 40 },
+  { aliases: /^(?:dsn|dus|ds)$/i, preset: 'Dus', unitLabel: 'Dus', defaultSize: 24 },
+  { aliases: /^(?:gros|grs)$/i, preset: 'Karton', unitLabel: 'Karton', defaultSize: 144, fixedSize: 144, explicitFixed: true },
+  { aliases: /^(?:krtn|karton|krt|ctn|box|bx|ktn|crt)$/i, preset: 'Karton', unitLabel: 'Karton', defaultSize: 40 },
+  { aliases: /^(?:lsn|lusin|dz)$/i, preset: 'Pack', unitLabel: 'Pack', defaultSize: 12, fixedSize: 12, explicitFixed: true },
+  { aliases: /^(?:kdi|kodi)$/i, preset: 'Pack', unitLabel: 'Pack', defaultSize: 20, fixedSize: 20, explicitFixed: true },
+  { aliases: /^(?:slp)$/i, preset: 'Pack', unitLabel: 'Pack', defaultSize: 10, fixedSize: 10, explicitFixed: true },
+  { aliases: /^(?:pak|pack|slop|pck|pk)$/i, preset: 'Pack', unitLabel: 'Pack', defaultSize: 12 },
+  { aliases: /^(?:tpl|toples|top)$/i, preset: 'Toples', unitLabel: 'Toples', defaultSize: 20 },
+  { aliases: /^(?:rcg|renceng|rtg|renc)$/i, preset: 'Renceng', unitLabel: 'Renceng', defaultSize: 10 },
+  { aliases: /^(?:bal|ball|bl|sak|zak|krg)$/i, preset: 'Ball', unitLabel: 'Ball', defaultSize: 10 },
   {
-    aliases: /^(?:pcs|btr|bks|btl|bh|ecer|eceran|biji|buah|satuan|pc)$/i,
+    aliases: /^(?:pcs|btr|bks|btl|bh|sch|klg|pch|tb|gls|lbr|jrg|gln|ecer|eceran|biji|buah|satuan|pc)$/i,
     preset: 'Eceran (1 pcs)',
     unitLabel: 'Pcs',
     defaultSize: 1,
     fixedSize: 1,
+    explicitFixed: true,
   },
 ];
 
@@ -283,12 +318,11 @@ export function normalizeReceiptPackaging(
         ? Math.trunc(explicitPackSize as number)
         : null;
       const resolvedSize = validExplicit ?? rule.fixedSize ?? rule.defaultSize;
-      const fromLusin = /^(?:lsn|lusin)$/i.test(token);
       return {
         preset: rule.preset,
         unitLabel: rule.unitLabel,
         isiPerKemasanPcs: resolvedSize,
-        needsPackSizeCheck: !fromLusin && !isPackSizeExplicit && !validExplicit,
+        needsPackSizeCheck: !rule.explicitFixed && !isPackSizeExplicit && !validExplicit,
       };
     }
   }
@@ -312,19 +346,96 @@ export function normalizeReceiptPackaging(
   };
 }
 
+/**
+ * 4.1 OCR Character Confusion Matrix:
+ * Converts visually confused letters inside numeric tokens while protecting words & weights (e.g. 85G, 220ml).
+ */
+export function recoverOcrNumericToken(rawToken: string): string {
+  let token = rawToken.trim();
+  if (!token) return '';
+
+  // Strip table cell border '|'
+  token = token.replace(/\|+/g, '');
+  // Strip damaged currency prefixes (Rp, Kp, 8p, Bp, IDR)
+  token = token.replace(/^(?:rp|kp|8p|bp|idr)\.?\s*/i, '');
+
+  // Preserve optional k/rb/ribu unit suffix at end
+  const suffixMatch = /^(.*?)\s*(rb|ribu|k)$/i.exec(token);
+  const suffix = suffixMatch ? suffixMatch[2] : '';
+  let core = suffixMatch ? suffixMatch[1] : token;
+
+  // Map visually confused OCR characters inside numbers
+  core = core
+    .replace(/[ODQC]/gi, (ch) => (ch === ch.toUpperCase() || /[^a-zA-Z]/.test(ch) ? '0' : '0'))
+    .replace(/[Il!\]]/g, '1')
+    .replace(/[B&]/g, '8')
+    .replace(/[Ss]/g, '5')
+    .replace(/[Zz]/g, '2')
+    .replace(/[Gb]/g, '6');
+
+  // Trim right-most zero-cent decimal portion (.00 or ,00) when preceded by >=3 integer digits
+  if (/^\d{1,3}(?:\.\d{3})+,00$/.test(core) || /^\d{4,},00$/.test(core)) {
+    core = core.slice(0, -3);
+  } else if (/^\d{1,3}(?:,\d{3})+\.00$/.test(core) || /^\d{4,}\.00$/.test(core)) {
+    core = core.slice(0, -3);
+  }
+
+  return `${core}${suffix}`;
+}
+
+export function recoverOcrDigitsInLine(rawLine: string): string {
+  // Normalize table cell pipes and damaged currency prefixes before token scan
+  let line = rawLine
+    .replace(/\|(?=\s*[\dODQCIl!\]B&SsZzGb])/g, ' ')
+    .replace(/\s*\|\s*/g, ' ')
+    .replace(/\b(?:kp|8p|bp)\b\.?\s*(?=\d|[ODQCIl!\]B&Ss])/gi, 'Rp ');
+
+  // Fix confused numeric tokens while guarding weights/volumes (85G, 20gr, 220ml, 1L, 1kg) and alphanumeric SKUs
+  line = line
+    .split(/(\s+)/)
+    .map((segment) => {
+      if (!segment || /^\s+$/.test(segment)) return segment;
+      if (/^\d+(?:gr|g|kg|ml|lt|ltr|l|oz|cm|mm)$/i.test(segment)) return segment;
+
+      // Handle leading punctuation like '@', '=', '(', 'x' before numeric body
+      const leadMatch = /^([@x×=(+\-]*)(.+?)([)=]*)$/i.exec(segment);
+      if (!leadMatch) return segment;
+      const [, pre, body, post] = leadMatch;
+
+      const hasDigit = /\d/.test(body);
+      const hasCorruptiblePattern =
+        /^(?:rp\.?)?[\dODQCIl!\]B&SsZzGb.,]+(?:rb|ribu|k)?$/i.test(body) &&
+        (/[.,]\d{2,3}|[ODQCIl!\]B&SsZzGb]/.test(body));
+
+      // Require at least one real digit inside body (prevents altering pure words like 'BOS', 'GOLD', 'SOLO')
+      if (!hasDigit || !hasCorruptiblePattern) return segment;
+      // Avoid altering product version words like 'AE7' unless punctuation/decimal separator is present
+      if (/^[A-Z]{2,}\d$/i.test(body)) return segment;
+
+      return `${pre}${recoverOcrNumericToken(body)}${post}`;
+    })
+    .join('');
+
+  return line.replace(/\s+/g, ' ').trim();
+}
+
 export function cleanReceiptProductName(raw: string): string {
   let text = raw
+    .replace(/^\s*(?:[-*•]+|\d{1,2}[.)])\s*/, '')
+    .replace(/\|/g, ' ')
+    .replace(/\b(?:F\.?O\.?C|BNS|BONUS|GRATIS)\b/gi, ' ')
+    .replace(/\bdisc(?:ount|k|on)?\s*\d+(?:[.,]\d+)?\s*%?(?:\s*\+\s*\d+(?:[.,]\d+)?\s*%?)*\b/gi, ' ')
     .replace(/\s+/g, ' ')
     .replace(/(?:@|isi)\s*\d+\s*(?:pcs|bks|btl|btr)?/gi, ' ')
-    .replace(/\b\d+\s*(?:dsn|dus|lsn|lusin|pak|pack|slop|tpl|toples|rcg|renceng|rtg|bal|ball|krtn|karton|box|pcs|btr|bks|btl|bh|ecer)\b/gi, ' ')
-    .replace(/\b(?:dsn|dus|lsn|lusin|pak|pack|slop|tpl|toples|rcg|renceng|rtg|bal|ball|krtn|karton|box|ecer)\b/gi, ' ')
+    .replace(/\b\d+\s*(?:dsn|dus|ds|gros|grs|krtn|karton|krt|ctn|box|bx|lsn|lusin|dz|kdi|kodi|slp|pak|pack|pck|slop|pk|tpl|toples|top|rcg|renceng|rtg|renc|bal|ball|bl|sak|zak|krg|pcs|btr|bks|btl|bh|sch|klg|tb|gls|lbr|jrg|gln|ecer)\b/gi, ' ')
+    .replace(/\b(?:dsn|dus|ds|gros|grs|krtn|karton|krt|ctn|box|bx|lsn|lusin|dz|kdi|kodi|slp|pak|pack|pck|slop|pk|tpl|toples|top|rcg|renceng|rtg|renc|bal|ball|bl|sak|zak|krg|pcs|btr|bks|btl|bh|sch|klg|tb|gls|lbr|jrg|gln|ecer)\b/gi, ' ')
     .trim();
 
   for (const [pattern, replacement] of WHOLESALE_ABBR_REWRITES) {
     text = text.replace(pattern, replacement);
   }
 
-  text = text.replace(/\s{2,}/g, ' ').replace(/^[-x×*\d.,:\s]+/, '').trim();
+  text = text.replace(/\s{2,}/g, ' ').replace(/^[-x×*/\d.,:\s]+/, '').trim();
   if (!text) return raw.trim();
 
   return text
@@ -338,32 +449,70 @@ export function cleanReceiptProductName(raw: string): string {
 }
 
 export function parseIndonesianMoneyNumber(token: string): number | null {
-  const trimmed = token.trim().replace(/^rp\.?\s*/i, '');
-  if (!trimmed) return null;
+  const cleaned = recoverOcrNumericToken(token);
+  if (!cleaned) return null;
 
-  const thousandsUnitMatch = /^(\d+(?:[.,]\d{1,2})?)\s*(?:rb|ribu|k)\b/i.exec(trimmed);
+  const groupedThousandsUnitMatch = /^(\d{1,3}(?:\.\d{3})+)\s*(?:rb|ribu|k)\b/i.exec(cleaned);
+  if (groupedThousandsUnitMatch) {
+    const val = Number(groupedThousandsUnitMatch[1].replace(/\./g, '')) * 1000;
+    return Number.isSafeInteger(val) && val > 0 ? val : null;
+  }
+
+  const thousandsUnitMatch = /^(\d+(?:[.,]\d{1,2})?)\s*(?:rb|ribu|k)\b/i.exec(cleaned);
   if (thousandsUnitMatch) {
     const normalizedFloat = thousandsUnitMatch[1].replace(',', '.');
     const val = Math.round(Number(normalizedFloat) * 1000);
     return Number.isSafeInteger(val) && val > 0 ? val : null;
   }
 
-  // Handle thousand-dot notation like 72.000 or 1.250.000 vs plain 72000 or 72,000
-  if (/^\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?$/.test(trimmed)) {
-    const intPart = trimmed.split(',')[0].replace(/\./g, '');
+  // Handle decimal shorthand like "4,5" or "4.5" (< 500) -> return float temporarily when explicitly decimal
+  if (/^\d{1,3}[.,]\d{1,2}$/.test(cleaned)) {
+    const asFloat = Number(cleaned.replace(',', '.'));
+    if (Number.isFinite(asFloat) && asFloat > 0) {
+      return asFloat;
+    }
+  }
+
+  // Handle thousand-dot notation like 72.000 or 1.250.000 vs 72,000
+  if (/^\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?$/.test(cleaned)) {
+    const intPart = cleaned.split(',')[0].replace(/\./g, '');
     const val = Number(intPart);
     return Number.isSafeInteger(val) && val > 0 ? val : null;
   }
-  if (/^\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?$/.test(trimmed)) {
-    const intPart = trimmed.split('.')[0].replace(/,/g, '');
+  if (/^\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?$/.test(cleaned)) {
+    const intPart = cleaned.split('.')[0].replace(/,/g, '');
     const val = Number(intPart);
     return Number.isSafeInteger(val) && val > 0 ? val : null;
   }
 
-  const digitsOnly = trimmed.replace(/[^\d]/g, '');
+  const digitsOnly = cleaned.replace(/[^\d]/g, '');
   if (!digitsOnly) return null;
   const val = Number(digitsOnly);
   return Number.isSafeInteger(val) && val > 0 ? val : null;
+}
+
+export function applyCascadingDiscounts(baseAmount: number, percents: readonly number[]): number {
+  let result = baseAmount;
+  for (const pct of percents) {
+    if (!Number.isFinite(pct) || pct <= 0 || pct >= 100) continue;
+    result *= 1 - pct / 100;
+  }
+  return Math.max(0, Math.round(result));
+}
+
+function extractCascadingDiscountPercents(line: string): number[] {
+  const discMatch = /\bdisc(?:ount|k|on)?\s*[:=]?\s*(\d+(?:[.,]\d+)?\s*%?(?:\s*\+\s*\d+(?:[.,]\d+)?\s*%?)*)/i.exec(line);
+  if (!discMatch) {
+    // Also detect standalone "-5%-2%" or "5%+2%"
+    const plusPctMatch = /(?:^|\s)(-?\d+(?:[.,]\d+)?\s*%(?:\s*\+\s*\d+(?:[.,]\d+)?\s*%)+)/i.exec(line);
+    if (!plusPctMatch) return [];
+    return (plusPctMatch[1].match(/\d+(?:[.,]\d+)?/g) ?? [])
+      .map((s) => Number(s.replace(',', '.')))
+      .filter((n) => n > 0 && n < 100);
+  }
+  return (discMatch[1].match(/\d+(?:[.,]\d+)?/g) ?? [])
+    .map((s) => Number(s.replace(',', '.')))
+    .filter((n) => n > 0 && n < 100);
 }
 
 function parseReceiptDateToKey(raw: string | null | undefined): string {
@@ -407,17 +556,31 @@ function parseReceiptDateToKey(raw: string | null | undefined): string {
   return toLocalDateKey();
 }
 
-const FOOTER_NOISE_RE = /^(?:total|grand\s*total|sub\s*total|subtotal|tunai|cash|kembali|kembalian|bayar|diskon|potongan|ppn|pajak|kasir|admin|terima\s*kasih|trima\s*kasih|matur\s*nuwun|no\.?\s*nota|faktur|tgl|tanggal|jl\.|jalan|telp|hp|wa|ig)\b/i;
+const ADMIN_FOOTER_RE =
+  /^(?:total|grand\s*total|sub\s*total|subtotal|tunai|cash|transfer|tf\b|tempo|jt\b|dp\b|dpp\b|ppn|pajak|ongkir|ongkos\s*kirim|biaya\s*(?:kuli|bongkar|kirim|tambahan)|pembulatan|kembali|kembalian|bayar|diskon|potongan|terbilang|sj\b|no\.?\s*sj|po\b|no\.?\s*po|hormat\s*kami|kasir|admin|terima\s*kasih|trima\s*kasih|matur\s*nuwun|no\.?\s*nota|faktur|tgl|tanggal|jl\.|jalan|telp|hp|wa|ig)\b/i;
 
+const ITEM_DISCOUNT_LINE_RE =
+  /^(?:diskon\s*item|disc(?:ount)?\s*(?:item)?|potongan(?:\s*item)?|hemat)\s*[:=]?\s*\(?\s*-?\s*(?:rp\.?\s*)?([\d.,]+(?:\s*(?:rb|ribu|k))?)\s*\)?$/i;
+
+const UNIT_PATTERN_STR =
+  'dsn|dus|ds|gros|grs|krtn|karton|krt|ctn|box|bx|lsn|lusin|dz|kdi|kodi|slp|pak|pack|pck|slop|pk|tpl|toples|top|rcg|renceng|rtg|renc|bal|ball|bl|sak|zak|krg|pcs|btr|bks|btl|bh|sch|klg|pch|tb|gls|lbr|jrg|gln|ecer|eceran';
+
+/**
+ * 4.4 Deterministic Indonesian Receipt & WA Text Parser:
+ * Supports Matrix recovery, 5 layouts (Tabular, Thermal 2-line, 3-line item discount,
+ * Freeform handwritten + shorthand, and WhatsApp agent lists).
+ */
 export function parseReceiptText(rawText: string): ReceiptOcrRawResponse {
   const lines = rawText
     .split(/\r?\n/)
-    .map((line) => line.replace(/\s+/g, ' ').trim())
+    .map((line) => recoverOcrDigitsInLine(line.replace(/^\s*(?:[-*•]+|\d{1,2}[.)])\s*/, '')))
     .filter(Boolean);
 
   let supplierName: string | null = null;
   let receiptDate: string | null = null;
   let grandTotal: number | null = null;
+  let discountTotal: number | null = null;
+  let extraFeeTotal: number | null = null;
   const items: ReceiptOcrRawItem[] = [];
 
   for (let i = 0; i < Math.min(4, lines.length); i += 1) {
@@ -425,9 +588,9 @@ export function parseReceiptText(rawText: string): ReceiptOcrRawResponse {
     if (
       !supplierName &&
       candidate.length >= 3 &&
-      !/\d+\s*(?:dsn|dus|pak|pack|rcg|renceng|lsn|lusin|pcs|btl|bks|krtn|karton)/i.test(candidate) &&
-      !/@\s*\d|rp\s*\d/i.test(candidate) &&
-      !/^(?:jl\.|telp|wa|no\.?\s*nota|tgl)/i.test(candidate)
+      !ADMIN_FOOTER_RE.test(candidate) &&
+      !new RegExp(`\\d+\\s*(?:${UNIT_PATTERN_STR})\\b`, 'i').test(candidate) &&
+      !/@\s*\d|rp\.?\s*\d|\d\s*[x×]\s*(?:rp\.?\s*)?\d|\d+(?:[.,]\d{1,2})?\s*(?:rb|ribu|k)\b/i.test(candidate)
     ) {
       supplierName = candidate.replace(/^[:\-\s]+|[:\-\s]+$/g, '').slice(0, 60);
       break;
@@ -439,82 +602,206 @@ export function parseReceiptText(rawText: string): ReceiptOcrRawResponse {
       const dateMatch = /(\d{4}-\d{2}-\d{2}|\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}|\d{1,2}\s+(?:jan|feb|mar|apr|mei|jun|jul|agt|agu|sep|sept|okt|nov|des)[a-z]*\s+\d{2,4})/i.exec(line);
       if (dateMatch) receiptDate = parseReceiptDateToKey(dateMatch[1]);
     }
-    const totalMatch = /(?:grand\s*total|total\s*(?:belanja|bayar|akhir|nota)?)\s*[:=]?\s*(?:rp\.?\s*)?([\d.,]+)/i.exec(line);
+    const totalMatch = /(?:grand\s*total|total\s*(?:belanja|bayar|akhir|nota)?)\s*[:=]?\s*(?:rp\.?\s*)?([\d.,]+(?:\s*(?:rb|ribu|k))?)/i.exec(line);
     if (totalMatch) {
       const parsedTotal = parseIndonesianMoneyNumber(totalMatch[1]);
       if (parsedTotal) grandTotal = parsedTotal;
     }
+    if (!ITEM_DISCOUNT_LINE_RE.test(line)) {
+      const notaDiscMatch = /^(?:diskon|potongan)(?:\s*nota)?\s*[:=]?\s*\(?\s*-?\s*(?:rp\.?\s*)?([\d.,]+(?:\s*(?:rb|ribu|k))?)\s*\)?/i.exec(line);
+      if (notaDiscMatch) {
+        const val = parseIndonesianMoneyNumber(notaDiscMatch[1]);
+        if (val) discountTotal = (discountTotal ?? 0) + Math.round(val);
+      }
+      const feeMatch = /^(?:ongkir|ongkos\s*kirim|biaya\s*(?:kuli|bongkar|kirim|tambahan))\s*[:=]?\s*(?:rp\.?\s*)?([\d.,]+(?:\s*(?:rb|ribu|k))?)/i.exec(line);
+      if (feeMatch) {
+        const val = parseIndonesianMoneyNumber(feeMatch[1]);
+        if (val) extraFeeTotal = (extraFeeTotal ?? 0) + Math.round(val);
+      }
+    }
   }
 
-  const unitRegex = /(dsn|dus|lsn|lusin|pak|pack|slop|tpl|toples|rcg|renceng|rtg|bal|ball|krtn|karton|box|pcs|btr|bks|btl|bh|ecer)/i;
+  const unitRegex = new RegExp(`\\b(${UNIT_PATTERN_STR})\\b`, 'i');
   const explicitSizeRe =
     /\bisi\s*(\d{1,3})(?:\s*(?:pcs|bks|btl|btr|biji))?\b(?![.,]\d)|@\s*(\d{1,3})\s*(?:pcs|bks|btl|btr|biji)\b|\b(\d{1,3})\s*(?:pcs|bks|btl|btr)\s*\/\s*(?:dus|pak|pack|krtn|karton|rcg|renceng)\b/i;
 
   for (let i = 0; i < lines.length; i += 1) {
-    const line = lines[i];
-    if (FOOTER_NOISE_RE.test(line)) continue;
-    if (supplierName && line.toLowerCase().includes(supplierName.toLowerCase()) && !/\d/.test(line)) continue;
+    const rawCurrentLine = lines[i];
 
-    // Look ahead for two-line POS format: Line A = "INDOMIE GORENG 85G", Line B = "2 DUS x 112.000 = 224.000"
+    // Pola C: Handle 3-line item discount row attaching directly to previous item
+    const itemDiscMatch = ITEM_DISCOUNT_LINE_RE.exec(rawCurrentLine);
+    if (itemDiscMatch && items.length > 0) {
+      const discVal = parseIndonesianMoneyNumber(itemDiscMatch[1]);
+      if (discVal && discVal > 0) {
+        const lastItem = items[items.length - 1];
+        const qtyPrev = Math.max(1, lastItem.jumlahKemasanDibeli ?? 1);
+        const currentSubtotal = lastItem.rowSubtotal ?? (lastItem.modalPerKemasan ? lastItem.modalPerKemasan * qtyPrev : null);
+        if (currentSubtotal && currentSubtotal > discVal) {
+          const nextSubtotal = Math.round(currentSubtotal - discVal);
+          lastItem.rowSubtotal = nextSubtotal;
+          lastItem.modalPerKemasan = Math.round(nextSubtotal / qtyPrev);
+        }
+      }
+      continue;
+    }
+
+    if (ADMIN_FOOTER_RE.test(rawCurrentLine)) continue;
+    if (supplierName && rawCurrentLine.toLowerCase().includes(supplierName.toLowerCase()) && !/\d/.test(rawCurrentLine)) continue;
+
+    // Strip SKU/barcode codes at the left of tabular lines (Layout A: 8-14 digits or SKU00123)
+    const line = rawCurrentLine
+      .replace(/^\s*(?:\d{6,14}|[A-Z]{1,4}-?\d{5,})\s+/i, '')
+      .trim();
+
+    // Pola B: Merge two-line Thermal POS 58mm rows (Line A = product name, Line B = "2 DUS x 112.000 = 224.000")
     let combinedLine = line;
     const nextLine = lines[i + 1];
-    const hasPriceOnLine = /(?:@|x|×|=|\s)(?:rp\.?\s*)?(\d{1,3}(?:[.,]\d{3})+|\d{4,})\b/i.test(line);
+    const hasPriceOnLine =
+      /(?:@|x|×|=|\s)(?:@\s*)?(?:rp\.?\s*)?(?:\d{1,3}(?:[.,]\d{3})+|\d{4,}|\d+(?:[.,]\d{1,2})?\s*(?:rb|ribu|k)|rp\.?\s*\d{1,3})\b/i.test(
+        line,
+      );
     if (
       !hasPriceOnLine &&
       nextLine &&
-      !FOOTER_NOISE_RE.test(nextLine) &&
-      /^\d+\s*(?:[a-z]+\s*)?(?:x|×|@)/i.test(nextLine)
+      !ADMIN_FOOTER_RE.test(nextLine) &&
+      !ITEM_DISCOUNT_LINE_RE.test(nextLine) &&
+      /^\d+(?:\s*\/\s*\d+)?\s*(?:[a-z]+\s*)?(?:x|×|@)/i.test(nextLine)
     ) {
       combinedLine = `${line} ${nextLine}`;
       i += 1;
     }
 
-    const sizeMatch = explicitSizeRe.exec(combinedLine);
+    // Check Pola C item discount on the subsequent line right after merged item
+    let inlineNextLineDiscount = 0;
+    if (lines[i + 1] && ITEM_DISCOUNT_LINE_RE.test(lines[i + 1])) {
+      const mDisc = ITEM_DISCOUNT_LINE_RE.exec(lines[i + 1]);
+      const val = mDisc ? parseIndonesianMoneyNumber(mDisc[1]) : null;
+      if (val && val > 0) {
+        inlineNextLineDiscount = Math.round(val);
+        i += 1;
+      }
+    }
+
+    // Extract bonus items notation: "10+1", "F.O.C", "BNS", "GRATIS", or "Rp 0"
+    const plusBonusMatch = /\b(\d{1,3})\s*\+\s*(\d{1,2})\s*(?:dus|dsn|pak|pack|krtn|karton|rcg|bal|pcs)?\b/i.exec(combinedLine);
+    const hasFreeMarker = /\b(?:f\.?o\.?c|bns|bonus|gratis)\b|\brp\.?\s*0\b|@\s*0\b|=\s*0\b/i.test(combinedLine);
+
+    // Extract fractional packaging: "2/6 dus" or "2 dsn + 6 pcs"
+    let extraLoosePcs = 0;
+    let workingLine = combinedLine;
+    const fracUnitMatch = new RegExp(`(?:^|\\s)(\\d{1,3})\\/(\\d{1,3})\\s*(${UNIT_PATTERN_STR})?\\b`, 'i').exec(combinedLine);
+    const plusLoosePcsMatch = new RegExp(`\\b(\\d{1,3})\\s*(${UNIT_PATTERN_STR})\\s*\\+\\s*(\\d{1,3})\\s*pcs\\b`, 'i').exec(combinedLine);
+
+    if (plusLoosePcsMatch) {
+      extraLoosePcs = Number(plusLoosePcsMatch[3]);
+      workingLine = combinedLine.replace(plusLoosePcsMatch[0], `${plusLoosePcsMatch[1]} ${plusLoosePcsMatch[2]}`);
+    } else if (fracUnitMatch && !/\d{1,2}\/\d{1,2}\/\d{2,4}/.test(fracUnitMatch[0]) && Number(fracUnitMatch[2]) < 100) {
+      extraLoosePcs = Number(fracUnitMatch[2]);
+      const unitPart = fracUnitMatch[3] ? ` ${fracUnitMatch[3]}` : '';
+      workingLine = combinedLine.replace(fracUnitMatch[0], ` ${fracUnitMatch[1]}${unitPart}`);
+    }
+
+    const sizeMatch = explicitSizeRe.exec(workingLine);
     const explicitPackSize = sizeMatch ? Number(sizeMatch[1] || sizeMatch[2] || sizeMatch[3]) : null;
     const lineWithoutExplicitSize = sizeMatch
-      ? combinedLine.replace(sizeMatch[0], ' ')
-      : combinedLine;
+      ? workingLine.replace(sizeMatch[0], ' ')
+      : workingLine;
 
-    const qtyUnitMatch =
-      /(?:^|\s)(\d{1,4})\s*(dsn|dus|lsn|lusin|pak|pack|slop|tpl|toples|rcg|renceng|rtg|bal|ball|krtn|karton|box|pcs|btr|bks|btl|bh|ecer)\b/i.exec(
+    const qtyUnitMatch = new RegExp(
+      `(?:^|\\s)(\\d{1,4})\\s*(${UNIT_PATTERN_STR})\\b`,
+      'i',
+    ).exec(lineWithoutExplicitSize);
+
+    const rawQtyTimesPriceMatch =
+      /(?:^|\s)(\d{1,4})\s*[x×]\s*(?:@\s*)?(?:rp\.?\s*)?(\d+(?:[.,]\d{1,3})*(?:\s*(?:rb|ribu|k))?)/i.exec(
         lineWithoutExplicitSize,
       );
+    const qtyTimesPriceVal = rawQtyTimesPriceMatch
+      ? parseIndonesianMoneyNumber(rawQtyTimesPriceMatch[2])
+      : null;
     const qtyTimesPriceMatch =
-      /(?:^|\s)(\d{1,4})\s*[x×]\s*(?:rp\.?\s*)?([\d.,]{3,})/i.exec(lineWithoutExplicitSize);
+      rawQtyTimesPriceMatch && qtyTimesPriceVal && qtyTimesPriceVal > 0
+        ? rawQtyTimesPriceMatch
+        : null;
 
-    const qty = qtyUnitMatch
+    let qty = qtyUnitMatch
       ? Math.max(1, Number(qtyUnitMatch[1]))
       : qtyTimesPriceMatch
         ? Math.max(1, Number(qtyTimesPriceMatch[1]))
         : 1;
 
+    let bonusCount = 0;
+    if (plusBonusMatch) {
+      qty = Math.max(1, Number(plusBonusMatch[1]));
+      bonusCount = Math.max(1, Number(plusBonusMatch[2]));
+    }
+
     const unitTokenMatch = unitRegex.exec(lineWithoutExplicitSize);
     const unitToken = qtyUnitMatch?.[2] || unitTokenMatch?.[1] || null;
+    const normalizedPackPreview = normalizeReceiptPackaging(unitToken, explicitPackSize, Boolean(explicitPackSize));
+    const isBulkPack = BULK_PACKAGING_PRESETS.has(normalizedPackPreview.preset);
 
-    // Extract money tokens from the remainder of the line (exclude quantities/sizes)
-    const strippedForMoney = lineWithoutExplicitSize
+    // Strip cascading discount tokens and weights before money extraction
+    const cascPercents = extractCascadingDiscountPercents(lineWithoutExplicitSize);
+    let strippedForMoney = lineWithoutExplicitSize
+      .replace(/\bdisc(?:ount|k|on)?\s*[:=]?\s*\d+(?:[.,]\d+)?\s*%?(?:\s*\+\s*\d+(?:[.,]\d+)?\s*%?)*\b/gi, ' ')
+      .replace(/\b\d+\s*\+\s*\d+\b/g, ' ')
       .replace(/\b\d+\s*(?:gr|g|ml|kg|l)\b/gi, ' ')
       .replace(qtyUnitMatch?.[0] ?? '__none__', ' ');
+    if (qtyTimesPriceMatch && !qtyUnitMatch) {
+      strippedForMoney = strippedForMoney.replace(qtyTimesPriceMatch[0], ` x${qtyTimesPriceMatch[2]} `);
+    }
+
+    // Check dual price notation first: "@ 2.800 / 112.000"
+    const dualPriceMatch = /@\s*(?:rp\.?\s*)?([\d.,]+(?:\s*(?:rb|ribu|k))?)\s*\/\s*(?:rp\.?\s*)?([\d.,]+(?:\s*(?:rb|ribu|k))?)/i.exec(
+      lineWithoutExplicitSize,
+    );
+    const dualPriceA = dualPriceMatch ? parseIndonesianMoneyNumber(dualPriceMatch[1]) : null;
+    const dualPriceB = dualPriceMatch ? parseIndonesianMoneyNumber(dualPriceMatch[2]) : null;
 
     const moneyCandidates: number[] = [];
-    const moneyRe = /(?:@\s*|rp\.?\s*|x\s*|×\s*|=\s*|\s)(?:rp\.?\s*)?([\d.,]+(?:\s*(?:rb|ribu|k))?)/gi;
+    const moneyRe = /(?:(?:@\s*|[x×]\s*|=\s*|\s)(?:@\s*)?(?:rp\.?\s*)?|rp\.?\s*)([\d.,]+(?:\s*(?:rb|ribu|k))?)/gi;
     let m: RegExpExecArray | null;
     while ((m = moneyRe.exec(strippedForMoney)) !== null) {
       const val = parseIndonesianMoneyNumber(m[1]);
-      if (val && val >= 200) {
-        moneyCandidates.push(val);
+      if (val && val > 0) {
+        // Keep values >= 200 OR shorthand values (< 500) on explicit '@', '=', 'Rp' markers or explicit bulk unit rows
+        const prefixSlice = strippedForMoney.slice(Math.max(0, m.index - 2), m.index + 3);
+        const isExplicitMoneyMarker = /[@=]|rp/i.test(prefixSlice) || /[.,]\d{1,2}$/.test(m[1]);
+        if (val >= 200 || (val >= 1 && val < 500 && (isExplicitMoneyMarker || (isBulkPack && unitToken !== null)))) {
+          moneyCandidates.push(val);
+        }
       }
     }
 
-    if (!qtyUnitMatch && moneyCandidates.length === 0) continue;
+    if (!qtyUnitMatch && !qtyTimesPriceMatch && moneyCandidates.length === 0 && !hasFreeMarker && !plusBonusMatch) {
+      continue;
+    }
 
     let modalPerKemasan: number | null = null;
     let rowSubtotal: number | null = null;
+    let needsThousandsSuggestion = false;
+    let shorthandDecimalModal: number | null = null;
 
-    if (moneyCandidates.length >= 2) {
+    if (hasFreeMarker && bonusCount === 0 && moneyCandidates.length === 0) {
+      modalPerKemasan = 0;
+      rowSubtotal = 0;
+    } else if (dualPriceA && dualPriceB) {
+      const rightMostTotal = moneyCandidates.length >= 3 ? moneyCandidates[moneyCandidates.length - 1] : null;
+      if (rightMostTotal && Math.abs(qty * dualPriceB - rightMostTotal) <= Math.max(500, Math.round(rightMostTotal * 0.05))) {
+        modalPerKemasan = dualPriceB;
+        rowSubtotal = rightMostTotal;
+      } else if (rightMostTotal && Math.abs(qty * dualPriceA - rightMostTotal) <= Math.max(500, Math.round(rightMostTotal * 0.05))) {
+        modalPerKemasan = dualPriceA;
+        rowSubtotal = rightMostTotal;
+      } else {
+        modalPerKemasan = Math.max(dualPriceA, dualPriceB);
+        rowSubtotal = rightMostTotal ?? qty * modalPerKemasan;
+      }
+    } else if (moneyCandidates.length >= 2) {
       const first = moneyCandidates[moneyCandidates.length - 2];
       const second = moneyCandidates[moneyCandidates.length - 1];
-      if (Math.abs(qty * first - second) <= Math.max(500, Math.round(second * 0.05))) {
+      if (Math.abs(qty * first - second) <= Math.max(1, Math.round(second * 0.05))) {
         modalPerKemasan = first;
         rowSubtotal = second;
       } else if (qty === 1) {
@@ -526,8 +813,15 @@ export function parseReceiptText(rawText: string): ReceiptOcrRawResponse {
       }
     } else if (moneyCandidates.length === 1) {
       const singleVal = moneyCandidates[0];
-      const hasAtSymbol = /@\s*(?:rp\.?\s*)?[\d.,]+/i.test(lineWithoutExplicitSize);
-      if (hasAtSymbol || qty === 1) {
+      const hasAtSymbol = /@\s*(?:rp\.?\s*)?[\d.,]+(?:\s*(?:rb|ribu|k))?/i.test(lineWithoutExplicitSize);
+      const timesWithUnitPriceMatch =
+        /(?:^|\s|\d|[a-z]+)\s*[x×]\s*(?:@\s*)?(?:rp\.?\s*)?(\d+(?:[.,]\d{1,3})*(?:\s*(?:rb|ribu|k))?)/i.exec(
+          lineWithoutExplicitSize,
+        );
+      const hasTimesUnitPrice = Boolean(
+        timesWithUnitPriceMatch && (parseIndonesianMoneyNumber(timesWithUnitPriceMatch[1]) ?? 0) > 0,
+      );
+      if (hasAtSymbol || hasTimesUnitPrice || qty === 1) {
         modalPerKemasan = singleVal;
         rowSubtotal = qty * singleVal;
       } else {
@@ -536,28 +830,84 @@ export function parseReceiptText(rawText: string): ReceiptOcrRawResponse {
       }
     }
 
-    const nameCandidate = lineWithoutExplicitSize
-      .replace(/(?:@|x|×|=)\s*(?:rp\.?\s*)?[\d.,]+(?:\s*(?:rb|ribu|k))?/gi, ' ')
+    // Apply shorthand thousands suggestion if bulk pack unit price < 500 (e.g. 2 dsn @ 112 = 224 or @ 4,5)
+    if (
+      modalPerKemasan !== null &&
+      modalPerKemasan > 0 &&
+      modalPerKemasan < 500 &&
+      (isBulkPack || !Number.isInteger(modalPerKemasan))
+    ) {
+      needsThousandsSuggestion = true;
+      shorthandDecimalModal = modalPerKemasan;
+      modalPerKemasan = Math.round(modalPerKemasan);
+      if (rowSubtotal !== null) rowSubtotal = Math.round(rowSubtotal);
+    } else if (modalPerKemasan !== null) {
+      modalPerKemasan = Math.round(modalPerKemasan);
+      if (rowSubtotal !== null) rowSubtotal = Math.round(rowSubtotal);
+    }
+
+    // Apply cascading discount (e.g. Disc 5% + 2%) or Pola C line discount
+    if (cascPercents.length > 0 && rowSubtotal && rowSubtotal > 0) {
+      const discountedTotal = applyCascadingDiscounts(rowSubtotal, cascPercents);
+      rowSubtotal = discountedTotal;
+      modalPerKemasan = Math.round(discountedTotal / qty);
+    }
+    if (inlineNextLineDiscount > 0 && rowSubtotal && rowSubtotal > inlineNextLineDiscount) {
+      rowSubtotal -= inlineNextLineDiscount;
+      modalPerKemasan = Math.round(rowSubtotal / qty);
+    }
+
+    let nameCandidate = lineWithoutExplicitSize
+      .replace(/@\s*(?:rp\.?\s*)?[\d.,]+\s*\/\s*(?:rp\.?\s*)?[\d.,]+(?:\s*(?:rb|ribu|k))?/gi, ' ')
+      .replace(/(?:^|\s)\d{1,4}\s*[x×]\s*(?:@\s*)?(?:rp\.?\s*)?[\d.,]+(?:\s*(?:rb|ribu|k))?/gi, ' ')
+      .replace(/(?:@|x|×|=)\s*(?:@\s*)?(?:rp\.?\s*)?[\d.,]+(?:\s*(?:rb|ribu|k))?/gi, ' ')
+      .replace(/\b\d{1,3}\s*\+\s*\d{1,2}\b/g, ' ')
+      .replace(/\bdisc(?:ount|k|on)?\s*[:=]?\s*\d+(?:[.,]\d+)?\s*%?(?:\s*\+\s*\d+(?:[.,]\d+)?\s*%?)*\b/gi, ' ')
+      .replace(/(?:rp\.?\s*)?\b\d{1,3}(?:\.\d{3})+\s*(?:rb|ribu|k)\b/gi, ' ')
       .replace(/(?:rp\.?\s*)?\b\d+(?:[.,]\d{1,2})?\s*(?:rb|ribu|k)\b/gi, ' ')
       .replace(/(?:rp\.?\s*)?\b\d{1,3}(?:[.,]\d{3})+\b/gi, ' ')
       .replace(/\b\d{4,}\b/g, ' ')
       .trim();
 
+    for (const numToken of new Set([rowSubtotal, modalPerKemasan, shorthandDecimalModal].filter((n): n is number => Boolean(n && n > 0)))) {
+      const escaped = String(numToken).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      nameCandidate = nameCandidate.replace(new RegExp(`(?:^|\\s)${escaped}(?=\\s|$)`, 'g'), ' ').trim();
+    }
+
     const cleanName = cleanReceiptProductName(nameCandidate || line);
     if (!cleanName || cleanName.length < 2) continue;
 
     items.push({
-      rawName: line,
+      rawName: rawCurrentLine,
       cleanName,
       suggestedCategory: mapReceiptCategory(cleanName),
       packagingUnit: unitToken,
       jumlahKemasanDibeli: qty,
       isiPerKemasanPcs: explicitPackSize,
       isPackSizeExplicit: Boolean(explicitPackSize),
+      ...(extraLoosePcs > 0 ? { extraLoosePcs } : {}),
+      ...(hasFreeMarker && bonusCount === 0 && (modalPerKemasan ?? 0) === 0 ? { isFreeBonus: true } : {}),
+      ...(needsThousandsSuggestion ? { needsThousandsSuggestion: true, shorthandDecimalModal } : {}),
       modalPerKemasan,
       rowSubtotal,
-      confidence: modalPerKemasan ? 'HIGH' : 'MEDIUM',
+      confidence: modalPerKemasan !== null ? 'HIGH' : 'MEDIUM',
     });
+
+    if (bonusCount > 0) {
+      items.push({
+        rawName: `${rawCurrentLine} (Bonus +${bonusCount})`,
+        cleanName,
+        suggestedCategory: mapReceiptCategory(cleanName),
+        packagingUnit: unitToken,
+        jumlahKemasanDibeli: bonusCount,
+        isiPerKemasanPcs: explicitPackSize,
+        isPackSizeExplicit: Boolean(explicitPackSize),
+        isFreeBonus: true,
+        modalPerKemasan: 0,
+        rowSubtotal: 0,
+        confidence: 'HIGH',
+      });
+    }
   }
 
   return {
@@ -565,6 +915,8 @@ export function parseReceiptText(rawText: string): ReceiptOcrRawResponse {
     supplierName,
     receiptDate: receiptDate || toLocalDateKey(),
     grandTotal,
+    ...(discountTotal ? { discountTotal } : {}),
+    ...(extraFeeTotal ? { extraFeeTotal } : {}),
     rawText,
     items,
   };
@@ -622,7 +974,9 @@ export function computeRowMathMismatch(
   jumlahKemasanDibeli: number,
   modalPerKemasan: number | null,
   subtotalDariNota: number | null,
+  isFreeBonus = false,
 ): string | null {
+  if (isFreeBonus) return null;
   if (!modalPerKemasan || modalPerKemasan <= 0 || !subtotalDariNota || subtotalDariNota <= 0) {
     return null;
   }
@@ -639,13 +993,16 @@ export function computeRowMathMismatch(
 export function computeDraftGrandTotalMismatch(
   items: readonly ReceiptDraftItem[],
   grandTotalNota: number | null,
+  discountNota: number | null = null,
+  extraFeeNota: number | null = null,
 ): boolean {
   if (!grandTotalNota || grandTotalNota <= 0 || items.length === 0) return false;
-  const computedSum = items.reduce((sum, item) => {
-    if (item.isCostUnknown || !item.modalPerKemasan || item.modalPerKemasan <= 0) return sum;
+  const itemSum = items.reduce((sum, item) => {
+    if (item.isCostUnknown || item.isFreeBonus || !item.modalPerKemasan || item.modalPerKemasan <= 0) return sum;
     return sum + Math.max(1, item.jumlahKemasanDibeli) * item.modalPerKemasan;
   }, 0);
-  if (computedSum <= 0) return false;
+  if (itemSum <= 0) return false;
+  const computedSum = itemSum - (discountNota ?? 0) + (extraFeeNota ?? 0);
   const tolerance = Math.max(500, Math.round(grandTotalNota * 0.01));
   return Math.abs(computedSum - grandTotalNota) > tolerance;
 }
@@ -655,8 +1012,14 @@ export function computeModalPerPcsWithCore(
   isiPerKemasanPcs: number,
   hargaJualPerPcs: number | null = 0,
 ): { modalPerPcs: number | null; unitProfit: number | null } {
-  if (modalPerKemasan === null || modalPerKemasan <= 0 || isiPerKemasanPcs < 1) {
+  if (modalPerKemasan === null || modalPerKemasan < 0 || isiPerKemasanPcs < 1) {
     return { modalPerPcs: null, unitProfit: null };
+  }
+  if (modalPerKemasan === 0) {
+    return {
+      modalPerPcs: 0,
+      unitProfit: hargaJualPerPcs && hargaJualPerPcs > 0 ? Math.trunc(hargaJualPerPcs) : null,
+    };
   }
   const preview = calculatePurchasePreview({
     packs: 1,
@@ -688,21 +1051,32 @@ export function createDraftItemFromRaw(
 
   const kategori = matchedProduct?.category ?? mapReceiptCategory(namaProduk, raw.suggestedCategory);
   const jumlahKemasanDibeli = Math.max(1, Math.trunc(raw.jumlahKemasanDibeli || 1));
+  const extraLoosePcs = Math.max(0, Math.trunc(raw.extraLoosePcs || 0));
+  const isFreeBonus = Boolean(raw.isFreeBonus) || raw.modalPerKemasan === 0;
 
-  let modalPerKemasan =
-    raw.modalPerKemasan && raw.modalPerKemasan > 0
+  let modalPerKemasan: number | null = isFreeBonus
+    ? 0
+    : raw.modalPerKemasan && raw.modalPerKemasan > 0
       ? Math.round(raw.modalPerKemasan)
       : raw.rowSubtotal && raw.rowSubtotal > 0
         ? Math.round(raw.rowSubtotal / jumlahKemasanDibeli)
         : null;
-  if (modalPerKemasan !== null && modalPerKemasan <= 0) modalPerKemasan = null;
+  if (!isFreeBonus && modalPerKemasan !== null && modalPerKemasan <= 0) modalPerKemasan = null;
 
-  const subtotalDariNota =
-    raw.rowSubtotal && raw.rowSubtotal > 0
+  const subtotalDariNota = isFreeBonus
+    ? 0
+    : raw.rowSubtotal && raw.rowSubtotal > 0
       ? Math.round(raw.rowSubtotal)
       : modalPerKemasan
         ? jumlahKemasanDibeli * modalPerKemasan
         : null;
+
+  const isBulk = BULK_PACKAGING_PRESETS.has(packInfo.preset);
+  const needsThousandsSuggestion = Boolean(
+    !isFreeBonus &&
+    (raw.needsThousandsSuggestion ||
+      (modalPerKemasan !== null && modalPerKemasan > 0 && modalPerKemasan < 500 && isBulk)),
+  );
 
   return {
     id: `rcpt-row-${Date.now().toString(36)}-${index}-${Math.random().toString(36).slice(2, 5)}`,
@@ -715,15 +1089,19 @@ export function createDraftItemFromRaw(
     kemasanPreset: packInfo.preset,
     jumlahKemasanDibeli,
     isiPerKemasanPcs: packInfo.isiPerKemasanPcs,
+    extraLoosePcs,
     needsPackSizeCheck: packInfo.needsPackSizeCheck && !matchedProduct,
+    needsThousandsSuggestion,
+    shorthandRawModal: needsThousandsSuggestion ? (raw.shorthandDecimalModal ?? modalPerKemasan) : null,
+    isFreeBonus,
     modalPerKemasan,
-    isCostUnknown: modalPerKemasan === null,
+    isCostUnknown: !isFreeBonus && modalPerKemasan === null,
     subtotalDariNota,
     hargaJualPerPcs: matchedProduct?.sellingPricePerUnit ?? null,
     discountDay: matchedProduct?.discountDay ?? null,
     discountPerUnit: matchedProduct?.discountPerUnit ?? null,
-    confidence: raw.confidence ?? (modalPerKemasan ? 'MEDIUM' : 'LOW'),
-    mathMismatchReason: computeRowMathMismatch(jumlahKemasanDibeli, modalPerKemasan, subtotalDariNota),
+    confidence: raw.confidence ?? (modalPerKemasan !== null ? 'MEDIUM' : 'LOW'),
+    mathMismatchReason: computeRowMathMismatch(jumlahKemasanDibeli, modalPerKemasan, subtotalDariNota, isFreeBonus),
   };
 }
 
@@ -740,6 +1118,8 @@ export function buildReceiptReviewDraft(
     receiptDateKey: parseReceiptDateToKey(ocrResponse.receiptDate),
     sourceMoney: null,
     grandTotalNota: ocrResponse.grandTotal && ocrResponse.grandTotal > 0 ? Math.round(ocrResponse.grandTotal) : null,
+    discountNota: ocrResponse.discountTotal && ocrResponse.discountTotal > 0 ? Math.round(ocrResponse.discountTotal) : null,
+    extraFeeNota: ocrResponse.extraFeeTotal && ocrResponse.extraFeeTotal > 0 ? Math.round(ocrResponse.extraFeeTotal) : null,
     items: parsedItems,
   };
 }
@@ -756,7 +1136,11 @@ export function createBlankReceiptDraftItem(index = 0): ReceiptDraftItem {
     kemasanPreset: 'Dus',
     jumlahKemasanDibeli: 1,
     isiPerKemasanPcs: 24,
+    extraLoosePcs: 0,
     needsPackSizeCheck: false,
+    needsThousandsSuggestion: false,
+    shorthandRawModal: null,
+    isFreeBonus: false,
     modalPerKemasan: null,
     isCostUnknown: false,
     subtotalDariNota: null,
@@ -812,6 +1196,7 @@ export function buildReceiptSavePayload(params: {
   const newPurchases: PurchaseRecord[] = [];
   const newMovements: StockMovementRecord[] = [];
   const seenNewProductNames = new Set(catalog.map((p) => p.name.trim().toLowerCase()));
+  const batchCreatedProductIdByName = new Map<string, string>();
   const supplierRef = draft.supplierName.trim().slice(0, 48);
   let totalPiecesAdded = 0;
   let totalCost = 0;
@@ -819,10 +1204,21 @@ export function buildReceiptSavePayload(params: {
   draft.items.forEach((item, index) => {
     const qty = Math.max(1, Math.trunc(item.jumlahKemasanDibeli));
     const isi = item.kemasanPreset === 'Eceran (1 pcs)' ? 1 : Math.max(1, Math.trunc(item.isiPerKemasanPcs));
-    const pieces = qty * isi;
-    const itemTotalCost = !item.isCostUnknown && item.modalPerKemasan && item.modalPerKemasan > 0
-      ? qty * Math.round(item.modalPerKemasan)
-      : 0;
+    const extraPcs = item.kemasanPreset === 'Eceran (1 pcs)' ? 0 : Math.max(0, Math.trunc(item.extraLoosePcs || 0));
+    const bulkPieces = qty * isi;
+    const pieces = bulkPieces + extraPcs;
+    const isKnownModal = !item.isCostUnknown && (item.isFreeBonus || (item.modalPerKemasan !== null && item.modalPerKemasan > 0));
+    const bulkCost = item.isFreeBonus
+      ? 0
+      : !item.isCostUnknown && item.modalPerKemasan && item.modalPerKemasan > 0
+        ? qty * Math.round(item.modalPerKemasan)
+        : 0;
+    const looseCost = item.isFreeBonus
+      ? 0
+      : extraPcs > 0 && !item.isCostUnknown && item.modalPerKemasan && item.modalPerKemasan > 0
+        ? Math.round((item.modalPerKemasan / isi) * extraPcs)
+        : 0;
+    const itemTotalCost = bulkCost + looseCost;
 
     let targetProductId = item.matchedProductId;
 
@@ -831,41 +1227,50 @@ export function buildReceiptSavePayload(params: {
       if (!cleanName) {
         throw new Error(`EMPTY_PRODUCT_NAME:${index + 1}`);
       }
-      if (seenNewProductNames.has(cleanName.toLowerCase())) {
-        throw new Error(`DUPLICATE_PRODUCT_NAME:${cleanName}`);
-      }
-      const sellPrice = item.hargaJualPerPcs ? Math.trunc(item.hargaJualPerPcs) : 0;
-      if (sellPrice <= 0) {
-        throw new Error(`MISSING_SELLING_PRICE:${cleanName}`);
-      }
-      if (item.discountDay && (!item.discountPerUnit || item.discountPerUnit <= 0)) {
-        throw new Error(`INVALID_DISCOUNT_AMOUNT:${cleanName}`);
-      }
+      const lowerName = cleanName.toLowerCase();
+      const sameBatchProductId = batchCreatedProductIdByName.get(lowerName);
+      if (item.isFreeBonus && sameBatchProductId) {
+        targetProductId = sameBatchProductId;
+      } else {
+        if (seenNewProductNames.has(lowerName)) {
+          throw new Error(`DUPLICATE_PRODUCT_NAME:${cleanName}`);
+        }
+        const sellPrice = item.hargaJualPerPcs ? Math.trunc(item.hargaJualPerPcs) : 0;
+        if (sellPrice <= 0) {
+          throw new Error(`MISSING_SELLING_PRICE:${cleanName}`);
+        }
+        if (item.discountDay && (!item.discountPerUnit || item.discountPerUnit <= 0)) {
+          throw new Error(`INVALID_DISCOUNT_AMOUNT:${cleanName}`);
+        }
 
-      seenNewProductNames.add(cleanName.toLowerCase());
-      const presetOpt = RECEIPT_PACKAGING_OPTIONS.find((opt) => opt.label === item.kemasanPreset) ?? RECEIPT_PACKAGING_OPTIONS[0];
-      const normalizedUnit = isi === 1
-        ? 'Pcs'
-        : buildNormalizedUnitString(presetOpt.unit, isi);
+        seenNewProductNames.add(lowerName);
+        const presetOpt = RECEIPT_PACKAGING_OPTIONS.find((opt) => opt.label === item.kemasanPreset) ?? RECEIPT_PACKAGING_OPTIONS[0];
+        const normalizedUnit = isi === 1
+          ? 'Pcs'
+          : buildNormalizedUnitString(presetOpt.unit, isi);
 
-      const newProductId = `prod-${Date.now().toString(36)}-${index}-${Math.random().toString(36).slice(2, 6)}`;
-      targetProductId = newProductId;
+        const newProductId = `prod-${Date.now().toString(36)}-${index}-${Math.random().toString(36).slice(2, 6)}`;
+        targetProductId = newProductId;
+        batchCreatedProductIdByName.set(lowerName, newProductId);
 
-      newProducts.push({
-        id: newProductId,
-        name: cleanName,
-        category: item.kategori,
-        unit: normalizedUnit,
-        packSize: isi,
-        costPerPack: !item.isCostUnknown && item.modalPerKemasan && item.modalPerKemasan > 0
-          ? Math.round(item.modalPerKemasan)
-          : null,
-        sellingPricePerUnit: sellPrice,
-        icon: item.ikonEmoji || getDefaultEmojiForCategory(item.kategori),
-        active: true,
-        discountDay: item.discountDay ?? null,
-        discountPerUnit: item.discountDay && item.discountPerUnit ? Math.trunc(item.discountPerUnit) : null,
-      });
+        newProducts.push({
+          id: newProductId,
+          name: cleanName,
+          category: item.kategori,
+          unit: normalizedUnit,
+          packSize: isi,
+          costPerPack: item.isFreeBonus
+            ? 0
+            : !item.isCostUnknown && item.modalPerKemasan && item.modalPerKemasan > 0
+              ? Math.round(item.modalPerKemasan)
+              : null,
+          sellingPricePerUnit: sellPrice,
+          icon: item.ikonEmoji || getDefaultEmojiForCategory(item.kategori),
+          active: true,
+          discountDay: item.discountDay ?? null,
+          discountPerUnit: item.discountDay && item.discountPerUnit ? Math.trunc(item.discountPerUnit) : null,
+        });
+      }
     } else {
       if (!targetProductId || !catalog.some((p) => p.id === targetProductId)) {
         throw new Error(`MISSING_MATCHED_PRODUCT:${item.namaProduk || index + 1}`);
@@ -879,18 +1284,32 @@ export function buildReceiptSavePayload(params: {
       ? 'pcs'
       : `${RECEIPT_PACKAGING_OPTIONS.find((opt) => opt.label === item.kemasanPreset)?.unit ?? item.kemasanPreset} (@${isi} pcs)`;
     const supplierSuffix = supplierRef ? ` · ${supplierRef}` : '';
+    const extraSuffix = extraPcs > 0 ? ` + ${extraPcs} pcs` : '';
+    const bonusSuffix = item.isFreeBonus ? ' (Bonus / Gratis)' : '';
 
-    if (itemTotalCost > 0) {
+    if (isKnownModal) {
       newPurchases.push({
         id: `purch-${Date.now()}-${index}-${Math.random().toString(36).slice(2, 6)}`,
         occurredAt: occurredAtIso,
         productId: targetProductId,
         packs: qty,
         unitsPerPack: isi,
-        totalCost: itemTotalCost,
+        totalCost: bulkCost,
         sourceMoney: confirmedSourceMoney,
         ...(supplierRef ? { receiptRef: supplierRef.slice(0, 60) } : {}),
       });
+      if (extraPcs > 0) {
+        newPurchases.push({
+          id: `purch-${Date.now()}-${index}-loose-${Math.random().toString(36).slice(2, 5)}`,
+          occurredAt: occurredAtIso,
+          productId: targetProductId,
+          packs: extraPcs,
+          unitsPerPack: 1,
+          totalCost: looseCost,
+          sourceMoney: confirmedSourceMoney,
+          ...(supplierRef ? { receiptRef: supplierRef.slice(0, 60) } : {}),
+        });
+      }
     }
 
     newMovements.push({
@@ -898,12 +1317,24 @@ export function buildReceiptSavePayload(params: {
       occurredAt: occurredAtIso,
       productId: targetProductId,
       type: 'IN_PURCHASE',
-      quantity: pieces,
+      quantity: bulkPieces,
       unit: 'pcs',
-      notes: itemTotalCost > 0
-        ? `Nota${supplierSuffix}: ${qty} ${unitLabelForNote}`
+      notes: isKnownModal
+        ? `Nota${supplierSuffix}: ${qty} ${unitLabelForNote}${bonusSuffix}`
         : `Nota${supplierSuffix}: ${qty} ${unitLabelForNote} (modal belum diketahui)`,
     });
+
+    if (extraPcs > 0) {
+      newMovements.push({
+        id: `mov-${Date.now()}-${index}-loose-${Math.random().toString(36).slice(2, 5)}`,
+        occurredAt: occurredAtIso,
+        productId: targetProductId,
+        type: 'IN_PURCHASE',
+        quantity: extraPcs,
+        unit: 'pcs',
+        notes: `Nota${supplierSuffix}: pecahan ${extraSuffix.trim()}${bonusSuffix}`,
+      });
+    }
   });
 
   const nextPayload: TokoSakalaPayload = {

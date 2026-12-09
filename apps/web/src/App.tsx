@@ -517,7 +517,11 @@ function correctionHistoryValue(json: string, targetType: string): string {
   const [receiptPackSizeCheck, setReceiptPackSizeCheck] = useState<boolean>(false);
   const [receiptSingleImageDraft, setReceiptSingleImageDraft] = useState<ReceiptImageDraft | null>(null);
   const [receiptSingleSourceMoney, setReceiptSingleSourceMoney] = useState<'SETORAN' | 'PRIBADI' | null>(null);
-  const [receiptSingleMeta, setReceiptSingleMeta] = useState<{ supplierName: string; receiptDateKey: string } | null>(null);
+  const [receiptSingleMeta, setReceiptSingleMeta] = useState<{
+    supplierName: string;
+    receiptDateKey: string;
+    sourceProvider?: 'gemini' | 'groq' | 'tesseract' | 'text';
+  } | null>(null);
   const [receiptSingleReprocessing, setReceiptSingleReprocessing] = useState<boolean>(false);
   const [showReceiptReviewSheet, setShowReceiptReviewSheet] = useState<boolean>(false);
   const [receiptReviewInitialDraft, setReceiptReviewInitialDraft] = useState<ReceiptReviewDraft | null>(null);
@@ -2165,6 +2169,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
       setReceiptSingleMeta({
         supplierName: result.draft.supplierName,
         receiptDateKey: result.draft.receiptDateKey,
+        sourceProvider: result.draft.sourceProvider,
       });
       setReceiptSingleImageDraft(result.imageDraft);
       setReceiptSingleSourceMoney(null);
@@ -2365,7 +2370,8 @@ function correctionHistoryValue(json: string, targetType: string): string {
     let openingMovement: StockMovementRecord[] = [];
 
     if (isReceiptPurchaseSave) {
-      const supplierSuffix = receiptSingleMeta?.supplierName ? ` · ${receiptSingleMeta.supplierName}` : '';
+      const trimmedSupplier = receiptSingleMeta?.supplierName?.trim() || '';
+      const supplierSuffix = trimmedSupplier ? ` · ${trimmedSupplier}` : '';
       const unitDesc = newProdPreset === 'Eceran (1 pcs)' || packSize === 1
         ? 'pcs'
         : `${newProdUnit || newProdPreset} (@${packSize} pcs)`;
@@ -2381,7 +2387,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
           unitsPerPack: packSize,
           totalCost: knownTotalCost,
           sourceMoney: receiptSingleSourceMoney,
-          ...(receiptSingleMeta?.supplierName ? { receiptRef: receiptSingleMeta.supplierName.slice(0, 60) } : {}),
+          ...(trimmedSupplier ? { receiptRef: trimmedSupplier.slice(0, 60) } : {}),
         }];
       }
       openingMovement = [{
@@ -4132,7 +4138,13 @@ function correctionHistoryValue(json: string, targetType: string): string {
 
   return (
     <>
-      <Toaster position="top-center" richColors closeButton toastOptions={{ duration: 3200 }} />
+      <Toaster
+        position="top-center"
+        theme={theme === 'obsidian' ? 'dark' : 'light'}
+        richColors
+        closeButton
+        toastOptions={{ duration: 3200 }}
+      />
       <div className="shell" data-theme={theme}>
       {!ownerSessionChecked || !ownerAuthenticated ? (
         <div role="dialog" aria-modal="true" aria-labelledby="owner-auth-title" style={{
@@ -7743,6 +7755,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
               receiptSingleSourceMoney={receiptSingleSourceMoney}
               setReceiptSingleSourceMoney={setReceiptSingleSourceMoney}
               receiptSingleMeta={receiptSingleMeta}
+              setReceiptSingleMeta={setReceiptSingleMeta}
               onDiscardSingleReceiptImage={handleDiscardSingleReceiptImage}
               onReprocessSingleReceiptImage={handleReprocessSingleReceiptImage}
               receiptSingleReprocessing={receiptSingleReprocessing}

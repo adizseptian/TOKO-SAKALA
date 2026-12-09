@@ -6,14 +6,18 @@ import {
   ImageOff,
   Loader2,
   PackagePlus,
+  PencilLine,
   Plus,
   RotateCw,
+  Sparkles,
   Store,
+  WifiOff,
 } from 'lucide-react';
 import { ResponsiveSheet } from '@/components/ResponsiveSheet';
 import { InteractiveDeleteIcon, InteractiveSaveIcon } from '@/components/icons/SolarIcons';
 import { CurrencyInput } from '@/components/micro/CurrencyInput';
 import { OdometerStepper } from '@/components/micro/OdometerStepper';
+import { SearchableCombobox, type ComboboxOption } from '@/components/micro/SearchableCombobox';
 import { CategoryBadge25D, DuotonePackIcon } from '@/components/DuotoneIcons';
 import { ProductSemanticIcon } from '@/components/ui/animated-icons';
 import { ReceiptScanTrigger } from '@/components/ui/ReceiptScanTrigger';
@@ -32,6 +36,7 @@ import {
   computeModalPerPcsWithCore,
   computeRowMathMismatch,
   createBlankReceiptDraftItem,
+  findBestCatalogMatch,
   getDefaultEmojiForCategory,
   normalizeReceiptPackaging,
   type ReceiptCatalogProduct,
@@ -81,6 +86,9 @@ export function ReceiptReviewSheet({
   const [imageDraft, setImageDraft] = useState<ReceiptImageDraft | null>(initialImageDraft);
   const [showImagePreview, setShowImagePreview] = useState(false);
   const [reprocessStage, setReprocessStage] = useState<string | null>(null);
+  const [isManualDraft, setIsManualDraft] = useState(false);
+  const [showNotaAdjustments, setShowNotaAdjustments] = useState(false);
+  const [expandedExtraPcsIds, setExpandedExtraPcsIds] = useState<Record<string, boolean>>({});
   const latestImageDraftRef = useRef<ReceiptImageDraft | null>(initialImageDraft);
   latestImageDraftRef.current = imageDraft;
 
@@ -89,6 +97,40 @@ export function ReceiptReviewSheet({
     [catalog],
   );
 
+  const catalogComboboxOptions = useMemo<ComboboxOption[]>(() => {
+    return activeCatalog.map((prod) => ({
+      value: prod.id,
+      label: prod.name,
+      meta: `${prod.category} · Jual Rp ${fmtId(prod.sellingPricePerUnit)}/pcs`,
+      category: prod.category,
+      iconName: prod.name,
+      rightMeta:
+        prod.packSize > 1
+          ? `${extractPackUnitLabel(prod.unit)} (${prod.packSize})`
+          : 'Ecer (1)',
+    }));
+  }, [activeCatalog]);
+
+  const syncItemWithCatalogProduct = (
+    prev: ReceiptDraftItem,
+    picked: ReceiptCatalogProduct,
+  ): ReceiptDraftItem => {
+    const normPack = normalizeReceiptPackaging(picked.unit, picked.packSize, true);
+    return {
+      ...prev,
+      mode: 'RESTOCK',
+      matchedProductId: picked.id,
+      namaProduk: picked.name,
+      kategori: picked.category,
+      ikonEmoji: picked.icon || getDefaultEmojiForCategory(picked.category),
+      kemasanPreset: normPack.preset,
+      isiPerKemasanPcs: normPack.isiPerKemasanPcs,
+      extraLoosePcs: normPack.preset === 'Eceran (1 pcs)' ? 0 : prev.extraLoosePcs,
+      needsPackSizeCheck: false,
+      hargaJualPerPcs: picked.sellingPricePerUnit,
+    };
+  };
+
   // Sync incoming draft when opened
   useEffect(() => {
     if (open) {
@@ -96,6 +138,9 @@ export function ReceiptReviewSheet({
       setImageDraft(initialImageDraft);
       setShowImagePreview(false);
       setReprocessStage(null);
+      setIsManualDraft(false);
+      setShowNotaAdjustments(Boolean(initialDraft?.discountNota || initialDraft?.extraFeeNota));
+      setExpandedExtraPcsIds({});
     }
   }, [open, initialDraft, initialImageDraft]);
 
@@ -120,6 +165,7 @@ export function ReceiptReviewSheet({
       setDraft(null);
       setShowImagePreview(false);
       setReprocessStage(null);
+      setIsManualDraft(false);
     }
     onOpenChange(nextOpen);
   };
@@ -128,7 +174,10 @@ export function ReceiptReviewSheet({
     if (imageDraft && imageDraft.id !== result.imageDraft?.id) {
       cleanupReceiptDraft(imageDraft);
     }
+    setIsManualDraft(false);
     setImageDraft(result.imageDraft);
+    setShowNotaAdjustments(Boolean(result.draft.discountNota || result.draft.extraFeeNota));
+    setExpandedExtraPcsIds({});
     if (result.draft.items.length === 0) {
       setDraft({
         ...result.draft,
@@ -180,6 +229,7 @@ export function ReceiptReviewSheet({
               updated.jumlahKemasanDibeli,
               updated.modalPerKemasan,
               updated.subtotalDariNota,
+              updated.isFreeBonus,
             ),
           };
         }),
@@ -192,22 +242,32 @@ export function ReceiptReviewSheet({
       return { totalItems: 0, totalPieces: 0, totalCost: 0, newProductsCount: 0, grandMismatch: false };
     }
     let totalPieces = 0;
-    let totalCost = 0;
+    let itemsCost = 0;
     let newProductsCount = 0;
     for (const item of draft.items) {
       const isi = item.kemasanPreset === 'Eceran (1 pcs)' ? 1 : Math.max(1, item.isiPerKemasanPcs);
-      totalPieces += Math.max(1, item.jumlahKemasanDibeli) * isi;
-      if (!item.isCostUnknown && item.modalPerKemasan && item.modalPerKemasan > 0) {
-        totalCost += Math.max(1, item.jumlahKemasanDibeli) * Math.round(item.modalPerKemasan);
+      const extraPcs = item.kemasanPreset === 'Eceran (1 pcs)' ? 0 : Math.max(0, item.extraLoosePcs || 0);
+      totalPieces += Math.max(1, item.jumlahKemasanDibeli) * isi + extraPcs;
+      if (!item.isCostUnknown && !item.isFreeBonus && item.modalPerKemasan && item.modalPerKemasan > 0) {
+        const qty = Math.max(1, item.jumlahKemasanDibeli);
+        const bulkCost = qty * Math.round(item.modalPerKemasan);
+        const looseCost = extraPcs > 0 ? Math.round((item.modalPerKemasan / isi) * extraPcs) : 0;
+        itemsCost += bulkCost + looseCost;
       }
       if (item.mode === 'NEW_PRODUCT') newProductsCount += 1;
     }
+    const totalCost = Math.max(0, itemsCost - (draft.discountNota ?? 0) + (draft.extraFeeNota ?? 0));
     return {
       totalItems: draft.items.length,
       totalPieces,
       totalCost,
       newProductsCount,
-      grandMismatch: computeDraftGrandTotalMismatch(draft.items, draft.grandTotalNota),
+      grandMismatch: computeDraftGrandTotalMismatch(
+        draft.items,
+        draft.grandTotalNota,
+        draft.discountNota,
+        draft.extraFeeNota,
+      ),
     };
   }, [draft]);
 
@@ -331,16 +391,20 @@ export function ReceiptReviewSheet({
             <button
               type="button"
               className="btn btn-paper receipt-manual-start-btn"
-              onClick={() =>
+              onClick={() => {
+                setIsManualDraft(true);
+                setShowNotaAdjustments(false);
                 setDraft({
                   sourceProvider: 'text',
                   supplierName: '',
                   receiptDateKey: toLocalDateKey(),
                   sourceMoney: null,
                   grandTotalNota: null,
+                  discountNota: null,
+                  extraFeeNota: null,
                   items: [createBlankReceiptDraftItem(0)],
-                })
-              }
+                });
+              }}
             >
               <Plus size={16} aria-hidden="true" />
               <span>Input Nota Manual Tanpa Scan</span>
@@ -366,9 +430,10 @@ export function ReceiptReviewSheet({
                   </button>
                   <div className="receipt-memory-meta">
                     <strong className="tabular-nums">
-                      Foto Sementara ({Math.max(1, Math.round(imageDraft.compressedBytes / 1024))} KB WebP)
+                      Foto Sementara ({Math.max(1, Math.round(imageDraft.compressedBytes / 1024))} KB WebP
+                      {(imageDraft.tiles?.length ?? 0) > 1 ? ` · ${imageDraft.tiles!.length} bagian` : ''})
                     </strong>
-                    <span>Hanya di memori sementara · otomatis dihapus setelah simpan/tutup.</span>
+                    <span>WebP Sementara · Otomatis dihapus setelah simpan.</span>
                   </div>
                   <button
                     type="button"
@@ -451,17 +516,52 @@ export function ReceiptReviewSheet({
 
             {/* Nota Header: Supplier, Tanggal, Total & Sumber Dana */}
             <section className="receipt-header-card" aria-label="Detail nota belanja">
-              <div className="receipt-provider-note">
-                Sumber pembacaan:{' '}
-                <strong>
+              <div
+                className={`receipt-provider-banner ${
+                  draft.sourceProvider === 'gemini' || draft.sourceProvider === 'groq'
+                    ? 'is-ai'
+                    : isManualDraft
+                      ? 'is-manual'
+                      : 'is-offline'
+                }`}
+                role="status"
+              >
+                <span className="receipt-provider-badge">
+                  {draft.sourceProvider === 'gemini' ? (
+                    <>
+                      <Sparkles size={13} aria-hidden="true" />
+                      <span>AI Gemini</span>
+                    </>
+                  ) : draft.sourceProvider === 'groq' ? (
+                    <>
+                      <Sparkles size={13} aria-hidden="true" />
+                      <span>Groq AI</span>
+                    </>
+                  ) : isManualDraft ? (
+                    <>
+                      <PencilLine size={13} aria-hidden="true" />
+                      <span>Input Manual</span>
+                    </>
+                  ) : (
+                    <>
+                      <WifiOff size={13} aria-hidden="true" />
+                      <span>Pembaca Offline</span>
+                    </>
+                  )}
+                </span>
+                <span className="receipt-provider-desc">
                   {draft.sourceProvider === 'gemini'
-                    ? 'AI Gemini (Gratis)'
-                    : draft.sourceProvider === 'tesseract'
-                      ? 'OCR Offline Perangkat'
-                      : 'Parser Teks / Input Manual'}
-                </strong>
+                    ? 'Hasil pembacaan AI Gemini · cek kembali sebelum simpan'
+                    : draft.sourceProvider === 'groq'
+                      ? 'Hasil pembacaan Groq AI (cadangan cloud) · cek kembali sebelum simpan'
+                      : isManualDraft
+                        ? 'Nota diisi manual oleh kasir'
+                        : draft.sourceProvider === 'tesseract'
+                          ? 'OCR kamera perangkat · cek nama & angka'
+                          : 'Parser teks / dokumen lokal · cek nama & angka'}
+                </span>
               </div>
-              <div className="form-row-pair">
+              <div className="form-row-pair receipt-header-pair">
                 <div className="field-group">
                   <label htmlFor="rcpt-supplier" className="field-label" style={{ fontSize: '12px' }}>
                     Nama Supplier / Toko
@@ -547,6 +647,50 @@ export function ReceiptReviewSheet({
                   </div>
                 )}
               </div>
+
+              {(showNotaAdjustments || draft.discountNota || draft.extraFeeNota) ? (
+                <div className="form-row-pair">
+                  <div className="field-group">
+                    <label htmlFor="rcpt-discount-nota" className="field-label" style={{ fontSize: '12px' }}>
+                      Diskon Nota (Rp)
+                    </label>
+                    <CurrencyInput
+                      id="rcpt-discount-nota"
+                      value={draft.discountNota ? String(draft.discountNota) : ''}
+                      placeholder="Contoh: 15.000"
+                      className="field-input tabular-nums"
+                      onValueChange={(raw) => {
+                        const val = Number(raw.replace(/\D/g, '')) || 0;
+                        setDraft({ ...draft, discountNota: val > 0 ? val : null });
+                      }}
+                    />
+                  </div>
+                  <div className="field-group">
+                    <label htmlFor="rcpt-extra-fee" className="field-label" style={{ fontSize: '12px' }}>
+                      Ongkir / Biaya (Rp)
+                    </label>
+                    <CurrencyInput
+                      id="rcpt-extra-fee"
+                      value={draft.extraFeeNota ? String(draft.extraFeeNota) : ''}
+                      placeholder="Contoh: 10.000"
+                      className="field-input tabular-nums"
+                      onValueChange={(raw) => {
+                        const val = Number(raw.replace(/\D/g, '')) || 0;
+                        setDraft({ ...draft, extraFeeNota: val > 0 ? val : null });
+                      }}
+                    />
+                  </div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className="receipt-tool-btn"
+                  onClick={() => setShowNotaAdjustments(true)}
+                >
+                  <Plus size={14} aria-hidden="true" />
+                  <span>Tambah Diskon Nota / Ongkir</span>
+                </button>
+              )}
             </section>
 
             {/* Item Rows */}
@@ -556,22 +700,54 @@ export function ReceiptReviewSheet({
                   ? catalog.find((p) => p.id === item.matchedProductId) ?? null
                   : null;
                 const isi = item.kemasanPreset === 'Eceran (1 pcs)' ? 1 : Math.max(1, item.isiPerKemasanPcs);
-                const totalPcsItem = Math.max(1, item.jumlahKemasanDibeli) * isi;
+                const extraPcs = item.kemasanPreset === 'Eceran (1 pcs)' ? 0 : Math.max(0, item.extraLoosePcs || 0);
+                const totalPcsItem = Math.max(1, item.jumlahKemasanDibeli) * isi + extraPcs;
                 const unitCostCalc = computeModalPerPcsWithCore(
-                  item.isCostUnknown ? null : item.modalPerKemasan,
+                  item.isCostUnknown ? null : item.isFreeBonus ? 0 : item.modalPerKemasan,
                   isi,
                   item.hargaJualPerPcs,
                 );
                 const packLabel = item.kemasanPreset === 'Eceran (1 pcs)'
                   ? 'pcs'
                   : (RECEIPT_PACKAGING_OPTIONS.find((opt) => opt.label === item.kemasanPreset)?.unit ?? 'Kemasan');
-                const needsSellingPrice = item.mode === 'NEW_PRODUCT' && (!item.hargaJualPerPcs || item.hargaJualPerPcs <= 0);
+                const normalizedItemName = item.namaProduk.trim().toLowerCase();
+                const isLinkedBonusRow =
+                  item.isFreeBonus &&
+                  Boolean(normalizedItemName) &&
+                  draft.items.some(
+                    (other, otherIdx) =>
+                      otherIdx !== idx &&
+                      !other.isFreeBonus &&
+                      other.namaProduk.trim().toLowerCase() === normalizedItemName,
+                  );
+                const needsSellingPrice =
+                  item.mode === 'NEW_PRODUCT' &&
+                  !isLinkedBonusRow &&
+                  (!item.hargaJualPerPcs || item.hargaJualPerPcs <= 0);
+                const duplicateCatalogProd =
+                  item.mode === 'NEW_PRODUCT' && normalizedItemName
+                    ? catalog.find((p) => p.name.trim().toLowerCase() === normalizedItemName) ?? null
+                    : null;
+                const duplicateRowIdx =
+                  item.mode === 'NEW_PRODUCT' && normalizedItemName && !isLinkedBonusRow
+                    ? draft.items.findIndex(
+                        (other, otherIdx) =>
+                          otherIdx !== idx &&
+                          other.mode === 'NEW_PRODUCT' &&
+                          !other.isFreeBonus &&
+                          other.namaProduk.trim().toLowerCase() === normalizedItemName,
+                      )
+                    : -1;
+                const hasDuplicateName = Boolean(duplicateCatalogProd || duplicateRowIdx !== -1);
 
                 return (
                   <article key={item.id} className="receipt-item-card">
                     <div className="receipt-item-top">
                       <div className="receipt-item-top-left">
                         <span className="receipt-item-index tabular-nums">#{idx + 1}</span>
+                        {item.isFreeBonus && (
+                          <span className="receipt-bonus-badge">Barang Bonus / Gratis (Rp 0)</span>
+                        )}
                         {item.mathMismatchReason && (
                           <span className="receipt-sanity-badge" title={item.mathMismatchReason}>
                             <AlertTriangle size={13} aria-hidden="true" />
@@ -599,6 +775,36 @@ export function ReceiptReviewSheet({
                       <p className="receipt-sanity-note tabular-nums">{item.mathMismatchReason}</p>
                     )}
 
+                    {item.needsThousandsSuggestion && !item.isFreeBonus && !item.isCostUnknown && (
+                      <div className="receipt-shorthand-alert" role="status">
+                        <span className="receipt-shorthand-text tabular-nums">
+                          Angka nota terbaca kecil (Rp {fmtId(item.shorthandRawModal ?? item.modalPerKemasan ?? 0)}). Apakah maksudnya ribuan?
+                        </span>
+                        <button
+                          type="button"
+                          className="receipt-thousands-btn tabular-nums"
+                          onClick={() =>
+                            updateItem(item.id, (prev) => {
+                              const rawVal = prev.shorthandRawModal ?? prev.modalPerKemasan ?? 0;
+                              const scaled = Math.round(rawVal * 1000);
+                              return {
+                                ...prev,
+                                modalPerKemasan: scaled > 0 ? scaled : null,
+                                subtotalDariNota:
+                                  scaled > 0 ? Math.max(1, prev.jumlahKemasanDibeli) * scaled : null,
+                                needsThousandsSuggestion: false,
+                                shorthandRawModal: null,
+                                isCostUnknown: false,
+                                isFreeBonus: false,
+                              };
+                            })
+                          }
+                        >
+                          Kalikan × 1.000
+                        </button>
+                      </div>
+                    )}
+
                     {/* Mode Switcher: Restock vs Produk Baru */}
                     <div className="receipt-mode-switch" role="group" aria-label={`Status barang #${idx + 1}`}>
                       <button
@@ -607,21 +813,20 @@ export function ReceiptReviewSheet({
                         aria-pressed={item.mode === 'RESTOCK'}
                         onClick={() =>
                           updateItem(item.id, (prev) => {
-                            const fallbackId = prev.matchedProductId || activeCatalog[0]?.id || null;
-                            const fallbackProd = fallbackId ? catalog.find((p) => p.id === fallbackId) : null;
-                            const normPack = fallbackProd
-                              ? normalizeReceiptPackaging(fallbackProd.unit, fallbackProd.packSize, true)
-                              : null;
+                            const matchedId =
+                              prev.matchedProductId ||
+                              findBestCatalogMatch(prev.namaProduk, catalog) ||
+                              activeCatalog[0]?.id ||
+                              null;
+                            const fallbackProd = matchedId ? catalog.find((p) => p.id === matchedId) ?? null : null;
+                            if (fallbackProd) {
+                              return syncItemWithCatalogProduct(prev, fallbackProd);
+                            }
                             return {
                               ...prev,
                               mode: 'RESTOCK',
-                              matchedProductId: fallbackId,
-                              namaProduk: fallbackProd?.name || prev.namaProduk,
-                              kategori: fallbackProd?.category || prev.kategori,
-                              kemasanPreset: normPack?.preset ?? prev.kemasanPreset,
-                              isiPerKemasanPcs: normPack?.isiPerKemasanPcs ?? prev.isiPerKemasanPcs,
+                              matchedProductId: null,
                               needsPackSizeCheck: false,
-                              hargaJualPerPcs: fallbackProd?.sellingPricePerUnit ?? prev.hargaJualPerPcs,
                             };
                           })
                         }
@@ -647,48 +852,27 @@ export function ReceiptReviewSheet({
                     </div>
 
                     {item.mode === 'RESTOCK' ? (
-                      <div className="receipt-catalog-select-wrap">
-                        <div className="product-medallion" style={{ width: '40px', height: '40px', borderRadius: '12px', flexShrink: 0 }}>
-                          <ProductSemanticIcon
-                            name={matchedProd?.name || item.namaProduk || 'Toko'}
-                            category={matchedProd?.category || item.kategori}
-                            size={19}
-                          />
-                        </div>
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                          <label htmlFor={`rcpt-cat-${item.id}`} className="field-label" style={{ fontSize: '12px' }}>
-                            Pilih Produk Katalog ({extractPackUnitLabel(matchedProd?.unit || 'Kemasan')})
-                          </label>
-                          <select
-                            id={`rcpt-cat-${item.id}`}
-                            className="field-input"
-                            value={item.matchedProductId || ''}
-                            onChange={(e) => {
-                              const pickedId = e.target.value;
-                              const picked = catalog.find((p) => p.id === pickedId);
-                              if (!picked) return;
-                              const normPack = normalizeReceiptPackaging(picked.unit, picked.packSize, true);
-                              updateItem(item.id, (prev) => ({
-                                ...prev,
-                                matchedProductId: picked.id,
-                                namaProduk: picked.name,
-                                kategori: picked.category,
-                                ikonEmoji: picked.icon || getDefaultEmojiForCategory(picked.category),
-                                kemasanPreset: normPack.preset,
-                                isiPerKemasanPcs: normPack.isiPerKemasanPcs,
-                                needsPackSizeCheck: false,
-                                hargaJualPerPcs: picked.sellingPricePerUnit,
-                              }));
-                            }}
-                          >
-                            <option value="">-- Pilih barang dari katalog --</option>
-                            {activeCatalog.map((prod) => (
-                              <option key={prod.id} value={prod.id}>
-                                {prod.name} (Jual Rp {fmtId(prod.sellingPricePerUnit)}/pcs)
-                              </option>
-                            ))}
-                          </select>
-                        </div>
+                      <div className="field-group">
+                        <label htmlFor={`rcpt-cat-${item.id}`} className="field-label" style={{ fontSize: '12px' }}>
+                          Pilih Produk Katalog ({extractPackUnitLabel(matchedProd?.unit || 'Kemasan')})
+                        </label>
+                        <SearchableCombobox
+                          id={`rcpt-cat-${item.id}`}
+                          value={item.matchedProductId || ''}
+                          options={catalogComboboxOptions}
+                          placeholder="-- Pilih barang dari katalog --"
+                          sheetTitle={`Pilih Produk Katalog (Baris #${idx + 1})`}
+                          sheetDescription="Pilih produk agar kemasan, isi pcs, dan harga jual tersinkron otomatis."
+                          searchPlaceholder="Cari nama atau kategori barang..."
+                          emptyLabel="Barang tidak ditemukan di katalog aktif."
+                          ariaLabel={`Pilih Produk Katalog baris ${idx + 1}`}
+                          zIndex={12090}
+                          onChange={(pickedId) => {
+                            const picked = catalog.find((p) => p.id === pickedId);
+                            if (!picked) return;
+                            updateItem(item.id, (prev) => syncItemWithCatalogProduct(prev, picked));
+                          }}
+                        />
                       </div>
                     ) : (
                       <>
@@ -697,7 +881,10 @@ export function ReceiptReviewSheet({
                           <div className="product-medallion" style={{ width: '42px', height: '42px', borderRadius: '12px', flexShrink: 0 }}>
                             <ProductSemanticIcon name={item.namaProduk || item.kategori} category={item.kategori} size={20} />
                           </div>
-                          <div className="field-group" style={{ flex: 1, minWidth: 0 }}>
+                          <div
+                            className={`field-group ${hasDuplicateName ? 'receipt-field-danger' : ''}`}
+                            style={{ flex: 1, minWidth: 0 }}
+                          >
                             <label htmlFor={`rcpt-name-${item.id}`} className="field-label" style={{ fontSize: '12px' }}>
                               Nama Produk Baru *
                             </label>
@@ -711,6 +898,31 @@ export function ReceiptReviewSheet({
                             />
                           </div>
                         </div>
+
+                        {hasDuplicateName && (
+                          <div className="receipt-duplicate-alert" role="alert">
+                            <div className="receipt-duplicate-alert-head">
+                              <AlertTriangle size={15} aria-hidden="true" />
+                              <span>
+                                {duplicateCatalogProd
+                                  ? `Produk "${duplicateCatalogProd.name}" sudah ada di katalog${duplicateCatalogProd.active === false ? ' (Nonaktif)' : ''}. Ganti nama atau pakai mode Restock.`
+                                  : `Nama "${item.namaProduk.trim()}" duplikat dengan item #${duplicateRowIdx + 1} di nota ini. Bedakan nama atau hapus salah satunya.`}
+                              </span>
+                            </div>
+                            {duplicateCatalogProd && (
+                              <button
+                                type="button"
+                                className="receipt-duplicate-action-btn"
+                                onClick={() =>
+                                  updateItem(item.id, (prev) => syncItemWithCatalogProduct(prev, duplicateCatalogProd))
+                                }
+                              >
+                                <Check size={14} aria-hidden="true" />
+                                <span>Pindah ke Restock ({duplicateCatalogProd.name})</span>
+                              </button>
+                            )}
+                          </div>
+                        )}
 
                         {/* 6 Kategori Baku */}
                         <div>
@@ -758,19 +970,20 @@ export function ReceiptReviewSheet({
                               type="button"
                               className={`receipt-mini-chip ${active ? 'active' : ''}`}
                               aria-pressed={active}
-                              onClick={() =>
-                                updateItem(item.id, (prev) => ({
-                                  ...prev,
-                                  kemasanPreset: opt.label as ReceiptPackagingLabel,
-                                  isiPerKemasanPcs:
-                                    opt.label === 'Eceran (1 pcs)'
-                                      ? 1
-                                      : prev.isiPerKemasanPcs === 1 || RECEIPT_PACKAGING_OPTIONS.some((p) => p.defaultSize === prev.isiPerKemasanPcs)
-                                        ? opt.defaultSize
-                                        : prev.isiPerKemasanPcs,
-                                  needsPackSizeCheck: opt.label === 'Eceran (1 pcs)' ? false : prev.needsPackSizeCheck,
-                                }))
-                              }
+                                onClick={() =>
+                                  updateItem(item.id, (prev) => ({
+                                    ...prev,
+                                    kemasanPreset: opt.label as ReceiptPackagingLabel,
+                                    isiPerKemasanPcs:
+                                      opt.label === 'Eceran (1 pcs)'
+                                        ? 1
+                                        : prev.isiPerKemasanPcs === 1 || RECEIPT_PACKAGING_OPTIONS.some((p) => p.defaultSize === prev.isiPerKemasanPcs)
+                                          ? opt.defaultSize
+                                          : prev.isiPerKemasanPcs,
+                                    extraLoosePcs: opt.label === 'Eceran (1 pcs)' ? 0 : prev.extraLoosePcs,
+                                    needsPackSizeCheck: opt.label === 'Eceran (1 pcs)' ? false : prev.needsPackSizeCheck,
+                                  }))
+                                }
                             >
                               <DuotonePackIcon packType={opt.unit} size={14} active={active} />
                               <span>{opt.label}</span>
@@ -837,6 +1050,42 @@ export function ReceiptReviewSheet({
                       </div>
                     </div>
 
+                    {item.kemasanPreset !== 'Eceran (1 pcs)' && (
+                      extraPcs > 0 || expandedExtraPcsIds[item.id] ? (
+                        <div className="field-group">
+                          <label htmlFor={`rcpt-extra-pcs-${item.id}`} className="field-label" style={{ fontSize: '12px' }}>
+                            Pecahan ecer tambahan (+pcs)
+                          </label>
+                          <OdometerStepper
+                            id={`rcpt-extra-pcs-${item.id}`}
+                            value={extraPcs}
+                            min={0}
+                            allowEmpty={false}
+                            ariaLabel={`Pecahan ecer tambahan pcs baris ${idx + 1}`}
+                            decrementAriaLabel="Kurangi pecahan ecer"
+                            incrementAriaLabel="Tambah pecahan ecer"
+                            onChange={(val) =>
+                              updateItem(item.id, (prev) => ({
+                                ...prev,
+                                extraLoosePcs: Math.max(0, val ?? 0),
+                              }))
+                            }
+                          />
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          className="receipt-tool-btn"
+                          onClick={() =>
+                            setExpandedExtraPcsIds((prev) => ({ ...prev, [item.id]: true }))
+                          }
+                        >
+                          <Plus size={14} aria-hidden="true" />
+                          <span>Tambah Pecahan Ecer (+pcs)</span>
+                        </button>
+                      )
+                    )}
+
                     {/* Modal Kemasan & Harga Jual */}
                     <div className="form-row-pair">
                       <div className="field-group">
@@ -845,9 +1094,21 @@ export function ReceiptReviewSheet({
                         </label>
                         <CurrencyInput
                           id={`rcpt-cost-${item.id}`}
-                          disabled={item.isCostUnknown}
-                          value={!item.isCostUnknown && item.modalPerKemasan ? String(item.modalPerKemasan) : ''}
-                          placeholder={item.isCostUnknown ? 'Belum diketahui' : 'Contoh: 72.000'}
+                          disabled={item.isCostUnknown || item.isFreeBonus}
+                          value={
+                            item.isFreeBonus
+                              ? '0'
+                              : !item.isCostUnknown && item.modalPerKemasan
+                                ? String(item.modalPerKemasan)
+                                : ''
+                          }
+                          placeholder={
+                            item.isFreeBonus
+                              ? 'Gratis / Bonus (Rp 0)'
+                              : item.isCostUnknown
+                                ? 'Belum diketahui'
+                                : 'Contoh: 72.000'
+                          }
                           prefix={item.isCostUnknown ? '' : 'Rp '}
                           className="field-input tabular-nums"
                           onValueChange={(raw) => {
@@ -855,6 +1116,8 @@ export function ReceiptReviewSheet({
                             updateItem(item.id, (prev) => ({
                               ...prev,
                               modalPerKemasan: val > 0 ? val : null,
+                              needsThousandsSuggestion: false,
+                              shorthandRawModal: null,
                             }));
                           }}
                         />
@@ -904,14 +1167,40 @@ export function ReceiptReviewSheet({
                             updateItem(item.id, (prev) => ({
                               ...prev,
                               isCostUnknown: e.target.checked,
+                              isFreeBonus: e.target.checked ? false : prev.isFreeBonus,
                             }))
                           }
                         />
                         <span>Modal belum diketahui</span>
                       </label>
-                      {!item.isCostUnknown && item.modalPerKemasan && item.modalPerKemasan > 0 && (
+                      <label className="receipt-checkbox-label">
+                        <input
+                          type="checkbox"
+                          checked={item.isFreeBonus}
+                          onChange={(e) =>
+                            updateItem(item.id, (prev) => ({
+                              ...prev,
+                              isFreeBonus: e.target.checked,
+                              isCostUnknown: false,
+                              modalPerKemasan: e.target.checked
+                                ? 0
+                                : prev.modalPerKemasan === 0
+                                  ? null
+                                  : prev.modalPerKemasan,
+                              subtotalDariNota: e.target.checked ? 0 : null,
+                              needsThousandsSuggestion: false,
+                              shorthandRawModal: null,
+                            }))
+                          }
+                        />
+                        <span>Barang bonus / gratis (Rp 0)</span>
+                      </label>
+                      {!item.isCostUnknown && !item.isFreeBonus && item.modalPerKemasan && item.modalPerKemasan > 0 && (
                         <span className="tabular-nums receipt-subtotal-chip">
-                          Subtotal: Rp {fmtId(Math.max(1, item.jumlahKemasanDibeli) * item.modalPerKemasan)}
+                          Subtotal: Rp {fmtId(
+                            Math.max(1, item.jumlahKemasanDibeli) * item.modalPerKemasan +
+                              (extraPcs > 0 ? Math.round((item.modalPerKemasan / isi) * extraPcs) : 0),
+                          )}
                         </span>
                       )}
                     </div>
@@ -919,14 +1208,17 @@ export function ReceiptReviewSheet({
                     {/* Preview Stok + Modal per pcs + Estimasi Untung */}
                     <div className="new-prod-emerald-preview" style={{ margin: 0 }}>
                       <div className="new-prod-emerald-headline tabular-nums">
-                        {item.jumlahKemasanDibeli} {packLabel} × {isi} pcs = +{fmtId(totalPcsItem)} pcs masuk stok
+                        {item.jumlahKemasanDibeli} {packLabel} × {isi} pcs
+                        {extraPcs > 0 ? ` + ${extraPcs} pcs` : ''} = +{fmtId(totalPcsItem)} pcs masuk stok
                       </div>
                       <div className="new-prod-emerald-row">
                         <span style={{ color: 'var(--muted)' }}>Modal per pcs</span>
                         <strong>
-                          {unitCostCalc.modalPerPcs === null
-                            ? (item.isCostUnknown ? 'Modal belum diketahui' : 'Isi modal kemasan')
-                            : `Rp ${fmtId(unitCostCalc.modalPerPcs)}/pcs`}
+                          {item.isFreeBonus
+                            ? 'Rp 0/pcs (Bonus)'
+                            : unitCostCalc.modalPerPcs === null
+                              ? (item.isCostUnknown ? 'Modal belum diketahui' : 'Isi modal kemasan')
+                              : `Rp ${fmtId(unitCostCalc.modalPerPcs)}/pcs`}
                         </strong>
                       </div>
                       <div className="new-prod-emerald-row">

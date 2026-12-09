@@ -1,73 +1,69 @@
 ---
 name: sakala-receipt-ocr
-description: Aturan baku pemindaian nota/kwitansi belanja (AI Tier Gratis + Tesseract.js + Parser Teks), kompresi WebP sementara Process & Discard (0 MB permanen), serta pemetaan langsung ke 6 kategori, 7 kemasan, modal per pcs, dan alur Belanja / Tambah Produk Baru TOKO-SAKALA.
+description: Aturan baku engine OCR nota multi-model tier gratis (Gemini dinamis + Groq opsional + Konverter Dokumen 0-token + Tesseract.js + Parser Teks), pra-pemrosesan tajam WebP Process & Discard + Vertical Tiling, matriks koreksi karakter OCR, kamus grosir Indonesia & 5 pola tata letak, serta integrasi penuh alur Belanja, Stok Masuk, dan Tambah Produk Baru TOKO-SAKALA.
 ---
 
-# TOKO SAKALA — Receipt OCR & Pemetaan Field Baku (`sakala-receipt-ocr`)
+# TOKO SAKALA — Receipt OCR Multi-Model, Kamus Grosir & Pemetaan Field Baku (`sakala-receipt-ocr`)
 
-Skill ini mengunci kontrak fitur **Baca Nota / Kwitansi Belanja** pada `apps/web/` dan `apps/server/` tanpa mengubah `packages/core/*` maupun `db/neon/*`.
+Skill ini aktif otomatis setiap kali menangani alur **Belanja**, **Produk Baru**, **Stok Masuk**, atau **OCR Nota** pada `apps/web/` dan `apps/server/`, berdampingan dengan `sakala-shop-rules`, `baseline-ui`, `fixing-accessibility`, dan `verification-before-completion`. Kontrak inti `packages/core/*` dan `db/neon/*` tidak boleh diubah.
 
-## 1. Aturan Keras & Keamanan Data
+## 1. Aturan Keras, Gratis & Keamanan Data
 
-- **100% Gratis & Server-Only Secret:**
-  - Layer 1 menggunakan Google AI Studio Free Tier (`@google/genai`, model `gemini-4-hydrogen`) melalui endpoint server `POST /api/receipt-ocr`.
-  - `GEMINI_API_KEY` hanya dibaca via `process.env.GEMINI_API_KEY` di `apps/server/`. Dilarang keras menaruh API key di `VITE_*` atau kode browser.
-  - Layer 2 fallback otomatis di browser memakai `Tesseract.js` + parser teks nota/WhatsApp (`receiptParser.ts`).
+- **100% Gratis & Tanpa Kartu Pembayaran:**
+  - Layer 1 menggunakan Google AI Studio Free Tier (`GEMINI_API_KEY`, nama model dinamis dari `process.env.GEMINI_MODEL` dengan default `'gemini-4-hydrogen'`, fallback `'gemini-3.1-flash-lite'` atau `process.env.GEMINI_FALLBACK_MODEL`) dan thinking level/budget hemat token melalui `POST /api/receipt-ocr`.
+  - Cadangan cloud opsional menggunakan **Groq Free Tier** (`GROQ_API_KEY` + `GROQ_VISION_MODEL` via REST API `https://api.groq.com/openai/v1/chat/completions`) bila kuota Gemini padat/offline.
+  - Layer lokal 0-token di browser memakai konverter dokumen (`xlsx`, `pdfjs-dist`, `mammoth`) untuk berkas digital, **`Tesseract.js`**, serta parser deterministik (`receiptParser.ts`).
+  - Seluruh API key hanya dibaca di server (`process.env.*`), tidak pernah diekspos ke bundle browser (`VITE_*`).
 - **Kebijakan Opsi A — Process & Discard (`0 MB` Media Permanen):**
-  - Gambar nota hanya hidup di RAM selama sesi scan & tinjauan kasir.
-  - Fungsi `cleanupReceiptDraft()` wajib dipanggil setelah transaksi tersimpan maupun saat modal/sheet ditutup untuk menjalankan `URL.revokeObjectURL()` dan mengosongkan buffer/blob gambar dari memori.
+  - Foto nota, potongan *tile*, dan file dokumen hanya hidup di RAM selama sesi scan dan tinjauan kasir.
+  - `cleanupReceiptDraft()` wajib dipanggil setelah simpan atau tutup untuk menjalankan `URL.revokeObjectURL()` dan menghapus seluruh `blob`, `sourceBlob`, `tiles`, serta `base64Data` dari memori.
 - **Anti-Bloat Neon PostgreSQL:**
-  - Dilarang menyimpan biner gambar (`BYTEA`) atau string `base64` ke Neon PostgreSQL atau `localStorage`/`IndexedDB`. Ledger hanya menerima JSON terstruktur hasil verifikasi kasir.
+  - Dilarang menyimpan biner gambar (`BYTEA`) maupun `base64` ke Neon PostgreSQL atau `IndexedDB`. Ledger hanya menerima JSON terstruktur hasil verifikasi kasir.
 - **Advisory-Only (`AGENTS.md`):**
-  - Hasil OCR bersifat saran awal dan **tidak pernah** langsung menyimpan transaksi ke ledger tanpa pemeriksaan dan konfirmasi manual kasir.
+  - Hasil OCR selalu berupa draf yang 100% bisa diedit manual dan wajib dikonfirmasi kasir sebelum masuk ledger.
 
-## 2. Pemetaan Kategori & Ikon Otomatis (6 Kategori Baku)
+## 2. Pra-Pemrosesan Gambar Tajam, EXIF & Vertical Tiling (`receiptImageOptimizer.ts`)
 
-Setiap item berstatus `NEW_PRODUCT` wajib dipetakan tepat ke salah satu dari 6 kategori resmi:
-- `Makanan` (mi instan, beras, bumbu dapur, minyak goreng, gula, sarden, kecap, saos, sembako)
-- `Minuman` (air mineral, teh botol/kemasan siap minum, susu UHT/kaleng, isotonik, soda, sirup cair)
-- `Snack` (biskuit, keripik, wafer, permen, cokelat, roti kemasan, kacang)
-- `Seduhan` (kopi saset, teh celup/serbuk, minuman serbuk seduh, susu bubuk saset, jahe/cereal saset)
-- `Rokok` (rokok kretek, filter, mild, cerutu)
-- `Lainnya` (sabun, deterjen, tisu, plastik, korek, barang non-kategori di atas)
+- **EXIF Auto-Orientation:** Baca tag orientasi EXIF JPEG (nilai `1..8`) agar foto nota miring atau terbalik otomatis tegak sebelum diproses.
+- **Penajaman Visual Termal / NCR:** Terapkan Grayscale + Luminance Contrast Stretch (histogram 2%–98% agar tinta pudar kertas termal/NCR/tulisan tangan pekat di atas latar putih bersih) dan ringan **Unsharp Mask Sharpening** (default aktif, dapat dialihkan ke warna asli lewat tombol **Coba Warna Asli**).
+- **Kompresi WebP & Vertical Tiling:**
+  - Dimensi standar dikecilkan proporsional ke lebar maksimal `1200px` dan di-encode ke `image/webp` kualitas `0.72` (target `60–110 KB`).
+  - Untuk struk termal sangat panjang (`tinggi / lebar > 2.4`), potong gambar menjadi 2–3 potongan vertikal (**Vertical Tiling**) dengan **15% overlap** agar angka dari bagian atas hingga baris `Total` paling bawah tetap terbaca tajam.
+- **Konverter Dokumen Digital 0-Token (`documentToMarkdown.ts`):**
+  - File `.xlsx`/`.csv` (`xlsx`), `.pdf` berteks digital (`pdfjs-dist`), dan `.docx` (`mammoth`) diekstrak menjadi teks tabel bersih langsung di browser tanpa memanggil API AI Vision.
 
-Frontend langsung memicu `ProductSemanticIcon` bawaan berdasarkan `namaProduk` + `kategori`.
+## 3. Mesin OCR Multi-Model, Konteks Katalog & Self-Healing Prompt
 
-## 3. Pemetaan Klasifikasi Kemasan (7 Opsi Baku)
+- **Injeksi Konteks Katalog:** Sertakan maksimal **200 nama produk aktif** dari katalog toko agar AI dapat mencocokkan singkatan terpotong pada bon dengan barang nyata toko.
+- **5 Ekosistem Cetak & Self-Healing Math:** System prompt mewajibkan AI memahami struk Thermal POS 58/80mm, Impact Dot-Matrix NCR (abaikan garis vertikal `|` di tepi angka), Faktur Komputer/PDF (pisahkan kolom kode SKU 8–13 digit dari qty), Slip EDC/ATM, dan Bon Kontan Tulisan Tangan + Stempel Karet; memeriksa `qty × buyPrice = lineTotal` (memperbaiki salah baca digit `0/O`, `1/I/l/|`, `8/B`, `5/S`, `2/Z`, `6/G`); serta menggabungkan item potongan *Vertical Tiling* tanpa duplikasi area overlap.
 
-Normalisasikan satuan nota grosir/toko tepat ke 7 label form **Tambah Produk Baru**:
+## 4. Matriks Pemulihan Karakter, Notasi Dagang, Kamus Grosir & 5 Pola Tata Letak (`receiptParser.ts`)
 
-| Alias Nota / Kwitansi | Klasifikasi Kemasan Baku | Default `isiPerKemasanPcs` |
-|---|---|---|
-| `dsn`, `dus` | **`Dus`** | `24` (bila jumlah isi tidak tertulis di nota) |
-| `pak`, `pack`, `slop` | **`Pack`** | `12` |
-| `lsn`, `lusin` | **`Pack`** | **`12`** |
-| `tpl`, `toples` | **`Toples`** | `20` |
-| `rcg`, `renceng`, `rtg` | **`Renceng`** | `10` |
-| `bal`, `ball` | **`Ball`** | `10` |
-| `krtn`, `karton`, `box` | **`Karton`** | `40` |
-| `pcs`, `btr`, `bks`, `btl`, `bh`, `ecer` | **`Eceran (1 pcs)`** | **`1`** |
+1. **OCR Character Confusion Matrix (di dalam token numerik):**
+   - `O/D/Q/C -> 0`, `I/l/!/] -> 1`, `B/& -> 8`, `S/s -> 5`, `Z/z -> 2`, `G/b -> 6`.
+   - Buang pembatas tabel pracetak `|` (`|112.000 -> 112000`), normalkan prefiks `Kp`/`8p`/`Rp.`/`IDR`, dan buang desimal sen `.00` / `,00` di ujung kanan sebelum membuang pemisah ribuan.
+2. **Notasi Matematika & Istilah Dagang Indonesia:**
+   - **Shorthand Ribuan (`< 500`):** Jika kemasan besar (`Dus`, `Karton`, `Ball`, `Pack`) memiliki harga satuan `< 500` (misal `2 dsn Indomie @ 112 = 224` atau `4,5`), tandai **`needsThousandsSuggestion = true`** agar tinjauan kasir menawarkan tombol koreksi 1-ketuk **`× 1.000`**.
+   - **Pecahan Kemasan (`2/6` atau `2 dsn + 6 pcs`):** Hitung total masuk sebagai `(2 × isiPerKemasan) + 6 pcs` (tetap simpan informasi `extraLoosePcs` secara akurat).
+   - **Harga Ganda (`@ 2.800 / 112.000`):** Pilih nominal yang paling cocok dengan `qty × harga = lineTotal`.
+   - **Diskon Bertingkat (`Disc 5% + 2%` atau `5+2`):** Terapkan berjenjang `harga × (1 - 0.05) × (1 - 0.02)`.
+   - **Barang Bonus / Gratis (`10+1`, `F.O.C`, `BNS`, atau `Rp 0`):** Masukkan stok fisik dengan `modalPerKemasan = 0` (`isFreeBonus = true`) agar stok bertambah dan HPP rata-rata tertimbang turun akurat.
+   - **Filter Administratif & Footer Nota:** Abaikan baris `Subtotal`, `Total`, `Tunai`, `Cash`, `Transfer`, `Tempo`, `JT`, `DP`, `DPP`, `PPN`, `Pembulatan`, `Kembali`, `Terbilang`, `SJ`, `PO`, `Hormat Kami`, namun tangkap `Diskon Nota` & `Ongkir / Biaya Kuli` ke ringkasan nota.
+3. **Pemetaan Tepat ke 7 Klasifikasi Kemasan & 6 Kategori Baku:**
+   - **`Dus`**: `DSN`, `DUS`, `DS` (default `24`)
+   - **`Karton`**: `KRT`, `KRTN`, `CTN`, `BOX`, `BX`, `GROS`, `GRS` (`144`)
+   - **`Pack`**: `PAK`, `PCK`, `PK`, `SLP` (`10`), `LSN`/`DZ` (`12`), `KDI` (`20`)
+   - **`Toples`**: `TPL`, `TOP` (default `20`)
+   - **`Renceng`**: `RCG`, `RTG`, `RENC` (default `10`)
+   - **`Ball`**: `BAL`, `BL`, `BALL`, `SAK`, `ZAK`, `KRG` (default `10`)
+   - **`Eceran (1 pcs)`**: `PCS`, `BH`, `BTR`, `BKS`, `BTL`, `SCH`, `KLG`, `PCH`, `TB`, `GLS`, `LBR`, `JRG`, `GLN` (`1`)
+   - **6 Kategori**: `Makanan`, `Minuman`, `Snack`, `Seduhan`, `Rokok`, `Lainnya` (sesudah ekspansi singkatan grosir `IDM`, `SDP`, `SKS`, `MYK/MG`, `GLP`, `TRG`, `TLR`, `KCP`, `KPI`, `SKM`, `AMDK`, `RKK/FTR/KRTK/MLD`, `SBN`, `DTR`, `SHP`, `PSG`, `TSU`, `GRG`, `RBS`, `BWG`, `AYM`, `RND`, `PDS`, `CKLT`, `KJU`, `RFL`, `KCL/SDG/BSR/JMB`).
+4. **5 Pola Tata Letak (`parseReceiptText`):** Tabular 1-Baris (Faktur/PDF buang SKU kiri), Thermal 2-Baris Bertingkat, 3-Baris Diskon Item (`DISKON ITEM (3.000)` / `-3.000`), Baris Bebas Tulisan Tangan (`qty sat nama @harga = total`), dan Rincian Chat WA Agen (`-`, `*`, `•`, `1.`).
 
-## 4. Pemetaan Field Form, Validasi & Pembulatan
+## 5. Konsolidasi UI (`Belanja` & `Tambah Produk Baru`) + Standar Aksesibilitas
 
-- **`jumlahKemasanDibeli`**: kuantitas kemasan yang dibeli pada nota (integer positif).
-- **`isiPerKemasanPcs`**: ekstrak angka isi bila tertera di nota (contoh: `@24`, `isi 40`, `24pcs`, `x12`). Jika tidak tertulis, gunakan default kemasan dan **tandai `needsPackSizeCheck = true`** agar form/review menyorot stepper `-` / `+` untuk dicek kasir.
-- **`modalPerKemasan`**: harga beli per 1 kemasan (atau turunan dari `subtotalBaris / jumlahKemasanDibeli`). Modal per pcs (`Math.floor(modalPerKemasan / isiPerKemasanPcs + 0.5)`) dihitung menggunakan helper/alur yang sejalan dengan `calculatePurchasePreview` dari `packages/core`.
-- **`hargaJualPerPcs`**: dikosongkan (`null` / `''`) pada produk baru dan wajib disorot agar kasir mengisi harga jual sebelum menyimpan (`Estimasi untung` dihitung real-time begitu diisi).
-- **Math Sanity Check (`Periksa angka`)**: beri lencana peringatan lembut **`Periksa angka`** apabila `jumlahKemasanDibeli * modalPerKemasan` berbeda signifikan dari subtotal baris, atau penjumlahan subtotal baris berbeda dari grand total nota.
-
-## 5. Kompresi Gambar Sementara (`receiptImageOptimizer.ts`) & Kamera Langsung
-
-- Resize proporsional lebar maksimal `1200px` (mendukung rotasi `0°/90°/180°/270°`).
-- Konversi *grayscale* kontras tinggi secara default, dengan opsi tombol **Coba Warna Asli** dan **Putar 90°** memakai `sourceBlob` sementara di RAM.
-- Encode `image/webp` kualitas `0.72` (target `60–110 KB`, batas kirim server `<= 1.2 MB` base64).
-- Wajib panggil `cleanupReceiptDraft()` saat selesai simpan, klik Buang, atau batal/tutup sheet untuk menghapus `blob`, `sourceBlob`, `base64Data`, dan mencabut Object URL.
-- Pemicu unggah dipisah: **Foto Kamera** (`<input capture="environment">` di ponsel atau Live Viewfinder `getUserMedia` di desktop) dan **Pilih Galeri** (`<input accept="image/*">` tanpa `capture`).
-
-## 6. Alur Integrasi UI (TOKO MODE)
-
-1. **Dari Form `Tambah Produk Baru`:** tombol **`Isi dari Nota / Struk`** (Foto Kamera, Pilih Galeri, atau Tempel Teks Nota/WA).
-   - **1 item baru:** langsung mengisi Langkah 1 (`Nama Produk *`), Langkah 2 (`Kategori & Ikon`), Langkah 3 (`Klasifikasi Kemasan`), Langkah 4 (`Jumlah Kemasan Dibeli` & `Isi per Kemasan`), serta Langkah 5 (`Modal/[Kemasan]`), sedangkan `Harga Jual (Rp/pcs) *` dibiarkan kosong & disorot.
-   - **Lebih dari 1 item atau ada item katalog lama:** membuka **Bottom Sheet Tinjauan & Edit Nota** secara utuh.
-2. **Dari Alur `Belanja` (`CatatBottomSheet` & `CatatScreen`):** tombol **`Baca Nota / Struk`** membuka input Foto Kamera, Pilih Galeri, atau Tempel Teks Nota/WA dan mengarahkan hasil ke **Bottom Sheet Tinjauan & Edit Nota**.
-3. **Standar Aksesibilitas:** Scrim gelap solid (`backdrop-filter: none`), target sentuh minimal `44×44px`, angka `tabular-nums`, teks minimal `12px`, tanpa `IndexedDB` atau barcode scanner.
+- **Titik Masuk:** Tombol **`Isi dari Nota / Struk`** pada modal **`Tambah Produk Baru`** dan **`Baca Nota / Struk`** pada alur **`Belanja`** mendukung Foto Kamera, Pilih Galeri, **File Excel/PDF/Word**, serta Tempel Teks Nota/WA.
+- **Alur Tunggal vs Mixed-Cart:**
+  - 1 item baru pada modal `Tambah Produk Baru` mengisi langsung field 1–5 + info supplier/tanggal nota dapat diedit + sorot wajib **`Harga Jual (Rp/pcs) *`**.
+  - Banyak barang / campuran membuka **Bottom Sheet Tinjauan & Edit Nota** dengan scrim solid (`backdrop-filter: none`), lencana sumber pembaca (**AI Gemini** / **Groq AI** / **Pembaca Offline**), peringatan duplikasi nama inline, tombol koreksi **`× 1.000`** bila terdeteksi shorthand ribuan, pengalih mode `Restock` (`SearchableCombobox`) vs `Produk Baru`, dan simpan atomik ke ledger + `cleanupReceiptDraft()`.
+- **Target Sentuh & Tipografi:** Minimal `44×44px`, angka `tabular-nums`, teks minimal `12px`, tanpa `backdrop-blur`, tanpa `IndexedDB`, tanpa scan barcode.

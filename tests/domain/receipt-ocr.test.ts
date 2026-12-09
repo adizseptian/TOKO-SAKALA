@@ -116,10 +116,25 @@ describe('TOKO SAKALA Baca Nota / Receipt OCR & Parser', () => {
       'Agen Kopi Jaya',
       'Kopi Kapal Api 3 rcg @12rb = 36rb',
       'Chitato 2 pak @18.5k',
+      'Indomie Goreng 2x112000',
+      'Teh Pucuk Harum 2x18.5k',
+      'Wafer Tango 1 pak 1.250rb',
+      'Total: 260rb',
     ].join('\n'));
     expect(waShorthand.items[0].modalPerKemasan).toBe(12_000);
     expect(waShorthand.items[0].rowSubtotal).toBe(36_000);
     expect(waShorthand.items[1].modalPerKemasan).toBe(18_500);
+    expect(waShorthand.items[1].rowSubtotal).toBe(37_000);
+    expect(waShorthand.items[2].cleanName).toBe('Indomie Goreng');
+    expect(waShorthand.items[2].jumlahKemasanDibeli).toBe(2);
+    expect(waShorthand.items[2].modalPerKemasan).toBe(112_000);
+    expect(waShorthand.items[2].rowSubtotal).toBe(224_000);
+    expect(waShorthand.items[3].cleanName).toBe('Teh Pucuk Harum');
+    expect(waShorthand.items[3].jumlahKemasanDibeli).toBe(2);
+    expect(waShorthand.items[3].modalPerKemasan).toBe(18_500);
+    expect(waShorthand.items[3].rowSubtotal).toBe(37_000);
+    expect(waShorthand.items[4].modalPerKemasan).toBe(1_250_000);
+    expect(waShorthand.grandTotal).toBe(260_000);
 
     const calc = computeModalPerPcsWithCore(112_000, 40, 3_500);
     expect(calc.modalPerPcs).toBe(2_800);

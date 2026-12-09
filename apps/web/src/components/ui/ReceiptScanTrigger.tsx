@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Camera, ClipboardPaste, Image as ImageIcon, Loader2, ReceiptText, X } from 'lucide-react';
+import { Camera, ClipboardPaste, FileSpreadsheet, Image as ImageIcon, Loader2, ReceiptText, X } from 'lucide-react';
 import { ResponsiveSheet } from '@/components/ResponsiveSheet';
+import { isSupportedReceiptDocumentFile } from '@/utils/documentToMarkdown';
 import type { ReceiptCatalogProduct } from '@/utils/receiptParser';
 import {
+  processReceiptDocumentSource,
   processReceiptImageSource,
   processReceiptTextSource,
   type ReceiptProcessResult,
@@ -25,6 +27,7 @@ export function ReceiptScanTrigger({
 }: ReceiptScanTriggerProps) {
   const cameraInputRef = useRef<HTMLInputElement | null>(null);
   const galleryInputRef = useRef<HTMLInputElement | null>(null);
+  const documentInputRef = useRef<HTMLInputElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
 
@@ -102,6 +105,10 @@ export function ReceiptScanTrigger({
 
   const handleFileSelected = async (file: File | Blob | null) => {
     if (!file) return;
+    if ('name' in file && isSupportedReceiptDocumentFile(file)) {
+      await handleDocumentSelected(file);
+      return;
+    }
     setBusyStage('Menyiapkan foto nota...');
     try {
       const result = await processReceiptImageSource(file, catalog, setBusyStage);
@@ -114,6 +121,22 @@ export function ReceiptScanTrigger({
       setBusyStage(null);
       if (cameraInputRef.current) cameraInputRef.current.value = '';
       if (galleryInputRef.current) galleryInputRef.current.value = '';
+    }
+  };
+
+  const handleDocumentSelected = async (file: File | Blob | null) => {
+    if (!file) return;
+    setBusyStage('Membaca dokumen faktur...');
+    try {
+      const result = await processReceiptDocumentSource(file, catalog, setBusyStage);
+      setShowTextBox(false);
+      setPastedText('');
+      onScanResult(result);
+    } catch (error) {
+      onError(error instanceof Error ? error.message : 'Gagal membaca file dokumen faktur.');
+    } finally {
+      setBusyStage(null);
+      if (documentInputRef.current) documentInputRef.current.value = '';
     }
   };
 
@@ -219,6 +242,19 @@ export function ReceiptScanTrigger({
         }}
       />
 
+      {/* 0-Token Document picker input (Excel, CSV, digital PDF, Word) */}
+      <input
+        ref={documentInputRef}
+        type="file"
+        accept=".xlsx,.xls,.csv,.tsv,.pdf,.docx,application/pdf,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        className="sr-only"
+        aria-label="Pilih file faktur Excel, PDF, atau Word"
+        onChange={(e) => {
+          const picked = e.target.files?.[0] ?? null;
+          void handleDocumentSelected(picked);
+        }}
+      />
+
       <div className="receipt-trigger-head">
         <div className="receipt-trigger-title-wrap">
           <span className="receipt-trigger-icon" aria-hidden="true">
@@ -227,7 +263,7 @@ export function ReceiptScanTrigger({
           <div>
             <strong className="receipt-trigger-title">Isi dari Nota / Struk</strong>
             <p className="receipt-trigger-sub">
-              Foto nota hanya diproses sementara di memori lalu langsung dibuang.
+              Foto nota atau dokumen hanya diproses sementara di memori lalu langsung dibuang.
             </p>
           </div>
         </div>
@@ -260,16 +296,27 @@ export function ReceiptScanTrigger({
               <span>Pilih Galeri</span>
             </button>
           </div>
-          <button
-            type="button"
-            className={`btn btn-paper receipt-trigger-btn is-paste ${showTextBox ? 'is-active' : ''}`}
-            disabled={disabled || isBusy}
-            aria-expanded={showTextBox}
-            onClick={() => setShowTextBox((prev) => !prev)}
-          >
-            <ClipboardPaste size={16} aria-hidden="true" />
-            <span>Tempel Teks / WA</span>
-          </button>
+          <div className="receipt-trigger-actions">
+            <button
+              type="button"
+              className={`btn btn-paper receipt-trigger-btn is-paste ${showTextBox ? 'is-active' : ''}`}
+              disabled={disabled || isBusy}
+              aria-expanded={showTextBox}
+              onClick={() => setShowTextBox((prev) => !prev)}
+            >
+              <ClipboardPaste size={16} aria-hidden="true" />
+              <span>Tempel Teks / WA</span>
+            </button>
+            <button
+              type="button"
+              className="btn btn-paper receipt-trigger-btn"
+              disabled={disabled || isBusy}
+              onClick={() => documentInputRef.current?.click()}
+            >
+              <FileSpreadsheet size={16} aria-hidden="true" />
+              <span>File Excel / PDF / Word</span>
+            </button>
+          </div>
         </div>
       )}
 

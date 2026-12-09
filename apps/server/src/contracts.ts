@@ -41,15 +41,25 @@ export const BatchInputSchema = z.object({
   events: z.array(EventInputSchema).min(1).max(200),
 });
 
+const ReceiptTileSchema = z.object({
+  mimeType: z.enum(["image/webp", "image/jpeg", "image/png"]),
+  imageBase64: z.string().min(32).max(1_000_000),
+});
+
+const CatalogNamesSchema = z.array(z.string().trim().min(1).max(80)).max(200).optional();
+
 export const ReceiptOcrRequestSchema = z.discriminatedUnion("mode", [
   z.object({
     mode: z.literal("image"),
     mimeType: z.enum(["image/webp", "image/jpeg", "image/png"]),
     imageBase64: z.string().min(32).max(1_500_000),
+    tiles: z.array(ReceiptTileSchema).max(3).optional(),
+    catalogNames: CatalogNamesSchema,
   }),
   z.object({
     mode: z.literal("text"),
     text: z.string().trim().min(3).max(20_000),
+    catalogNames: CatalogNamesSchema,
   }),
 ]);
 

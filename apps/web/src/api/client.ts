@@ -121,8 +121,18 @@ export async function checkApiReady(): Promise<boolean> {
 }
 
 export type ServerReceiptOcrPayload =
-  | { mode: "image"; mimeType: "image/webp" | "image/jpeg" | "image/png"; imageBase64: string }
-  | { mode: "text"; text: string };
+  | {
+      mode: "image";
+      mimeType: "image/webp" | "image/jpeg" | "image/png";
+      imageBase64: string;
+      tiles?: Array<{ mimeType: "image/webp" | "image/jpeg" | "image/png"; imageBase64: string }>;
+      catalogNames?: string[];
+    }
+  | {
+      mode: "text";
+      text: string;
+      catalogNames?: string[];
+    };
 
 export async function scanReceiptViaServer(
   payload: ServerReceiptOcrPayload,

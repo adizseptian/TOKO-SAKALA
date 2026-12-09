@@ -11631,26 +11631,21 @@ body {
 
 .catat-mode-tabs {
   position: relative;
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   padding: 4px;
   border-radius: 999px;
   background: var(--surface-subtle);
   border: 1px solid var(--rim-light);
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.catat-mode-tabs::-webkit-scrollbar {
-  display: none;
 }
 
 .catat-mode-tab {
   position: relative;
-  flex: 1 0 auto;
+  min-width: 0;
   min-height: 44px;
-  padding: 4px 10px;
+  padding: 4px 4px;
   border-radius: 999px;
   border: none;
   background: transparent;
@@ -11684,7 +11679,23 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 4px;
+  min-width: 0;
+}
+
+@media (max-width: 374px) {
+  .catat-mode-tabs {
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .catat-mode-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .catat-mode-tab {
+    flex: 1 0 auto;
+    padding: 4px 10px;
+  }
 }
 
 .catat-mode-tab.active {
@@ -13698,13 +13709,7 @@ button.setoran-readiness-pill:active {
 }
 
 [data-theme="gold"] .setoran-hero-sheet {
-  border-color: rgba(36, 23, 3, 0.14);
-}
-
-[data-theme="gold"] .setoran-readiness-pill.is-ready {
-  background: rgba(6, 95, 70, 0.14);
-  color: #064e3b;
-  border-color: rgba(6, 95, 70, 0.25);
+  border-color: var(--hero-rim, rgba(236, 210, 150, 0.26));
 }
 
 /* Override legacy navy gradient pocket styling cleanly inside Setoran v2 hero */
@@ -13784,7 +13789,7 @@ button.setoran-readiness-pill:active {
 }
 
 [data-theme="gold"] .setoran-hero-sheet .slip-sales-reference {
-  border-color: rgba(36, 23, 3, 0.14);
+  border-color: var(--hero-pill-border, rgba(242, 214, 152, 0.28));
 }
 
 .slip-sales-ref-copy {
@@ -13831,7 +13836,7 @@ button.setoran-readiness-pill:active {
 }
 
 [data-theme="gold"] .setoran-deficit-note {
-  border-color: rgba(36, 23, 3, 0.16);
+  border-color: var(--hero-pill-border, rgba(242, 214, 152, 0.28));
 }
 
 /* Single-Surface Alur Hitung Kas Laci */
@@ -15048,15 +15053,165 @@ button.setoran-readiness-pill:active {
   color: var(--brand-tint-text);
 }
 
-.receipt-provider-note {
+.receipt-provider-banner {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--border-hairline);
+  background: var(--surface-subtle);
+  color: var(--ink);
   font-size: 12px;
-  color: var(--muted);
   line-height: 1.35;
 }
 
-.receipt-provider-note strong {
+.receipt-provider-banner.is-ai {
+  background: var(--brand-tint);
+  border-color: var(--soft-active-border);
+  color: var(--brand-tint-text);
+}
+
+.receipt-provider-banner.is-manual {
+  background: var(--amber-pale);
+  border-color: rgba(217, 119, 6, 0.35);
   color: var(--ink);
+}
+
+.receipt-provider-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.receipt-provider-desc {
+  color: var(--muted);
+  font-weight: 600;
+  min-width: 0;
+}
+
+.receipt-provider-banner.is-ai .receipt-provider-desc {
+  color: var(--brand-tint-text);
+  opacity: 0.92;
+}
+
+.receipt-single-meta-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--paper);
+  border: 1px solid var(--border-hairline);
+}
+
+.receipt-field-danger .field-input {
+  border-color: var(--red);
+  background: var(--red-pale);
+}
+
+.receipt-duplicate-alert {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--red-pale);
+  border: 1px solid rgba(190, 18, 60, 0.35);
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.receipt-duplicate-alert-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
   font-weight: 700;
+}
+
+.receipt-duplicate-alert-head svg {
+  color: var(--red);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.receipt-duplicate-action-btn {
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-soft);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  width: 100%;
+}
+
+.receipt-shorthand-alert {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--amber-pale);
+  border: 1px solid rgba(217, 119, 6, 0.38);
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.receipt-shorthand-text {
+  font-weight: 700;
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+.receipt-thousands-btn {
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--soft-active-border);
+  background: var(--paper);
+  color: var(--brand-tint-text);
+  font-size: 12px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.receipt-bonus-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--brand-tint);
+  border: 1px solid var(--soft-active-border);
+  color: var(--brand-tint-text);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.receipt-doc-btn {
+  min-height: 44px;
+  width: 100%;
+  justify-content: center;
 }
 
 .receipt-camera-sheet-body {
@@ -15112,6 +15267,69 @@ button.setoran-readiness-pill:active {
 
 .receipt-camera-fallback-box p {
   margin: 0;
+}
+
+@media (max-width: 420px) {
+  .receipt-header-pair {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+}
+
+@media (min-width: 421px) {
+  .receipt-header-pair {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  }
+}
+
+.receipt-sheet-stack select.field-input {
+  padding-right: 32px;
+  text-overflow: ellipsis;
+}
+
+[data-theme="obsidian"] .receipt-header-card,
+[data-theme="obsidian"] .receipt-item-card,
+[data-theme="obsidian"] .receipt-single-meta-card,
+[data-theme="dark"] .receipt-header-card,
+[data-theme="dark"] .receipt-item-card,
+[data-theme="dark"] .receipt-single-meta-card {
+  background: var(--surface-subtle);
+  border-color: var(--border-soft);
+}
+
+[data-theme="obsidian"] .receipt-item-card .field-input,
+[data-theme="obsidian"] .receipt-header-card .field-input,
+[data-theme="obsidian"] .receipt-single-meta-card .field-input,
+[data-theme="obsidian"] .receipt-item-card .searchable-combobox-trigger,
+[data-theme="obsidian"] .receipt-item-card .receipt-mode-btn:not(.active),
+[data-theme="obsidian"] .receipt-item-card .receipt-mini-chip:not(.active),
+[data-theme="obsidian"] .receipt-item-card .receipt-readonly-price,
+[data-theme="obsidian"] .receipt-item-card .receipt-subtotal-chip,
+[data-theme="obsidian"] .receipt-item-card .receipt-discount-box,
+[data-theme="obsidian"] .receipt-duplicate-action-btn,
+[data-theme="obsidian"] .receipt-thousands-btn,
+[data-theme="obsidian"] .receipt-tool-btn,
+[data-theme="dark"] .receipt-item-card .field-input,
+[data-theme="dark"] .receipt-header-card .field-input,
+[data-theme="dark"] .receipt-single-meta-card .field-input,
+[data-theme="dark"] .receipt-item-card .searchable-combobox-trigger,
+[data-theme="dark"] .receipt-item-card .receipt-mode-btn:not(.active),
+[data-theme="dark"] .receipt-item-card .receipt-mini-chip:not(.active),
+[data-theme="dark"] .receipt-item-card .receipt-readonly-price,
+[data-theme="dark"] .receipt-item-card .receipt-subtotal-chip,
+[data-theme="dark"] .receipt-item-card .receipt-discount-box,
+[data-theme="dark"] .receipt-duplicate-action-btn,
+[data-theme="dark"] .receipt-thousands-btn,
+[data-theme="dark"] .receipt-tool-btn {
+  background: var(--paper);
+  border-color: var(--border-soft);
+}
+
+[data-theme="obsidian"] .receipt-shorthand-alert,
+[data-theme="dark"] .receipt-shorthand-alert {
+  background: rgba(180, 83, 9, 0.22);
+  border-color: rgba(245, 158, 11, 0.45);
+  color: var(--ink);
 }
 
 @media (max-width: 360px) {

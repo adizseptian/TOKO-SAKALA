@@ -26,7 +26,7 @@ const STORE_KEY = "toko-sakala-main";
 const WEB_ROOT = resolve(process.cwd(), "dist/web");
 const MAX_SINGLE_BODY_BYTES = 128_000;
 const MAX_BATCH_BODY_BYTES = 512_000;
-const MAX_RECEIPT_OCR_BODY_BYTES = 1_650_000;
+const MAX_RECEIPT_OCR_BODY_BYTES = 2_800_000;
 const SECURITY_HEADERS = {
   "x-content-type-options": "nosniff",
   "referrer-policy": "no-referrer",

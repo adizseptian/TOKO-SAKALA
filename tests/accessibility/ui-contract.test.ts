@@ -8,6 +8,7 @@ const appScreenFiles = [
   "apps/web/src/screens/RiwayatScreen.tsx",
   "apps/web/src/screens/BiayaScreen.tsx",
   "apps/web/src/screens/AppModals.tsx",
+  "apps/web/src/screens/modals/ProductModals.tsx",
   "apps/web/src/screens/appShared.tsx",
 ];
 

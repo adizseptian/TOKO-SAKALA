@@ -65,6 +65,8 @@ export interface AppModalsProps {
   bentoPeekBucket: StockIntelligenceBucket | null;
   setBentoPeekBucket: Dispatch<SetStateAction<StockIntelligenceBucket | null>>;
   setStockIntelBucket: Dispatch<SetStateAction<StockIntelligenceBucket | null>>;
+  setStokPage: Dispatch<SetStateAction<number>>;
+  setKatalogPage: Dispatch<SetStateAction<number>>;
 
   showFabActionSheet: boolean;
   setShowFabActionSheet: Dispatch<SetStateAction<boolean>>;
@@ -133,7 +135,16 @@ export interface AppModalsProps {
   receiptSingleImageDraft?: ReceiptImageDraft | null;
   receiptSingleSourceMoney?: 'SETORAN' | 'PRIBADI' | null;
   setReceiptSingleSourceMoney?: Dispatch<SetStateAction<'SETORAN' | 'PRIBADI' | null>>;
-  receiptSingleMeta?: { supplierName: string; receiptDateKey: string } | null;
+  receiptSingleMeta?: {
+    supplierName: string;
+    receiptDateKey: string;
+    sourceProvider?: 'gemini' | 'groq' | 'tesseract' | 'text';
+  } | null;
+  setReceiptSingleMeta?: Dispatch<SetStateAction<{
+    supplierName: string;
+    receiptDateKey: string;
+    sourceProvider?: 'gemini' | 'groq' | 'tesseract' | 'text';
+  } | null>>;
   onDiscardSingleReceiptImage?: () => void;
   onReprocessSingleReceiptImage?: (nextOpts: { rotationDeg: ReceiptRotationDeg; grayscale: boolean }) => Promise<void> | void;
   receiptSingleReprocessing?: boolean;
