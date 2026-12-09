@@ -186,4 +186,10 @@ describe("TOKO MODE shared interaction contract", () => {
     expect(cssSource).toContain(".slip-metric-label,");
     expect(cssSource).toContain(".biaya-source-sub,");
   });
+
+  it("keeps Hero and employee handover readiness independent from missing product modal", () => {
+    expect(appSource).toContain("const needsReview = storeSummary.depositCertainty !== 'PASTI'");
+    expect(appSource).toContain("storeSummary.depositCertainty !== 'PASTI'");
+    expect(appSource).toContain("issue.code === 'PRODUCT_NOT_CHECKED' || issue.code === 'UNKNOWN_MODAL_SOLD'");
+  });
 });

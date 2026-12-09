@@ -45,6 +45,7 @@ export interface EngineOutput {
     unknownLossKnown: number;
     profit: AmountRange | null;
     certainty: "PASTI" | "PERLU_DIPERIKSA" | "BELUM_DIKETAHUI";
+    depositCertainty: "PASTI" | "PERLU_DIPERIKSA" | "BELUM_DIKETAHUI";
     storeCashAfterDeposits: AmountRange;
     totalDeposits: number;
   };

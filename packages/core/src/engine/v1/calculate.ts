@@ -122,8 +122,10 @@ export function calculate(input: EngineInput): EngineOutput {
   const depositChecks: DepositCheck[] = [];
   const issues: EngineOutput["issues"] = [];
   let globalCertainty: EngineOutput["totals"]["certainty"] = "PASTI";
+  let depositCertainty: EngineOutput["totals"]["depositCertainty"] = "PASTI";
 
   const markGlobalReview = () => { if (globalCertainty === "PASTI") globalCertainty = "PERLU_DIPERIKSA"; };
+  const markDepositReview = () => { if (depositCertainty === "PASTI") depositCertainty = "PERLU_DIPERIKSA"; };
   const events = orderedEvents(input.events);
 
   for (const event of events) {
@@ -134,6 +136,7 @@ export function calculate(input: EngineInput): EngineOutput {
       if (!pool) {
         issues.push({ code: "UNKNOWN_PRODUCT", message: "Belanja merujuk barang yang belum terdaftar.", eventId: event.id, productId: event.productId });
         markGlobalReview();
+        markDepositReview();
         continue;
       }
       const purchasedUnits = event.packs * event.unitsPerPack;
@@ -154,6 +157,7 @@ export function calculate(input: EngineInput): EngineOutput {
       if (!pool) {
         issues.push({ code: "UNKNOWN_PRODUCT", message: "Stok masuk merujuk barang yang belum terdaftar.", eventId: event.id, productId: event.productId });
         markGlobalReview();
+        markDepositReview();
         continue;
       }
       pool.unknownUnits += event.units;
@@ -167,12 +171,14 @@ export function calculate(input: EngineInput): EngineOutput {
       if (!pool) {
         issues.push({ code: "UNKNOWN_PRODUCT", message: "Cek sisa merujuk barang yang belum terdaftar.", eventId: event.id, productId: event.productId });
         markGlobalReview();
+        markDepositReview();
         continue;
       }
       if (pool.baselineSeen || pool.knownUnits + pool.unknownUnits > 0) {
         setReview(pool, "Stok awal muncul setelah ada pergerakan stok; perlu diperiksa agar tidak menghitung ganda.");
         issues.push({ code: "OPENING_STOCK_ORDER", message: "Stok awal tercatat setelah pergerakan stok.", eventId: event.id, productId: event.productId });
         markGlobalReview();
+        markDepositReview();
         continue;
       }
       if (event.unitCost === undefined) {
@@ -192,12 +198,14 @@ export function calculate(input: EngineInput): EngineOutput {
       if (!pool) {
         issues.push({ code: "UNKNOWN_PRODUCT", message: "Pernyataan tidak ada penjualan merujuk barang yang belum terdaftar.", eventId: event.id, productId: event.productId });
         markGlobalReview();
+        markDepositReview();
         continue;
       }
       if (!pool.baselineSeen) {
         setReview(pool, "Pernyataan tidak ada penjualan belum memiliki acuan stok.");
         issues.push({ code: "NO_SALES_WITHOUT_BASELINE", message: "Cek sisa perlu menjadi acuan sebelum pernyataan tidak ada penjualan.", eventId: event.id, productId: event.productId });
         markGlobalReview();
+        markDepositReview();
         continue;
       }
       // The user's explicit statement closes the prior price interval without inventing a stock count.
@@ -207,7 +215,7 @@ export function calculate(input: EngineInput): EngineOutput {
 
     if (event.type === "price_change") {
       const pool = states.get(event.productId);
-      if (!pool) { markGlobalReview(); continue; }
+      if (!pool) { markGlobalReview(); markDepositReview(); continue; }
       pool.currentPrice = event.sellingPrice;
       pool.intervalPrices.push(event.sellingPrice);
       continue;
@@ -218,6 +226,7 @@ export function calculate(input: EngineInput): EngineOutput {
       if (!pool) {
         issues.push({ code: "UNKNOWN_PRODUCT", message: "Cek sisa merujuk barang yang belum terdaftar.", eventId: event.id, productId: event.productId });
         markGlobalReview();
+        markDepositReview();
         continue;
       }
       const available = pool.knownUnits + pool.unknownUnits;
@@ -225,6 +234,7 @@ export function calculate(input: EngineInput): EngineOutput {
         setReview(pool, `Sisa fisik (${event.observedUnits}) lebih banyak daripada stok yang dapat dijelaskan (${available}). Tidak dibuat penjualan negatif.`);
         issues.push({ code: "STOCK_EXCESS", message: "Sisa fisik lebih banyak daripada stok catatan.", productId: event.productId, eventId: event.id });
         markGlobalReview();
+        markDepositReview();
         continue;
       }
       const sold = available - event.observedUnits;
@@ -245,6 +255,7 @@ export function calculate(input: EngineInput): EngineOutput {
         setReview(pool, "Harga jual berubah sebelum cek sisa; penjualan ditampilkan sebagai kisaran.");
         issues.push({ code: "MIXED_SELLING_PRICE", message: "Harga jual berubah di dalam interval cek sisa; penjualan belum pasti.", productId: event.productId, eventId: event.id });
         markGlobalReview();
+        markDepositReview();
       }
       pool.lastObservedUnits = event.observedUnits;
       pool.baselineSeen = true;
@@ -254,12 +265,13 @@ export function calculate(input: EngineInput): EngineOutput {
 
     if (event.type === "loss") {
       const pool = states.get(event.productId);
-      if (!pool) { markGlobalReview(); continue; }
+      if (!pool) { markGlobalReview(); markDepositReview(); continue; }
       const available = pool.knownUnits + pool.unknownUnits;
       if (event.units > available) {
         setReview(pool, "Jumlah barang keluar melebihi stok yang dapat dijelaskan.");
         issues.push({ code: "LOSS_EXCEEDS_STOCK", message: "Jumlah barang keluar melebihi stok catatan.", productId: event.productId, eventId: event.id });
         markGlobalReview();
+        markDepositReview();
         continue;
       }
       const removed = removeUnits(pool, event.units);
@@ -286,7 +298,10 @@ export function calculate(input: EngineInput): EngineOutput {
     }
     if (event.type === "cash_adjustment") {
       storeCash = addRange(storeCash, exact(event.amount));
-      if (event.amount !== 0) markGlobalReview();
+      if (event.amount !== 0) {
+        markGlobalReview();
+        markDepositReview();
+      }
       continue;
     }
     if (event.type === "deposit") {
@@ -334,6 +349,9 @@ export function calculate(input: EngineInput): EngineOutput {
   else if (hasPriceRange || !allProductsChecked || productResults.some(p => p.certainty !== "PASTI") || issues.length > 0) {
     if (globalCertainty === "PASTI") globalCertainty = "PERLU_DIPERIKSA";
   }
+  if (hasPriceRange || storeCash.min !== storeCash.max || !allProductsChecked) {
+    markDepositReview();
+  }
   if (!allProductsChecked) issues.push({ code: "PRODUCT_NOT_CHECKED", message: "Ada barang yang belum memiliki cek sisa. Hasil keseluruhan belum final." });
 
   for (const range of [salesRevenue, storeCash]) {
@@ -354,6 +372,7 @@ export function calculate(input: EngineInput): EngineOutput {
       unknownLossKnown,
       profit,
       certainty: globalCertainty,
+      depositCertainty,
       storeCashAfterDeposits: storeCash,
       totalDeposits
     },

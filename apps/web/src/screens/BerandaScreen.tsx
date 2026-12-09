@@ -114,7 +114,7 @@ export function BerandaScreen({
 }: BerandaScreenProps) {
   const recordedCount = catalogList.filter((p) => hasRecordedStock(p.id)).length;
   const totalCount = catalogList.length;
-  const needsReview = storeSummary.certainty !== 'PASTI';
+  const needsReview = storeSummary.depositCertainty !== 'PASTI';
   const hasOutstandingHandover = storeSummary.remainingDeposit > 0;
   const heroStatusLabel = needsReview
     ? 'Perlu Dicek'

@@ -1,5 +1,5 @@
 import React from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import {
   AlertTriangle,
   Archive,
@@ -71,14 +71,15 @@ export function AnimatedBell({
   size?: number;
   className?: string;
 }) {
+  const prefersReducedMotion = useReducedMotion();
   return (
     <motion.span
       key={ringKey}
       className={`animated-icon-wrap ${className}`.trim()}
-      initial={hasAlert || ringKey > 0 ? { rotate: 0 } : false}
-      animate={hasAlert || ringKey > 0 ? { rotate: [0, -12, 10, -6, 3, 0] } : { rotate: 0 }}
-      transition={{ duration: 0.52, ease: [0.22, 1, 0.36, 1] }}
-      whileTap={{ rotate: -10, scale: 0.94 }}
+      initial={prefersReducedMotion ? false : hasAlert || ringKey > 0 ? { rotate: 0 } : false}
+      animate={prefersReducedMotion ? { rotate: 0 } : hasAlert || ringKey > 0 ? { rotate: [0, -12, 10, -6, 3, 0] } : { rotate: 0 }}
+      transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+      whileTap={prefersReducedMotion ? undefined : { rotate: -10, scale: 0.94 }}
       style={{ display: 'inline-flex', position: 'relative', alignItems: 'center', justifyContent: 'center' }}
     >
       <Bell size={size} strokeWidth={2} aria-hidden="true" />
@@ -96,20 +97,64 @@ export function AnimatedEye({
   size?: number;
   className?: string;
 }) {
+  const prefersReducedMotion = useReducedMotion();
+  const transition = prefersReducedMotion
+    ? { duration: 0 }
+    : { duration: 0.14, ease: [0.22, 1, 0.36, 1] as const };
+
   return (
-    <AnimatePresence mode="wait" initial={false}>
+    <span
+      className={`animated-icon-wrap animated-eye-stack ${className}`.trim()}
+      style={{
+        display: 'inline-flex',
+        position: 'relative',
+        width: size,
+        height: size,
+        alignItems: 'center',
+        justifyContent: 'center',
+        flexShrink: 0,
+      }}
+      aria-hidden="true"
+    >
       <motion.span
-        key={hidden ? 'eye-closed' : 'eye-open'}
-        className={`animated-icon-wrap ${className}`.trim()}
-        initial={{ scaleY: 0.3, opacity: 0.5 }}
-        animate={{ scaleY: 1, opacity: 1 }}
-        exit={{ scaleY: 0.3, opacity: 0.5 }}
-        transition={{ duration: 0.12, ease: [0.22, 1, 0.36, 1] }}
-        style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
+        initial={false}
+        animate={{
+          opacity: hidden ? 0 : 1,
+          scale: hidden ? 0.86 : 1,
+          scaleY: hidden ? 0.45 : 1,
+        }}
+        transition={transition}
+        style={{
+          position: 'absolute',
+          inset: 0,
+          display: 'inline-flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          pointerEvents: 'none',
+        }}
       >
-        {hidden ? <EyeOff size={size} strokeWidth={2} aria-hidden="true" /> : <Eye size={size} strokeWidth={2} aria-hidden="true" />}
+        <Eye size={size} strokeWidth={2} aria-hidden="true" />
       </motion.span>
-    </AnimatePresence>
+      <motion.span
+        initial={false}
+        animate={{
+          opacity: hidden ? 1 : 0,
+          scale: hidden ? 1 : 0.86,
+          scaleY: hidden ? 1 : 0.45,
+        }}
+        transition={transition}
+        style={{
+          position: 'absolute',
+          inset: 0,
+          display: 'inline-flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          pointerEvents: 'none',
+        }}
+      >
+        <EyeOff size={size} strokeWidth={2} aria-hidden="true" />
+      </motion.span>
+    </span>
   );
 }
 
@@ -124,12 +169,13 @@ export function AnimatedCheck({
   strokeWidth?: number;
   className?: string;
 }) {
+  const prefersReducedMotion = useReducedMotion();
   return (
     <motion.span
       className={`animated-icon-wrap ${className}`.trim()}
-      initial={checked ? { scale: 0.78, opacity: 0.5 } : false}
+      initial={prefersReducedMotion ? false : checked ? { scale: 0.78, opacity: 0.5 } : false}
       animate={checked ? { scale: 1, opacity: 1 } : { scale: 0.78, opacity: 0 }}
-      transition={BENTO_ICON_SPRING}
+      transition={prefersReducedMotion ? { duration: 0 } : BENTO_ICON_SPRING}
       style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
       aria-hidden="true"
     >
@@ -147,11 +193,12 @@ export function AnimatedTrash({
   size?: number;
   className?: string;
 }) {
+  const prefersReducedMotion = useReducedMotion();
   return (
     <motion.span
       className={`animated-icon-wrap ${className}`.trim()}
-      animate={isOpen ? { rotate: -12, y: -1.5, scale: 1.05 } : { rotate: 0, y: 0, scale: 1 }}
-      transition={BENTO_ICON_SPRING}
+      animate={prefersReducedMotion ? { rotate: 0, y: 0, scale: 1 } : isOpen ? { rotate: -12, y: -1.5, scale: 1.05 } : { rotate: 0, y: 0, scale: 1 }}
+      transition={prefersReducedMotion ? { duration: 0 } : BENTO_ICON_SPRING}
       style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
       aria-hidden="true"
     >
@@ -169,11 +216,12 @@ export function AnimatedPlus({
   size?: number;
   className?: string;
 }) {
+  const prefersReducedMotion = useReducedMotion();
   return (
     <motion.span
       className={`animated-icon-wrap ${className}`.trim()}
       animate={{ rotate: isOpen ? 45 : 0 }}
-      transition={BENTO_ICON_SPRING}
+      transition={prefersReducedMotion ? { duration: 0 } : BENTO_ICON_SPRING}
       style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
     >
       <Plus size={size} strokeWidth={2.4} aria-hidden="true" />
@@ -507,12 +555,13 @@ export function KineticStatusClockIcon({
   size?: number;
   className?: string;
 }) {
+  const prefersReducedMotion = useReducedMotion();
   return (
     <motion.span
       className={`kinetic-icon kinetic-clock-cue ${className}`.trim()}
-      initial={{ rotate: -8 }}
-      animate={{ rotate: [0, -8, 6, 0] }}
-      transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
+      initial={prefersReducedMotion ? false : { rotate: -8 }}
+      animate={prefersReducedMotion ? { rotate: 0 } : { rotate: [0, -8, 6, 0] }}
+      transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
       style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
       aria-hidden="true"
     >
@@ -541,6 +590,7 @@ export function KPIStateIcon({
   size?: number;
   className?: string;
 }) {
+  const prefersReducedMotion = useReducedMotion();
   const stateKey = `${kind}-${active ? '1' : '0'}-${needsAttention ? 'warn' : 'ok'}`;
 
   if (kind === 'stock' && needsAttention) {
@@ -548,9 +598,9 @@ export function KPIStateIcon({
       <motion.span
         key={stateKey}
         className={`kpi-state-icon is-attention ${className}`.trim()}
-        initial={{ scale: 0.88, opacity: 0.7 }}
-        animate={{ scale: [1, 1.08, 1], opacity: 1 }}
-        transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
+        initial={prefersReducedMotion ? false : { scale: 0.88, opacity: 0.7 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
         style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
         aria-hidden="true"
       >
@@ -563,9 +613,9 @@ export function KPIStateIcon({
     <motion.span
       key={stateKey}
       className={`kpi-state-icon ${active ? 'is-active' : 'is-calm'} ${className}`.trim()}
-      initial={active ? { y: kind === 'revenue' ? 3 : -2, opacity: 0.65 } : false}
+      initial={prefersReducedMotion ? false : active ? { y: kind === 'revenue' ? 3 : -2, opacity: 0.65 } : false}
       animate={{ y: 0, opacity: 1 }}
-      transition={BENTO_ICON_SPRING}
+      transition={prefersReducedMotion ? { duration: 0 } : BENTO_ICON_SPRING}
       style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
       aria-hidden="true"
     >

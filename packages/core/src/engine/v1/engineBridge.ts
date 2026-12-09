@@ -105,10 +105,14 @@ export interface StoreFinancialSummary {
   remainingShoppingBudget: number;
   sisaDanaBelanjaUntung: number;
   sisaDanaBelanja: number;
-  /** Status kepastian angka keuangan */
+  /** Status kepastian angka keuangan menyeluruh (termasuk modal & laba) */
   certainty: 'PASTI' | 'PERLU_DIPERIKSA' | 'BELUM_DIKETAHUI';
-  /** Satu alasan utama badge/chip peringatan */
+  /** Satu alasan utama badge/chip peringatan keuangan menyeluruh */
   reviewReason: string | null;
+  /** Status kepastian nominal setoran karyawan (tidak terpengaruh modal beli barang) */
+  depositCertainty: 'PASTI' | 'PERLU_DIPERIKSA' | 'BELUM_DIKETAHUI';
+  /** Alasan utama jika nominal setoran karyawan perlu diperiksa */
+  depositReviewReason: string | null;
   /** Total item barang fisik yang tersedia di toko menurut catatan */
   totalAvailableUnits: number;
   /** Nilai aset barang fisik di toko menurut modal yang diketahui */
@@ -493,7 +497,7 @@ export function runStoreFinancialEngine(
   const sisaDanaBelanjaUntung = untungBersih.min - purchasesFromSetoran;
   const sisaDanaBelanja = sisaDanaBelanjaUntung;
 
-  // Cari satu alasan utama bila kepastian bukan PASTI
+  // Cari satu alasan utama bila kepastian keuangan menyeluruh bukan PASTI
   let certainty = engineOutput.totals.certainty;
   let reviewReason: string | null = null;
   if (hasDiscountReview || discountTotal.min !== discountTotal.max) {
@@ -512,6 +516,29 @@ export function runStoreFinancialEngine(
       reviewReason = 'Sisa melebihi catatan';
     } else if (engineOutput.issues.length > 0) {
       reviewReason = engineOutput.issues[0].message;
+    }
+  }
+
+  // Kepastian setoran karyawan terpisah dari kelengkapan modal beli barang
+  let depositCertainty = engineOutput.totals.depositCertainty;
+  let depositReviewReason: string | null = null;
+  if (hasDiscountReview || discountTotal.min !== discountTotal.max) {
+    if (depositCertainty === 'PASTI') depositCertainty = 'PERLU_DIPERIKSA';
+    depositReviewReason = 'Perlu diperiksa (diskon hari tertentu)';
+  }
+
+  if (depositCertainty !== 'PASTI' && !depositReviewReason) {
+    const depositIssues = engineOutput.issues.filter((i) => i.code !== 'UNKNOWN_MODAL_SOLD');
+    if (depositIssues.some((i) => i.code === 'PRODUCT_NOT_CHECKED')) {
+      depositReviewReason = 'Cek sisa belum lengkap';
+    } else if (depositIssues.some((i) => i.code === 'MIXED_SELLING_PRICE')) {
+      depositReviewReason = 'Harga berubah';
+    } else if (depositIssues.some((i) => i.code === 'STOCK_EXCESS')) {
+      depositReviewReason = 'Sisa melebihi catatan';
+    } else if (depositIssues.length > 0) {
+      depositReviewReason = depositIssues[0].message;
+    } else {
+      depositReviewReason = 'Ada penyesuaian kas atau data stok yang perlu diperiksa';
     }
   }
 
@@ -585,6 +612,8 @@ export function runStoreFinancialEngine(
     sisaDanaBelanja,
     certainty,
     reviewReason,
+    depositCertainty,
+    depositReviewReason,
     totalAvailableUnits,
     knownInventoryValue,
     totalRetailInventoryValue,

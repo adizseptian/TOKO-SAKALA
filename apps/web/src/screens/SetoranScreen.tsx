@@ -196,7 +196,7 @@ export function SetoranScreen({
   let statusBg = 'var(--surface-subtle)';
 
   if (isCashCounted) {
-    if (storeSummary.certainty !== 'PASTI') {
+    if (storeSummary.depositCertainty !== 'PASTI') {
       statusTag = 'PERLU DIPERIKSA';
       statusColor = 'var(--blue)';
       statusBg = 'var(--blue-pale)';
@@ -217,7 +217,7 @@ export function SetoranScreen({
 
   const reconciliationDescription = !isCashCounted
     ? 'Isi nominal uang fisik diterima pemilik untuk mencocokkan.'
-    : storeSummary.certainty !== 'PASTI'
+    : storeSummary.depositCertainty !== 'PASTI'
     ? 'Selisih belum pasti. Cek data stok dan catatan terkait.'
     : actualReceived === expectedAmount
     ? 'Uang diterima cocok dengan target setoran.'
@@ -277,11 +277,11 @@ export function SetoranScreen({
           </button>
         </div>
 
-        {isCashCounted && storeSummary.certainty !== 'PASTI' && (
+        {isCashCounted && storeSummary.depositCertainty !== 'PASTI' && (
           <div className="warning-callout" style={{ marginBottom: '12px' }}>
             <div className="warning-callout-icon">!</div>
             <div style={{ fontSize: '12px', lineHeight: 1.4 }}>
-              Perhatian: {storeSummary.reviewReason || 'Angka penjualan belum final'}. Cek modal atau sisa stok terlebih dahulu.
+              Perhatian: {storeSummary.depositReviewReason || 'Angka penjualan belum final'}. Cek data penjualan atau sisa stok terlebih dahulu.
             </div>
           </div>
         )}
@@ -527,7 +527,7 @@ export function SetoranScreen({
               <ChevronRight size={15} style={{ opacity: 0.55, flexShrink: 0 }} aria-hidden="true" />
             </button>
 
-            <div className={`slip-reconcile-card ${!isCashCounted ? 'neutral' : storeSummary.certainty !== 'PASTI' ? 'review' : actualReceived === expectedAmount ? 'match' : actualReceived > expectedAmount ? 'over' : 'short'}`}>
+            <div className={`slip-reconcile-card ${!isCashCounted ? 'neutral' : storeSummary.depositCertainty !== 'PASTI' ? 'review' : actualReceived === expectedAmount ? 'match' : actualReceived > expectedAmount ? 'over' : 'short'}`}>
               <div className="slip-reconcile-content">
                 <span className="slip-status-label" style={{ color: statusColor, background: statusBg }}>
                   {statusTag}

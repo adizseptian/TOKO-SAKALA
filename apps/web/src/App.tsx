@@ -4229,7 +4229,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
         {currentScreen === 'beranda' && (() => {
           const recordedCount = catalogList.filter(p => hasRecordedStock(p.id)).length;
           const totalCount = catalogList.length;
-          const needsReview = storeSummary.certainty !== 'PASTI';
+          const needsReview = storeSummary.depositCertainty !== 'PASTI';
           const hasOutstandingHandover = storeSummary.remainingDeposit > 0;
           const heroStatusLabel = needsReview
             ? 'Perlu Dicek'
@@ -6311,7 +6311,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
           let statusBg = 'var(--surface-subtle)';
 
           if (isCashCounted) {
-            if (awaitingInitialSalesCheck || storeSummary.certainty !== 'PASTI') {
+            if (awaitingInitialSalesCheck || storeSummary.depositCertainty !== 'PASTI') {
               statusTag = 'PERLU DIPERIKSA';
               statusColor = 'var(--amber)';
               statusBg = 'var(--amber-pale)';
@@ -6334,7 +6334,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
             ? 'Isi uang tunai yang diterima untuk dicocokkan.'
             : awaitingInitialSalesCheck
             ? 'Belum ada cek jual. Cek sisa stok dulu sebelum terima Rp 0.'
-            : storeSummary.certainty !== 'PASTI'
+            : storeSummary.depositCertainty !== 'PASTI'
             ? 'Hitungan masih perkiraan. Lengkapi data stok atau diskon dulu.'
             : actualReceived === expectedAmount
             ? 'Uang diterima pas dengan target setoran.'
@@ -6385,13 +6385,13 @@ function correctionHistoryValue(json: string, targetType: string): string {
                   </button>
                 </div>
 
-                {/* Warning Callout only if data has accounting uncertainty */}
-                {isCashCounted && storeSummary.certainty !== 'PASTI' && (
+                {/* Warning Callout only if deposit calculation has uncertainty */}
+                {isCashCounted && storeSummary.depositCertainty !== 'PASTI' && (
                   <div className="warning-callout" style={{ marginBottom: '12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
                       <KineticAlertPulseIcon size={16} />
                       <div style={{ fontSize: '12px', lineHeight: 1.4 }}>
-                        {storeSummary.reviewReason || 'Hitungan belum final'}. Lengkapi dulu biar angka pasti.
+                        {storeSummary.depositReviewReason || 'Hitungan belum final'}. Lengkapi dulu biar angka pasti.
                       </div>
                     </div>
                     <button
@@ -6654,7 +6654,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
                     </button>
 
                     {/* Integrated Reconciliation Footer inside Counterpad */}
-                    <div className={`slip-reconcile-card ${!isCashCounted ? 'neutral' : awaitingInitialSalesCheck || storeSummary.certainty !== 'PASTI' ? 'review' : actualReceived === expectedAmount ? 'match' : actualReceived > expectedAmount ? 'over' : 'short'}`}>
+                    <div className={`slip-reconcile-card ${!isCashCounted ? 'neutral' : awaitingInitialSalesCheck || storeSummary.depositCertainty !== 'PASTI' ? 'review' : actualReceived === expectedAmount ? 'match' : actualReceived > expectedAmount ? 'over' : 'short'}`}>
                       <div className="slip-reconcile-content">
                         <span className="slip-status-label" style={{ color: statusColor, background: statusBg }}>
                           {statusTag}
@@ -8263,25 +8263,13 @@ function correctionHistoryValue(json: string, targetType: string): string {
 
                 const seenIssueKeys = new Set<string>();
                 (storeSummary.engineOutput.issues || []).forEach((issue, idx) => {
-                  if (issue.code === 'PRODUCT_NOT_CHECKED') return;
+                  if (issue.code === 'PRODUCT_NOT_CHECKED' || issue.code === 'UNKNOWN_MODAL_SOLD') return;
                   const key = `${issue.code}-${issue.productId ?? 'store'}`;
                   if (seenIssueKeys.has(key)) return;
                   seenIssueKeys.add(key);
                   const prod = issue.productId ? catalogById.get(issue.productId) : undefined;
 
-                  if (issue.code === 'UNKNOWN_MODAL_SOLD' && prod) {
-                    issueCards.push({
-                      id: `issue-${key}-${idx}`,
-                      title: `Modal belum diisi: ${prod.name}`,
-                      desc: 'Isi harga modal agar laba bersih bisa dihitung.',
-                      actionLabel: 'Isi Modal',
-                      tone: 'amber',
-                      onAction: () => {
-                        setShowReviewChecklistSheet(false);
-                        openEditProductModal(prod);
-                      },
-                    });
-                  } else if (issue.code === 'STOCK_EXCESS' && prod) {
+                  if (issue.code === 'STOCK_EXCESS' && prod) {
                     issueCards.push({
                       id: `issue-${key}-${idx}`,
                       title: `Stok lebih: ${prod.name}`,

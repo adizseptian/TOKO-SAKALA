@@ -126,8 +126,11 @@ describe('UJI OTOMATIS DATA CONTOH 1 MINGGU PENUH (26 OKT – 1 NOV 2026)', () =
     // Sisa dana belanja = Untung Bersih (3.730.600) − Belanja bersumber setoran (1.780.600) = 1.950.000
     expect(summaryAll.sisaDanaBelanja).toBe(1950000);
 
-    // Status kepastian: "Perlu diperiksa" karena ada 1 barang (Kapal Api) yang modalnya belum diketahui
+    // Status kepastian keseluruhan: "BELUM_DIKETAHUI" karena 1 barang (Kapal Api) modalnya belum diketahui,
+    // namun kepastian setoran karyawan tetap PASTI karena modal tidak memengaruhi kas setoran.
     expect(summaryAll.certainty).toBe('BELUM_DIKETAHUI');
+    expect(summaryAll.depositCertainty).toBe('PASTI');
+    expect(summaryAll.depositReviewReason).toBeNull();
 
     // Rincian Penjualan: semua barang yang terjual tidak ada angka negatif
     SAMPLE_PRODUCTS.forEach(p => {

@@ -101,7 +101,166 @@ describe('FASE 1 Formula & Decision Lock — Business Invariants', () => {
     expect(out.products[0].knownCostUnits).toBe(10);
     expect(out.products[0].latestUnitCost).toBe(1200);
     expect(out.totals.certainty).toBe('BELUM_DIKETAHUI');
+    expect(out.totals.depositCertainty).toBe('PASTI');
     expect(out.totals.profit).toBeNull();
+  });
+
+  it('keeps depositCertainty PASTI when modal is unknown while still flagging sales, price, discount, or stock issues', () => {
+    const prodUnknownCost = makeProduct({
+      id: 'kopi-unknown',
+      name: 'Kopi Sachet',
+      costPerPack: null,
+      sellingPricePerUnit: 2000,
+    });
+    const prodKnownCost = makeProduct({
+      id: 'kopi-known',
+      name: 'Kopi Sachet',
+      costPerPack: 12000,
+      sellingPricePerUnit: 2000,
+    });
+
+    const basePayload = makeBasePayload({
+      products: [{ ...prodUnknownCost, active: true }],
+      stockMovements: [
+        {
+          id: 'open-1',
+          occurredAt: '2026-10-08T08:00:00.000Z',
+          productId: 'kopi-unknown',
+          type: 'CHECK_ADJUSTMENT',
+          quantity: 10,
+          unit: 'Renceng',
+        },
+        {
+          id: 'chk-1',
+          occurredAt: '2026-10-09T18:00:00.000Z',
+          productId: 'kopi-unknown',
+          type: 'CHECK_ADJUSTMENT',
+          quantity: 4, // 6 sold -> 12.000
+          unit: 'Renceng',
+        },
+        {
+          id: 'loss-unknown-1',
+          occurredAt: '2026-10-09T19:00:00.000Z',
+          productId: 'kopi-unknown',
+          type: 'LOSS_DAMAGE',
+          quantity: 1,
+          unit: 'Renceng',
+        },
+      ],
+    });
+
+    const summaryUnknown = runStoreFinancialEngine(basePayload, [prodUnknownCost], '2026-10-09T23:59:59.000Z');
+    const summaryKnown = runStoreFinancialEngine(
+      {
+        ...basePayload,
+        products: [{ ...prodKnownCost, active: true }],
+        stockMovements: basePayload.stockMovements.map((m) => ({ ...m, productId: 'kopi-known' })),
+        purchaseRecords: [
+          {
+            id: 'pur-known',
+            occurredAt: '2026-10-08T07:00:00.000Z',
+            productId: 'kopi-known',
+            packs: 1,
+            unitsPerPack: 10,
+            totalCost: 12000,
+            sourceMoney: 'SETORAN',
+          },
+        ],
+      },
+      [prodKnownCost],
+      '2026-10-09T23:59:59.000Z',
+    );
+
+    // Overall financial certainty reflects missing modal/profit, while employee deposit remains exact & PASTI
+    expect(summaryUnknown.certainty).toBe('BELUM_DIKETAHUI');
+    expect(summaryUnknown.reviewReason).toBe('Modal belum diketahui');
+    expect(summaryUnknown.netProfit).toBeNull();
+    expect(summaryUnknown.depositCertainty).toBe('PASTI');
+    expect(summaryUnknown.depositReviewReason).toBeNull();
+    expect(summaryUnknown.cumulativeExpectedDeposit).toBe(12000);
+    expect(summaryUnknown.remainingDeposit).toBe(12000);
+    expect(summaryUnknown.cumulativeExpectedDeposit).toBe(summaryKnown.cumulativeExpectedDeposit);
+
+    // Unchecked product still flags depositCertainty
+    const uncheckedSummary = runStoreFinancialEngine(
+      basePayload,
+      [prodUnknownCost, makeProduct({ id: 'extra-unchecked', name: 'Teh Celup' })],
+      '2026-10-09T23:59:59.000Z',
+    );
+    expect(uncheckedSummary.depositCertainty).toBe('PERLU_DIPERIKSA');
+    expect(uncheckedSummary.depositReviewReason).toBe('Cek sisa belum lengkap');
+
+    // Unfilled discount day still flags depositCertainty
+    const prodDiscount = makeProduct({
+      id: 'mie-disc',
+      name: 'Mie Jumat',
+      costPerPack: null,
+      discountDay: 'Jumat',
+      discountPerUnit: 500,
+      sellingPricePerUnit: 3500,
+    });
+    const discountSummary = runStoreFinancialEngine(
+      makeBasePayload({
+        products: [{ ...prodDiscount, active: true }],
+        stockMovements: [
+          {
+            id: 'd-open',
+            occurredAt: '2026-10-08T08:00:00.000Z',
+            productId: 'mie-disc',
+            type: 'CHECK_ADJUSTMENT',
+            quantity: 10,
+            unit: 'Dus',
+          },
+          {
+            id: 'd-fri',
+            occurredAt: '2026-10-09T18:00:00.000Z',
+            productId: 'mie-disc',
+            type: 'CHECK_ADJUSTMENT',
+            quantity: 6,
+            unit: 'Dus',
+            discountSoldUnits: null,
+          },
+        ],
+      }),
+      [prodDiscount],
+      '2026-10-09T23:59:59.000Z',
+    );
+    expect(discountSummary.depositCertainty).toBe('PERLU_DIPERIKSA');
+    expect(discountSummary.depositReviewReason).toBe('Perlu diperiksa (diskon hari tertentu)');
+
+    // STOCK_EXCESS still flags depositCertainty
+    const excessSummary = runStoreFinancialEngine(
+      {
+        ...basePayload,
+        stockMovements: [
+          ...basePayload.stockMovements,
+          {
+            id: 'chk-excess',
+            occurredAt: '2026-10-09T20:00:00.000Z',
+            productId: 'kopi-unknown',
+            type: 'CHECK_ADJUSTMENT',
+            quantity: 99,
+            unit: 'Renceng',
+          },
+        ],
+      },
+      [prodUnknownCost],
+      '2026-10-09T23:59:59.000Z',
+    );
+    expect(excessSummary.depositCertainty).toBe('PERLU_DIPERIKSA');
+    expect(excessSummary.depositReviewReason).toBe('Sisa melebihi catatan');
+
+    // MIXED_SELLING_PRICE still flags depositCertainty
+    const mixedPriceOut = calculate({
+      asOf: '2026-10-10T18:00:00.000Z',
+      products: [{ id: 'p-mix', name: 'Snack', sellingPrice: 2000, active: true }],
+      events: [
+        { id: 'e1', seq: 1, occurredAt: '2026-10-08T08:00:00.000Z', type: 'opening_stock', productId: 'p-mix', units: 10 },
+        { id: 'e2', seq: 2, occurredAt: '2026-10-09T10:00:00.000Z', type: 'price_change', productId: 'p-mix', sellingPrice: 2500 },
+        { id: 'e3', seq: 3, occurredAt: '2026-10-09T18:00:00.000Z', type: 'stock_check', productId: 'p-mix', observedUnits: 5 },
+      ],
+    });
+    expect(mixedPriceOut.totals.depositCertainty).toBe('PERLU_DIPERIKSA');
   });
 
   it('locks stock-check unit separation (never adds unlike units) and line value math', () => {
