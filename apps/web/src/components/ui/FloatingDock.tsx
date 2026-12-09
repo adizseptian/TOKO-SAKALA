@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
-import { BarChart3, Boxes, Home, LayoutGrid, Check } from 'lucide-react';
+import { BarChart3, Boxes, Check, Home, LayoutGrid } from 'lucide-react';
 import { AnimatedTrash, BENTO_ICON_SPRING } from './animated-icons';
 
 export type PrimaryDockTab = 'beranda' | 'stok' | 'laporan' | 'lainnya';
@@ -52,9 +52,9 @@ export function FloatingDock({
     return (
       <motion.button
         key={id}
+        type="button"
         layout="position"
         transition={BENTO_ICON_SPRING}
-        type="button"
         className={`dock-item ${isActive ? 'active' : ''}`}
         onClick={() => onNavigate(id)}
         aria-label={label}
@@ -69,21 +69,8 @@ export function FloatingDock({
           />
         )}
         <span className="dock-item-inner">
-          <Icon size={18} strokeWidth={isActive ? 2.25 : 1.9} aria-hidden="true" />
-          <AnimatePresence initial={false} mode="popLayout">
-            {isActive ? (
-              <motion.span
-                key={`${id}-label`}
-                className="dock-item-label"
-                initial={{ opacity: 0, scale: 0.92 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.92 }}
-                transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
-              >
-                {label}
-              </motion.span>
-            ) : null}
-          </AnimatePresence>
+          <Icon size={20} strokeWidth={isActive ? 2.25 : 1.85} aria-hidden="true" />
+          {isActive && <span className="dock-item-label">{label}</span>}
         </span>
       </motion.button>
     );
@@ -98,9 +85,9 @@ export function FloatingDock({
       >
         <LayoutGroup id="bento-floating-dock">
           <div className="floating-dock">
-            <div className="dock-wing is-left">{LEFT_TABS.map(renderTab)}</div>
+            <div className="dock-wing dock-wing-left">{LEFT_TABS.map(renderTab)}</div>
             <div className="dock-center-slot">{centerButton}</div>
-            <div className="dock-wing is-right">{RIGHT_TABS.map(renderTab)}</div>
+            <div className="dock-wing dock-wing-right">{RIGHT_TABS.map(renderTab)}</div>
           </div>
         </LayoutGroup>
       </nav>
@@ -135,30 +122,41 @@ export function FloatingDock({
             </div>
 
             <div className="contextual-bulk-actions">
-              {canCheckAction && selectedCount > 0 && onBulkCheck && (
-                <button type="button" className="bulk-bar-btn primary" onClick={onBulkCheck}>
-                  <Check size={14} strokeWidth={2.4} aria-hidden="true" />
-                  <span>Sudah dicek</span>
+              {canCheckAction && onBulkCheck && (
+                <button
+                  type="button"
+                  className="contextual-bulk-btn is-check"
+                  onClick={onBulkCheck}
+                  disabled={selectedCount === 0}
+                >
+                  <Check size={15} strokeWidth={2.5} aria-hidden="true" />
+                  <span>Dicek</span>
                 </button>
               )}
-              {canUndoAction && selectedCount > 0 && onBulkUndo && (
-                <button type="button" className="bulk-bar-btn" onClick={onBulkUndo}>
-                  <span>Urungkan</span>
+              {canUndoAction && onBulkUndo && (
+                <button
+                  type="button"
+                  className="contextual-bulk-btn is-danger"
+                  onClick={onBulkUndo}
+                  disabled={selectedCount === 0}
+                >
+                  <AnimatedTrash size={15} />
+                  <span>Batalkan</span>
                 </button>
               )}
-              {selectedCount > 0 && onBulkDelete && (
-                <button type="button" className="bulk-bar-btn danger" onClick={onBulkDelete}>
-                  <AnimatedTrash size={14} isOpen />
+              {onBulkDelete && (
+                <button
+                  type="button"
+                  className="contextual-bulk-btn is-danger"
+                  onClick={onBulkDelete}
+                  disabled={selectedCount === 0}
+                >
+                  <AnimatedTrash size={15} />
                   <span>Hapus</span>
                 </button>
               )}
-              <button
-                type="button"
-                className="bulk-bar-btn"
-                onClick={onCancelMultiSelect}
-                aria-label="Selesai mode pilih"
-              >
-                <span>Selesai</span>
+              <button type="button" className="contextual-bulk-cancel" onClick={onCancelMultiSelect}>
+                Batal
               </button>
             </div>
           </motion.div>

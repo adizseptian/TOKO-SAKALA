@@ -24,7 +24,7 @@ export const BENTO_THEMES: ThemeOptionSpec[] = [
     card: '#FFFFFF',
     hero: 'linear-gradient(135deg, #064E3B 0%, #047857 100%)',
     accent: '#D99B26',
-    pastels: ['#F2EFFC', '#FCEEEE', '#EAF6F0'],
+    pastels: ['#DFEFE6', '#F5E7DF', '#F5EBD2'],
   },
   {
     id: 'gold',
@@ -34,7 +34,7 @@ export const BENTO_THEMES: ThemeOptionSpec[] = [
     card: '#FFFFFF',
     hero: 'linear-gradient(135deg, #F5BE4F 0%, #DF9B24 100%)',
     accent: '#0F4C4C',
-    pastels: ['#FDF3DF', '#E6F2F2', '#EEF5EA'],
+    pastels: ['#F8E8C6', '#F4E4DC', '#DFECEC'],
   },
   {
     id: 'amethyst',
@@ -44,7 +44,7 @@ export const BENTO_THEMES: ThemeOptionSpec[] = [
     card: '#FFFFFF',
     hero: 'linear-gradient(135deg, #7454FF 0%, #5B38F5 100%)',
     accent: '#5B38F5',
-    pastels: ['#F1EEFC', '#FCEEEE', '#EAF6F0'],
+    pastels: ['#E6E1FA', '#F7E3E7', '#DDF0E6'],
   },
   {
     id: 'obsidian',
@@ -54,7 +54,7 @@ export const BENTO_THEMES: ThemeOptionSpec[] = [
     card: '#131822',
     hero: 'linear-gradient(135deg, #16202E 0%, #0A2E26 100%)',
     accent: '#E5A93B',
-    pastels: ['#1A1D2B', '#24181E', '#12231E'],
+    pastels: ['#162336', '#2A1922', '#122922'],
     isDark: true,
   },
 ];

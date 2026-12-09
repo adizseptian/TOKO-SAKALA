@@ -14,8 +14,38 @@ createRoot(rootElement).render(
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    void navigator.serviceWorker.register('/service-worker.js').catch(() => {
-      // Installation is optional; transaction reads/writes still require the live API.
+    if (!import.meta.env.PROD) {
+      void navigator.serviceWorker
+        .getRegistrations()
+        .then((registrations) => Promise.all(registrations.map((registration) => registration.unregister())))
+        .catch(() => undefined);
+      if ('caches' in window) {
+        void caches
+          .keys()
+          .then((keys) =>
+            Promise.all(
+              keys.filter((key) => key.startsWith('toko-sakala-')).map((key) => caches.delete(key)),
+            ),
+          )
+          .catch(() => undefined);
+      }
+      return;
+    }
+
+    let refreshing = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (refreshing) return;
+      refreshing = true;
+      window.location.reload();
     });
+
+    void navigator.serviceWorker
+      .register('/service-worker.js', { updateViaCache: 'none' })
+      .then((registration) => {
+        void registration.update().catch(() => undefined);
+      })
+      .catch(() => {
+        // Installation is optional; transaction reads/writes still require the live API.
+      });
   });
 }

@@ -5,21 +5,27 @@ import {
   ArrowRight,
   ArrowUpRight,
   Boxes,
-  CheckCircle2,
   CheckSquare,
   ChevronRight,
   ClipboardCheck,
-  Clock,
   Coins,
   History,
   Package,
   Receipt,
   ShoppingBag,
   Square,
-  TrendingUp,
   Wallet,
 } from 'lucide-react';
-import { AnimatedEye } from '@/components/ui/animated-icons';
+import {
+  AnimatedEye,
+  KPIStateIcon,
+  KineticAlertPulseIcon,
+  KineticStatusClockIcon,
+  KineticStockTrendIcon,
+} from '@/components/ui/animated-icons';
+import { PlatinumContactlessMark, PlatinumEmvChip } from '@/components/ui/PlatinumCardChrome';
+import { SakalaMonogramMark } from '@/components/ui/SakalaBrandLogo';
+import type { BentoThemeId } from '@/components/ui/ThemeSelectorPanel';
 import { SwipeableItemCard } from '@/components/SwipeableItemCard';
 import { LeafTabs } from '@/components/micro/LeafTabs';
 import { BentoCardSkeleton } from '@/components/ui/BentoSkeleton';
@@ -68,6 +74,7 @@ export interface BerandaScreenProps {
   setStokTab: Dispatch<SetStateAction<'KATALOG' | 'CEK'>>;
   openCatatSheet: (nextMode: CatatSheetMode, productId?: string | null) => void;
   setDetailModal: Dispatch<SetStateAction<DetailModalState | null>>;
+  activeTheme?: BentoThemeId;
   requestVoidHistoryTargets: (
     targets: readonly HistoryCancellationTarget[],
     summaryLabel?: string,
@@ -101,6 +108,7 @@ export function BerandaScreen({
   setStokTab,
   openCatatSheet,
   setDetailModal,
+  activeTheme = 'emerald',
   requestVoidHistoryTargets,
 }: BerandaScreenProps) {
   const recordedCount = catalogList.filter((p) => hasRecordedStock(p.id)).length;
@@ -185,36 +193,43 @@ export function BerandaScreen({
         </Suspense>
       )}
 
-      {/* Hero Bento Card */}
+      {/* Platinum Bank Card Hero Panel (Theme-Reactive, Zero Card Numbers) */}
       <section
-        className={`home-priority-panel ${needsReview ? 'is-review' : hasOutstandingHandover ? 'is-pending' : 'is-clear'}`}
+        className={`home-priority-panel platinum-bank-card ${needsReview ? 'is-review' : hasOutstandingHandover ? 'is-pending' : 'is-clear'}`}
         aria-labelledby="home-priority-title"
       >
-        <div
-          className="home-priority-top"
-          style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}
-        >
-          <div id="home-priority-title" className="home-hero-label home-priority-label" style={{ marginBottom: 0 }}>
-            {needsReview ? 'Perkiraan sisa setoran' : 'Sisa setoran perlu diterima'}
+        <div className="platinum-card-header">
+          <div className="platinum-issuer-group">
+            <SakalaMonogramMark size={24} className="platinum-issuer-seal" />
+            <span className="platinum-issuer-name">TOKO SAKALA</span>
           </div>
-          <button
-            type="button"
-            className="home-hero-eye-btn"
-            aria-pressed={privacyHidden}
-            aria-label={privacyHidden ? 'Tampilkan nominal' : 'Sembunyikan nominal'}
-            onClick={() => setPrivacyHidden((p) => !p)}
-          >
-            <AnimatedEye hidden={privacyHidden} size={18} />
-          </button>
+          <div className="platinum-hardware-group">
+            <PlatinumEmvChip theme={activeTheme} />
+            <PlatinumContactlessMark />
+            <button
+              type="button"
+              className="home-hero-eye-btn"
+              aria-pressed={privacyHidden}
+              aria-label={privacyHidden ? 'Tampilkan nominal' : 'Sembunyikan nominal'}
+              onClick={() => setPrivacyHidden((p) => !p)}
+            >
+              <AnimatedEye hidden={privacyHidden} size={18} />
+            </button>
+          </div>
         </div>
 
-        <div className="home-hero-amount home-priority-amount" style={{ marginTop: '6px', marginBottom: '12px' }}>
-          {!privacyHidden && needsReview ? <span style={{ marginRight: '4px', opacity: 0.85 }}>≈</span> : null}
-          <MoneyDisplay
-            amount={storeSummary.remainingDeposit}
-            size="hero"
-            privacyHidden={privacyHidden}
-          />
+        <div className="home-hero-balance-block">
+          <div id="home-priority-title" className="home-hero-label home-priority-label">
+            {needsReview ? 'Perkiraan sisa setoran' : 'Sisa setoran perlu diterima'}
+          </div>
+          <div className="home-hero-amount home-priority-amount">
+            {!privacyHidden && needsReview ? <span style={{ marginRight: '4px', opacity: 0.85 }}>≈</span> : null}
+            <MoneyDisplay
+              amount={storeSummary.remainingDeposit}
+              size="hero"
+              privacyHidden={privacyHidden}
+            />
+          </div>
           <div className="home-hero-caption">
             {privacyHidden
               ? 'Mode privasi aktif'
@@ -228,24 +243,32 @@ export function BerandaScreen({
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', marginBottom: '14px', position: 'relative', zIndex: 1 }}>
-          <span className="home-hero-pill home-priority-status">
+        <div className="home-hero-actions">
+          <span
+            className={`home-hero-pill home-priority-status ${
+              needsReview ? 'is-review' : hasOutstandingHandover ? 'is-pending' : 'is-clear'
+            }`}
+          >
             {needsReview ? (
-              <AlertCircle size={13} strokeWidth={2.2} aria-hidden="true" />
+              <KineticAlertPulseIcon size={13} />
             ) : hasOutstandingHandover ? (
-              <Clock size={13} strokeWidth={2.2} aria-hidden="true" />
+              <KineticStatusClockIcon size={13} />
             ) : (
-              <CheckCircle2 size={13} strokeWidth={2.2} aria-hidden="true" />
+              <KineticStockTrendIcon trend="pas" size={13} />
             )}
             <span>{statusPillText}</span>
           </span>
           <button
             type="button"
-            className="home-hero-cta"
+            className={`home-hero-cta ${
+              needsReview ? 'is-review' : hasOutstandingHandover ? 'is-pending' : 'is-clear'
+            }`}
             onClick={() => navigateToScreen(needsReview ? 'stok' : 'setoran')}
           >
             <span>{needsReview ? 'Periksa Data' : hasOutstandingHandover ? 'Proses Setoran' : 'Lihat Setoran'}</span>
-            <ArrowRight size={14} />
+            <span className="home-hero-cta-arrow" aria-hidden="true">
+              <ArrowRight size={14} />
+            </span>
           </button>
         </div>
 
@@ -304,11 +327,15 @@ export function BerandaScreen({
         </div>
       </section>
 
-      {/* Stadium-Pill Operational Action Bar under Hero */}
+      {/* Stadium-Pill Operational Action Bar under Hero (spotlight strictly on urgent task) */}
       <div className="home-quick-actions-row">
         <button
           type="button"
-          className="home-quick-pill-featured"
+          className={
+            needsReview
+              ? 'home-quick-pill-featured is-spotlight is-warning'
+              : 'home-quick-pill-surface'
+          }
           onClick={() => {
             setStokTab('CEK');
             navigateToScreen('stok');
@@ -320,7 +347,11 @@ export function BerandaScreen({
 
         <button
           type="button"
-          className="home-quick-pill-surface"
+          className={
+            !needsReview && hasOutstandingHandover
+              ? 'home-quick-pill-featured is-spotlight is-primary'
+              : 'home-quick-pill-surface'
+          }
           onClick={() => navigateToScreen('setoran')}
         >
           <Wallet size={16} strokeWidth={2.1} aria-hidden="true" />
@@ -421,7 +452,7 @@ export function BerandaScreen({
           })}
         >
           <span className="pastel-bento-icon-pill is-indigo">
-            <TrendingUp size={17} strokeWidth={2.1} />
+            <KPIStateIcon kind="revenue" active={ringkasanData.untungKotor.min > 0} />
           </span>
           <span className="pastel-bento-label">Omzet Bersih</span>
           <div className="pastel-bento-value">
@@ -445,7 +476,7 @@ export function BerandaScreen({
           })}
         >
           <span className="pastel-bento-icon-pill is-rose">
-            <ShoppingBag size={17} strokeWidth={2.1} />
+            <KPIStateIcon kind="expense" active={totalExpenseAndPurchase > 0} />
           </span>
           <span className="pastel-bento-label">Belanja &amp; Biaya</span>
           <div className="pastel-bento-value">
@@ -468,8 +499,12 @@ export function BerandaScreen({
             note: 'Otomatis diperbarui setiap kali Anda belanja restok, tambah barang baru, atau cek sisa stok.',
           })}
         >
-          <span className="pastel-bento-icon-pill is-amber">
-            <Boxes size={17} strokeWidth={2.1} />
+          <span className={`pastel-bento-icon-pill is-amber${needsReview ? ' is-attention' : ''}`}>
+            <KPIStateIcon
+              kind="stock"
+              needsAttention={needsReview}
+              active={storeSummary.totalAvailableUnits > 0}
+            />
           </span>
           <span className="pastel-bento-label">Nilai Stok Toko</span>
           <div className="pastel-bento-value">
@@ -489,7 +524,7 @@ export function BerandaScreen({
           }}
         >
           <span className="pastel-bento-icon-pill is-emerald">
-            <Package size={17} strokeWidth={2.1} />
+            <KPIStateIcon kind="sold" active={rangeSoldUnits > 0} />
           </span>
           <span className="pastel-bento-label">Item Terjual</span>
           <strong className="pastel-bento-value pastel-bento-count tabular-nums">
@@ -503,7 +538,9 @@ export function BerandaScreen({
       <div className="home-activity-head">
         <div className="home-activity-title-group">
           <h3 className="home-activity-title">Aktivitas Terbaru</h3>
-          <span className="home-activity-count-pill tabular-nums">{allHistoryItems.length}</span>
+          <span className="home-activity-count-meta tabular-nums" aria-label={`${allHistoryItems.length} catatan`}>
+            · {allHistoryItems.length}
+          </span>
         </div>
         <div className="home-activity-head-actions">
           {allHistoryItems.some((it) => Boolean(it.rawId && it.recordType)) && (

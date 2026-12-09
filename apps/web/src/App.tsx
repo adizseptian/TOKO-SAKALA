@@ -17,9 +17,9 @@ import {
   Database, ShieldCheck, History,
   CheckCircle2, Undo2,
   FileDown, Printer, Pencil, Coins,
-  Boxes, TrendingUp,
+  Boxes,
   CheckSquare, Square,
-  AlertCircle, BarChart3, ClipboardCheck, Clock, Home, LayoutGrid, Receipt, RefreshCw, Search, ShoppingBag
+  AlertCircle, BarChart3, ClipboardCheck, Home, LayoutGrid, Receipt, RefreshCw, Search, ShoppingBag
 } from 'lucide-react';
 import { readEvents, appendEventsBatch, toLedgerEvent, checkOwnerSessionStatus, createOwnerSession, endOwnerSession, ApiError, type ApiEvent } from '@/api/client';
 import { classifyTransactionRecovery, type PendingTransactionEvent } from '@/api/transactionRecovery';
@@ -36,12 +36,15 @@ import {
   AnimatedBell,
   AnimatedEye,
   AnimatedPlus,
+  KPIStateIcon,
   KineticAlertPulseIcon,
   KineticCashFlowIcon,
   KineticPromoTagIcon,
+  KineticStatusClockIcon,
   KineticStockTrendIcon,
   ProductSemanticIcon,
 } from '@/components/ui/animated-icons';
+import { PlatinumContactlessMark, PlatinumEmvChip } from '@/components/ui/PlatinumCardChrome';
 import type { BentoThemeId } from '@/components/ui/ThemeSelectorPanel';
 import { FloatingDock, type PrimaryDockTab } from '@/components/ui/FloatingDock';
 import { SakalaBrandLogo, SakalaMonogramMark } from '@/components/ui/SakalaBrandLogo';
@@ -4304,33 +4307,43 @@ function correctionHistoryValue(json: string, targetType: string): string {
                 />
               )}
 
-              {/* Hero Bento Card */}
+              {/* Platinum Bank Card Hero Panel (Theme-Reactive, Zero Card Numbers) */}
               <section
-                className={`home-priority-panel ${needsReview ? 'is-review' : hasOutstandingHandover ? 'is-pending' : 'is-clear'}`}
+                className={`home-priority-panel platinum-bank-card ${needsReview ? 'is-review' : hasOutstandingHandover ? 'is-pending' : 'is-clear'}`}
                 aria-labelledby="home-priority-title"
               >
-                <div className="home-priority-top" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
-                  <div id="home-priority-title" className="home-hero-label home-priority-label" style={{ marginBottom: 0 }}>
-                    {needsReview ? 'Perkiraan sisa setoran' : 'Sisa setoran perlu diterima'}
+                <div className="platinum-card-header">
+                  <div className="platinum-issuer-group">
+                    <SakalaMonogramMark size={24} className="platinum-issuer-seal" />
+                    <span className="platinum-issuer-name">TOKO SAKALA</span>
                   </div>
-                  <button
-                    type="button"
-                    className="home-hero-eye-btn"
-                    aria-pressed={privacyHidden}
-                    aria-label={privacyHidden ? 'Tampilkan nominal' : 'Sembunyikan nominal'}
-                    onClick={() => setPrivacyHidden((p) => !p)}
-                  >
-                    <AnimatedEye hidden={privacyHidden} size={18} />
-                  </button>
+                  <div className="platinum-hardware-group">
+                    <PlatinumEmvChip theme={theme} />
+                    <PlatinumContactlessMark />
+                    <button
+                      type="button"
+                      className="home-hero-eye-btn"
+                      aria-pressed={privacyHidden}
+                      aria-label={privacyHidden ? 'Tampilkan nominal' : 'Sembunyikan nominal'}
+                      onClick={() => setPrivacyHidden((p) => !p)}
+                    >
+                      <AnimatedEye hidden={privacyHidden} size={18} />
+                    </button>
+                  </div>
                 </div>
 
-                <div className="home-hero-amount home-priority-amount" style={{ marginTop: '6px', marginBottom: '12px' }}>
-                  {!privacyHidden && needsReview ? <span style={{ marginRight: '4px', opacity: 0.85 }}>≈</span> : null}
-                  <MoneyDisplay
-                    amount={storeSummary.remainingDeposit}
-                    size="hero"
-                    privacyHidden={privacyHidden}
-                  />
+                <div className="home-hero-balance-block">
+                  <div id="home-priority-title" className="home-hero-label home-priority-label">
+                    {needsReview ? 'Perkiraan sisa setoran' : 'Sisa setoran perlu diterima'}
+                  </div>
+                  <div className="home-hero-amount home-priority-amount">
+                    {!privacyHidden && needsReview ? <span style={{ marginRight: '4px', opacity: 0.85 }}>≈</span> : null}
+                    <MoneyDisplay
+                      amount={storeSummary.remainingDeposit}
+                      size="hero"
+                      privacyHidden={privacyHidden}
+                    />
+                  </div>
                   <div className="home-hero-caption">
                     {privacyHidden
                       ? 'Mode privasi aktif'
@@ -4344,12 +4357,16 @@ function correctionHistoryValue(json: string, targetType: string): string {
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', marginBottom: '14px', position: 'relative', zIndex: 1 }}>
-                  <span className="home-hero-pill home-priority-status">
+                <div className="home-hero-actions">
+                  <span
+                    className={`home-hero-pill home-priority-status ${
+                      needsReview ? 'is-review' : hasOutstandingHandover ? 'is-pending' : 'is-clear'
+                    }`}
+                  >
                     {needsReview ? (
                       <KineticAlertPulseIcon size={13} />
                     ) : hasOutstandingHandover ? (
-                      <Clock size={13} strokeWidth={2.2} aria-hidden="true" />
+                      <KineticStatusClockIcon size={13} />
                     ) : (
                       <KineticStockTrendIcon trend="pas" size={13} />
                     )}
@@ -4357,7 +4374,9 @@ function correctionHistoryValue(json: string, targetType: string): string {
                   </span>
                   <button
                     type="button"
-                    className="home-hero-cta"
+                    className={`home-hero-cta ${
+                      needsReview ? 'is-review' : hasOutstandingHandover ? 'is-pending' : 'is-clear'
+                    }`}
                     onClick={() => {
                       if (needsReview) {
                         setShowReviewChecklistSheet(true);
@@ -4367,7 +4386,9 @@ function correctionHistoryValue(json: string, targetType: string): string {
                     }}
                   >
                     <span>{needsReview ? 'Periksa Data' : hasOutstandingHandover ? 'Proses Setoran' : 'Lihat Setoran'}</span>
-                    <ArrowRight size={14} />
+                    <span className="home-hero-cta-arrow" aria-hidden="true">
+                      <ArrowRight size={14} />
+                    </span>
                   </button>
                 </div>
 
@@ -4426,11 +4447,15 @@ function correctionHistoryValue(json: string, targetType: string): string {
                 </div>
               </section>
 
-              {/* Stadium-Pill Operational Action Bar under Hero */}
+              {/* Stadium-Pill Operational Action Bar under Hero (spotlight strictly on urgent task) */}
               <div className="home-quick-actions-row">
                 <button
                   type="button"
-                  className="home-quick-pill-featured"
+                  className={
+                    needsReview
+                      ? 'home-quick-pill-featured is-spotlight is-warning'
+                      : 'home-quick-pill-surface'
+                  }
                   onClick={() => {
                     setStokTab('CEK');
                     navigateToScreen('stok');
@@ -4442,7 +4467,11 @@ function correctionHistoryValue(json: string, targetType: string): string {
 
                 <button
                   type="button"
-                  className="home-quick-pill-surface"
+                  className={
+                    !needsReview && hasOutstandingHandover
+                      ? 'home-quick-pill-featured is-spotlight is-primary'
+                      : 'home-quick-pill-surface'
+                  }
                   onClick={() => navigateToScreen('setoran')}
                 >
                   <Wallet size={16} strokeWidth={2.1} aria-hidden="true" />
@@ -4540,7 +4569,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
                   })}
                 >
                   <span className="pastel-bento-icon-pill is-indigo">
-                    <TrendingUp size={17} strokeWidth={2.1} />
+                    <KPIStateIcon kind="revenue" active={ringkasanData.untungKotor.min > 0} />
                   </span>
                   <span className="pastel-bento-label">Omzet Bersih</span>
                   <div className="pastel-bento-value">
@@ -4564,7 +4593,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
                   })}
                 >
                   <span className="pastel-bento-icon-pill is-rose">
-                    <ShoppingBag size={17} strokeWidth={2.1} />
+                    <KPIStateIcon kind="expense" active={totalExpenseAndPurchase > 0} />
                   </span>
                   <span className="pastel-bento-label">Belanja &amp; Biaya</span>
                   <div className="pastel-bento-value">
@@ -4587,8 +4616,12 @@ function correctionHistoryValue(json: string, targetType: string): string {
                     note: 'Otomatis diperbarui setiap kali Anda belanja restok, tambah barang baru, atau cek sisa stok.',
                   })}
                 >
-                  <span className="pastel-bento-icon-pill is-amber">
-                    <Boxes size={17} strokeWidth={2.1} />
+                  <span className={`pastel-bento-icon-pill is-amber${needsReview ? ' is-attention' : ''}`}>
+                    <KPIStateIcon
+                      kind="stock"
+                      needsAttention={needsReview}
+                      active={storeSummary.totalAvailableUnits > 0}
+                    />
                   </span>
                   <span className="pastel-bento-label">Nilai Stok Toko</span>
                   <div className="pastel-bento-value">
@@ -4608,7 +4641,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
                   }}
                 >
                   <span className="pastel-bento-icon-pill is-emerald">
-                    <Package size={17} strokeWidth={2.1} />
+                    <KPIStateIcon kind="sold" active={rangeSoldUnits > 0} />
                   </span>
                   <span className="pastel-bento-label">Item Terjual</span>
                   <strong className="pastel-bento-value pastel-bento-count tabular-nums">
@@ -4622,7 +4655,9 @@ function correctionHistoryValue(json: string, targetType: string): string {
               <div className="home-activity-head">
                 <div className="home-activity-title-group">
                   <h3 className="home-activity-title">Aktivitas Terbaru</h3>
-                  <span className="home-activity-count-pill tabular-nums">{allHistoryItems.length}</span>
+                  <span className="home-activity-count-meta tabular-nums" aria-label={`${allHistoryItems.length} catatan`}>
+                    · {allHistoryItems.length}
+                  </span>
                 </div>
                 <div className="home-activity-head-actions">
                   {allHistoryItems.some((it) => Boolean(it.rawId && it.recordType)) && (

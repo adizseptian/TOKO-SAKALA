@@ -41,6 +41,9 @@ export default defineConfig({
     allowedHosts: true,
     hmr: false,
     ws: false,
+    fs: {
+      allow: [atRoot(".")],
+    },
     proxy: {
       "/api": {
         target: "http://127.0.0.1:3000",

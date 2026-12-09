@@ -1,4 +1,4 @@
-const CACHE_NAME = "toko-sakala-shell-v6";
+const CACHE_NAME = "toko-sakala-shell-v7";
 const APP_SHELL = [
   "/",
   "/favicon.ico",
@@ -59,17 +59,32 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  if (["script", "style", "image", "font", "manifest"].includes(request.destination)) {
+  const isHashedBuildAsset = url.pathname.startsWith("/assets/");
+  const isStaticIcon = url.pathname.startsWith("/icons/") || url.pathname === "/favicon.ico";
+
+  if (isHashedBuildAsset || isStaticIcon) {
     event.respondWith(
       caches.open(CACHE_NAME).then(async (cache) => {
         const cached = await cache.match(request);
-        const network = fetch(request)
-          .then((response) => {
-            if (response.ok && response.type === "basic") void cache.put(request, response.clone());
-            return response;
-          })
-          .catch(() => cached || Response.error());
-        return cached || network;
+        if (cached) return cached;
+        const response = await fetch(request);
+        if (response.ok && response.type === "basic") void cache.put(request, response.clone());
+        return response;
+      }),
+    );
+    return;
+  }
+
+  if (["script", "style", "image", "font", "manifest"].includes(request.destination)) {
+    event.respondWith(
+      caches.open(CACHE_NAME).then(async (cache) => {
+        try {
+          const response = await fetch(request);
+          if (response.ok && response.type === "basic") void cache.put(request, response.clone());
+          return response;
+        } catch {
+          return (await cache.match(request)) || Response.error();
+        }
       }),
     );
   }

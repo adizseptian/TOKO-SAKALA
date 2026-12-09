@@ -45,6 +45,7 @@ import {
   Tag,
   TicketPercent,
   Trash2,
+  TrendingUp,
   Truck,
   Utensils,
   Wheat,
@@ -480,7 +481,7 @@ export function KineticAlertPulseIcon({
 }
 
 /**
- * KineticPromoTagIcon: Semantic day-promo ticket icon that gently rocks to highlight active discount days.
+ * KineticPromoTagIcon: Semantic day-promo ticket icon that gently rocks once on highlight.
  */
 export function KineticPromoTagIcon({
   size = 15,
@@ -495,4 +496,90 @@ export function KineticPromoTagIcon({
     </span>
   );
 }
+
+/**
+ * KineticStatusClockIcon: Subtle single-cycle pendulum cue for pending shift handover.
+ */
+export function KineticStatusClockIcon({
+  size = 13,
+  className = '',
+}: {
+  size?: number;
+  className?: string;
+}) {
+  return (
+    <motion.span
+      className={`kinetic-icon kinetic-clock-cue ${className}`.trim()}
+      initial={{ rotate: -8 }}
+      animate={{ rotate: [0, -8, 6, 0] }}
+      transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
+      style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
+      aria-hidden="true"
+    >
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="12" cy="12" r="9.5" />
+        <polyline points="12 7 12 12 15.5 14" />
+      </svg>
+    </motion.span>
+  );
+}
+
+/**
+ * KPIStateIcon: Condition-aware semantic icon with one-shot spring micro-motion
+ * that explains store state (active revenue, spending activity, stock attention, items sold).
+ */
+export function KPIStateIcon({
+  kind,
+  active = false,
+  needsAttention = false,
+  size = 17,
+  className = '',
+}: {
+  kind: 'revenue' | 'expense' | 'stock' | 'sold';
+  active?: boolean;
+  needsAttention?: boolean;
+  size?: number;
+  className?: string;
+}) {
+  const stateKey = `${kind}-${active ? '1' : '0'}-${needsAttention ? 'warn' : 'ok'}`;
+
+  if (kind === 'stock' && needsAttention) {
+    return (
+      <motion.span
+        key={stateKey}
+        className={`kpi-state-icon is-attention ${className}`.trim()}
+        initial={{ scale: 0.88, opacity: 0.7 }}
+        animate={{ scale: [1, 1.08, 1], opacity: 1 }}
+        transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
+        style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
+        aria-hidden="true"
+      >
+        <AlertTriangle size={size} strokeWidth={2.2} />
+      </motion.span>
+    );
+  }
+
+  return (
+    <motion.span
+      key={stateKey}
+      className={`kpi-state-icon ${active ? 'is-active' : 'is-calm'} ${className}`.trim()}
+      initial={active ? { y: kind === 'revenue' ? 3 : -2, opacity: 0.65 } : false}
+      animate={{ y: 0, opacity: 1 }}
+      transition={BENTO_ICON_SPRING}
+      style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
+      aria-hidden="true"
+    >
+      {kind === 'revenue' ? (
+        <TrendingUp size={size} strokeWidth={2.2} />
+      ) : kind === 'expense' ? (
+        <ShoppingBag size={size} strokeWidth={2.1} />
+      ) : kind === 'stock' ? (
+        <Boxes size={size} strokeWidth={2.1} />
+      ) : (
+        <Package size={size} strokeWidth={2.1} />
+      )}
+    </motion.span>
+  );
+}
+
 

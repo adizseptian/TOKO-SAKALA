@@ -1,80 +1,62 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 468 160" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 128" fill="none">
   <defs>
-    <linearGradient id="emblemSurface" x1="8" y1="8" x2="460" y2="152" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FFFFFF" />
-      <stop offset="100%" stop-color="#F0FBF6" />
-    </linearGradient>
-    <linearGradient id="emblemFrame" x1="8" y1="8" x2="460" y2="152" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#0D9488" stop-opacity="0.38" />
-      <stop offset="50%" stop-color="#064E3B" stop-opacity="0.22" />
-      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0.45" />
-    </linearGradient>
-    <linearGradient id="crestBg" x1="26" y1="22" x2="130" y2="134" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#0D9488" />
-      <stop offset="52%" stop-color="#064E3B" />
-      <stop offset="100%" stop-color="#022C22" />
-    </linearGradient>
-    <linearGradient id="crestRim" x1="24" y1="22" x2="132" y2="136" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FDE68A" stop-opacity="0.82" />
-      <stop offset="55%" stop-color="#34D399" stop-opacity="0.45" />
-      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0.65" />
-    </linearGradient>
-    <linearGradient id="crestGold" x1="82" y1="50" x2="116" y2="106" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FEF3C7" />
-      <stop offset="50%" stop-color="#FBBF24" />
-      <stop offset="100%" stop-color="#F59E0B" />
-    </linearGradient>
-    <linearGradient id="crestBar" x1="50" y1="114" x2="106" y2="114" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#34D399" />
-      <stop offset="100%" stop-color="#FBBF24" />
-    </linearGradient>
+    <radialGradient id="crestSheen" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(40 32) rotate(45) scale(84)">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.14" />
+      <stop offset="65%" stop-color="#FFFFFF" stop-opacity="0.02" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+    </radialGradient>
   </defs>
 
-  <!-- Unified Fintech Emblem Capsule -->
-  <rect x="8" y="8" width="452" height="144" rx="34" fill="url(#emblemSurface)" stroke="url(#emblemFrame)" stroke-width="2.5" />
+  <!-- Circular Emblem -->
+  <circle cx="64" cy="64" r="54" fill="#064E3B" />
+  <circle cx="64" cy="64" r="54" fill="url(#crestSheen)" />
+  <circle cx="64" cy="64" r="48" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="1.4" />
+  <path d="M 32 30 A 46 46 0 0 1 96 30" stroke="#FFFFFF" stroke-opacity="0.34" stroke-width="1.75" stroke-linecap="round" />
 
-  <!-- TS Monogram Crest Inside Emblem -->
-  <rect x="24" y="22" width="116" height="116" rx="28" fill="url(#crestBg)" />
-  <path d="M76 22H112C127.5 22 140 34.5 140 50V84L76 22Z" fill="#A7F3D0" fill-opacity="0.09" />
-  <rect x="25" y="23" width="114" height="114" rx="27" stroke="url(#crestRim)" stroke-width="2" />
-
-  <!-- Monogram T -->
   <path
-    d="M46.5 52H77.5L81.5 56V59.5C81.5 61.7 79.7 63.5 77.5 63.5H68.5V101.5C68.5 103.7 66.7 105.5 64.5 105.5H60.5C58.3 105.5 56.5 103.7 56.5 101.5V63.5H46.5C44.3 63.5 42.5 61.7 42.5 59.5V56C42.5 53.8 44.3 52 46.5 52Z"
+    d="M32.5 37.5H60.5C62.3 37.5 63.8 39 63.8 40.8V42.8C63.8 44.6 62.3 46.1 60.5 46.1H51.9V77C51.9 78.8 50.4 80.3 48.6 80.3H45.6C43.8 80.3 42.3 78.8 42.3 77V46.1H32.5C30.7 46.1 29.2 44.6 29.2 42.8V40.8C29.2 39 30.7 37.5 32.5 37.5Z"
     fill="#FFFFFF"
   />
-
-  <!-- Monogram S -->
+  <rect x="34" y="86" width="18" height="2.8" rx="1.4" fill="#FFFFFF" fill-opacity="0.42" />
   <path
-    d="M114.5 60C110.6 58 105.6 57.5 99.6 57.5C92.4 57.5 88 61.4 88 66.8C88 72.3 92.6 75.2 102.4 77.4C113 79.8 117.5 83.4 117.5 89.8C117.5 96.4 112 101.2 103 101.2C95.6 101.2 90.4 99.7 86.4 97.4"
-    stroke="url(#crestGold)"
-    stroke-width="11.2"
+    d="M91.5 52C88.1 50.2 83.8 49.6 78.9 49.6C72.4 49.6 68.4 53.1 68.4 57.9C68.4 62.9 72.7 65.4 81.4 67.5C90.4 69.7 94.4 72.9 94.4 78.7C94.4 84.5 89.4 88.6 81.6 88.6C75.2 88.6 70.6 87.2 67.1 85"
+    stroke="#FFFFFF"
+    stroke-opacity="0.92"
+    stroke-width="9.4"
     stroke-linecap="round"
     stroke-linejoin="round"
   />
-  <rect x="55" y="114" width="54" height="3.5" rx="1.75" fill="url(#crestBar)" />
 
-  <!-- Hairline Fintech Divider -->
-  <rect x="166" y="34" width="1.5" height="92" rx="0.75" fill="#064E3B" fill-opacity="0.14" />
+  <!-- Quiet Hairline Divider -->
+  <rect x="138" y="24" width="1.25" height="80" rx="0.6" fill="#111827" fill-opacity="0.14" />
 
-  <!-- Toko Sakala Wordmark Inside Emblem -->
+  <!-- Asymmetric Editorial Wordmark -->
   <text
-    x="194"
-    y="62"
-    fill="#0F766E"
-    font-family="'Plus Jakarta Sans', Inter, system-ui, sans-serif"
-    font-size="22"
-    font-weight="800"
-    letter-spacing="6"
-  >TOKO</text>
-  <circle cx="292" cy="54" r="5" fill="#F59E0B" />
-  <text
-    x="192"
-    y="116"
+    x="160"
+    y="44"
     fill="#064E3B"
     font-family="'Plus Jakarta Sans', Inter, system-ui, sans-serif"
-    font-size="60"
+    font-size="14"
     font-weight="800"
-    letter-spacing="-2"
+    letter-spacing="1.5"
+  >TS</text>
+  <rect x="186" y="38.5" width="18" height="1.5" rx="0.75" fill="#064E3B" fill-opacity="0.35" />
+  <text
+    x="212"
+    y="44"
+    fill="#3F4E63"
+    font-family="'Plus Jakarta Sans', Inter, system-ui, sans-serif"
+    font-size="12"
+    font-weight="700"
+    letter-spacing="4"
+  >TOKO</text>
+  <text
+    x="168"
+    y="94"
+    fill="#111827"
+    font-family="'Plus Jakarta Sans', Inter, system-ui, sans-serif"
+    font-size="48"
+    font-weight="800"
+    letter-spacing="-1.6"
   >SAKALA</text>
 </svg>
