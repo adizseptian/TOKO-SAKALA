@@ -41,5 +41,19 @@ export const BatchInputSchema = z.object({
   events: z.array(EventInputSchema).min(1).max(200),
 });
 
+export const ReceiptOcrRequestSchema = z.discriminatedUnion("mode", [
+  z.object({
+    mode: z.literal("image"),
+    mimeType: z.enum(["image/webp", "image/jpeg", "image/png"]),
+    imageBase64: z.string().min(32).max(1_500_000),
+  }),
+  z.object({
+    mode: z.literal("text"),
+    text: z.string().trim().min(3).max(20_000),
+  }),
+]);
+
 export type EventInput = z.infer<typeof EventInputSchema>;
 export type BatchInput = z.infer<typeof BatchInputSchema>;
+export type ReceiptOcrRequestInput = z.infer<typeof ReceiptOcrRequestSchema>;
+

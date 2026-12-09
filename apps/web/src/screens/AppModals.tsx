@@ -3,17 +3,23 @@ import {
   Calendar,
   Check,
   CheckSquare,
+  Contrast,
   History,
+  ImageOff,
+  Loader2,
   Pencil,
+  RotateCw,
   SlidersHorizontal,
   Square,
   Trash2,
   Wallet,
 } from 'lucide-react';
+import type { ReceiptRotationDeg } from '@/utils/receiptImageOptimizer';
 import type { ApiEvent } from '@/api/client';
 import { ResponsiveSheet } from '@/components/ResponsiveSheet';
 import { SwipeableItemCard } from '@/components/SwipeableItemCard';
 import { ProductSemanticIcon } from '@/components/ui/animated-icons';
+import { ReceiptScanTrigger } from '@/components/ui/ReceiptScanTrigger';
 import { CategoryBadge25D, DuotonePackIcon } from '@/components/DuotoneIcons';
 import { InteractiveDeleteIcon, InteractiveSaveIcon } from '@/components/icons/SolarIcons';
 import { CurrencyInput } from '@/components/micro/CurrencyInput';
@@ -38,6 +44,8 @@ import { PRODUCT_CATEGORIES, type ProductCategory } from '@/storage/types';
 import { toLocalDateKey, yesterdayLocalDateKey, parseLocalDateKey, localDateKeyToIso } from '@/utils/localDate';
 import { extractPackUnitLabel, formatCatalogUnitDisplay } from '@/utils/catalogUnits';
 import { getProductAverageUnitCost, type StoreFinancialSummary } from '@/engine/v1/engineBridge';
+import type { ReceiptImageDraft } from '@/utils/receiptImageOptimizer';
+import type { ReceiptProcessResult } from '@/utils/receiptPipeline';
 import type { DepositRecord, TokoSakalaPayload } from '@/storage';
 import {
   formatPhysicalBreakdown,
@@ -174,6 +182,17 @@ export interface AppModalsProps {
   requestArchiveProducts: (productIds: string[], label?: string) => void;
   requestReactivateProducts: (productIds: string[], label?: string) => void;
   requestRemoveProducts: (productIds: string[], label?: string) => void;
+  receiptPackSizeCheck?: boolean;
+  setReceiptPackSizeCheck?: Dispatch<SetStateAction<boolean>>;
+  receiptSingleImageDraft?: ReceiptImageDraft | null;
+  receiptSingleSourceMoney?: 'SETORAN' | 'PRIBADI' | null;
+  setReceiptSingleSourceMoney?: Dispatch<SetStateAction<'SETORAN' | 'PRIBADI' | null>>;
+  receiptSingleMeta?: { supplierName: string; receiptDateKey: string } | null;
+  onDiscardSingleReceiptImage?: () => void;
+  onReprocessSingleReceiptImage?: (nextOpts: { rotationDeg: ReceiptRotationDeg; grayscale: boolean }) => Promise<void> | void;
+  receiptSingleReprocessing?: boolean;
+  onReceiptScanInAddProduct?: (result: ReceiptProcessResult) => void;
+  onCloseAddProductModal?: () => void;
 
   // Quick Restok Sheet
   showQuickRestokModal: boolean;
@@ -418,6 +437,17 @@ export function AppModals(props: AppModalsProps) {
     requestArchiveProducts,
     requestReactivateProducts,
     requestRemoveProducts,
+    receiptPackSizeCheck = false,
+    setReceiptPackSizeCheck,
+    receiptSingleImageDraft = null,
+    receiptSingleSourceMoney = null,
+    setReceiptSingleSourceMoney,
+    receiptSingleMeta = null,
+    onDiscardSingleReceiptImage,
+    onReprocessSingleReceiptImage,
+    receiptSingleReprocessing = false,
+    onReceiptScanInAddProduct,
+    onCloseAddProductModal,
     showQuickRestokModal,
     setShowQuickRestokModal,
     quickRestokProductId,
@@ -578,7 +608,7 @@ export function AppModals(props: AppModalsProps) {
         <button
           type="button"
           className="btn btn-paper new-prod-footer-secondary-btn"
-          onClick={() => setShowAddProductModal(false)}
+          onClick={() => (onCloseAddProductModal ? onCloseAddProductModal() : setShowAddProductModal(false))}
         >
           Batal
         </button>
@@ -1109,7 +1139,13 @@ export function AppModals(props: AppModalsProps) {
       {/* Sheet: Tambah / Ubah Produk di Master Katalog (5-Step Natural Flow) */}
       <ResponsiveSheet
         open={showAddProductModal}
-        onOpenChange={setShowAddProductModal}
+        onOpenChange={(open) => {
+          if (!open && onCloseAddProductModal) {
+            onCloseAddProductModal();
+          } else {
+            setShowAddProductModal(open);
+          }
+        }}
         title={editingProductId ? 'Ubah Produk' : 'Tambah Produk Baru'}
         snapPoints={[0.88, 0.96]}
         footer={addProductFooter}
@@ -1146,6 +1182,86 @@ export function AppModals(props: AppModalsProps) {
 
           return (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              {!editingProductId && onReceiptScanInAddProduct && (
+                <ReceiptScanTrigger
+                  catalog={catalogList}
+                  disabled={npActionDisabled}
+                  onScanResult={onReceiptScanInAddProduct}
+                  onError={showToast}
+                />
+              )}
+
+              {!editingProductId && receiptSingleImageDraft?.previewObjectUrl && (
+                <div className="receipt-memory-card">
+                  <div className="receipt-memory-banner">
+                    <img
+                      src={receiptSingleImageDraft.previewObjectUrl}
+                      alt="Pratinjau nota sementara"
+                      className="receipt-thumb-img"
+                    />
+                    <div className="receipt-memory-meta">
+                      <strong className="tabular-nums">
+                        Foto Sementara ({Math.max(1, Math.round(receiptSingleImageDraft.compressedBytes / 1024))} KB WebP)
+                      </strong>
+                      <span>Hanya di memori · otomatis dibuang saat simpan/tutup.</span>
+                    </div>
+                    {onDiscardSingleReceiptImage && (
+                      <button
+                        type="button"
+                        className="receipt-discard-photo-btn"
+                        aria-label="Buang foto nota sementara"
+                        onClick={onDiscardSingleReceiptImage}
+                      >
+                        <ImageOff size={15} aria-hidden="true" />
+                        <span>Buang</span>
+                      </button>
+                    )}
+                  </div>
+                  {receiptSingleImageDraft.sourceBlob && onReprocessSingleReceiptImage && (
+                    <div className="receipt-memory-tools">
+                      {receiptSingleReprocessing ? (
+                        <div className="receipt-busy-banner" style={{ width: '100%' }} role="status" aria-live="polite">
+                          <Loader2 size={15} className="receipt-spin-icon" aria-hidden="true" />
+                          <span>Memproses ulang foto nota...</span>
+                        </div>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            className="receipt-tool-btn"
+                            disabled={npActionDisabled}
+                            onClick={() =>
+                              void onReprocessSingleReceiptImage({
+                                rotationDeg: (((receiptSingleImageDraft.rotationDeg + 90) % 360) as ReceiptRotationDeg),
+                                grayscale: receiptSingleImageDraft.grayscale,
+                              })
+                            }
+                          >
+                            <RotateCw size={15} aria-hidden="true" />
+                            <span>Putar 90°</span>
+                          </button>
+                          <button
+                            type="button"
+                            className={`receipt-tool-btn ${!receiptSingleImageDraft.grayscale ? 'is-active' : ''}`}
+                            disabled={npActionDisabled}
+                            aria-pressed={!receiptSingleImageDraft.grayscale}
+                            onClick={() =>
+                              void onReprocessSingleReceiptImage({
+                                rotationDeg: receiptSingleImageDraft.rotationDeg,
+                                grayscale: !receiptSingleImageDraft.grayscale,
+                              })
+                            }
+                          >
+                            <Contrast size={15} aria-hidden="true" />
+                            <span>{receiptSingleImageDraft.grayscale ? 'Coba Warna Asli' : 'Mode Hitam-Putih'}</span>
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
               {/* LANGKAH 1: Nama Produk */}
               <div>
                 <label htmlFor="np-name" className="new-prod-step-label">
@@ -1278,7 +1394,7 @@ export function AppModals(props: AppModalsProps) {
                     </div>
                   )}
 
-                  <div className="field-group">
+                  <div className={`field-group ${receiptPackSizeCheck ? 'receipt-field-attention' : ''}`}>
                     <label htmlFor="np-packsize" className="field-label" style={{ fontSize: '12px' }}>
                       Isi per Kemasan (pcs)
                     </label>
@@ -1290,8 +1406,16 @@ export function AppModals(props: AppModalsProps) {
                       ariaLabel="Isi per kemasan (pcs)"
                       decrementAriaLabel="Kurangi isi per kemasan"
                       incrementAriaLabel="Tambah isi per kemasan"
-                      onChange={(v) => setNewProdPackSize(Math.max(1, v ?? 1))}
+                      onChange={(v) => {
+                        setNewProdPackSize(Math.max(1, v ?? 1));
+                        setReceiptPackSizeCheck?.(false);
+                      }}
                     />
+                    {receiptPackSizeCheck && (
+                      <span className="receipt-attention-note">
+                        Isi kemasan tidak tertulis di nota — cek angka ini
+                      </span>
+                    )}
                   </div>
                 </div>
               </div>
@@ -1303,7 +1427,7 @@ export function AppModals(props: AppModalsProps) {
                 </div>
 
                 <div className="form-row-pair" style={{ marginBottom: '10px' }}>
-                  <div className="field-group">
+                  <div className={`field-group ${receiptSingleMeta && !newProdSellingPrice.trim() ? 'receipt-field-required' : ''}`}>
                     <label htmlFor="np-sell" className="field-label" style={{ fontSize: '12px' }}>
                       Harga Jual (Rp/pcs) *
                     </label>
@@ -1315,6 +1439,9 @@ export function AppModals(props: AppModalsProps) {
                       onValueChange={(raw) => setNewProdSellingPrice(raw)}
                       onFocus={(e) => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' })}
                     />
+                    {receiptSingleMeta && !newProdSellingPrice.trim() && (
+                      <span className="receipt-required-hint">Isi harga jual eceran</span>
+                    )}
                   </div>
 
                   <div className="field-group">
@@ -1342,6 +1469,39 @@ export function AppModals(props: AppModalsProps) {
                   />
                   <span>Modal belum diketahui</span>
                 </label>
+
+                {receiptSingleMeta && !editingProductId && totalUnits > 0 && costNum !== null && costNum > 0 && setReceiptSingleSourceMoney && (
+                  <div className="receipt-source-section" style={{ marginTop: '8px' }}>
+                    <div className="receipt-source-head">
+                      <span className="field-label" style={{ fontSize: '12px', margin: 0 }}>
+                        Sumber Dana Belanja *
+                      </span>
+                      {!receiptSingleSourceMoney && (
+                        <span className="receipt-required-hint">Wajib pilih salah satu</span>
+                      )}
+                    </div>
+                    <div className="biaya-source-grid" style={{ marginBottom: 0 }}>
+                      <button
+                        type="button"
+                        className={`biaya-source-btn ${receiptSingleSourceMoney === 'SETORAN' ? 'active' : ''}`}
+                        aria-pressed={receiptSingleSourceMoney === 'SETORAN'}
+                        onClick={() => setReceiptSingleSourceMoney('SETORAN')}
+                      >
+                        <span className="biaya-source-title">Uang Laci Kasir</span>
+                        <span className="biaya-source-sub">Putar dari kas / setoran toko</span>
+                      </button>
+                      <button
+                        type="button"
+                        className={`biaya-source-btn ${receiptSingleSourceMoney === 'PRIBADI' ? 'active' : ''}`}
+                        aria-pressed={receiptSingleSourceMoney === 'PRIBADI'}
+                        onClick={() => setReceiptSingleSourceMoney('PRIBADI')}
+                      >
+                        <span className="biaya-source-title">Modal Luar Laci</span>
+                        <span className="biaya-source-sub">Talangan pribadi / luar laci</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
 
                 <div className="new-prod-emerald-preview">
                   <div className="new-prod-emerald-headline">

@@ -1,0 +1,1017 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  AlertTriangle,
+  Check,
+  Contrast,
+  ImageOff,
+  Loader2,
+  PackagePlus,
+  Plus,
+  RotateCw,
+  Store,
+} from 'lucide-react';
+import { ResponsiveSheet } from '@/components/ResponsiveSheet';
+import { InteractiveDeleteIcon, InteractiveSaveIcon } from '@/components/icons/SolarIcons';
+import { CurrencyInput } from '@/components/micro/CurrencyInput';
+import { OdometerStepper } from '@/components/micro/OdometerStepper';
+import { CategoryBadge25D, DuotonePackIcon } from '@/components/DuotoneIcons';
+import { ProductSemanticIcon } from '@/components/ui/animated-icons';
+import { ReceiptScanTrigger } from '@/components/ui/ReceiptScanTrigger';
+import { PRODUCT_CATEGORIES, type ProductCategory, type TokoSakalaPayload } from '@/storage/types';
+import { extractPackUnitLabel } from '@/utils/catalogUnits';
+import { toLocalDateKey } from '@/utils/localDate';
+import {
+  cleanupReceiptDraft,
+  type ReceiptImageDraft,
+  type ReceiptRotationDeg,
+} from '@/utils/receiptImageOptimizer';
+import {
+  RECEIPT_PACKAGING_OPTIONS,
+  buildReceiptSavePayload,
+  computeDraftGrandTotalMismatch,
+  computeModalPerPcsWithCore,
+  computeRowMathMismatch,
+  createBlankReceiptDraftItem,
+  getDefaultEmojiForCategory,
+  normalizeReceiptPackaging,
+  type ReceiptCatalogProduct,
+  type ReceiptDraftItem,
+  type ReceiptPackagingLabel,
+  type ReceiptReviewDraft,
+  type ReceiptSaveResult,
+  type ReceiptWeekday,
+} from '@/utils/receiptParser';
+import {
+  processReceiptImageSource,
+  type ReceiptProcessResult,
+} from '@/utils/receiptPipeline';
+
+export interface ReceiptReviewSheetProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  initialDraft: ReceiptReviewDraft | null;
+  initialImageDraft: ReceiptImageDraft | null;
+  catalog: readonly ReceiptCatalogProduct[];
+  currentPayload: TokoSakalaPayload;
+  canMutate: boolean;
+  isSyncing: boolean;
+  onSaveReceipt: (result: ReceiptSaveResult, draft: ReceiptReviewDraft) => Promise<boolean>;
+  onToast: (message: string) => void;
+}
+
+const WEEKDAYS: readonly ReceiptWeekday[] = [
+  'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu',
+];
+
+const fmtId = (n: number) => new Intl.NumberFormat('id-ID').format(Math.max(0, Math.round(n)));
+
+export function ReceiptReviewSheet({
+  open,
+  onOpenChange,
+  initialDraft,
+  initialImageDraft,
+  catalog,
+  currentPayload,
+  canMutate,
+  isSyncing,
+  onSaveReceipt,
+  onToast,
+}: ReceiptReviewSheetProps) {
+  const [draft, setDraft] = useState<ReceiptReviewDraft | null>(initialDraft);
+  const [imageDraft, setImageDraft] = useState<ReceiptImageDraft | null>(initialImageDraft);
+  const [showImagePreview, setShowImagePreview] = useState(false);
+  const [reprocessStage, setReprocessStage] = useState<string | null>(null);
+  const latestImageDraftRef = useRef<ReceiptImageDraft | null>(initialImageDraft);
+  latestImageDraftRef.current = imageDraft;
+
+  const activeCatalog = useMemo(
+    () => catalog.filter((p) => p.active !== false),
+    [catalog],
+  );
+
+  // Sync incoming draft when opened
+  useEffect(() => {
+    if (open) {
+      setDraft(initialDraft);
+      setImageDraft(initialImageDraft);
+      setShowImagePreview(false);
+      setReprocessStage(null);
+    }
+  }, [open, initialDraft, initialImageDraft]);
+
+  // Process & Discard Policy: Always clean up ephemeral WebP/Blob memory when sheet closes or unmounts
+  useEffect(() => {
+    if (!open && imageDraft) {
+      cleanupReceiptDraft(imageDraft);
+      setImageDraft(null);
+    }
+  }, [open, imageDraft]);
+
+  useEffect(() => {
+    return () => {
+      cleanupReceiptDraft(latestImageDraftRef.current);
+    };
+  }, []);
+
+  const handleClose = (nextOpen: boolean) => {
+    if (!nextOpen) {
+      cleanupReceiptDraft(imageDraft);
+      setImageDraft(null);
+      setDraft(null);
+      setShowImagePreview(false);
+      setReprocessStage(null);
+    }
+    onOpenChange(nextOpen);
+  };
+
+  const handleScanComplete = (result: ReceiptProcessResult) => {
+    if (imageDraft && imageDraft.id !== result.imageDraft?.id) {
+      cleanupReceiptDraft(imageDraft);
+    }
+    setImageDraft(result.imageDraft);
+    if (result.draft.items.length === 0) {
+      setDraft({
+        ...result.draft,
+        items: [createBlankReceiptDraftItem(0)],
+      });
+    } else {
+      setDraft(result.draft);
+    }
+    onToast(result.statusMessage);
+  };
+
+  const handleReprocessImage = async (nextOpts: { rotationDeg: ReceiptRotationDeg; grayscale: boolean }) => {
+    if (!imageDraft?.sourceBlob || reprocessStage || isSyncing) return;
+    const sourceBlob = imageDraft.sourceBlob;
+    setReprocessStage(
+      nextOpts.rotationDeg !== imageDraft.rotationDeg
+        ? 'Memutar & membaca ulang nota...'
+        : nextOpts.grayscale
+          ? 'Meningkatkan kontras hitam-putih...'
+          : 'Membaca ulang dengan warna asli...',
+    );
+    try {
+      const result = await processReceiptImageSource(sourceBlob, catalog, setReprocessStage, nextOpts);
+      cleanupReceiptDraft(imageDraft);
+      setImageDraft(result.imageDraft);
+      setDraft((prev) => ({
+        ...(result.draft.items.length > 0 ? result.draft : { ...result.draft, items: [createBlankReceiptDraftItem(0)] }),
+        sourceMoney: prev?.sourceMoney ?? result.draft.sourceMoney,
+      }));
+      onToast(result.statusMessage);
+    } catch (error) {
+      onToast(error instanceof Error ? error.message : 'Gagal memproses ulang foto nota.');
+    } finally {
+      setReprocessStage(null);
+    }
+  };
+
+  const updateItem = (itemId: string, updater: (prev: ReceiptDraftItem) => ReceiptDraftItem) => {
+    setDraft((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        items: prev.items.map((item) => {
+          if (item.id !== itemId) return item;
+          const updated = updater(item);
+          return {
+            ...updated,
+            mathMismatchReason: computeRowMathMismatch(
+              updated.jumlahKemasanDibeli,
+              updated.modalPerKemasan,
+              updated.subtotalDariNota,
+            ),
+          };
+        }),
+      };
+    });
+  };
+
+  const summary = useMemo(() => {
+    if (!draft) {
+      return { totalItems: 0, totalPieces: 0, totalCost: 0, newProductsCount: 0, grandMismatch: false };
+    }
+    let totalPieces = 0;
+    let totalCost = 0;
+    let newProductsCount = 0;
+    for (const item of draft.items) {
+      const isi = item.kemasanPreset === 'Eceran (1 pcs)' ? 1 : Math.max(1, item.isiPerKemasanPcs);
+      totalPieces += Math.max(1, item.jumlahKemasanDibeli) * isi;
+      if (!item.isCostUnknown && item.modalPerKemasan && item.modalPerKemasan > 0) {
+        totalCost += Math.max(1, item.jumlahKemasanDibeli) * Math.round(item.modalPerKemasan);
+      }
+      if (item.mode === 'NEW_PRODUCT') newProductsCount += 1;
+    }
+    return {
+      totalItems: draft.items.length,
+      totalPieces,
+      totalCost,
+      newProductsCount,
+      grandMismatch: computeDraftGrandTotalMismatch(draft.items, draft.grandTotalNota),
+    };
+  }, [draft]);
+
+  const handleSave = async () => {
+    if (!draft) return;
+    if (!canMutate || isSyncing) return;
+
+    if (!draft.sourceMoney) {
+      onToast('Pilih sumber uang belanja dulu: Uang Laci Kasir atau Modal Luar Laci.');
+      return;
+    }
+    if (draft.items.length === 0) {
+      onToast('Tambahkan minimal 1 barang nota sebelum menyimpan.');
+      return;
+    }
+
+    try {
+      const todayKey = toLocalDateKey();
+      const dateKey = draft.receiptDateKey && draft.receiptDateKey <= todayKey
+        ? draft.receiptDateKey
+        : todayKey;
+      const occurredAtIso =
+        dateKey === todayKey
+          ? new Date().toISOString()
+          : new Date(`${dateKey}T12:00:00`).toISOString();
+
+      const built = buildReceiptSavePayload({
+        draft,
+        currentPayload,
+        catalog,
+        occurredAtIso,
+      });
+
+      const saved = await onSaveReceipt(built, draft);
+      if (saved) {
+        cleanupReceiptDraft(imageDraft);
+        setImageDraft(null);
+        setDraft(null);
+        onOpenChange(false);
+      }
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error);
+      if (msg === 'SOURCE_MONEY_REQUIRED') {
+        onToast('Pilih sumber uang belanja (Uang Laci Kasir atau Modal Luar Laci).');
+      } else if (msg.startsWith('EMPTY_PRODUCT_NAME:')) {
+        onToast(`Isi nama produk pada baris #${msg.split(':')[1]}.`);
+      } else if (msg.startsWith('DUPLICATE_PRODUCT_NAME:')) {
+        onToast(`Nama produk "${msg.split(':')[1]}" sudah ada. Pilih Cocok Katalog (Restock) atau ubah nama.`);
+      } else if (msg.startsWith('MISSING_SELLING_PRICE:')) {
+        onToast(`Isi Harga Jual (Rp/pcs) * untuk produk baru "${msg.split(':')[1]}".`);
+      } else if (msg.startsWith('INVALID_DISCOUNT_AMOUNT:')) {
+        onToast(`Isi nominal potongan diskon untuk "${msg.split(':')[1]}".`);
+      } else if (msg.startsWith('MISSING_MATCHED_PRODUCT:')) {
+        onToast(`Pilih produk katalog untuk baris restok "${msg.split(':')[1]}".`);
+      } else {
+        onToast('Periksa isian item nota lalu coba simpan lagi.');
+      }
+    }
+  };
+
+  const footer = draft ? (
+    <div className="receipt-review-footer">
+      <div className="receipt-review-footer-summary tabular-nums">
+        <span>
+          {summary.totalItems} item · +{fmtId(summary.totalPieces)} pcs
+          {summary.newProductsCount > 0 ? ` · ${summary.newProductsCount} produk baru` : ''}
+        </span>
+        <strong>Total Rp {fmtId(summary.totalCost)}</strong>
+      </div>
+      <div className="receipt-review-footer-actions">
+        <button
+          type="button"
+          className="btn btn-paper receipt-footer-cancel"
+          onClick={() => handleClose(false)}
+        >
+          Tutup
+        </button>
+        <button
+          type="button"
+          className="btn btn-primary receipt-footer-save"
+          disabled={!canMutate || isSyncing || draft.items.length === 0}
+          onClick={() => void handleSave()}
+        >
+          <InteractiveSaveIcon size={17} active={isSyncing} />
+          <span>
+            {isSyncing
+              ? 'Menyimpan...'
+              : summary.newProductsCount > 0
+                ? 'Simpan Belanja & Produk Baru'
+                : 'Simpan Belanja Nota'}
+          </span>
+        </button>
+      </div>
+    </div>
+  ) : undefined;
+
+  return (
+    <ResponsiveSheet
+      open={open}
+      onOpenChange={handleClose}
+      title={draft ? 'Tinjauan & Edit Nota Belanja' : 'Baca Nota / Struk Belanja'}
+      description={
+        draft
+          ? 'Semua hasil scan dapat diedit manual penuh sebelum masuk katalog dan kas toko.'
+          : 'Foto nota atau tempel rincian belanja WA — data foto otomatis dibuang dari memori setelah selesai.'
+      }
+      snapPoints={[0.92, 0.98]}
+      zIndex={12050}
+      footer={footer}
+    >
+      <div className="receipt-sheet-stack">
+        {!draft ? (
+          <div className="receipt-capture-landing">
+            <ReceiptScanTrigger
+              catalog={catalog}
+              disabled={isSyncing}
+              onScanResult={handleScanComplete}
+              onError={onToast}
+            />
+
+            <button
+              type="button"
+              className="btn btn-paper receipt-manual-start-btn"
+              onClick={() =>
+                setDraft({
+                  sourceProvider: 'text',
+                  supplierName: '',
+                  receiptDateKey: toLocalDateKey(),
+                  sourceMoney: null,
+                  grandTotalNota: null,
+                  items: [createBlankReceiptDraftItem(0)],
+                })
+              }
+            >
+              <Plus size={16} aria-hidden="true" />
+              <span>Input Nota Manual Tanpa Scan</span>
+            </button>
+          </div>
+        ) : (
+          <>
+            {/* Ephemeral RAM-only WebP preview banner + Rotate/Contrast tools */}
+            {imageDraft?.previewObjectUrl && (
+              <div className="receipt-memory-card">
+                <div className="receipt-memory-banner">
+                  <button
+                    type="button"
+                    className="receipt-thumb-btn"
+                    onClick={() => setShowImagePreview((p) => !p)}
+                    aria-label={showImagePreview ? 'Tutup pratinjau foto nota' : 'Lihat pratinjau foto nota sementara'}
+                  >
+                    <img
+                      src={imageDraft.previewObjectUrl}
+                      alt="Pratinjau nota sementara"
+                      className="receipt-thumb-img"
+                    />
+                  </button>
+                  <div className="receipt-memory-meta">
+                    <strong className="tabular-nums">
+                      Foto Sementara ({Math.max(1, Math.round(imageDraft.compressedBytes / 1024))} KB WebP)
+                    </strong>
+                    <span>Hanya di memori sementara · otomatis dihapus setelah simpan/tutup.</span>
+                  </div>
+                  <button
+                    type="button"
+                    className="receipt-discard-photo-btn"
+                    aria-label="Buang foto sementara dari memori"
+                    onClick={() => {
+                      cleanupReceiptDraft(imageDraft);
+                      setImageDraft(null);
+                      setShowImagePreview(false);
+                      onToast('Foto sementara dibuang dari memori.');
+                    }}
+                  >
+                    <ImageOff size={15} aria-hidden="true" />
+                    <span>Buang</span>
+                  </button>
+                </div>
+
+                {imageDraft.sourceBlob && (
+                  <div className="receipt-memory-tools">
+                    {reprocessStage ? (
+                      <div className="receipt-busy-banner" style={{ width: '100%' }} role="status" aria-live="polite">
+                        <Loader2 size={15} className="receipt-spin-icon" aria-hidden="true" />
+                        <span>{reprocessStage}</span>
+                      </div>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          className="receipt-tool-btn"
+                          disabled={isSyncing}
+                          onClick={() =>
+                            void handleReprocessImage({
+                              rotationDeg: (((imageDraft.rotationDeg + 90) % 360) as ReceiptRotationDeg),
+                              grayscale: imageDraft.grayscale,
+                            })
+                          }
+                        >
+                          <RotateCw size={15} aria-hidden="true" />
+                          <span>Putar 90°</span>
+                        </button>
+                        <button
+                          type="button"
+                          className={`receipt-tool-btn ${!imageDraft.grayscale ? 'is-active' : ''}`}
+                          disabled={isSyncing}
+                          aria-pressed={!imageDraft.grayscale}
+                          onClick={() =>
+                            void handleReprocessImage({
+                              rotationDeg: imageDraft.rotationDeg,
+                              grayscale: !imageDraft.grayscale,
+                            })
+                          }
+                        >
+                          <Contrast size={15} aria-hidden="true" />
+                          <span>{imageDraft.grayscale ? 'Coba Warna Asli' : 'Mode Hitam-Putih'}</span>
+                        </button>
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {showImagePreview && imageDraft?.previewObjectUrl && (
+              <div className="receipt-expanded-preview">
+                <img
+                  src={imageDraft.previewObjectUrl}
+                  alt="Pratinjau lengkap nota belanja sementara"
+                />
+              </div>
+            )}
+
+            {/* Rescan shortcut */}
+            <ReceiptScanTrigger
+              compact
+              catalog={catalog}
+              disabled={isSyncing || Boolean(reprocessStage)}
+              onScanResult={handleScanComplete}
+              onError={onToast}
+            />
+
+            {/* Nota Header: Supplier, Tanggal, Total & Sumber Dana */}
+            <section className="receipt-header-card" aria-label="Detail nota belanja">
+              <div className="receipt-provider-note">
+                Sumber pembacaan:{' '}
+                <strong>
+                  {draft.sourceProvider === 'gemini'
+                    ? 'AI Gemini (Gratis)'
+                    : draft.sourceProvider === 'tesseract'
+                      ? 'OCR Offline Perangkat'
+                      : 'Parser Teks / Input Manual'}
+                </strong>
+              </div>
+              <div className="form-row-pair">
+                <div className="field-group">
+                  <label htmlFor="rcpt-supplier" className="field-label" style={{ fontSize: '12px' }}>
+                    Nama Supplier / Toko
+                  </label>
+                  <div className="receipt-input-icon-wrap">
+                    <Store size={14} className="receipt-input-icon" aria-hidden="true" />
+                    <input
+                      id="rcpt-supplier"
+                      type="text"
+                      className="field-input"
+                      placeholder="Contoh: Toko Grosir Jaya"
+                      value={draft.supplierName}
+                      onChange={(e) => setDraft({ ...draft, supplierName: e.target.value })}
+                    />
+                  </div>
+                </div>
+                <div className="field-group">
+                  <label htmlFor="rcpt-date" className="field-label" style={{ fontSize: '12px' }}>
+                    Tanggal Nota
+                  </label>
+                  <input
+                    id="rcpt-date"
+                    type="date"
+                    className="field-input tabular-nums"
+                    max={toLocalDateKey()}
+                    value={draft.receiptDateKey}
+                    onChange={(e) => setDraft({ ...draft, receiptDateKey: e.target.value })}
+                  />
+                </div>
+              </div>
+
+              <div className="receipt-source-section">
+                <div className="receipt-source-head">
+                  <span className="field-label" style={{ fontSize: '12px', margin: 0 }}>
+                    Sumber Dana Belanja *
+                  </span>
+                  {!draft.sourceMoney && (
+                    <span className="receipt-required-hint">Wajib pilih salah satu</span>
+                  )}
+                </div>
+                <div className="biaya-source-grid" style={{ marginBottom: 0 }}>
+                  <button
+                    type="button"
+                    className={`biaya-source-btn ${draft.sourceMoney === 'SETORAN' ? 'active' : ''}`}
+                    aria-pressed={draft.sourceMoney === 'SETORAN'}
+                    onClick={() => setDraft({ ...draft, sourceMoney: 'SETORAN' })}
+                  >
+                    <span className="biaya-source-title">Uang Laci Kasir</span>
+                    <span className="biaya-source-sub">Putar dari kas / setoran toko</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`biaya-source-btn ${draft.sourceMoney === 'PRIBADI' ? 'active' : ''}`}
+                    aria-pressed={draft.sourceMoney === 'PRIBADI'}
+                    onClick={() => setDraft({ ...draft, sourceMoney: 'PRIBADI' })}
+                  >
+                    <span className="biaya-source-title">Modal Luar Laci</span>
+                    <span className="biaya-source-sub">Talangan pribadi / luar laci</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="receipt-grandtotal-row">
+                <div className="field-group" style={{ flex: 1 }}>
+                  <label htmlFor="rcpt-grandtotal" className="field-label" style={{ fontSize: '12px' }}>
+                    Total Tertulis di Nota (Opsional)
+                  </label>
+                  <CurrencyInput
+                    id="rcpt-grandtotal"
+                    value={draft.grandTotalNota ? String(draft.grandTotalNota) : ''}
+                    placeholder="Contoh: 240.000"
+                    className="field-input tabular-nums"
+                    onValueChange={(raw) => {
+                      const val = Number(raw.replace(/\D/g, '')) || 0;
+                      setDraft({ ...draft, grandTotalNota: val > 0 ? val : null });
+                    }}
+                  />
+                </div>
+                {summary.grandMismatch && (
+                  <div className="receipt-sanity-badge" role="status">
+                    <AlertTriangle size={14} aria-hidden="true" />
+                    <span>Periksa angka</span>
+                  </div>
+                )}
+              </div>
+            </section>
+
+            {/* Item Rows */}
+            <div className="receipt-items-list">
+              {draft.items.map((item, idx) => {
+                const matchedProd = item.matchedProductId
+                  ? catalog.find((p) => p.id === item.matchedProductId) ?? null
+                  : null;
+                const isi = item.kemasanPreset === 'Eceran (1 pcs)' ? 1 : Math.max(1, item.isiPerKemasanPcs);
+                const totalPcsItem = Math.max(1, item.jumlahKemasanDibeli) * isi;
+                const unitCostCalc = computeModalPerPcsWithCore(
+                  item.isCostUnknown ? null : item.modalPerKemasan,
+                  isi,
+                  item.hargaJualPerPcs,
+                );
+                const packLabel = item.kemasanPreset === 'Eceran (1 pcs)'
+                  ? 'pcs'
+                  : (RECEIPT_PACKAGING_OPTIONS.find((opt) => opt.label === item.kemasanPreset)?.unit ?? 'Kemasan');
+                const needsSellingPrice = item.mode === 'NEW_PRODUCT' && (!item.hargaJualPerPcs || item.hargaJualPerPcs <= 0);
+
+                return (
+                  <article key={item.id} className="receipt-item-card">
+                    <div className="receipt-item-top">
+                      <div className="receipt-item-top-left">
+                        <span className="receipt-item-index tabular-nums">#{idx + 1}</span>
+                        {item.mathMismatchReason && (
+                          <span className="receipt-sanity-badge" title={item.mathMismatchReason}>
+                            <AlertTriangle size={13} aria-hidden="true" />
+                            <span>Periksa angka</span>
+                          </span>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        className="receipt-delete-row-btn"
+                        aria-label={`Hapus item #${idx + 1} (${item.namaProduk || 'kosong'})`}
+                        onClick={() =>
+                          setDraft((prev) =>
+                            prev
+                              ? { ...prev, items: prev.items.filter((row) => row.id !== item.id) }
+                              : prev,
+                          )
+                        }
+                      >
+                        <InteractiveDeleteIcon size={16} />
+                      </button>
+                    </div>
+
+                    {item.mathMismatchReason && (
+                      <p className="receipt-sanity-note tabular-nums">{item.mathMismatchReason}</p>
+                    )}
+
+                    {/* Mode Switcher: Restock vs Produk Baru */}
+                    <div className="receipt-mode-switch" role="group" aria-label={`Status barang #${idx + 1}`}>
+                      <button
+                        type="button"
+                        className={`receipt-mode-btn ${item.mode === 'RESTOCK' ? 'active' : ''}`}
+                        aria-pressed={item.mode === 'RESTOCK'}
+                        onClick={() =>
+                          updateItem(item.id, (prev) => {
+                            const fallbackId = prev.matchedProductId || activeCatalog[0]?.id || null;
+                            const fallbackProd = fallbackId ? catalog.find((p) => p.id === fallbackId) : null;
+                            const normPack = fallbackProd
+                              ? normalizeReceiptPackaging(fallbackProd.unit, fallbackProd.packSize, true)
+                              : null;
+                            return {
+                              ...prev,
+                              mode: 'RESTOCK',
+                              matchedProductId: fallbackId,
+                              namaProduk: fallbackProd?.name || prev.namaProduk,
+                              kategori: fallbackProd?.category || prev.kategori,
+                              kemasanPreset: normPack?.preset ?? prev.kemasanPreset,
+                              isiPerKemasanPcs: normPack?.isiPerKemasanPcs ?? prev.isiPerKemasanPcs,
+                              needsPackSizeCheck: false,
+                              hargaJualPerPcs: fallbackProd?.sellingPricePerUnit ?? prev.hargaJualPerPcs,
+                            };
+                          })
+                        }
+                      >
+                        <Check size={14} aria-hidden="true" />
+                        <span>Cocok Katalog (Restock)</span>
+                      </button>
+                      <button
+                        type="button"
+                        className={`receipt-mode-btn ${item.mode === 'NEW_PRODUCT' ? 'active' : ''}`}
+                        aria-pressed={item.mode === 'NEW_PRODUCT'}
+                        onClick={() =>
+                          updateItem(item.id, (prev) => ({
+                            ...prev,
+                            mode: 'NEW_PRODUCT',
+                            matchedProductId: null,
+                          }))
+                        }
+                      >
+                        <PackagePlus size={14} aria-hidden="true" />
+                        <span>Produk Baru</span>
+                      </button>
+                    </div>
+
+                    {item.mode === 'RESTOCK' ? (
+                      <div className="receipt-catalog-select-wrap">
+                        <div className="product-medallion" style={{ width: '40px', height: '40px', borderRadius: '12px', flexShrink: 0 }}>
+                          <ProductSemanticIcon
+                            name={matchedProd?.name || item.namaProduk || 'Toko'}
+                            category={matchedProd?.category || item.kategori}
+                            size={19}
+                          />
+                        </div>
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <label htmlFor={`rcpt-cat-${item.id}`} className="field-label" style={{ fontSize: '12px' }}>
+                            Pilih Produk Katalog ({extractPackUnitLabel(matchedProd?.unit || 'Kemasan')})
+                          </label>
+                          <select
+                            id={`rcpt-cat-${item.id}`}
+                            className="field-input"
+                            value={item.matchedProductId || ''}
+                            onChange={(e) => {
+                              const pickedId = e.target.value;
+                              const picked = catalog.find((p) => p.id === pickedId);
+                              if (!picked) return;
+                              const normPack = normalizeReceiptPackaging(picked.unit, picked.packSize, true);
+                              updateItem(item.id, (prev) => ({
+                                ...prev,
+                                matchedProductId: picked.id,
+                                namaProduk: picked.name,
+                                kategori: picked.category,
+                                ikonEmoji: picked.icon || getDefaultEmojiForCategory(picked.category),
+                                kemasanPreset: normPack.preset,
+                                isiPerKemasanPcs: normPack.isiPerKemasanPcs,
+                                needsPackSizeCheck: false,
+                                hargaJualPerPcs: picked.sellingPricePerUnit,
+                              }));
+                            }}
+                          >
+                            <option value="">-- Pilih barang dari katalog --</option>
+                            {activeCatalog.map((prod) => (
+                              <option key={prod.id} value={prod.id}>
+                                {prod.name} (Jual Rp {fmtId(prod.sellingPricePerUnit)}/pcs)
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        {/* Nama Produk Baru + Ikon Otomatis */}
+                        <div className="receipt-newprod-head">
+                          <div className="product-medallion" style={{ width: '42px', height: '42px', borderRadius: '12px', flexShrink: 0 }}>
+                            <ProductSemanticIcon name={item.namaProduk || item.kategori} category={item.kategori} size={20} />
+                          </div>
+                          <div className="field-group" style={{ flex: 1, minWidth: 0 }}>
+                            <label htmlFor={`rcpt-name-${item.id}`} className="field-label" style={{ fontSize: '12px' }}>
+                              Nama Produk Baru *
+                            </label>
+                            <input
+                              id={`rcpt-name-${item.id}`}
+                              type="text"
+                              className="field-input"
+                              placeholder="Contoh: Mie Suksess Isi 2"
+                              value={item.namaProduk}
+                              onChange={(e) => updateItem(item.id, (prev) => ({ ...prev, namaProduk: e.target.value }))}
+                            />
+                          </div>
+                        </div>
+
+                        {/* 6 Kategori Baku */}
+                        <div>
+                          <span className="field-label" style={{ fontSize: '12px', display: 'block', marginBottom: '6px' }}>
+                            Kategori (6 Opsi Baku)
+                          </span>
+                          <div className="receipt-mini-chip-row">
+                            {PRODUCT_CATEGORIES.map((cat: ProductCategory) => {
+                              const active = item.kategori === cat;
+                              return (
+                                <button
+                                  key={cat}
+                                  type="button"
+                                  className={`receipt-mini-chip ${active ? 'active' : ''}`}
+                                  aria-pressed={active}
+                                  onClick={() =>
+                                    updateItem(item.id, (prev) => ({
+                                      ...prev,
+                                      kategori: cat,
+                                      ikonEmoji: getDefaultEmojiForCategory(cat),
+                                    }))
+                                  }
+                                >
+                                  <CategoryBadge25D category={cat} size={18} />
+                                  <span>{cat}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      </>
+                    )}
+
+                    {/* 7 Klasifikasi Kemasan */}
+                    <div>
+                      <span className="field-label" style={{ fontSize: '12px', display: 'block', marginBottom: '6px' }}>
+                        Klasifikasi Kemasan (7 Opsi Baku)
+                      </span>
+                      <div className="receipt-mini-chip-row">
+                        {RECEIPT_PACKAGING_OPTIONS.map((opt) => {
+                          const active = item.kemasanPreset === opt.label;
+                          return (
+                            <button
+                              key={opt.label}
+                              type="button"
+                              className={`receipt-mini-chip ${active ? 'active' : ''}`}
+                              aria-pressed={active}
+                              onClick={() =>
+                                updateItem(item.id, (prev) => ({
+                                  ...prev,
+                                  kemasanPreset: opt.label as ReceiptPackagingLabel,
+                                  isiPerKemasanPcs:
+                                    opt.label === 'Eceran (1 pcs)'
+                                      ? 1
+                                      : prev.isiPerKemasanPcs === 1 || RECEIPT_PACKAGING_OPTIONS.some((p) => p.defaultSize === prev.isiPerKemasanPcs)
+                                        ? opt.defaultSize
+                                        : prev.isiPerKemasanPcs,
+                                  needsPackSizeCheck: opt.label === 'Eceran (1 pcs)' ? false : prev.needsPackSizeCheck,
+                                }))
+                              }
+                            >
+                              <DuotonePackIcon packType={opt.unit} size={14} active={active} />
+                              <span>{opt.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Jumlah & Isi per Kemasan */}
+                    <div className="form-row-pair">
+                      <div className="field-group">
+                        <label htmlFor={`rcpt-qty-${item.id}`} className="field-label" style={{ fontSize: '12px' }}>
+                          Jumlah Kemasan Dibeli
+                        </label>
+                        <OdometerStepper
+                          id={`rcpt-qty-${item.id}`}
+                          value={item.jumlahKemasanDibeli}
+                          min={1}
+                          allowEmpty={false}
+                          ariaLabel={`Jumlah kemasan dibeli baris ${idx + 1}`}
+                          decrementAriaLabel="Kurangi jumlah kemasan"
+                          incrementAriaLabel="Tambah jumlah kemasan"
+                          onChange={(val) =>
+                            updateItem(item.id, (prev) => ({
+                              ...prev,
+                              jumlahKemasanDibeli: Math.max(1, val ?? 1),
+                            }))
+                          }
+                        />
+                      </div>
+
+                      <div className={`field-group ${item.needsPackSizeCheck ? 'receipt-field-attention' : ''}`}>
+                        <label htmlFor={`rcpt-isi-${item.id}`} className="field-label" style={{ fontSize: '12px' }}>
+                          Isi per Kemasan (pcs)
+                        </label>
+                        {item.kemasanPreset === 'Eceran (1 pcs)' ? (
+                          <div id={`rcpt-isi-${item.id}`} className="receipt-readonly-price tabular-nums">
+                            1 pcs (Eceran)
+                          </div>
+                        ) : (
+                          <OdometerStepper
+                            id={`rcpt-isi-${item.id}`}
+                            value={isi}
+                            min={1}
+                            allowEmpty={false}
+                            ariaLabel={`Isi per kemasan pcs baris ${idx + 1}`}
+                            decrementAriaLabel="Kurangi isi per kemasan"
+                            incrementAriaLabel="Tambah isi per kemasan"
+                            onChange={(val) =>
+                              updateItem(item.id, (prev) => ({
+                                ...prev,
+                                isiPerKemasanPcs: Math.max(1, val ?? 1),
+                                needsPackSizeCheck: false,
+                              }))
+                            }
+                          />
+                        )}
+                        {item.needsPackSizeCheck && (
+                          <span className="receipt-attention-note">
+                            Isi kemasan tidak tertulis di nota — cek angka ini
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Modal Kemasan & Harga Jual */}
+                    <div className="form-row-pair">
+                      <div className="field-group">
+                        <label htmlFor={`rcpt-cost-${item.id}`} className="field-label" style={{ fontSize: '12px' }}>
+                          Modal/{packLabel} (Rp)
+                        </label>
+                        <CurrencyInput
+                          id={`rcpt-cost-${item.id}`}
+                          disabled={item.isCostUnknown}
+                          value={!item.isCostUnknown && item.modalPerKemasan ? String(item.modalPerKemasan) : ''}
+                          placeholder={item.isCostUnknown ? 'Belum diketahui' : 'Contoh: 72.000'}
+                          prefix={item.isCostUnknown ? '' : 'Rp '}
+                          className="field-input tabular-nums"
+                          onValueChange={(raw) => {
+                            const val = Number(raw.replace(/\D/g, '')) || 0;
+                            updateItem(item.id, (prev) => ({
+                              ...prev,
+                              modalPerKemasan: val > 0 ? val : null,
+                            }));
+                          }}
+                        />
+                      </div>
+
+                      {item.mode === 'NEW_PRODUCT' ? (
+                        <div className={`field-group ${needsSellingPrice ? 'receipt-field-required' : ''}`}>
+                          <label htmlFor={`rcpt-sell-${item.id}`} className="field-label" style={{ fontSize: '12px' }}>
+                            Harga Jual (Rp/pcs) *
+                          </label>
+                          <CurrencyInput
+                            id={`rcpt-sell-${item.id}`}
+                            value={item.hargaJualPerPcs ? String(item.hargaJualPerPcs) : ''}
+                            placeholder="Wajib isi kasir"
+                            prefix="Rp "
+                            className="field-input tabular-nums"
+                            onValueChange={(raw) => {
+                              const val = Number(raw.replace(/\D/g, '')) || 0;
+                              updateItem(item.id, (prev) => ({
+                                ...prev,
+                                hargaJualPerPcs: val > 0 ? val : null,
+                              }));
+                            }}
+                          />
+                          {needsSellingPrice && (
+                            <span className="receipt-required-hint">Isi harga jual eceran</span>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="field-group">
+                          <span className="field-label" style={{ fontSize: '12px' }}>
+                            Harga Jual Katalog
+                          </span>
+                          <div className="receipt-readonly-price tabular-nums">
+                            Rp {fmtId(item.hargaJualPerPcs || 0)}/pcs
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="receipt-cost-unknown-row">
+                      <label className="receipt-checkbox-label">
+                        <input
+                          type="checkbox"
+                          checked={item.isCostUnknown}
+                          onChange={(e) =>
+                            updateItem(item.id, (prev) => ({
+                              ...prev,
+                              isCostUnknown: e.target.checked,
+                            }))
+                          }
+                        />
+                        <span>Modal belum diketahui</span>
+                      </label>
+                      {!item.isCostUnknown && item.modalPerKemasan && item.modalPerKemasan > 0 && (
+                        <span className="tabular-nums receipt-subtotal-chip">
+                          Subtotal: Rp {fmtId(Math.max(1, item.jumlahKemasanDibeli) * item.modalPerKemasan)}
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Preview Stok + Modal per pcs + Estimasi Untung */}
+                    <div className="new-prod-emerald-preview" style={{ margin: 0 }}>
+                      <div className="new-prod-emerald-headline tabular-nums">
+                        {item.jumlahKemasanDibeli} {packLabel} × {isi} pcs = +{fmtId(totalPcsItem)} pcs masuk stok
+                      </div>
+                      <div className="new-prod-emerald-row">
+                        <span style={{ color: 'var(--muted)' }}>Modal per pcs</span>
+                        <strong>
+                          {unitCostCalc.modalPerPcs === null
+                            ? (item.isCostUnknown ? 'Modal belum diketahui' : 'Isi modal kemasan')
+                            : `Rp ${fmtId(unitCostCalc.modalPerPcs)}/pcs`}
+                        </strong>
+                      </div>
+                      <div className="new-prod-emerald-row">
+                        <span style={{ color: 'var(--muted)' }}>Estimasi untung</span>
+                        <strong
+                          style={{
+                            color:
+                              unitCostCalc.unitProfit === null
+                                ? 'var(--muted)'
+                                : unitCostCalc.unitProfit >= 0
+                                  ? 'var(--green)'
+                                  : 'var(--red)',
+                          }}
+                        >
+                          {unitCostCalc.unitProfit !== null
+                            ? `${unitCostCalc.unitProfit >= 0 ? '+' : '-'}Rp ${fmtId(Math.abs(unitCostCalc.unitProfit))}/pcs`
+                            : 'Lengkapi harga jual & modal'}
+                        </strong>
+                      </div>
+                    </div>
+
+                    {/* Diskon Hari Tertentu Opsional untuk Produk Baru */}
+                    {item.mode === 'NEW_PRODUCT' && (
+                      <div className="receipt-discount-box">
+                        <span className="field-label" style={{ fontSize: '12px', display: 'block', marginBottom: '6px' }}>
+                          Diskon Hari Tertentu (Opsional)
+                        </span>
+                        <div className="form-row-pair discount-pair">
+                          <select
+                            aria-label={`Hari diskon ${item.namaProduk || idx + 1}`}
+                            className="field-input"
+                            value={item.discountDay ?? ''}
+                            onChange={(e) => {
+                              const day = (e.target.value || null) as ReceiptWeekday | null;
+                              updateItem(item.id, (prev) => ({
+                                ...prev,
+                                discountDay: day,
+                                discountPerUnit: day ? prev.discountPerUnit : null,
+                              }));
+                            }}
+                          >
+                            <option value="">Tanpa diskon</option>
+                            {WEEKDAYS.map((day) => (
+                              <option key={day} value={day}>Setiap {day}</option>
+                            ))}
+                          </select>
+                          <CurrencyInput
+                            ariaLabel={`Potongan diskon Rp/pcs ${item.namaProduk || idx + 1}`}
+                            disabled={!item.discountDay}
+                            value={item.discountPerUnit ? String(item.discountPerUnit) : ''}
+                            placeholder={item.discountDay ? 'Potongan Rp/pcs' : 'Pilih hari dulu'}
+                            className="field-input tabular-nums"
+                            onValueChange={(raw) => {
+                              const val = Number(raw.replace(/\D/g, '')) || 0;
+                              updateItem(item.id, (prev) => ({
+                                ...prev,
+                                discountPerUnit: val > 0 ? val : null,
+                              }));
+                            }}
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
+
+              <button
+                type="button"
+                className="btn btn-paper receipt-add-row-btn"
+                onClick={() =>
+                  setDraft((prev) =>
+                    prev
+                      ? { ...prev, items: [...prev.items, createBlankReceiptDraftItem(prev.items.length)] }
+                      : prev,
+                  )
+                }
+              >
+                <Plus size={16} aria-hidden="true" />
+                <span>Tambah Item Manual</span>
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    </ResponsiveSheet>
+  );
+}

@@ -1,5 +1,5 @@
 import { lazy, Suspense, type Dispatch, type ReactNode, type SetStateAction } from 'react';
-import { CheckSquare, ChevronDown, Pencil, Plus, SlidersHorizontal, Square } from 'lucide-react';
+import { CheckSquare, ChevronDown, Pencil, Plus, ReceiptText, SlidersHorizontal, Square } from 'lucide-react';
 import { ExpandableSearch } from '@/components/ExpandableSearch';
 import { SwipeableItemCard } from '@/components/SwipeableItemCard';
 import { TemporalHeadlineBar } from '@/components/TemporalHeadlineBar';
@@ -93,6 +93,7 @@ export interface CatatScreenProps {
   setShowPackPickerSheet: Dispatch<SetStateAction<boolean>>;
   setDetailModal: Dispatch<SetStateAction<DetailModalState | null>>;
   openAddProductModal: () => void;
+  onOpenReceiptScanner?: () => void;
   handleLoadSampleData: () => Promise<void> | void;
   handleCatatTemporalChange: (nextIso: string | null) => void;
   handleOpenProductCard: (prod: ProductItem) => void;
@@ -143,6 +144,7 @@ export function CatatScreen({
   setShowPackPickerSheet,
   setDetailModal,
   openAddProductModal,
+  onOpenReceiptScanner,
   handleLoadSampleData,
   handleCatatTemporalChange,
   handleOpenProductCard,
@@ -179,17 +181,30 @@ export function CatatScreen({
             liveNowIso={liveClockIso}
           />
 
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', gap: '8px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', gap: '8px', flexWrap: 'wrap' }}>
             <h2 style={{ fontSize: '16px', fontWeight: 700, margin: 0 }}>Pilih barang ({activeCatalogList.length})</h2>
-            <button
-              type="button"
-              className="btn btn-paper"
-              onClick={openAddProductModal}
-              style={{ minHeight: '44px', fontSize: '12px', padding: '6px 12px', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
-            >
-              <Plus size={14} />
-              <span>Produk Baru</span>
-            </button>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+              {onOpenReceiptScanner && (
+                <button
+                  type="button"
+                  className="btn btn-paper"
+                  onClick={onOpenReceiptScanner}
+                  style={{ minHeight: '44px', fontSize: '12px', padding: '6px 12px', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+                >
+                  <ReceiptText size={14} aria-hidden="true" />
+                  <span>Baca Nota</span>
+                </button>
+              )}
+              <button
+                type="button"
+                className="btn btn-paper"
+                onClick={openAddProductModal}
+                style={{ minHeight: '44px', fontSize: '12px', padding: '6px 12px', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+              >
+                <Plus size={14} />
+                <span>Produk Baru</span>
+              </button>
+            </div>
           </div>
 
           {/* Compact Utility Bar: ExpandableSearch + Badge Filter + Multi-select */}

@@ -7,6 +7,8 @@ import type { calculateCartRetailSummary } from '@/engine/v1/purchase-preview';
 import type { ProductCategory } from '@/storage/types';
 import type { StoreFinancialSummary } from '@/engine/v1/engineBridge';
 import type { DepositRecord, TokoSakalaPayload } from '@/storage';
+import type { ReceiptImageDraft, ReceiptRotationDeg } from '@/utils/receiptImageOptimizer';
+import type { ReceiptProcessResult } from '@/utils/receiptPipeline';
 import type {
   ConfirmActionSheetState,
   DetailModalState,
@@ -126,6 +128,17 @@ export interface AppModalsProps {
   requestArchiveProducts: (productIds: string[], label?: string) => void;
   requestReactivateProducts: (productIds: string[], label?: string) => void;
   requestRemoveProducts: (productIds: string[], label?: string) => void;
+  receiptPackSizeCheck?: boolean;
+  setReceiptPackSizeCheck?: Dispatch<SetStateAction<boolean>>;
+  receiptSingleImageDraft?: ReceiptImageDraft | null;
+  receiptSingleSourceMoney?: 'SETORAN' | 'PRIBADI' | null;
+  setReceiptSingleSourceMoney?: Dispatch<SetStateAction<'SETORAN' | 'PRIBADI' | null>>;
+  receiptSingleMeta?: { supplierName: string; receiptDateKey: string } | null;
+  onDiscardSingleReceiptImage?: () => void;
+  onReprocessSingleReceiptImage?: (nextOpts: { rotationDeg: ReceiptRotationDeg; grayscale: boolean }) => Promise<void> | void;
+  receiptSingleReprocessing?: boolean;
+  onReceiptScanInAddProduct?: (result: ReceiptProcessResult) => void;
+  onCloseAddProductModal?: () => void;
 
   // Quick Restok Sheet
   showQuickRestokModal: boolean;

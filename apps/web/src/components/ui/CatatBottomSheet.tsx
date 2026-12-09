@@ -82,6 +82,7 @@ export interface CatatBottomSheetProps {
   }) => Promise<boolean>;
   onOpenFullShoppingCart: () => void;
   onOpenAddProduct: () => void;
+  onOpenReceiptScanner?: () => void;
 }
 
 const EXPENSE_PRESETS = [
@@ -133,6 +134,7 @@ export function CatatBottomSheet({
   onSaveOwnerWithdrawal,
   onOpenFullShoppingCart,
   onOpenAddProduct,
+  onOpenReceiptScanner,
 }: CatatBottomSheetProps) {
   const [mode, setMode] = useState<CatatSheetMode>(initialMode);
   const [amountStr, setAmountStr] = useState('');
@@ -666,27 +668,49 @@ export function CatatBottomSheet({
                   </div>
                 )}
 
-                {/* Full-width Picker: Belanja -> Shopping Cart, Rusak -> SearchableCombobox */}
+                {/* Full-width Picker: Belanja -> Shopping Cart (+ Baca Nota), Rusak -> SearchableCombobox */}
                 {mode === 'BELANJA' ? (
-                  <button
-                    type="button"
-                    className="catat-all-categories-pill"
-                    onClick={() => {
-                      onOpenChange(false);
-                      onOpenFullShoppingCart();
-                    }}
-                  >
-                    <span className="catat-all-cat-left">
-                      <span className="catat-all-cat-icon">
-                        <CategorySemanticIcon category="Semua" size={17} />
+                  <>
+                    {onOpenReceiptScanner && (
+                      <button
+                        type="button"
+                        className="catat-all-categories-pill receipt-catat-trigger"
+                        onClick={() => {
+                          onOpenChange(false);
+                          onOpenReceiptScanner();
+                        }}
+                      >
+                        <span className="catat-all-cat-left">
+                          <span className="catat-all-cat-icon">
+                            <Receipt size={17} aria-hidden="true" />
+                          </span>
+                          <span>Baca Nota / Struk (Foto atau Teks WA)</span>
+                        </span>
+                        <span className="catat-all-cat-right">
+                          <ChevronRight size={16} />
+                        </span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="catat-all-categories-pill"
+                      onClick={() => {
+                        onOpenChange(false);
+                        onOpenFullShoppingCart();
+                      }}
+                    >
+                      <span className="catat-all-cat-left">
+                        <span className="catat-all-cat-icon">
+                          <CategorySemanticIcon category="Semua" size={17} />
+                        </span>
+                        <span>Semua kategori &amp; keranjang banyak</span>
                       </span>
-                      <span>Semua kategori &amp; keranjang banyak</span>
-                    </span>
-                    <span className="catat-all-cat-right">
-                      <span className="catat-count-badge tabular-nums">{catalog.length}</span>
-                      <ChevronRight size={16} />
-                    </span>
-                  </button>
+                      <span className="catat-all-cat-right">
+                        <span className="catat-count-badge tabular-nums">{catalog.length}</span>
+                        <ChevronRight size={16} />
+                      </span>
+                    </button>
+                  </>
                 ) : (
                   catalog.length > 0 && (
                     <SearchableCombobox

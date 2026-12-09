@@ -1,4 +1,5 @@
 import { LedgerEventSchema } from "@/domain/eventMapper";
+import type { ReceiptOcrRawResponse } from "@/utils/receiptParser";
 import {
   ApiError,
   apiRequest,
@@ -118,3 +119,18 @@ export async function checkApiReady(): Promise<boolean> {
   try { const result = await request<{ok:boolean}>("/api/ready"); return result.ok; }
   catch { return false; }
 }
+
+export type ServerReceiptOcrPayload =
+  | { mode: "image"; mimeType: "image/webp" | "image/jpeg" | "image/png"; imageBase64: string }
+  | { mode: "text"; text: string };
+
+export async function scanReceiptViaServer(
+  payload: ServerReceiptOcrPayload,
+): Promise<ReceiptOcrRawResponse> {
+  return request<ReceiptOcrRawResponse>("/api/receipt-ocr", {
+    method: "POST",
+    body: JSON.stringify(payload),
+    timeoutMs: 35_000,
+  });
+}
+

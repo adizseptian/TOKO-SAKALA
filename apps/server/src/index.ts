@@ -6,8 +6,13 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { extname, resolve, sep } from "node:path";
 import { brotliCompressSync, constants as zlibConstants, gzipSync } from "node:zlib";
 import { neon } from "@neondatabase/serverless";
-import { BatchInputSchema, EventInputSchema } from "./contracts.js";
+import { BatchInputSchema, EventInputSchema, ReceiptOcrRequestSchema } from "./contracts.js";
 import { InMemoryLedgerStore } from "./inMemoryLedger.js";
+import {
+  ReceiptOcrUpstreamError,
+  analyzeReceiptWithGemini,
+  checkReceiptOcrRateLimit,
+} from "./receiptOcr.js";
 import {
   SESSION_TTL_SECONDS,
   createSessionToken,
@@ -21,6 +26,7 @@ const STORE_KEY = "toko-sakala-main";
 const WEB_ROOT = resolve(process.cwd(), "dist/web");
 const MAX_SINGLE_BODY_BYTES = 128_000;
 const MAX_BATCH_BODY_BYTES = 512_000;
+const MAX_RECEIPT_OCR_BODY_BYTES = 1_650_000;
 const SECURITY_HEADERS = {
   "x-content-type-options": "nosniff",
   "referrer-policy": "no-referrer",
@@ -405,6 +411,68 @@ async function handleEvents(request: IncomingMessage, res: ServerResponse, url: 
   }
 }
 
+async function handleReceiptOcr(request: IncomingMessage, res: ServerResponse): Promise<void> {
+  if (request.method !== "POST") {
+    return json(res, 405, { ok: false, error: "METHOD_NOT_ALLOWED" }, { allow: "POST" });
+  }
+  const { secret } = getEffectiveOwnerSecret();
+  if (!isOwnerSessionValid(request, secret)) {
+    return json(res, 401, { ok: false, error: "OWNER_SESSION_REQUIRED" });
+  }
+
+  const forwardedFor = request.headers["x-forwarded-for"];
+  const clientIp = (Array.isArray(forwardedFor) ? forwardedFor[0] : forwardedFor)?.split(",")[0]?.trim()
+    || request.socket?.remoteAddress
+    || "owner";
+  const rate = checkReceiptOcrRateLimit(clientIp);
+  if (!rate.allowed) {
+    return json(
+      res,
+      429,
+      {
+        ok: false,
+        error: "RATE_LIMIT_EXCEEDED",
+        message: "Terlalu sering scan dalam waktu singkat. Memakai pembaca lokal perangkat.",
+        fallbackAvailable: true,
+      },
+      rate.retryAfterSec ? { "retry-after": String(rate.retryAfterSec) } : {},
+    );
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = await readJsonBody(request, MAX_RECEIPT_OCR_BODY_BYTES);
+  } catch (error) {
+    const code = error instanceof Error ? error.message : "INVALID_JSON";
+    return json(res, code === "PAYLOAD_TOO_LARGE" ? 413 : 400, { ok: false, error: code });
+  }
+
+  const checked = ReceiptOcrRequestSchema.safeParse(parsed);
+  if (!checked.success) {
+    return json(res, 422, { ok: false, error: "VALIDATION_FAILED", details: checked.error.flatten() });
+  }
+
+  try {
+    const result = await analyzeReceiptWithGemini(checked.data);
+    return json(res, 200, { ok: true, ...result });
+  } catch (error) {
+    if (error instanceof ReceiptOcrUpstreamError) {
+      return json(res, error.status, {
+        ok: false,
+        error: error.code,
+        message: error.message,
+        fallbackAvailable: true,
+      });
+    }
+    return json(res, 502, {
+      ok: false,
+      error: "OCR_UNAVAILABLE",
+      message: "Layanan AI nota sedang tidak dapat dihubungi.",
+      fallbackAvailable: true,
+    });
+  }
+}
+
 const MIME_TYPES: Record<string, string> = {
   ".css": "text/css; charset=utf-8",
   ".html": "text/html; charset=utf-8",
@@ -600,6 +668,10 @@ async function route(request: IncomingMessage, res: ServerResponse): Promise<voi
   if (url.pathname === "/api/v1/events") {
     if (!originAllowed(request, url)) return json(res, 403, { ok: false, error: "ORIGIN_NOT_ALLOWED" });
     return handleEvents(request, res, url);
+  }
+  if (url.pathname === "/api/receipt-ocr") {
+    if (!originAllowed(request, url)) return json(res, 403, { ok: false, error: "ORIGIN_NOT_ALLOWED" });
+    return handleReceiptOcr(request, res);
   }
   if (url.pathname.startsWith("/api/")) return json(res, 404, { ok: false, error: "NOT_FOUND" });
 

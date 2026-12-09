@@ -19,7 +19,7 @@ import {
   FileDown, Printer, Pencil, Coins,
   Boxes,
   CheckSquare, Square,
-  AlertCircle, BarChart3, ClipboardCheck, Home, LayoutGrid, Receipt, RefreshCw, Search, ShoppingBag
+  AlertCircle, BarChart3, ClipboardCheck, Home, LayoutGrid, Receipt, ReceiptText, RefreshCw, Search, ShoppingBag
 } from 'lucide-react';
 import { readEvents, appendEventsBatch, toLedgerEvent, checkOwnerSessionStatus, createOwnerSession, endOwnerSession, ApiError, type ApiEvent } from '@/api/client';
 import { classifyTransactionRecovery, type PendingTransactionEvent } from '@/api/transactionRecovery';
@@ -69,6 +69,9 @@ const CatatBottomSheet = lazy(() =>
 );
 const DepositReceiptSheet = lazy(() =>
   import('@/components/ui/DepositReceiptSheet').then((m) => ({ default: m.DepositReceiptSheet }))
+);
+const ReceiptReviewSheet = lazy(() =>
+  import('@/components/ui/ReceiptReviewSheet').then((m) => ({ default: m.ReceiptReviewSheet }))
 );
 const ExportReportSheet = lazy(() =>
   import('@/components/ui/ExportReportSheet').then((m) => ({ default: m.ExportReportSheet }))
@@ -140,6 +143,22 @@ import { calculatePurchasePreview, calculateCartRetailSummary } from '@/engine/v
 import { type ProductCategory } from '@/storage/types';
 import { toLocalDateKey, yesterdayLocalDateKey, parseLocalDateKey, localDateKeyToIso } from '@/utils/localDate';
 import { buildNormalizedUnitString, extractPackUnitLabel, formatCatalogUnitDisplay } from '@/utils/catalogUnits';
+import {
+  cleanupReceiptDraft,
+  type ReceiptImageDraft,
+  type ReceiptRotationDeg,
+} from '@/utils/receiptImageOptimizer';
+import {
+  RECEIPT_PACKAGING_OPTIONS,
+  createBlankReceiptDraftItem,
+  getDefaultEmojiForCategory,
+  type ReceiptReviewDraft,
+  type ReceiptSaveResult,
+} from '@/utils/receiptParser';
+import {
+  processReceiptImageSource,
+  type ReceiptProcessResult,
+} from '@/utils/receiptPipeline';
 import {
   runStoreFinancialEngine,
   calculatePeriodSummary,
@@ -495,6 +514,14 @@ function correctionHistoryValue(json: string, targetType: string): string {
   const [newProdDiscountDay, setNewProdDiscountDay] = useState<'Senin' | 'Selasa' | 'Rabu' | 'Kamis' | 'Jumat' | 'Sabtu' | 'Minggu' | null>(null);
   const [newProdDiscountPerUnit, setNewProdDiscountPerUnit] = useState<string>('');
   const [newProdInitialStock, setNewProdInitialStock] = useState<string>('');
+  const [receiptPackSizeCheck, setReceiptPackSizeCheck] = useState<boolean>(false);
+  const [receiptSingleImageDraft, setReceiptSingleImageDraft] = useState<ReceiptImageDraft | null>(null);
+  const [receiptSingleSourceMoney, setReceiptSingleSourceMoney] = useState<'SETORAN' | 'PRIBADI' | null>(null);
+  const [receiptSingleMeta, setReceiptSingleMeta] = useState<{ supplierName: string; receiptDateKey: string } | null>(null);
+  const [receiptSingleReprocessing, setReceiptSingleReprocessing] = useState<boolean>(false);
+  const [showReceiptReviewSheet, setShowReceiptReviewSheet] = useState<boolean>(false);
+  const [receiptReviewInitialDraft, setReceiptReviewInitialDraft] = useState<ReceiptReviewDraft | null>(null);
+  const [receiptReviewImageDraft, setReceiptReviewImageDraft] = useState<ReceiptImageDraft | null>(null);
   const [barangCategory, setBarangCategory] = useState<string>('Semua');
   const [katalogSearch, setKatalogSearch] = useState<string>('');
   const deferredKatalogSearch = useDeferredValue(katalogSearch);
@@ -721,6 +748,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
   const [mountedLazySheets, setMountedLazySheets] = useState({
     catat: false,
     receipt: false,
+    receiptReview: false,
     exportSheet: false,
     pack: false,
     katalogFilter: false,
@@ -813,6 +841,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
       void import('@/components/DepositCyclesView');
       void import('@/screens/BiayaScreen');
       void import('@/components/SetoranCausalPanel');
+      void import('@/components/ui/ReceiptReviewSheet');
       void import('@/storage/sampleData');
     };
     if (typeof window !== 'undefined') {
@@ -2051,6 +2080,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
   };
 
   const resetProductModalFields = () => {
+    cleanupReceiptDraft(receiptSingleImageDraft);
     setEditingProductId(null);
     setNewProdName('');
     setNewProdCategory('Makanan');
@@ -2065,6 +2095,15 @@ function correctionHistoryValue(json: string, targetType: string): string {
     setNewProdDiscountDay(null);
     setNewProdDiscountPerUnit('');
     setNewProdInitialStock('');
+    setReceiptPackSizeCheck(false);
+    setReceiptSingleImageDraft(null);
+    setReceiptSingleSourceMoney(null);
+    setReceiptSingleMeta(null);
+  };
+
+  const closeAddProductModal = () => {
+    resetProductModalFields();
+    setShowAddProductModal(false);
   };
 
   const openAddProductModal = () => {
@@ -2072,7 +2111,125 @@ function correctionHistoryValue(json: string, targetType: string): string {
     setShowAddProductModal(true);
   };
 
+  const openReceiptScanner = () => {
+    cleanupReceiptDraft(receiptReviewImageDraft);
+    setReceiptReviewImageDraft(null);
+    setReceiptReviewInitialDraft(null);
+    setShowReceiptReviewSheet(true);
+  };
+
+  const handleDiscardSingleReceiptImage = () => {
+    cleanupReceiptDraft(receiptSingleImageDraft);
+    setReceiptSingleImageDraft(null);
+    setReceiptSingleReprocessing(false);
+    showToast('Foto sementara dibuang dari memori.');
+  };
+
+  const handleReprocessSingleReceiptImage = async (nextOpts: {
+    rotationDeg: ReceiptRotationDeg;
+    grayscale: boolean;
+  }) => {
+    if (!receiptSingleImageDraft?.sourceBlob || receiptSingleReprocessing) return;
+    const sourceBlob = receiptSingleImageDraft.sourceBlob;
+    setReceiptSingleReprocessing(true);
+    try {
+      const result = await processReceiptImageSource(sourceBlob, catalogList, undefined, nextOpts);
+      handleReceiptScanInAddProduct(result);
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Gagal memproses ulang foto nota.');
+    } finally {
+      setReceiptSingleReprocessing(false);
+    }
+  };
+
+  const handleReceiptScanInAddProduct = (result: ReceiptProcessResult) => {
+    if (result.draft.items.length === 1 && result.draft.items[0].mode === 'NEW_PRODUCT') {
+      const item = result.draft.items[0];
+      const packOpt =
+        RECEIPT_PACKAGING_OPTIONS.find((opt) => opt.label === item.kemasanPreset) ??
+        RECEIPT_PACKAGING_OPTIONS[0];
+      if (receiptSingleImageDraft && receiptSingleImageDraft.id !== result.imageDraft?.id) {
+        cleanupReceiptDraft(receiptSingleImageDraft);
+      }
+      setNewProdName(item.namaProduk);
+      setNewProdCategory(item.kategori);
+      setNewProdIcon(item.ikonEmoji || getDefaultEmojiForCategory(item.kategori));
+      setNewProdPreset(item.kemasanPreset);
+      setNewProdUnit(packOpt.unit);
+      setNewProdPackSize(Math.max(1, item.isiPerKemasanPcs));
+      setNewProdPurchasePacks(Math.max(1, item.jumlahKemasanDibeli));
+      setNewProdIsCostUnknown(item.isCostUnknown || !item.modalPerKemasan);
+      setNewProdCostPerPack(item.modalPerKemasan && item.modalPerKemasan > 0 ? String(item.modalPerKemasan) : '');
+      setNewProdSellingPrice('');
+      setReceiptPackSizeCheck(item.needsPackSizeCheck);
+      setReceiptSingleMeta({
+        supplierName: result.draft.supplierName,
+        receiptDateKey: result.draft.receiptDateKey,
+      });
+      setReceiptSingleImageDraft(result.imageDraft);
+      setReceiptSingleSourceMoney(null);
+      showToast(`${result.statusMessage} Lengkapi Harga Jual (Rp/pcs) *.`);
+      return;
+    }
+
+    // Multiple items, catalog restock match, or zero parsed lines -> route to consolidated ReceiptReviewSheet
+    cleanupReceiptDraft(receiptSingleImageDraft);
+    setReceiptSingleImageDraft(null);
+    setReceiptSingleMeta(null);
+    setReceiptSingleSourceMoney(null);
+    setReceiptPackSizeCheck(false);
+    setShowAddProductModal(false);
+
+    if (receiptReviewImageDraft && receiptReviewImageDraft.id !== result.imageDraft?.id) {
+      cleanupReceiptDraft(receiptReviewImageDraft);
+    }
+    const nextDraft: ReceiptReviewDraft =
+      result.draft.items.length > 0
+        ? result.draft
+        : { ...result.draft, items: [createBlankReceiptDraftItem(0)] };
+    setReceiptReviewInitialDraft(nextDraft);
+    setReceiptReviewImageDraft(result.imageDraft);
+    setShowReceiptReviewSheet(true);
+    showToast(result.statusMessage);
+  };
+
+  const handleSaveReceiptBatch = async (
+    result: ReceiptSaveResult,
+    draft: ReceiptReviewDraft,
+  ): Promise<boolean> => {
+    const todayKey = toLocalDateKey();
+    const safeDateKey = draft.receiptDateKey && draft.receiptDateKey <= todayKey
+      ? draft.receiptDateKey
+      : todayKey;
+    const referenceIso =
+      result.nextPayload.stockMovements[0]?.occurredAt ||
+      (safeDateKey === todayKey
+        ? new Date().toISOString()
+        : new Date(`${safeDateKey}T12:00:00`).toISOString());
+
+    if (findClosedPeriodForDate(docPayload.closedPeriods, referenceIso)) {
+      showToast('Tanggal nota berada di periode yang sudah ditutup. Pilih tanggal lain.');
+      return false;
+    }
+
+    const labelSummary = `${result.purchasesCount} item nota tersimpan (+${result.totalPiecesAdded} pcs)`;
+    const ok = await executeSaveTransaction(result.nextPayload, labelSummary);
+    if (ok) {
+      cleanupReceiptDraft(receiptReviewImageDraft);
+      setReceiptReviewImageDraft(null);
+      setReceiptReviewInitialDraft(null);
+      showToast(labelSummary);
+    }
+    return ok;
+  };
+
   const openEditProductModal = (prod: ProductItem) => {
+    cleanupReceiptDraft(receiptSingleImageDraft);
+    setReceiptPackSizeCheck(false);
+    setReceiptSingleImageDraft(null);
+    setReceiptSingleSourceMoney(null);
+    setReceiptSingleMeta(null);
+    setReceiptSingleReprocessing(false);
     setEditingProductId(prod.id);
     setNewProdName(prod.name);
     setNewProdCategory(prod.category);
@@ -2176,27 +2333,84 @@ function correctionHistoryValue(json: string, targetType: string): string {
       discountPerUnit: newProdDiscountDay ? discountAmount : null,
     };
 
+    const isReceiptPurchaseSave = Boolean(receiptSingleMeta && !editingProductId && totalUnitsFromPacks > 0);
+    const todayKey = toLocalDateKey();
+    const receiptDateKey =
+      receiptSingleMeta?.receiptDateKey && receiptSingleMeta.receiptDateKey <= todayKey
+        ? receiptSingleMeta.receiptDateKey
+        : todayKey;
+    const receiptOccurredAt =
+      receiptDateKey === todayKey
+        ? new Date().toISOString()
+        : new Date(`${receiptDateKey}T12:00:00`).toISOString();
+
+    if (isReceiptPurchaseSave) {
+      if (findClosedPeriodForDate(docPayload.closedPeriods, receiptOccurredAt)) {
+        showToast('Tanggal nota berada di periode yang sudah ditutup.');
+        return;
+      }
+      if (!newProdIsCostUnknown && costPerPack !== null && costPerPack > 0 && !receiptSingleSourceMoney) {
+        showToast('Pilih sumber uang belanja dulu: Uang Laci Kasir atau Modal Luar Laci.');
+        return;
+      }
+    }
+
     const nextProducts = editingProductId
       ? (docPayload.products || []).some((p) => p.id === editingProductId)
         ? (docPayload.products || []).map((p) => (p.id === editingProductId ? savedProduct : p))
         : [...(docPayload.products || []), savedProduct]
       : [...(docPayload.products || []), savedProduct];
 
-    const openingMovement: StockMovementRecord[] = initialStockUnits > 0
-      ? [{
-          id: `mov-init-${savedProduct.id}-${Date.now()}`,
-          occurredAt: new Date().toISOString(),
+    let openingPurchases: PurchaseRecord[] = [];
+    let openingMovement: StockMovementRecord[] = [];
+
+    if (isReceiptPurchaseSave) {
+      const supplierSuffix = receiptSingleMeta?.supplierName ? ` · ${receiptSingleMeta.supplierName}` : '';
+      const unitDesc = newProdPreset === 'Eceran (1 pcs)' || packSize === 1
+        ? 'pcs'
+        : `${newProdUnit || newProdPreset} (@${packSize} pcs)`;
+      const knownTotalCost = !newProdIsCostUnknown && costPerPack !== null && costPerPack > 0
+        ? Math.max(1, newProdPurchasePacks) * costPerPack
+        : 0;
+      if (knownTotalCost > 0 && receiptSingleSourceMoney) {
+        openingPurchases = [{
+          id: `purch-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+          occurredAt: receiptOccurredAt,
           productId: savedProduct.id,
-          type: 'CHECK_ADJUSTMENT',
-          quantity: initialStockUnits,
-          unit: 'pcs',
-          notes: `Stok awal fisik saat daftar produk: ${initialStockUnits} pcs`,
-        }]
-      : [];
+          packs: Math.max(1, newProdPurchasePacks),
+          unitsPerPack: packSize,
+          totalCost: knownTotalCost,
+          sourceMoney: receiptSingleSourceMoney,
+          ...(receiptSingleMeta?.supplierName ? { receiptRef: receiptSingleMeta.supplierName.slice(0, 60) } : {}),
+        }];
+      }
+      openingMovement = [{
+        id: `mov-rcpt-${savedProduct.id}-${Date.now()}`,
+        occurredAt: receiptOccurredAt,
+        productId: savedProduct.id,
+        type: 'IN_PURCHASE',
+        quantity: totalUnitsFromPacks,
+        unit: 'pcs',
+        notes: knownTotalCost > 0
+          ? `Nota${supplierSuffix}: ${newProdPurchasePacks} ${unitDesc}`
+          : `Nota${supplierSuffix}: ${newProdPurchasePacks} ${unitDesc} (modal belum diketahui)`,
+      }];
+    } else if (initialStockUnits > 0) {
+      openingMovement = [{
+        id: `mov-init-${savedProduct.id}-${Date.now()}`,
+        occurredAt: new Date().toISOString(),
+        productId: savedProduct.id,
+        type: 'CHECK_ADJUSTMENT',
+        quantity: initialStockUnits,
+        unit: 'pcs',
+        notes: `Stok awal fisik saat daftar produk: ${initialStockUnits} pcs`,
+      }];
+    }
 
     const nextPayload: TokoSakalaPayload = {
       ...docPayload,
       products: nextProducts,
+      purchaseRecords: [...openingPurchases, ...(docPayload.purchaseRecords || [])],
       stockMovements: [...openingMovement, ...(docPayload.stockMovements || [])],
     };
 
@@ -2204,6 +2418,8 @@ function correctionHistoryValue(json: string, targetType: string): string {
       nextPayload,
       editingProductId
         ? `Produk ${trimmedName} berhasil diperbarui`
+        : isReceiptPurchaseSave
+        ? `Produk ${trimmedName} & belanja nota (+${totalUnitsFromPacks} pcs) tersimpan`
         : initialStockUnits > 0
         ? `Produk ${trimmedName} & stok awal ${initialStockUnits} pcs tersimpan`
         : `Produk ${trimmedName} berhasil didaftarkan`
@@ -2910,6 +3126,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
     setMountedLazySheets((prev) => {
       const nextCatat = prev.catat || showCatatSheet;
       const nextReceipt = prev.receipt || showReceiptSheet;
+      const nextReceiptReview = prev.receiptReview || showReceiptReviewSheet;
       const nextExportSheet = prev.exportSheet || exportSheetMode !== null;
       const nextPack = prev.pack || showPackPickerSheet;
       const nextKatalogFilter = prev.katalogFilter || showKatalogFilterSheet;
@@ -2921,6 +3138,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
       if (
         nextCatat === prev.catat &&
         nextReceipt === prev.receipt &&
+        nextReceiptReview === prev.receiptReview &&
         nextExportSheet === prev.exportSheet &&
         nextPack === prev.pack &&
         nextKatalogFilter === prev.katalogFilter &&
@@ -2935,6 +3153,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
       return {
         catat: nextCatat,
         receipt: nextReceipt,
+        receiptReview: nextReceiptReview,
         exportSheet: nextExportSheet,
         pack: nextPack,
         katalogFilter: nextKatalogFilter,
@@ -2948,6 +3167,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
   }, [
     showCatatSheet,
     showReceiptSheet,
+    showReceiptReviewSheet,
     exportSheetMode,
     showPackPickerSheet,
     showKatalogFilterSheet,
@@ -4827,17 +5047,28 @@ function correctionHistoryValue(json: string, targetType: string): string {
               contextLabel="Tanggal Nota Belanja"
             />
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', gap: '8px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', gap: '8px', flexWrap: 'wrap' }}>
               <h2 style={{ fontSize: '16px', fontWeight: 700, margin: 0 }}>Pilih barang ({activeCatalogList.length})</h2>
-              <button
-                type="button"
-                className="btn btn-paper"
-                onClick={openAddProductModal}
-                style={{ minHeight: '44px', fontSize: '12px', padding: '6px 12px', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
-              >
-                <Plus size={14} />
-                <span>Produk Baru</span>
-              </button>
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="btn btn-paper"
+                  onClick={openReceiptScanner}
+                  style={{ minHeight: '44px', fontSize: '12px', padding: '6px 12px', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+                >
+                  <ReceiptText size={14} aria-hidden="true" />
+                  <span>Baca Nota</span>
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-paper"
+                  onClick={openAddProductModal}
+                  style={{ minHeight: '44px', fontSize: '12px', padding: '6px 12px', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+                >
+                  <Plus size={14} />
+                  <span>Produk Baru</span>
+                </button>
+              </div>
             </div>
 
             {/* Compact Utility Bar: ExpandableSearch + Badge Filter + Multi-select */}
@@ -7506,6 +7737,17 @@ function correctionHistoryValue(json: string, targetType: string): string {
               requestArchiveProducts={requestArchiveProducts}
               requestReactivateProducts={requestReactivateProducts}
               requestRemoveProducts={requestRemoveProducts}
+              receiptPackSizeCheck={receiptPackSizeCheck}
+              setReceiptPackSizeCheck={setReceiptPackSizeCheck}
+              receiptSingleImageDraft={receiptSingleImageDraft}
+              receiptSingleSourceMoney={receiptSingleSourceMoney}
+              setReceiptSingleSourceMoney={setReceiptSingleSourceMoney}
+              receiptSingleMeta={receiptSingleMeta}
+              onDiscardSingleReceiptImage={handleDiscardSingleReceiptImage}
+              onReprocessSingleReceiptImage={handleReprocessSingleReceiptImage}
+              receiptSingleReprocessing={receiptSingleReprocessing}
+              onReceiptScanInAddProduct={handleReceiptScanInAddProduct}
+              onCloseAddProductModal={closeAddProductModal}
               showQuickRestokModal={showQuickRestokModal}
               setShowQuickRestokModal={setShowQuickRestokModal}
               quickRestokProductId={quickRestokProductId}
@@ -8060,6 +8302,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
                   onSaveOwnerWithdrawal={handleQuickCatatOwnerWithdrawal}
                   onOpenFullShoppingCart={() => navigateToScreen('catat')}
                   onOpenAddProduct={openAddProductModal}
+                  onOpenReceiptScanner={openReceiptScanner}
                 />
               )}
 
@@ -8130,6 +8373,28 @@ function correctionHistoryValue(json: string, targetType: string): string {
                   }}
                   onBrowserPrint={() => window.print()}
                   onShareText={exportSheetMode === 'laporan' ? handleShareReport : undefined}
+                  onToast={showToast}
+                />
+              )}
+
+              {mountedLazySheets.receiptReview && (
+                <ReceiptReviewSheet
+                  open={showReceiptReviewSheet}
+                  onOpenChange={(nextOpen) => {
+                    if (!nextOpen) {
+                      cleanupReceiptDraft(receiptReviewImageDraft);
+                      setReceiptReviewImageDraft(null);
+                      setReceiptReviewInitialDraft(null);
+                    }
+                    setShowReceiptReviewSheet(nextOpen);
+                  }}
+                  initialDraft={receiptReviewInitialDraft}
+                  initialImageDraft={receiptReviewImageDraft}
+                  catalog={catalogList}
+                  currentPayload={docPayload}
+                  canMutate={serverDataLoaded && syncStatus.isOnline}
+                  isSyncing={syncStatus.isSyncing}
+                  onSaveReceipt={handleSaveReceiptBatch}
                   onToast={showToast}
                 />
               )}
