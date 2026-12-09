@@ -1,8 +1,18 @@
 import { GoogleGenAI, ThinkingLevel, Type } from "@google/genai";
 import type { ReceiptOcrRequestInput } from "./contracts.js";
 
-const DEFAULT_RECEIPT_MODELS = ["gemini-4-hydrogen", "gemini-2.5-flash"] as const;
+const DEFAULT_RECEIPT_MODELS = ["gemini-4-hydrogen", "gemini-3.1-flash-lite"] as const;
 const GEMINI_TIMEOUT_MS = 28_000;
+
+export function getThinkingConfigForModel(modelName: string): { thinkingLevel: ThinkingLevel } | undefined {
+  if (modelName === "gemini-3.1-flash-lite") {
+    return { thinkingLevel: ThinkingLevel.MINIMAL };
+  }
+  if (modelName.startsWith("gemini-4-")) {
+    return { thinkingLevel: ThinkingLevel.LOW };
+  }
+  return undefined;
+}
 
 export interface ServerReceiptOcrItem {
   rawName: string;
@@ -161,7 +171,9 @@ export async function analyzeReceiptWithGemini(
         config: {
           abortSignal: AbortSignal.timeout(GEMINI_TIMEOUT_MS),
           systemInstruction: RECEIPT_SYSTEM_INSTRUCTION,
-          thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
+          ...(getThinkingConfigForModel(modelName)
+            ? { thinkingConfig: getThinkingConfigForModel(modelName) }
+            : {}),
           responseMimeType: "application/json",
           responseSchema: {
             type: Type.OBJECT,
@@ -245,8 +257,8 @@ export async function analyzeReceiptWithGemini(
       if (/403|401|PERMISSION_DENIED|API_KEY_INVALID|API key not valid/i.test(msg)) {
         throw new ReceiptOcrUpstreamError(502, "GEMINI_API_KEY_INVALID", "Kunci API Gemini belum aktif atau ditolak.");
       }
-      // On model 404/unsupported or rate limit on one model, try next free-tier model.
-      const isRetryableModel = /404|NOT_FOUND|429|RESOURCE_EXHAUSTED|quota|timeout|AbortError/i.test(msg);
+      // On model 400/404/unsupported, transient 5xx, or rate limit on one model, try next free-tier model.
+      const isRetryableModel = /400|INVALID_ARGUMENT|404|NOT_FOUND|429|RESOURCE_EXHAUSTED|quota|timeout|AbortError|500|502|503|UNAVAILABLE|INTERNAL/i.test(msg);
       if (!isRetryableModel) {
         break;
       }

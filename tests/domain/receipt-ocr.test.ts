@@ -18,10 +18,12 @@ import {
   normalizeReceiptPackaging,
   parseReceiptText,
 } from '@/utils/receiptParser';
+import { ThinkingLevel } from '@google/genai';
 import { ReceiptOcrRequestSchema } from '../../apps/server/src/contracts';
 import {
   analyzeReceiptWithGemini,
   checkReceiptOcrRateLimit,
+  getThinkingConfigForModel,
   ReceiptOcrUpstreamError,
   resetReceiptOcrRateLimitsForTest,
 } from '../../apps/server/src/receiptOcr';
@@ -325,6 +327,13 @@ describe('TOKO SAKALA Baca Nota / Receipt OCR & Parser', () => {
     const blocked = checkReceiptOcrRateLimit('127.0.0.1', 1001);
     expect(blocked.allowed).toBe(false);
     expect(blocked.retryAfterSec).toBeGreaterThan(0);
+
+    expect(getThinkingConfigForModel('gemini-4-hydrogen')).toEqual({
+      thinkingLevel: ThinkingLevel.LOW,
+    });
+    expect(getThinkingConfigForModel('gemini-3.1-flash-lite')).toEqual({
+      thinkingLevel: ThinkingLevel.MINIMAL,
+    });
 
     vi.stubEnv('GEMINI_API_KEY', '');
     await expect(
