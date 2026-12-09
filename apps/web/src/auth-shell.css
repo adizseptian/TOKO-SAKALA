@@ -9,6 +9,7 @@
   --brand-tint-text: #064e3b;
   --cta-accent: #064e3b;
   --cta-fg: #ffffff;
+  --focus-ring: #064e3b;
   --soft-active-bg: #e7f5ef;
   --surface-inset: #e8e2d6;
   --border-hairline: rgba(15, 23, 42, 0.06);
@@ -27,6 +28,7 @@
   --brand-tint-text: #0f4c4c;
   --cta-accent: #0f4c4c;
   --cta-fg: #ffffff;
+  --focus-ring: #0f4c4c;
   --soft-active-bg: #e6f1f1;
   --surface-inset: #ebe2d2;
   --border-hairline: rgba(36, 23, 3, 0.07);
@@ -42,6 +44,7 @@
   --brand-tint-text: #4d28db;
   --cta-accent: #5b38f5;
   --cta-fg: #ffffff;
+  --focus-ring: #5b38f5;
   --soft-active-bg: #eeebfa;
   --surface-inset: #e2ddf5;
   --border-hairline: rgba(24, 20, 43, 0.06);
@@ -60,6 +63,7 @@
   --brand-tint-text: #fcd34d;
   --cta-accent: #e5a93b;
   --cta-fg: #140f03;
+  --focus-ring: #e5a93b;
   --soft-active-bg: #241d11;
   --surface-inset: #232c3d;
   --border-hairline: rgba(255, 255, 255, 0.08);
@@ -323,4 +327,10 @@ body {
 .auth-submit:disabled {
   cursor: not-allowed;
   opacity: 0.65;
+}
+
+.auth-input:focus-visible,
+.auth-submit:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
 }

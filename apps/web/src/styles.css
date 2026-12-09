@@ -28,6 +28,7 @@
   --lime: #d9f99d;
   --blue: #064e3b;
   --blue-pale: #e7f5ef;
+  --focus-ring: #064e3b;
   --emerald: #059669;
   --duotone-sapphire: #064e3b;
   --duotone-emerald: #d99b26;
@@ -131,6 +132,7 @@
   --lime: #d9f99d;
   --blue: #064e3b;
   --blue-pale: #e7f5ef;
+  --focus-ring: #064e3b;
   --emerald: #059669;
   --duotone-sapphire: #064e3b;
   --duotone-emerald: #d99b26;
@@ -221,6 +223,7 @@
   --lime: #f5e6b3;
   --blue: #0f4c4c;
   --blue-pale: #e6f1f1;
+  --focus-ring: #0f4c4c;
   --emerald: #0f4c4c;
   --duotone-sapphire: #0f4c4c;
   --duotone-emerald: #df9b24;
@@ -312,6 +315,7 @@
   --lime: #e9e4ff;
   --blue: #5b38f5;
   --blue-pale: #eeebfa;
+  --focus-ring: #5b38f5;
   --emerald: #10b981;
   --duotone-sapphire: #5b38f5;
   --duotone-emerald: #10b981;
@@ -403,6 +407,7 @@
   --lime: #d7fa4a;
   --blue: #1d4ed8;
   --blue-pale: #172554;
+  --focus-ring: #e5a93b;
   --emerald: #10b981;
   --duotone-sapphire: #fcd34d;
   --duotone-emerald: #34d399;
@@ -498,6 +503,7 @@
   --lime: #d7fa4a;
   --blue: #1d4ed8;
   --blue-pale: #172554;
+  --focus-ring: #e5a93b;
   --emerald: #10b981;
   --duotone-sapphire: #fcd34d;
   --duotone-emerald: #34d399;
@@ -597,7 +603,7 @@ button {
 }
 
 button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible {
-  outline: 3px solid var(--blue);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 3px;
 }
 
@@ -1283,7 +1289,7 @@ a {
 }
 
 .field-input:focus, .field-select:focus, .field-textarea:focus {
-  border-color: var(--blue);
+  border-color: var(--focus-ring);
   background: var(--paper);
   outline: none;
 }
@@ -2340,7 +2346,7 @@ a {
 }
 
 .slip-inline-input-box:focus-within {
-  border-color: var(--blue);
+  border-color: var(--focus-ring);
   background: var(--paper);
 }
 
@@ -4238,7 +4244,7 @@ a {
 .main-content input:focus-visible,
 .main-content select:focus-visible,
 .main-content textarea:focus-visible {
-  outline: 3px solid var(--blue);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 3px;
 }
 
@@ -7424,8 +7430,8 @@ button,
 }
 
 .setoran-nominal-card .slip-inline-input-box:focus-within {
-  border-color: var(--blue);
-  box-shadow: inset 0 0 0 1px var(--blue);
+  border-color: var(--focus-ring);
+  box-shadow: inset 0 0 0 1px var(--focus-ring);
 }
 
 .setoran-nominal-card .slip-inline-input {
@@ -10778,8 +10784,9 @@ body {
 }
 
 .home-hero-balance-block .money-display--hero {
-  font-size: clamp(30px, 8vw, 38px);
+  font-size: clamp(26px, 7.6vw, 38px);
   line-height: 1.05;
+  max-width: 100%;
 }
 
 /* Row 4: Status Pill (Left) + Brushed Gold CTA Pill (Right) */
@@ -13235,7 +13242,15 @@ body {
     height: 17px;
   }
   .home-hero-balance-block .money-display--hero {
-    font-size: clamp(27px, 8vw, 32px);
+    font-size: clamp(23px, 7vw, 32px);
+  }
+  .pastel-bento-card {
+    padding: 14px 12px;
+    min-height: 132px;
+  }
+  .pastel-bento-card .money-display--lg,
+  .pastel-bento-count {
+    font-size: clamp(14.5px, 4.4vw, 17px);
   }
   .home-hero-actions {
     gap: 8px;
@@ -13362,7 +13377,14 @@ body {
   .stok-bento-stat-card,
   .theme-swatch-card,
   .sakala-skeleton,
-  .is-spinning {
+  .is-spinning,
+  .kinetic-icon,
+  .kinetic-trend-down,
+  .kinetic-trend-up,
+  .kinetic-cash-in,
+  .kinetic-cash-out,
+  .kinetic-alert-pulse,
+  .kinetic-promo-tag {
     transition: none !important;
     animation: none !important;
   }
