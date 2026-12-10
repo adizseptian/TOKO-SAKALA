@@ -319,7 +319,7 @@ export function PeriodManagementPanel({ payload, ledgerEvents, catalog, serverDa
   const targetTypeLabelMap: Record<string, string> = {
     EXPENSE: "Biaya Operasional",
     PURCHASE: "Belanja Barang",
-    DEPOSIT: "Setoran Karyawan",
+    DEPOSIT: "Setoran Mitra",
     OTHER_INCOME: "Pemasukan Lain",
     OWNER_WITHDRAWAL: "Prive Pemilik",
     STOCK_COUNT: "Penyesuaian Stok",
@@ -424,7 +424,7 @@ export function PeriodManagementPanel({ payload, ledgerEvents, catalog, serverDa
           <label><span style={labelStyle}>Jenis catatan</span>
             <select value={correctionType} onChange={e => { setCorrectionType(e.target.value as CorrectionType); setTargetId(""); }} style={inputStyle}>
               <option value="EXPENSE">Pengeluaran</option><option value="PURCHASE">Belanja barang</option>
-              <option value="DEPOSIT">Setoran karyawan</option><option value="OTHER_INCOME">Pemasukan lain</option>
+              <option value="DEPOSIT">Setoran mitra</option><option value="OTHER_INCOME">Pemasukan lain</option>
               <option value="OWNER_WITHDRAWAL">Pengambilan pemilik</option><option value="STOCK_COUNT">Cek sisa stok</option>
             </select>
           </label>

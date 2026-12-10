@@ -127,7 +127,7 @@ describe('UJI OTOMATIS DATA CONTOH 1 MINGGU PENUH (26 OKT – 1 NOV 2026)', () =
     expect(summaryAll.sisaDanaBelanja).toBe(1950000);
 
     // Status kepastian keseluruhan: "BELUM_DIKETAHUI" karena 1 barang (Kapal Api) modalnya belum diketahui,
-    // namun kepastian setoran karyawan tetap PASTI karena modal tidak memengaruhi kas setoran.
+    // namun kepastian setoran mitra tetap PASTI karena modal tidak memengaruhi kas setoran.
     expect(summaryAll.certainty).toBe('BELUM_DIKETAHUI');
     expect(summaryAll.depositCertainty).toBe('PASTI');
     expect(summaryAll.depositReviewReason).toBeNull();

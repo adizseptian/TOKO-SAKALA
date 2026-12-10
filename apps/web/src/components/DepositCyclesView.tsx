@@ -237,7 +237,7 @@ export function DepositCyclesView({
               ) : (
                 <>
                   <div className="cycle-result-row">
-                    <span>Setoran karyawan: diterima / seharusnya</span>
+                    <span>Setoran mitra: diterima / seharusnya</span>
                     <strong>
                       Rp {fmt(cycle.receivedAmount ?? 0)} / Rp {fmt(cycle.expectedDeposit)}
                     </strong>

@@ -296,7 +296,7 @@ export function DepositAndDateModals({
       >
         <div style={{ marginBottom: '14px' }}>
           <label htmlFor="custom-amount" className="field-label" style={{ marginBottom: '4px', display: 'block' }}>
-            Nominal Uang Fisik dari Karyawan (Rp)
+            Nominal Uang Fisik dari Mitra (Rp)
           </label>
           <input
             id="custom-amount"
@@ -395,7 +395,7 @@ export function DepositAndDateModals({
         <div style={{ padding: '10px 12px', background: 'var(--amber-pale)', borderRadius: '10px', border: '1px solid rgba(180, 83, 9, 0.35)', fontSize: '12px', color: 'var(--ink)', marginBottom: '16px' }}>
           <strong>Langkah Pemeriksaan Pemilik:</strong>
           <p style={{ marginTop: '4px' }}>
-            Jika ada selisih kurang, tanyakan kepada karyawan apakah terdapat nota belanja darurat, uang kembalian pelanggan di laci kasir, atau transaksi piutang. Catat alasan tersebut di kolom <em>Keterangan</em> sebelum menekan Simpan.
+            Jika ada selisih kurang, tanyakan kepada mitra apakah terdapat nota belanja darurat, uang kembalian pelanggan di laci kasir, atau transaksi piutang. Catat alasan tersebut di kolom <em>Keterangan</em> sebelum menekan Simpan.
           </p>
         </div>
 
@@ -414,7 +414,7 @@ export function DepositAndDateModals({
         open={showCalculationWhyModal}
         onOpenChange={setShowCalculationWhyModal}
         title="Rincian Hitungan Kas Toko"
-        description="Perhitungan transparan kas yang seharusnya ada di laci kasir dan siap disetorkan karyawan."
+        description="Perhitungan transparan kas yang seharusnya ada di laci kasir dan siap disetorkan mitra."
         snapPoints={[0.65, 0.92]}
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '16px' }}>
@@ -433,7 +433,7 @@ export function DepositAndDateModals({
           <div className="summary-box-row">
             <span>3. Belanja barang (diputar dari setoran):</span>
             <span style={{ fontSize: '12px', color: 'var(--muted)' }}>
-              Tidak memotong setoran karyawan
+              Tidak memotong setoran mitra
             </span>
           </div>
           <div className="summary-box-row" style={{ paddingTop: '8px', borderTop: '1px solid var(--border-hairline)' }}>
@@ -447,7 +447,7 @@ export function DepositAndDateModals({
         <div style={{ padding: '10px 12px', background: 'var(--paper)', borderRadius: '10px', border: '1px solid var(--border-hairline)', fontSize: '12px', color: 'var(--ink)', marginBottom: '16px' }}>
           <strong>Prinsip:</strong>
           <p style={{ marginTop: '2px', color: 'var(--muted)' }}>
-            Jika karyawan menyerahkan nominal yang berbeda dengan angka di atas, selisihnya akan dicatat secara jujur sebagai Kurang atau Lebih tanpa mengubah catatan penjualan riil.
+            Jika mitra menyerahkan nominal yang berbeda dengan angka di atas, selisihnya akan dicatat secara jujur sebagai Kurang atau Lebih tanpa mengubah catatan penjualan riil.
           </p>
         </div>
 

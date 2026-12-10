@@ -93,7 +93,7 @@ export interface StoreFinancialSummary {
   lastDepositExpectedAmount: number;
   /** True jika ada kewajiban setoran baru sejak setoran sebelumnya. */
   hasNewDepositDue: boolean;
-  /** Total setoran yang sudah diterima dari karyawan */
+  /** Total setoran yang sudah diterima dari mitra */
   totalDeposits: number;
   /** Sisa disetor (Setoran seharusnya - Setoran diterima sebelumnya) */
   remainingDeposit: number;
@@ -117,9 +117,9 @@ export interface StoreFinancialSummary {
   certainty: 'PASTI' | 'PERLU_DIPERIKSA' | 'BELUM_DIKETAHUI';
   /** Satu alasan utama badge/chip peringatan keuangan menyeluruh */
   reviewReason: string | null;
-  /** Status kepastian nominal setoran karyawan (tidak terpengaruh modal beli barang) */
+  /** Status kepastian nominal setoran mitra (tidak terpengaruh modal beli barang) */
   depositCertainty: 'PASTI' | 'PERLU_DIPERIKSA' | 'BELUM_DIKETAHUI';
-  /** Alasan utama jika nominal setoran karyawan perlu diperiksa */
+  /** Alasan utama jika nominal setoran mitra perlu diperiksa */
   depositReviewReason: string | null;
   /** Total item barang fisik yang tersedia di toko menurut catatan */
   totalAvailableUnits: number;
@@ -289,7 +289,7 @@ export function buildEngineInputFromPayload(
     });
   });
 
-  // 5. Kumpulkan setoran kas karyawan (deposit)
+  // 5. Kumpulkan setoran kas mitra (deposit)
   (payload.deposits || []).forEach((dep) => {
     const legacyDeposit = dep as typeof dep & { amount?: number };
     events.push({
@@ -596,7 +596,7 @@ export function runStoreFinancialEngine(
     }
   }
 
-  // Kepastian setoran karyawan terpisah dari kelengkapan modal beli barang
+  // Kepastian setoran mitra terpisah dari kelengkapan modal beli barang
   let depositCertainty = engineOutput.totals.depositCertainty;
   let depositReviewReason: string | null = null;
   if (hasDiscountReview || discountTotal.min !== discountTotal.max) {

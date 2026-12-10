@@ -6,39 +6,39 @@ const CHIP_PALETTES: Record<
   { baseA: string; baseB: string; baseC: string; stroke: string; trace: string }
 > = {
   emerald: {
-    baseA: '#f4e8c4',
-    baseB: '#dcc07a',
-    baseC: '#b38e42',
-    stroke: '#fff7de',
-    trace: '#5e4515',
+    baseA: '#F1F5F9',
+    baseB: '#CBD5E1',
+    baseC: '#94A3B8',
+    stroke: 'rgba(255, 255, 255, 0.78)',
+    trace: '#475569',
   },
   gold: {
-    baseA: '#f7ebc8',
-    baseB: '#dfc17c',
-    baseC: '#b59045',
-    stroke: 'rgba(255, 246, 224, 0.78)',
-    trace: '#5c4314',
+    baseA: '#F1F5F9',
+    baseB: '#CBD5E1',
+    baseC: '#94A3B8',
+    stroke: 'rgba(255, 255, 255, 0.78)',
+    trace: '#475569',
   },
   amethyst: {
-    baseA: '#f3e9cb',
-    baseB: '#d9c080',
-    baseC: '#ad8b46',
-    stroke: '#fff6df',
-    trace: '#513c15',
+    baseA: '#F1F5F9',
+    baseB: '#CBD5E1',
+    baseC: '#94A3B8',
+    stroke: 'rgba(255, 255, 255, 0.78)',
+    trace: '#475569',
   },
   obsidian: {
-    baseA: '#f6e1a7',
-    baseB: '#dba846',
-    baseC: '#9e701e',
-    stroke: '#fff2cc',
-    trace: '#4a3106',
+    baseA: '#E2E8F0',
+    baseB: '#94A3B8',
+    baseC: '#64748B',
+    stroke: 'rgba(248, 250, 252, 0.72)',
+    trace: '#334155',
   },
   dark: {
-    baseA: '#f6e1a7',
-    baseB: '#dba846',
-    baseC: '#9e701e',
-    stroke: '#fff2cc',
-    trace: '#4a3106',
+    baseA: '#E2E8F0',
+    baseB: '#94A3B8',
+    baseC: '#64748B',
+    stroke: 'rgba(248, 250, 252, 0.72)',
+    trace: '#334155',
   },
 };
 
@@ -53,7 +53,7 @@ export function SakalaCardMark({
   return (
     <svg
       width={size}
-      height={Math.round(size * 1.2)}
+      height={Math.round(size * 1.18)}
       viewBox="0 0 28 34"
       fill="none"
       className={`sakala-card-crest ${className}`.trim()}
@@ -61,9 +61,9 @@ export function SakalaCardMark({
     >
       <defs>
         <linearGradient id={`crest-${gradId}`} x1="2" y1="2" x2="26" y2="32" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="var(--hero-metal-hi, #f5e2ae)" />
-          <stop offset="55%" stopColor="var(--hero-metal, #dfc078)" />
-          <stop offset="100%" stopColor="var(--hero-metal-lo, #b38e42)" />
+          <stop offset="0%" stopColor="var(--hero-crest-hi, var(--hero-metal-hi, #a7f3d0))" />
+          <stop offset="52%" stopColor="var(--hero-crest, var(--hero-metal, #34d399))" />
+          <stop offset="100%" stopColor="var(--hero-crest-lo, var(--hero-metal-lo, #059669))" />
         </linearGradient>
       </defs>
       {/* Faceted geometric folded-ribbon S emblem */}
@@ -74,30 +74,45 @@ export function SakalaCardMark({
       <path
         d="M14 7.8L21 11.9V15.1L14 11L10.2 13.2L17.8 17.6V22.1L14 24.3L7 20.2V17L14 21.1L17.8 18.9L10.2 14.5V10L14 7.8Z"
         fill={`url(#crest-${gradId})`}
-        fillOpacity="0.62"
+        fillOpacity="0.65"
       />
     </svg>
   );
 }
 
 export function SakalaCardWaves({ className = '' }: { className?: string }) {
+  const waveGradId = useId().replace(/:/g, '');
   return (
     <svg
-      viewBox="0 0 360 220"
+      viewBox="0 0 400 220"
       fill="none"
-      preserveAspectRatio="xMaxYMin slice"
+      preserveAspectRatio="none"
       className={`sakala-card-waves ${className}`.trim()}
       aria-hidden="true"
     >
-      <path d="M110 -18C138 58 200 90 278 92C330 93 368 78 396 54" stroke="currentColor" strokeWidth="0.75" />
-      <path d="M128 -20C156 52 214 84 288 86C338 87 374 74 400 50" stroke="currentColor" strokeWidth="0.7" />
-      <path d="M146 -22C174 46 228 78 298 80C346 81 380 70 402 46" stroke="currentColor" strokeWidth="0.7" />
-      <path d="M164 -24C192 40 242 72 308 74C354 75 386 66 404 42" stroke="currentColor" strokeWidth="0.65" />
-      <path d="M182 -26C210 34 256 66 318 68C362 69 392 62 406 38" stroke="currentColor" strokeWidth="0.65" />
-      <path d="M200 -28C228 28 270 60 328 62C370 63 398 58 408 34" stroke="currentColor" strokeWidth="0.6" />
-      <path d="M174 208C218 150 268 114 338 108C370 105 394 110 408 122" stroke="currentColor" strokeWidth="0.7" />
-      <path d="M190 212C232 156 280 122 346 116C376 113 398 118 410 130" stroke="currentColor" strokeWidth="0.65" />
-      <path d="M206 216C246 162 292 130 354 124C382 121 402 126 412 138" stroke="currentColor" strokeWidth="0.6" />
+      <defs>
+        <linearGradient id={`wave-ribbon-a-${waveGradId}`} x1="0" y1="20" x2="400" y2="180" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="currentColor" stopOpacity="0" />
+          <stop offset="45%" stopColor="currentColor" stopOpacity="0.16" />
+          <stop offset="100%" stopColor="currentColor" stopOpacity="0.03" />
+        </linearGradient>
+        <linearGradient id={`wave-ribbon-b-${waveGradId}`} x1="40" y1="190" x2="400" y2="30" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="currentColor" stopOpacity="0.02" />
+          <stop offset="55%" stopColor="currentColor" stopOpacity="0.14" />
+          <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path
+        d="M-20 154C65 92 155 48 258 58C336 66 382 42 420 14L420 225L-20 225Z"
+        fill={`url(#wave-ribbon-a-${waveGradId})`}
+      />
+      <path
+        d="M-20 184C82 148 188 154 276 112C342 80 384 68 420 76L420 225L-20 225Z"
+        fill={`url(#wave-ribbon-b-${waveGradId})`}
+      />
+      <path d="M110 -18C144 60 212 92 294 90C346 89 384 72 414 46" stroke="currentColor" strokeOpacity="0.22" strokeWidth="0.8" />
+      <path d="M138 -20C172 52 234 84 312 82C360 81 394 66 420 42" stroke="currentColor" strokeOpacity="0.16" strokeWidth="0.7" />
+      <path d="M168 214C218 152 274 114 348 106C382 102 406 108 420 120" stroke="currentColor" strokeOpacity="0.18" strokeWidth="0.75" />
     </svg>
   );
 }

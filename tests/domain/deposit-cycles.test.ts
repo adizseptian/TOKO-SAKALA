@@ -182,7 +182,7 @@ describe('buildDepositCycles (multi-cycle belanja, setoran, refill, barang baru)
     expect(c2.endingRetailValue).toBe(128000);
   });
 
-  it('menghitung status kesiapan cek sisa stok untuk pengingat di Setoran Karyawan', () => {
+  it('menghitung status kesiapan cek sisa stok untuk pengingat di Setoran Mitra', () => {
     const emptyPayload = createDefaultPayload();
     expect(getDepositReadinessStatus(emptyPayload, catalog)).toMatchObject({
       stockedProductsCount: 0,

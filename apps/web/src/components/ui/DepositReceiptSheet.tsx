@@ -68,7 +68,7 @@ export function DepositReceiptSheet({
       receipt.priorSurplusCredit ? `Kredit Lebih Siklus Lalu: -Rp ${fmt(receipt.priorSurplusCredit)}` : '',
       receipt.priorShortageCarried ? `Kurang Siklus Lalu: +Rp ${fmt(receipt.priorShortageCarried)}` : '',
       `Uang Siap Setoran: Rp ${fmt(receipt.expectedAmount)}`,
-      `Setoran Karyawan Diterima: Rp ${fmt(receipt.receivedAmount)}`,
+      `Setoran Mitra Diterima: Rp ${fmt(receipt.receivedAmount)}`,
       `Selisih: ${receipt.discrepancy < 0 ? '-' : receipt.discrepancy > 0 ? '+' : ''}Rp ${fmt(receipt.discrepancy)}`,
       receipt.damageUnits ? `Info Barang Rusak (${receipt.damageUnits} pcs harga jual): Rp ${fmt(receipt.damageLossRetail ?? 0)}` : '',
       receipt.notes ? `Catatan: ${receipt.notes}` : '',
@@ -158,7 +158,7 @@ export function DepositReceiptSheet({
             <MoneyDisplay amount={receipt.expectedAmount} size="sm" />
           </div>
           <div className="deposit-receipt-row is-total">
-            <span>Setoran karyawan diterima</span>
+            <span>Setoran mitra diterima</span>
             <MoneyDisplay amount={receipt.receivedAmount} size="lg" />
           </div>
           <div className="deposit-receipt-row">

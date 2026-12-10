@@ -15,12 +15,11 @@ import {
   Package, Wallet, ArrowLeft, SlidersHorizontal, Plus,
   Check, ArrowRight,
   Database, ShieldCheck, History,
-  CheckCircle2, Clock, Undo2,
+  CheckCircle2, Undo2,
   FileDown, Printer, Pencil, Coins,
   Boxes,
   CheckSquare, Square,
-  AlertCircle, BarChart3, ClipboardCheck, Home, LayoutGrid, Receipt, ReceiptText, RefreshCw, Search, ShoppingBag,
-  TrendingDown, TrendingUp
+  AlertCircle, BarChart3, ClipboardCheck, Home, LayoutGrid, Receipt, ReceiptText, RefreshCw, Search, ShoppingBag
 } from 'lucide-react';
 import { readEvents, appendEventsBatch, toLedgerEvent, checkOwnerSessionStatus, createOwnerSession, endOwnerSession, ApiError, type ApiEvent } from '@/api/client';
 import { classifyTransactionRecovery, type PendingTransactionEvent } from '@/api/transactionRecovery';
@@ -40,6 +39,7 @@ import {
   KPIStateIcon,
   KineticAlertPulseIcon,
   KineticCashFlowIcon,
+  KineticHeroTrendIcon,
   KineticPromoTagIcon,
   KineticStockTrendIcon,
   ProductSemanticIcon,
@@ -585,7 +585,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
   const [quickRestokCostUnknown, setQuickRestokCostUnknown] = useState<boolean>(false);
   const [quickRestokSourceMoney, setQuickRestokSourceMoney] = useState<'SETORAN' | 'PRIBADI'>('SETORAN');
 
-  // Screen 4: Setoran Karyawan State — dihitung dinamis dari kas penjualan riil
+  // Screen 4: Setoran Mitra State — dihitung dinamis dari kas penjualan riil
   const expectedAmount = storeSummary.expectedDeposit;
   const [receivedAmountInput, setReceivedAmountInput] = useState<number | null>(null);
   const receivedAmount = receivedAmountInput ?? expectedAmount;
@@ -2745,7 +2745,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
       deposits: [depositItem, ...docPayload.deposits],
     };
 
-    const ok = await executeSaveTransaction(nextPayload, 'Setoran karyawan');
+    const ok = await executeSaveTransaction(nextPayload, 'Setoran mitra');
     if (ok) {
       const updatedCycles = buildDepositCycles(nextPayload, catalogList, occurredAt);
       const savedCycle = updatedCycles.find((c) => c.depositId === depositItem.id);
@@ -3333,7 +3333,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
         ? [`• Barang Rusak (Harga Jual): ${ringkasanData.damageUnits} pcs (${fmt(ringkasanData.damageLossRetailTotal)})`]
         : []),
       `• Saldo Akhir Toko: ${ringkasanData.untungBersih ? fmt(ringkasanData.untungBersih.min) : 'Belum pasti'}`,
-      `• Setoran Karyawan: ${fmt(ringkasanData.depositsTotal)}`,
+      `• Setoran Mitra: ${fmt(ringkasanData.depositsTotal)}`,
     ].join('\n');
 
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
@@ -3636,7 +3636,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
           { label: 'Sumber uang', value: e.sourceMoney === 'LACI' ? 'Laci kasir toko' : 'Uang pribadi' },
           { label: 'Nominal biaya', value: `Rp ${new Intl.NumberFormat('id-ID').format(e.amount)}`, isHighlight: true },
         ],
-        detailNote: e.sourceMoney === 'LACI' ? 'Biaya dari laci kasir mengurangi kewajiban setoran karyawan.' : 'Biaya pribadi tidak mengurangi setoran kasir.',
+        detailNote: e.sourceMoney === 'LACI' ? 'Biaya dari laci kasir mengurangi kewajiban setoran mitra.' : 'Biaya pribadi tidak mengurangi setoran kasir.',
       });
     });
 
@@ -3716,7 +3716,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
             isNegative: authDiscrepancy < 0,
           },
         ],
-        detailNote: 'Penyerahan uang tunai dari karyawan ke pemilik toko.',
+        detailNote: 'Penyerahan uang tunai dari mitra ke pemilik toko.',
       });
     });
 
@@ -3740,7 +3740,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
           { label: 'Nominal diambil', value: `Rp ${new Intl.NumberFormat('id-ID').format(withdrawal.amount)}`, isHighlight: true },
           { label: 'Catatan', value: withdrawal.notes || 'Tidak ada catatan tambahan' },
         ],
-        detailNote: 'Pengambilan pemilik dicatat terpisah dari biaya operasional dan setoran karyawan.',
+        detailNote: 'Pengambilan pemilik dicatat terpisah dari biaya operasional dan setoran mitra.',
       });
     });
 
@@ -4305,7 +4305,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
             onClick={() => navigateToScreen('setoran')}
           >
             <Wallet size={18} />
-            <span>Setoran Karyawan</span>
+            <span>Setoran Mitra</span>
           </button>
           <button
             type="button"
@@ -4446,7 +4446,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
                 <h1 className="screen-header-title">
                   {currentScreen === 'catat' && 'Catat Belanja'}
                   {currentScreen === 'stok' && (stokTab === 'CEK' ? 'Stok & Cek Rak' : `Katalog (${catalogList.length})`)}
-                  {currentScreen === 'setoran' && 'Setoran Karyawan'}
+                  {currentScreen === 'setoran' && 'Setoran Mitra'}
                   {currentScreen === 'biaya' && 'Biaya & Pemasukan'}
                   {currentScreen === 'laporan' && 'Laporan'}
                   {currentScreen === 'riwayat' && 'Riwayat Catatan'}
@@ -4635,21 +4635,84 @@ function correctionHistoryValue(json: string, targetType: string): string {
               )}
 
               {/* TOKO SAKALA Authentic Platinum Bank ATM Card */}
+              {(() => {
+                const fmt = (n: number) => new Intl.NumberFormat('id-ID').format(n);
+                const actualSaldoAkhir = ringkasanData.untungBersih.min;
+                const surplusAmount = storeSummary.depositSurplus;
+                const saldoTrendVariant: 'up' | 'down' | 'pending' | null =
+                  actualSaldoAkhir < 0
+                    ? 'down'
+                    : surplusAmount > 0
+                    ? 'up'
+                    : storeSummary.remainingDeposit > 0
+                    ? 'pending'
+                    : null;
+                const omzetTrendVariant: 'up' | 'down' | null =
+                  ringkasanData.untungKotor.min > 0
+                    ? 'up'
+                    : ringkasanData.untungKotor.min < 0
+                    ? 'down'
+                    : null;
+                const setoranTrendVariant: 'up' | 'down' | 'pending' | null =
+                  storeSummary.totalDeposits < 0
+                    ? 'down'
+                    : storeSummary.remainingDeposit > 0
+                    ? 'pending'
+                    : storeSummary.totalDeposits > 0
+                    ? 'up'
+                    : null;
+
+                const openOmzetModal = () => setDetailModal({
+                  title: 'Omzet Bersih & Sisa Setor',
+                  formula: 'Omzet bersih = Penjualan − Diskon; Saldo Akhir = Omzet + Jasa − Biaya',
+                  rows: [
+                    { label: 'Penjualan kotor', value: `+Rp ${fmt(ringkasanData.grossSales.min)}` },
+                    ...(ringkasanData.discountTotal.max > 0
+                      ? [{ label: 'Diskon promosi', value: `-Rp ${fmt(ringkasanData.discountTotal.max)}`, isNegative: true }]
+                      : []),
+                    { label: 'Omzet bersih', value: `Rp ${fmt(ringkasanData.untungKotor.min)}`, isHighlight: true },
+                    { label: 'Sisa setor perlu diterima', value: `Rp ${fmt(storeSummary.remainingDeposit)}` },
+                    ...(surplusAmount > 0
+                      ? [{ label: 'Kelebihan setoran tersimpan', value: `+Rp ${fmt(surplusAmount)}` }]
+                      : []),
+                  ],
+                  note: 'Belum dipotong modal beli barang. Modal barang bersifat opsional di menu Laporan.',
+                });
+
+                return (
               <section
                 className={`home-priority-panel platinum-bank-card ${needsReview ? 'is-review' : hasOutstandingHandover ? 'is-pending' : 'is-clear'}`}
                 aria-labelledby="home-priority-title"
               >
                 <SakalaCardWaves />
 
-                {/* Band 1: Issuer Crest + Contactless Wave + Privacy Eye */}
+                {/* Band 1: Faceted S Crest | SAKALA PLATINUM + Unified [Status | Eye] Capsule */}
                 <div className="platinum-card-header">
                   <div className="platinum-issuer-group">
-                    <SakalaCardMark size={19} />
-                    <span className="platinum-issuer-name">SAKALA</span>
-                    <span className="platinum-issuer-tier">PLATINUM</span>
+                    <SakalaCardMark size={22} />
+                    <span className="platinum-crest-divider" aria-hidden="true" />
+                    <div className="platinum-brand-lockup">
+                      <span className="platinum-issuer-name">SAKALA</span>
+                      <span className="platinum-issuer-tier">PLATINUM</span>
+                    </div>
                   </div>
-                  <div className="platinum-hardware-group">
-                    <PlatinumContactlessMark />
+
+                  <div className="platinum-status-eye-capsule">
+                    <span
+                      className={`home-hero-inline-status home-priority-status ${
+                        needsReview ? 'is-review' : hasOutstandingHandover ? 'is-pending' : 'is-clear'
+                      }`}
+                    >
+                      {needsReview || hasOutstandingHandover ? (
+                        <AlertCircle size={14} strokeWidth={1.75} aria-hidden="true" />
+                      ) : (
+                        <span className="platinum-status-check-dot" aria-hidden="true">
+                          <Check size={10} strokeWidth={2.4} />
+                        </span>
+                      )}
+                      <span>{heroStatusLabel}</span>
+                    </span>
+                    <span className="platinum-capsule-divider" aria-hidden="true" />
                     <button
                       type="button"
                       className="home-hero-eye-btn"
@@ -4657,42 +4720,33 @@ function correctionHistoryValue(json: string, targetType: string): string {
                       aria-label={privacyHidden ? 'Tampilkan nominal' : 'Sembunyikan nominal'}
                       onClick={() => setPrivacyHidden((p) => !p)}
                     >
-                      <AnimatedEye hidden={privacyHidden} size={18} />
+                      <AnimatedEye hidden={privacyHidden} size={17} strokeWidth={1.75} />
                     </button>
                   </div>
                 </div>
 
-                {/* Band 2: Brushed Metallic EMV Chip + Compact Status Seal */}
-                <div className="platinum-chip-row">
-                  <PlatinumEmvChip theme={theme} />
-                  <span
-                    className={`home-hero-inline-status home-priority-status ${
-                      needsReview ? 'is-review' : hasOutstandingHandover ? 'is-pending' : 'is-clear'
-                    }`}
-                  >
-                    {needsReview ? (
-                      <AlertCircle size={13} aria-hidden="true" />
-                    ) : hasOutstandingHandover ? (
-                      <Clock size={13} aria-hidden="true" />
-                    ) : (
-                      <CheckCircle2 size={13} aria-hidden="true" />
-                    )}
-                    <span>{heroStatusLabel}</span>
-                  </span>
-                </div>
+                {/* Band 2/3: Brushed Titanium EMV Chip + NFC + Saldo Akhir Toko + Pill CTA */}
+                <div className="home-hero-stage platinum-card-stage">
+                  <div className="platinum-chip-cluster" aria-hidden="true">
+                    <PlatinumEmvChip theme={theme} />
+                    <PlatinumContactlessMark />
+                  </div>
 
-                {/* Band 3: Saldo Akhir Toko + Gold Metallic Pill CTA */}
-                <div className="home-hero-stage">
                   <div className="home-hero-balance-block">
-                    <div id="home-priority-title" className="home-hero-label home-priority-label">
-                      {needsReview ? 'Perkiraan Saldo Akhir Toko' : 'Saldo Akhir Toko'}
+                    <div className="home-hero-label-row">
+                      <span id="home-priority-title" className="home-hero-label home-priority-label">
+                        {needsReview ? 'Perkiraan Saldo Akhir Toko' : 'Saldo Akhir Toko'}
+                      </span>
+                      {saldoTrendVariant && (
+                        <KineticHeroTrendIcon variant={saldoTrendVariant} size={14} />
+                      )}
                     </div>
                     <div className="home-hero-amount home-priority-amount">
                       {!privacyHidden && needsReview ? (
                         <span className="home-hero-approx" aria-hidden="true">≈</span>
                       ) : null}
                       <MoneyDisplay
-                        amount={ringkasanData.untungBersih.min}
+                        amount={actualSaldoAkhir}
                         size="hero"
                         privacyHidden={privacyHidden}
                       />
@@ -4715,212 +4769,55 @@ function correctionHistoryValue(json: string, targetType: string): string {
                     >
                       <span>{needsReview ? 'Periksa Data' : hasOutstandingHandover ? 'Proses Setoran' : 'Lihat Setoran'}</span>
                       <span className="home-hero-cta-arrow" aria-hidden="true">
-                        <ArrowRight size={15} />
+                        <ChevronRight size={15} strokeWidth={1.75} />
                       </span>
                     </button>
                   </div>
                 </div>
 
-                {/* Band 4: Embossed Platinum Footer — Icon + Compact Delta + (!) Breakdown */}
+                {/* Band 4: 2-Column Left-Aligned Footer — Zero-Shift Inline Trend + Label / Nominal */}
                 <div className="home-hero-footer-bar">
-                  <div className="home-hero-footer-col">
-                    <button
-                      type="button"
-                      className="home-hero-footer-item"
-                      onClick={() => setDetailModal({
-                        title: 'Omzet Bersih & Sisa Setor',
-                        formula: 'Omzet bersih = Penjualan − Diskon; Saldo Akhir = Omzet + Jasa − Biaya',
-                        rows: [
-                          { label: 'Penjualan kotor', value: `+Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.grossSales.min)}` },
-                          ...(ringkasanData.discountTotal.max > 0
-                            ? [{ label: 'Diskon promosi', value: `-Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.discountTotal.max)}`, isNegative: true }]
-                            : []),
-                          { label: 'Omzet bersih', value: `Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.untungKotor.min)}`, isHighlight: true },
-                          { label: 'Sisa setor perlu diterima', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.remainingDeposit)}` },
-                          ...(storeSummary.depositSurplus > 0
-                            ? [{ label: 'Kelebihan setoran tersimpan', value: `+Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.depositSurplus)}` }]
-                            : []),
-                        ],
-                        note: 'Belum dipotong modal beli barang. Modal barang bersifat opsional di menu Laporan.',
-                      })}
-                    >
+                  <button
+                    type="button"
+                    className="home-hero-footer-item"
+                    onClick={openOmzetModal}
+                  >
+                    <span className="home-hero-footer-label-row">
+                      {omzetTrendVariant && <KineticHeroTrendIcon variant={omzetTrendVariant} size={14} />}
                       <span className="home-priority-meta-label">Omzet Bersih</span>
-                      <strong className="home-priority-meta-val tabular-nums">
-                        <MoneyDisplay
-                          amount={ringkasanData.untungKotor.min}
-                          size="sm"
-                          privacyHidden={privacyHidden}
-                        />
-                      </strong>
-                      {(() => {
-                        if (privacyHidden) {
-                          return (
-                            <span className="platinum-signal-chip">
-                              <Clock size={12} className="platinum-signal-icon" aria-hidden="true" />
-                              <span className="platinum-signal-val">Rp ••••••</span>
-                              <AlertCircle size={12} className="platinum-info-dot" aria-hidden="true" />
-                            </span>
-                          );
-                        }
-                        if (storeSummary.depositSurplus > 0) {
-                          return (
-                            <span className="platinum-signal-chip is-surplus">
-                              <span className="platinum-signal-icon is-surplus" aria-hidden="true">
-                                <TrendingUp size={13} />
-                              </span>
-                              <span className="platinum-signal-val">
-                                +Rp {new Intl.NumberFormat('id-ID').format(storeSummary.depositSurplus)}
-                              </span>
-                              <AlertCircle size={12} className="platinum-info-dot" aria-hidden="true" />
-                            </span>
-                          );
-                        }
-                        if (storeSummary.remainingDeposit > 0) {
-                          return (
-                            <span className="platinum-signal-chip is-pending">
-                              <span className="platinum-signal-icon is-pending" aria-hidden="true">
-                                <Clock size={13} />
-                              </span>
-                              <span className="platinum-signal-val">
-                                Rp {new Intl.NumberFormat('id-ID').format(storeSummary.remainingDeposit)}
-                              </span>
-                              <AlertCircle size={12} className="platinum-info-dot" aria-hidden="true" />
-                            </span>
-                          );
-                        }
-                        return (
-                          <span className="platinum-signal-chip is-matched">
-                            <span className="platinum-signal-icon" aria-hidden="true">
-                              <CheckCircle2 size={13} />
-                            </span>
-                            <span className="platinum-signal-val">Cocok</span>
-                            <AlertCircle size={12} className="platinum-info-dot" aria-hidden="true" />
-                          </span>
-                        );
-                      })()}
-                    </button>
-                  </div>
+                    </span>
+                    <strong className="home-priority-meta-val tabular-nums">
+                      <MoneyDisplay
+                        amount={ringkasanData.untungKotor.min}
+                        size="sm"
+                        privacyHidden={privacyHidden}
+                      />
+                    </strong>
+                  </button>
 
                   <span className="home-hero-ledger-divider" aria-hidden="true" />
 
-                  <div className="home-hero-footer-col is-right">
-                    <button
-                      type="button"
-                      className="home-hero-footer-item is-compact"
-                      onClick={() => navigateToScreen('setoran')}
-                    >
-                      <span className="home-priority-meta-label">Setoran Karyawan</span>
-                      <strong className="home-priority-meta-val is-metal tabular-nums">
-                        <MoneyDisplay
-                          amount={storeSummary.totalDeposits}
-                          size="sm"
-                          privacyHidden={privacyHidden}
-                        />
-                      </strong>
-                    </button>
-
-                    <button
-                      type="button"
-                      className={`platinum-signal-trigger ${
-                        privacyHidden
-                          ? ''
-                          : storeSummary.depositDiscrepancy > 0
-                          ? 'is-surplus'
-                          : storeSummary.remainingDeposit > 0
-                          ? 'is-pending'
-                          : storeSummary.totalDeposits === 0
-                          ? ''
-                          : 'is-matched'
-                      }`}
-                      aria-label="Lihat penjelasan selisih dan target setoran karyawan"
-                      onClick={() => {
-                        const fmt = (n: number) => new Intl.NumberFormat('id-ID').format(n);
-                        setDetailModal({
-                          title: 'Rincian Setoran Karyawan',
-                          formula: 'Selisih = Setoran diterima − Target setoran siklus',
-                          rows: [
-                            { label: 'Target setoran', value: `Rp ${fmt(storeSummary.cumulativeExpectedDeposit)}` },
-                            { label: 'Setoran diterima', value: `Rp ${fmt(storeSummary.totalDeposits)}` },
-                            ...(storeSummary.depositDiscrepancy > 0
-                              ? [{ label: 'Kelebihan setoran', value: `+Rp ${fmt(storeSummary.depositDiscrepancy)}`, isHighlight: true }]
-                              : storeSummary.remainingDeposit > 0
-                              ? [{ label: 'Kurang setor', value: `-Rp ${fmt(storeSummary.remainingDeposit)}`, isNegative: true, isHighlight: true }]
-                              : [{ label: 'Selisih setoran', value: 'Cocok · Rp 0', isHighlight: true }]),
-                          ],
-                          note:
-                            storeSummary.depositDiscrepancy > 0
-                              ? `Karyawan menyetor lebih Rp ${fmt(storeSummary.depositDiscrepancy)} dari target. Kelebihan tercatat dan otomatis menjadi saldo kredit untuk siklus berikutnya.`
-                              : storeSummary.remainingDeposit > 0
-                              ? `Masih ada Rp ${fmt(storeSummary.remainingDeposit)} yang perlu disetor karyawan agar cocok dengan target.`
-                              : storeSummary.totalDeposits === 0
-                              ? `Belum ada setoran diterima. Target saat ini Rp ${fmt(storeSummary.cumulativeExpectedDeposit)}.`
-                              : 'Semua setoran karyawan sudah diterima dan cocok 100% dengan target toko.',
-                          actionLink: {
-                            label: 'Buka Halaman Setoran',
-                            onTrigger: () => {
-                              setDetailModal(null);
-                              navigateToScreen('setoran');
-                            },
-                          },
-                        });
-                      }}
-                    >
-                      {(() => {
-                        if (privacyHidden) {
-                          return (
-                            <>
-                              <Clock size={12} className="platinum-signal-icon" aria-hidden="true" />
-                              <span className="platinum-signal-val">Rp ••••••</span>
-                              <AlertCircle size={12} className="platinum-info-dot" aria-hidden="true" />
-                            </>
-                          );
-                        }
-                        const fmt = (n: number) => new Intl.NumberFormat('id-ID').format(n);
-                        if (storeSummary.depositDiscrepancy > 0) {
-                          return (
-                            <>
-                              <span className="platinum-signal-icon is-surplus" aria-hidden="true">
-                                <TrendingUp size={13} />
-                              </span>
-                              <span className="platinum-signal-val">+Rp {fmt(storeSummary.depositDiscrepancy)}</span>
-                              <AlertCircle size={12} className="platinum-info-dot" aria-hidden="true" />
-                            </>
-                          );
-                        }
-                        if (storeSummary.remainingDeposit > 0) {
-                          return (
-                            <>
-                              <span className="platinum-signal-icon is-pending" aria-hidden="true">
-                                <TrendingDown size={13} />
-                              </span>
-                              <span className="platinum-signal-val">-Rp {fmt(storeSummary.remainingDeposit)}</span>
-                              <AlertCircle size={12} className="platinum-info-dot" aria-hidden="true" />
-                            </>
-                          );
-                        }
-                        if (storeSummary.totalDeposits === 0) {
-                          return (
-                            <>
-                              <Clock size={12} className="platinum-signal-icon" aria-hidden="true" />
-                              <span className="platinum-signal-val">Rp 0</span>
-                              <AlertCircle size={12} className="platinum-info-dot" aria-hidden="true" />
-                            </>
-                          );
-                        }
-                        return (
-                          <>
-                            <span className="platinum-signal-icon" aria-hidden="true">
-                              <CheckCircle2 size={13} />
-                            </span>
-                            <span className="platinum-signal-val">Cocok</span>
-                            <AlertCircle size={12} className="platinum-info-dot" aria-hidden="true" />
-                          </>
-                        );
-                      })()}
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    className="home-hero-footer-item is-right"
+                    onClick={() => navigateToScreen('setoran')}
+                  >
+                    <span className="home-hero-footer-label-row">
+                      {setoranTrendVariant && <KineticHeroTrendIcon variant={setoranTrendVariant} size={14} />}
+                      <span className="home-priority-meta-label">Setoran Mitra</span>
+                    </span>
+                    <strong className="home-priority-meta-val tabular-nums">
+                      <MoneyDisplay
+                        amount={storeSummary.totalDeposits}
+                        size="sm"
+                        privacyHidden={privacyHidden}
+                      />
+                    </strong>
+                  </button>
                 </div>
               </section>
+                );
+              })()}
 
               {/* Stadium-Pill Operational Action Bar under Hero (spotlight strictly on urgent task) */}
               <div className="home-quick-actions-row">
@@ -6787,7 +6684,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
         )}
 
         {/* ======================================================== */}
-        {/* SCREEN 4: SETORAN KARYAWAN (LUXURY HANDOVER LEDGER V2)   */}
+        {/* SCREEN 4: SETORAN MITRA (LUXURY HANDOVER LEDGER V2)   */}
         {/* ======================================================== */}
         {currentScreen === 'setoran' && (() => {
           const sortedDeposits = [...(docPayload.deposits || [])].sort(
@@ -7357,7 +7254,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
                               { label: 'Uang fisik diterima', value: `Rp ${new Intl.NumberFormat('id-ID').format(dep.receivedAmount)}`, isHighlight: true },
                               { label: 'Selisih penyerahan', value: `${authDiscrepancy > 0 ? '+' : ''}Rp ${new Intl.NumberFormat('id-ID').format(authDiscrepancy)}`, isNegative: authDiscrepancy < 0 },
                             ],
-                            note: dep.notes || 'Penyerahan uang tunai dari karyawan ke pemilik toko.',
+                            note: dep.notes || 'Penyerahan uang tunai dari mitra ke pemilik toko.',
                             correctionTarget: {
                               type: 'DEPOSIT',
                               targetId: dep.id,

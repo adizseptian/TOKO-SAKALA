@@ -112,7 +112,7 @@ export const DepositRecordSchema = z.object({
   id: z.string().min(1),
   occurredAt: z.string().datetime({ offset: true }),
   expectedAmount: RupiahSchema, // Estimasi yang seharusnya diserahkan
-  receivedAmount: RupiahSchema, // Uang riil yang diterima dari karyawan
+  receivedAmount: RupiahSchema, // Uang riil yang diterima dari mitra
   discrepancy: z.number().int().safe(), // Positif = lebih, Negatif = kurang
   notes: z.string().max(250).optional(),
   isSample: z.boolean().optional(),

@@ -45,6 +45,7 @@ import {
   Tag,
   TicketPercent,
   Trash2,
+  TrendingDown,
   TrendingUp,
   Truck,
   Utensils,
@@ -91,10 +92,12 @@ export function AnimatedBell({
 export function AnimatedEye({
   hidden,
   size = 18,
+  strokeWidth = 2,
   className = '',
 }: {
   hidden: boolean;
   size?: number;
+  strokeWidth?: number;
   className?: string;
 }) {
   const prefersReducedMotion = useReducedMotion();
@@ -133,7 +136,7 @@ export function AnimatedEye({
           pointerEvents: 'none',
         }}
       >
-        <Eye size={size} strokeWidth={2} aria-hidden="true" />
+        <Eye size={size} strokeWidth={strokeWidth} aria-hidden="true" />
       </motion.span>
       <motion.span
         initial={false}
@@ -152,7 +155,7 @@ export function AnimatedEye({
           pointerEvents: 'none',
         }}
       >
-        <EyeOff size={size} strokeWidth={2} aria-hidden="true" />
+        <EyeOff size={size} strokeWidth={strokeWidth} aria-hidden="true" />
       </motion.span>
     </span>
   );
@@ -627,6 +630,70 @@ export function KPIStateIcon({
         <Boxes size={size} strokeWidth={2.1} />
       ) : (
         <Package size={size} strokeWidth={2.1} />
+      )}
+    </motion.span>
+  );
+}
+
+/**
+ * KineticHeroTrendIcon: Seamless live compositor-only motion indicator for Hero Card metrics.
+ * - 'up': emerald upward trend arrow with gentle rising breath
+ * - 'down': coral-red downward trend arrow with gentle sinking breath (kurang / minus)
+ * - 'pending': warm amber downward trend arrow for kurang setor / menunggu setoran
+ */
+export function KineticHeroTrendIcon({
+  variant = 'up',
+  size = 15,
+  className = '',
+}: {
+  variant?: 'up' | 'down' | 'pending';
+  size?: number;
+  className?: string;
+}) {
+  const prefersReducedMotion = useReducedMotion();
+  const isDown = variant === 'down' || variant === 'pending';
+
+  return (
+    <motion.span
+      className={`kinetic-hero-trend is-${variant} ${className}`.trim()}
+      animate={
+        prefersReducedMotion
+          ? { x: 0, y: 0, scale: 1, opacity: 1 }
+          : isDown
+          ? {
+              x: [0, 1.5, 0],
+              y: [0, 2.2, 0],
+              scale: [1, 1.06, 1],
+              opacity: [0.88, 1, 0.88],
+            }
+          : {
+              x: [0, 1.5, 0],
+              y: [0, -2.2, 0],
+              scale: [1, 1.06, 1],
+              opacity: [0.88, 1, 0.88],
+            }
+      }
+      transition={
+        prefersReducedMotion
+          ? { duration: 0 }
+          : {
+              duration: 2.2,
+              repeat: Infinity,
+              ease: 'easeInOut',
+            }
+      }
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        flexShrink: 0,
+      }}
+      aria-hidden="true"
+    >
+      {isDown ? (
+        <TrendingDown size={size} strokeWidth={1.75} />
+      ) : (
+        <TrendingUp size={size} strokeWidth={1.75} />
       )}
     </motion.span>
   );

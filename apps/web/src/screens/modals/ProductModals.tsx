@@ -646,7 +646,7 @@ export function ProductModals({
                     checked={newProdIsCostUnknown}
                     onChange={(e) => setNewProdIsCostUnknown(e.target.checked)}
                   />
-                  <span>Modal belum diketahui (tidak memengaruhi setoran karyawan)</span>
+                  <span>Modal belum diketahui (tidak memengaruhi setoran mitra)</span>
                 </label>
 
                 {receiptSingleMeta && !editingProductId && totalUnits > 0 && costNum !== null && costNum > 0 && setReceiptSingleSourceMoney && (

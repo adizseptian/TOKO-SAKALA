@@ -31,7 +31,7 @@ export function getCorrectionTypeLabel(type: CorrectionType): string {
     case "EXPENSE":
       return "Pengeluaran";
     case "DEPOSIT":
-      return "Setoran karyawan";
+      return "Setoran mitra";
     case "OTHER_INCOME":
       return "Pemasukan lain";
     case "OWNER_WITHDRAWAL":

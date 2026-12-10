@@ -127,7 +127,7 @@ export function BiayaScreen({
   return (
     <div className="screen-reveal" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
       {/* Live Causal Bridge Banner linking Biaya & Pemasukan directly to Setoran */}
-      <div className="biaya-causal-banner" role="region" aria-label="Dampak langsung ke setoran karyawan">
+      <div className="biaya-causal-banner" role="region" aria-label="Dampak langsung ke setoran mitra">
         <div className="biaya-causal-metrics">
           <div className="biaya-causal-metric">
             <span className="biaya-causal-kicker">Uang Siap Setoran</span>
@@ -342,7 +342,7 @@ export function BiayaScreen({
               </strong>
             </div>
             <p style={{ margin: 0, fontSize: '12px', color: 'var(--muted)', lineHeight: 1.4 }}>
-              Jasa seduh mie, titipan barang, atau komisi sampingan yang menambah Saldo Akhir Toko dan Setoran Karyawan.
+              Jasa seduh mie, titipan barang, atau komisi sampingan yang menambah Saldo Akhir Toko dan Setoran Mitra.
             </p>
           </div>
 

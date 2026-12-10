@@ -248,7 +248,7 @@ function appendDepositCyclesSheet(
     { width: 18 }, // 6: Jasa / Lainnya
     { width: 18 }, // 7: Biaya Laci
     { width: 20 }, // 8: Seharusnya
-    { width: 20 }, // 9: Setoran Karyawan
+    { width: 20 }, // 9: Setoran Mitra
     { width: 19 }, // 10: Selisih
     { width: 22 }, // 11: Barang Rusak (Harga Jual)
     { width: 15 }, // 12: Sisa Stok
@@ -267,7 +267,7 @@ function appendDepositCyclesSheet(
     'Pemasukan Lain',
     'Biaya Laci',
     'Setoran Seharusnya',
-    'Setoran Karyawan',
+    'Setoran Mitra',
     'Selisih',
     'Barang Rusak (Harga Jual)',
     'Sisa Stok',
@@ -525,7 +525,7 @@ export async function buildLaporanXlsxBuffer(input: LaporanExportInput): Promise
     r.getCell(3).alignment = { vertical: 'middle', horizontal: 'right' };
   }
 
-  styleSectionRow(summarySheet, 14, 4, '2. REKONSILIASI SETORAN KARYAWAN, KAS DI TANGAN & PERSEDIAAN');
+  styleSectionRow(summarySheet, 14, 4, '2. REKONSILIASI SETORAN MITRA, KAS DI TANGAN & PERSEDIAAN');
   const h2 = summarySheet.getRow(15);
   h2.values = ['Komponen', 'Cakupan', 'Nilai', 'Rumus / Penjelasan'];
   styleTableHeaderRow(h2);
@@ -551,11 +551,11 @@ export async function buildLaporanXlsxBuffer(input: LaporanExportInput): Promise
     },
     {
       row: 17,
-      label: 'Setoran Karyawan',
+      label: 'Setoran Mitra',
       scope: 'Kumulatif',
       value: input.laporanAsOfEngine.totalDeposits,
       fmt: IDR_NUM_FMT,
-      note: 'Akumulasi uang diterima pemilik dari karyawan',
+      note: 'Akumulasi uang diterima pemilik dari mitra',
     },
     {
       row: 18,
@@ -591,7 +591,7 @@ export async function buildLaporanXlsxBuffer(input: LaporanExportInput): Promise
         : 'Belum dihitung',
       fmt: IDR_NUM_FMT,
       note: input.laporanAsOfEngine.isCashInHandCalculable
-        ? '= Setoran Karyawan - Belanja Kas Setoran - Prive'
+        ? '= Setoran Mitra - Belanja Kas Setoran - Prive'
         : 'Belum ada setoran kas yang diterima',
       bold: true,
       highlight: true,
@@ -671,7 +671,7 @@ export async function buildLaporanXlsxBuffer(input: LaporanExportInput): Promise
       label: 'Modal Barang Terjual (Opsional)',
       scope: 'Kumulatif s/d akhir',
       value: hasKnownCogs ? input.laporanAsOfEngine.cogsKnown : 'Belum diisi (opsional)',
-      note: 'Info pemilik saja · tidak memotong setoran karyawan',
+      note: 'Info pemilik saja · tidak memotong setoran mitra',
     },
     {
       row: 30,
@@ -1005,11 +1005,11 @@ export async function buildLaporanPdfBytes(input: LaporanExportInput): Promise<U
 
   cursorY = (doc.lastAutoTable?.finalY ?? cursorY + 40) + 6;
 
-  // Section 2: Rekonsiliasi Setoran Karyawan & Persediaan
+  // Section 2: Rekonsiliasi Setoran Mitra & Persediaan
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(10.5);
   doc.setTextColor(...PDF_SLATE);
-  doc.text('2. Rekonsiliasi Setoran Karyawan & Persediaan (Kumulatif)', 14, cursorY);
+  doc.text('2. Rekonsiliasi Setoran Mitra & Persediaan (Kumulatif)', 14, cursorY);
 
   const discrepancyVal = input.laporanAsOfEngine.depositDiscrepancy;
   const discrepancyText =
@@ -1026,8 +1026,8 @@ export async function buildLaporanPdfBytes(input: LaporanExportInput): Promise<U
     head: [['Indikator Kas & Stok', 'Nilai']],
     body: [
       ['Setoran Seharusnya (Kumulatif)', formatIdrText(input.laporanAsOfEngine.cumulativeExpectedDeposit)],
-      ['Setoran Karyawan', formatIdrText(input.laporanAsOfEngine.totalDeposits)],
-      ['Selisih Setoran Karyawan', discrepancyText],
+      ['Setoran Mitra', formatIdrText(input.laporanAsOfEngine.totalDeposits)],
+      ['Selisih Setoran Mitra', discrepancyText],
       ['Belanja dari Kas Setoran', formatIdrText(input.laporanAsOfEngine.purchasesFromSetoran)],
       ['Pengambilan Pribadi (Prive)', formatIdrText(input.laporanAsOfEngine.ownerWithdrawalsTotal)],
       ['Uang Kas di Tangan Pemilik', cashInHandLabel],
@@ -1280,7 +1280,7 @@ export async function buildDepositReceiptPdfBytes(
     rows.push(['Kredit lebih siklus lalu', formatIdrText(-receipt.priorSurplusCredit)]);
   }
   rows.push(['Uang siap setoran', formatIdrText(receipt.expectedAmount)]);
-  rows.push(['Setoran karyawan diterima', formatIdrText(receipt.receivedAmount)]);
+  rows.push(['Setoran mitra diterima', formatIdrText(receipt.receivedAmount)]);
   rows.push([
     'Selisih serah-terima',
     receipt.discrepancy > 0
@@ -1304,7 +1304,7 @@ export async function buildDepositReceiptPdfBytes(
     ]);
   }
 
-  const receivedRowIdx = rows.findIndex((r) => r[0] === 'Setoran karyawan diterima');
+  const receivedRowIdx = rows.findIndex((r) => r[0] === 'Setoran mitra diterima');
   const diffRowIdx = rows.findIndex((r) => r[0] === 'Selisih serah-terima');
 
   autoTable(doc, {
@@ -1370,7 +1370,7 @@ export async function buildDepositReceiptPdfBytes(
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);
   doc.setTextColor(...PDF_MUTED);
-  doc.text('Diserahkan oleh (Karyawan)', 55, sigY + 23, { align: 'center' });
+  doc.text('Diserahkan oleh (Mitra)', 55, sigY + 23, { align: 'center' });
   doc.text('Diterima oleh (Pemilik)', 155, sigY + 23, { align: 'center' });
 
   addPdfFooterToAllPages(doc, stamp);

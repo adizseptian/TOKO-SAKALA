@@ -253,14 +253,14 @@ export function LaporanScreen({
               tabIndex={0}
               onClick={() => setDetailModal({
                 title: 'Uang Kas di Tangan',
-                formula: 'Setoran Karyawan − Belanja dari setoran − Pengambilan pribadi',
+                formula: 'Setoran Mitra − Belanja dari setoran − Pengambilan pribadi',
                 rows: [
-                  { label: 'Setoran Karyawan', value: `+Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.depositsTotal)}` },
+                  { label: 'Setoran Mitra', value: `+Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.depositsTotal)}` },
                   { label: 'Belanja dari setoran', value: `-Rp ${new Intl.NumberFormat('id-ID').format(laporanAsOfEngine.purchasesFromSetoran)}`, isNegative: true },
                   { label: 'Pengambilan pribadi', value: `-Rp ${new Intl.NumberFormat('id-ID').format(laporanAsOfEngine.ownerWithdrawalsTotal)}`, isNegative: true },
                   { label: 'Uang Kas di Tangan', value: laporanAsOfEngine.isCashInHandCalculable ? `Rp ${new Intl.NumberFormat('id-ID').format(laporanAsOfEngine.cashInHand)}` : 'Belum bisa dihitung', isHighlight: true },
                 ],
-                note: laporanAsOfEngine.isCashInHandCalculable ? undefined : 'Belum ada setoran kas yang diterima dari karyawan.',
+                note: laporanAsOfEngine.isCashInHandCalculable ? undefined : 'Belum ada setoran kas yang diterima dari mitra.',
               })}
               style={{ cursor: 'pointer' }}
             >
@@ -288,7 +288,7 @@ export function LaporanScreen({
               </div>
               <div className="laporan-hero-meta">
                 <span>
-                  Setoran Karyawan: <strong><MoneyDisplay amount={ringkasanData.depositsTotal} size="sm" privacyHidden={privacyHidden} /></strong>
+                  Setoran Mitra: <strong><MoneyDisplay amount={ringkasanData.depositsTotal} size="sm" privacyHidden={privacyHidden} /></strong>
                 </span>
                 <span aria-hidden="true">·</span>
                 <span>
@@ -304,15 +304,15 @@ export function LaporanScreen({
             className="laporan-guide-chip"
             onClick={() => setDetailModal({
               title: 'Cara Baca Angka Laporan',
-              formula: 'Pemisahan penjualan harian, setoran karyawan, dan catatan modal opsional',
+              formula: 'Pemisahan penjualan harian, setoran mitra, dan catatan modal opsional',
               rows: [
                 { label: 'Omzet bersih', value: 'Penjualan riil − diskon promosi' },
                 { label: 'Saldo Akhir Toko', value: 'Omzet bersih − biaya + pemasukan lain' },
                 { label: 'Target Setoran', value: 'Omzet bersih − biaya laci + pemasukan lain' },
-                { label: 'Uang di tangan', value: 'Setoran karyawan − belanja kas − prive' },
+                { label: 'Uang di tangan', value: 'Setoran mitra − belanja kas − prive' },
                 { label: 'Catatan Modal (Opsional)', value: 'Info pemilik saja · bukan potongan setoran' },
               ],
-              note: 'Modal barang tidak pernah digabungkan ke hitungan setoran karyawan ke pemilik.',
+              note: 'Modal barang tidak pernah digabungkan ke hitungan setoran mitra ke pemilik.',
             })}
           >
             <Info size={14} color="var(--brand-tint-text)" aria-hidden="true" />
@@ -498,7 +498,7 @@ export function LaporanScreen({
                   { label: 'Nilai harga jual barang rusak', value: `Rp ${new Intl.NumberFormat('id-ID').format(laporanAsOfEngine.damageLossRetailTotal)}`, isHighlight: true },
                   { label: 'Nilai modal (jika diisi)', value: laporanAsOfEngine.damageLossTotal > 0 ? `Rp ${new Intl.NumberFormat('id-ID').format(laporanAsOfEngine.damageLossTotal)}` : 'Opsional (belum diisi)' },
                 ],
-                note: 'Mengurangi stok fisik rak dan dihitung senilai harga jual sebagai pengurang acuan setelah biaya. Tidak otomatis menghapus selisih setoran kecuali karyawan menyetor sesuai sisa penjualan.',
+                note: 'Mengurangi stok fisik rak dan dihitung senilai harga jual sebagai pengurang acuan setelah biaya. Tidak otomatis menghapus selisih setoran kecuali mitra menyetor sesuai sisa penjualan.',
               })}
             >
               <span className="laporan-row-name">Barang Rusak (Info Harga Jual)</span>
@@ -585,20 +585,20 @@ export function LaporanScreen({
               </div>
             </button>
 
-            {/* Setoran Karyawan */}
+            {/* Setoran Mitra */}
             <button
               type="button"
               className="laporan-row-btn"
               onClick={() => setDetailModal({
-                title: 'Setoran Karyawan',
+                title: 'Setoran Mitra',
                 formula: 'Total uang setoran yang telah diserahkan',
                 rows: [
-                  { label: 'Setoran Karyawan', value: `Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.depositsTotal)}`, isHighlight: true },
+                  { label: 'Setoran Mitra', value: `Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.depositsTotal)}`, isHighlight: true },
                   { label: 'Sisa belum disetor', value: `Rp ${new Intl.NumberFormat('id-ID').format(laporanAsOfEngine.remainingDeposit)}` },
                 ],
               })}
             >
-              <span className="laporan-row-name">Setoran Karyawan</span>
+              <span className="laporan-row-name">Setoran Mitra</span>
               <div className="laporan-row-value-group">
                 <span className="laporan-row-num">
                   <MoneyDisplay amount={ringkasanData.depositsTotal} size="sm" privacyHidden={privacyHidden} />
@@ -615,7 +615,7 @@ export function LaporanScreen({
                 title: 'Selisih Setoran',
                 formula: 'Diterima − Seharusnya',
                 rows: [
-                  { label: 'Setoran Karyawan', value: `Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.depositsTotal)}` },
+                  { label: 'Setoran Mitra', value: `Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.depositsTotal)}` },
                   { label: 'Setoran seharusnya', value: `-Rp ${new Intl.NumberFormat('id-ID').format(laporanAsOfEngine.cumulativeExpectedDeposit)}`, isNegative: true },
                   {
                     label: 'Selisih',
@@ -652,7 +652,7 @@ export function LaporanScreen({
                   { label: 'Pengambilan pribadi', value: `-Rp ${new Intl.NumberFormat('id-ID').format(laporanAsOfEngine.ownerWithdrawalsTotal)}`, isNegative: true },
                   { label: 'Uang di tangan', value: laporanAsOfEngine.isCashInHandCalculable ? `Rp ${new Intl.NumberFormat('id-ID').format(laporanAsOfEngine.cashInHand)}` : 'Belum bisa dihitung', isHighlight: true },
                 ],
-                note: laporanAsOfEngine.isCashInHandCalculable ? undefined : 'Belum ada setoran kas yang diterima dari karyawan.',
+                note: laporanAsOfEngine.isCashInHandCalculable ? undefined : 'Belum ada setoran kas yang diterima dari mitra.',
               })}
             >
               <span className="laporan-row-name bold" style={{ fontSize: '13px' }}>Uang di Tangan Pemilik</span>
@@ -813,7 +813,7 @@ export function LaporanScreen({
               <span className="laporan-group-tag">Opsional</span>
             </div>
             <p style={{ margin: '0 0 8px 0', fontSize: '12px', color: 'var(--muted)', lineHeight: 1.45 }}>
-              Pelengkap untuk info keuntungan pemilik saja. Tidak memengaruhi transaksi harian maupun target setoran karyawan.
+              Pelengkap untuk info keuntungan pemilik saja. Tidak memengaruhi transaksi harian maupun target setoran mitra.
             </p>
             <button
               type="button"
@@ -838,7 +838,7 @@ export function LaporanScreen({
                     isHighlight: true,
                   },
                 ],
-                note: 'Modal barang boleh tidak diisi dan tidak pernah digabungkan ke setoran karyawan.',
+                note: 'Modal barang boleh tidak diisi dan tidak pernah digabungkan ke setoran mitra.',
               })}
             >
               <span className="laporan-row-name">Estimasi Keuntungan Pemilik (Opsional)</span>

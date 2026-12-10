@@ -46,26 +46,29 @@
   --border-soft: rgba(15, 23, 42, 0.12);
   --rim-light: rgba(15, 23, 42, 0.06);
   --specular-top: rgba(255, 255, 255, 0.9);
-  --hero-base: #0a4232;
-  --hero-gradient: radial-gradient(circle at 64% 46%, rgba(25, 130, 96, 0.34) 0%, transparent 56%), linear-gradient(142deg, #063528 0%, #0d523d 48%, #062a20 100%);
+  --hero-base: #063827;
+  --hero-gradient: radial-gradient(circle at 72% 48%, rgba(28, 163, 108, 0.34) 0%, transparent 56%), linear-gradient(142deg, #04291c 0%, #0a5137 50%, #032116 100%);
   --hero-sheen: none;
-  --hero-rim: rgba(227, 194, 120, 0.24);
-  --hero-bevel: rgba(246, 230, 180, 0.28);
-  --hero-divider: rgba(255, 255, 255, 0.14);
-  --hero-metal: #e3c278;
-  --hero-metal-hi: #f6e6b4;
-  --hero-metal-lo: #b48d3e;
-  --hero-contour: #d9be82;
-  --hero-engraving: rgba(217, 155, 38, 0.24);
-  --hero-watermark: rgba(217, 155, 38, 0.18);
+  --hero-rim: rgba(167, 243, 208, 0.22);
+  --hero-bevel: rgba(236, 253, 245, 0.28);
+  --hero-divider: rgba(255, 255, 255, 0.16);
+  --hero-metal: #f8faf9;
+  --hero-metal-hi: #ffffff;
+  --hero-metal-lo: #a7f3d0;
+  --hero-crest: #34d399;
+  --hero-crest-hi: #a7f3d0;
+  --hero-crest-lo: #059669;
+  --hero-contour: #6ee7b7;
+  --hero-engraving: rgba(52, 211, 153, 0.20);
+  --hero-watermark: rgba(52, 211, 153, 0.16);
   --hero-fg: #f8faf9;
-  --hero-sub: #d0e3dc;
-  --hero-pill-bg: rgba(8, 36, 28, 0.56);
-  --hero-pill-border: rgba(255, 255, 255, 0.24);
+  --hero-sub: #cbe2d8;
+  --hero-pill-bg: rgba(4, 24, 17, 0.62);
+  --hero-pill-border: rgba(255, 255, 255, 0.20);
   --hero-pill-fg: #f8faf9;
-  --hero-cta-bg: #dfc179;
-  --hero-cta-surface: linear-gradient(135deg, #edd395 0%, #d2ad5f 100%);
-  --hero-cta-fg: #1d1504;
+  --hero-cta-bg: #082d20;
+  --hero-cta-surface: linear-gradient(145deg, rgba(16, 62, 46, 0.94) 0%, rgba(5, 34, 24, 0.98) 100%);
+  --hero-cta-fg: #f8faf9;
   --hero-cta-clear-bg: rgba(255, 255, 255, 0.11);
   --hero-cta-clear-border: rgba(255, 255, 255, 0.26);
   --pastel-1: #dfefe6;
@@ -149,26 +152,29 @@
   --border-hairline: rgba(15, 23, 42, 0.06);
   --border-soft: rgba(15, 23, 42, 0.12);
   --rim-light: rgba(15, 23, 42, 0.06);
-  --hero-base: #0a4232;
-  --hero-gradient: radial-gradient(circle at 64% 46%, rgba(25, 130, 96, 0.34) 0%, transparent 56%), linear-gradient(142deg, #063528 0%, #0d523d 48%, #062a20 100%);
+  --hero-base: #063827;
+  --hero-gradient: radial-gradient(circle at 72% 48%, rgba(28, 163, 108, 0.34) 0%, transparent 56%), linear-gradient(142deg, #04291c 0%, #0a5137 50%, #032116 100%);
   --hero-sheen: none;
-  --hero-rim: rgba(227, 194, 120, 0.24);
-  --hero-bevel: rgba(246, 230, 180, 0.28);
-  --hero-divider: rgba(255, 255, 255, 0.14);
-  --hero-metal: #e3c278;
-  --hero-metal-hi: #f6e6b4;
-  --hero-metal-lo: #b48d3e;
-  --hero-contour: #d9be82;
-  --hero-engraving: rgba(217, 155, 38, 0.24);
-  --hero-watermark: rgba(217, 155, 38, 0.18);
+  --hero-rim: rgba(167, 243, 208, 0.22);
+  --hero-bevel: rgba(236, 253, 245, 0.28);
+  --hero-divider: rgba(255, 255, 255, 0.16);
+  --hero-metal: #f8faf9;
+  --hero-metal-hi: #ffffff;
+  --hero-metal-lo: #a7f3d0;
+  --hero-crest: #34d399;
+  --hero-crest-hi: #a7f3d0;
+  --hero-crest-lo: #059669;
+  --hero-contour: #6ee7b7;
+  --hero-engraving: rgba(52, 211, 153, 0.20);
+  --hero-watermark: rgba(52, 211, 153, 0.16);
   --hero-fg: #f8faf9;
-  --hero-sub: #d0e3dc;
-  --hero-pill-bg: rgba(8, 36, 28, 0.56);
-  --hero-pill-border: rgba(255, 255, 255, 0.24);
+  --hero-sub: #cbe2d8;
+  --hero-pill-bg: rgba(4, 24, 17, 0.62);
+  --hero-pill-border: rgba(255, 255, 255, 0.20);
   --hero-pill-fg: #f8faf9;
-  --hero-cta-bg: #dfc179;
-  --hero-cta-surface: linear-gradient(135deg, #edd395 0%, #d2ad5f 100%);
-  --hero-cta-fg: #1d1504;
+  --hero-cta-bg: #082d20;
+  --hero-cta-surface: linear-gradient(145deg, rgba(16, 62, 46, 0.94) 0%, rgba(5, 34, 24, 0.98) 100%);
+  --hero-cta-fg: #f8faf9;
   --hero-cta-clear-bg: rgba(255, 255, 255, 0.11);
   --hero-cta-clear-border: rgba(255, 255, 255, 0.26);
   --pastel-1: #dfefe6;
@@ -2166,7 +2172,7 @@ a {
   display: none;
 }
 
-/* Screen 4: Setoran Karyawan */
+/* Screen 4: Setoran Mitra */
 .date-selector-row {
   display: flex;
   align-items: center;
@@ -4302,7 +4308,7 @@ a {
 }
 
 @media (max-width: 759px) {
-  .main-content button,
+  .main-content button:not(.home-hero-eye-btn),
   .main-content [role="button"],
   .modal-backdrop button,
   .dock-wrapper button,
@@ -4366,7 +4372,7 @@ a {
 }
 
 @media (min-width: 760px) {
-  .main-content button,
+  .main-content button:not(.home-hero-eye-btn),
   .main-content [role="button"] {
     min-height: var(--control-touch-min);
   }
@@ -10616,7 +10622,7 @@ body {
   color: var(--hero-fg) !important;
   border: 1px solid var(--hero-rim, rgba(255, 255, 255, 0.24)) !important;
   border-radius: 24px !important;
-  padding: 16px 18px 15px !important;
+  padding: 16px 16px 15px !important;
   box-shadow:
     inset 0 1px 0 var(--hero-bevel, rgba(255, 255, 255, 0.30)),
     inset 0 -1px 0 rgba(0, 0, 0, 0.22),
@@ -10673,14 +10679,14 @@ body {
   z-index: 0;
 }
 
-/* Band 1: Bank Crest + Contactless NFC + Privacy Eye */
+/* Band 1: Faceted Crest | SAKALA PLATINUM + Unified [Status | Eye] Capsule */
 .platinum-card-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  min-height: 38px;
-  margin-bottom: 10px;
+  min-height: 36px;
+  margin-bottom: 14px;
   position: relative;
   z-index: 1;
 }
@@ -10688,7 +10694,7 @@ body {
 .platinum-issuer-group {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
   min-width: 0;
 }
 
@@ -10697,46 +10703,73 @@ body {
   flex-shrink: 0;
 }
 
+.platinum-crest-divider {
+  width: 1px;
+  height: 24px;
+  background: var(--hero-divider, rgba(255, 255, 255, 0.22));
+  flex-shrink: 0;
+}
+
+.platinum-brand-lockup {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+}
+
 .platinum-issuer-name {
   font-size: 13px;
   font-weight: 800;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.22em;
+  line-height: 1.05;
   text-transform: uppercase;
-  color: var(--hero-metal, var(--hero-fg));
+  color: var(--hero-fg);
   white-space: nowrap;
 }
 
 .platinum-issuer-tier {
-  font-size: 12px;
+  font-size: 10px;
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.30em;
+  line-height: 1.05;
   text-transform: uppercase;
   color: var(--hero-sub);
-  opacity: 0.78;
+  opacity: 0.86;
   white-space: nowrap;
 }
 
-.platinum-hardware-group {
+.platinum-status-eye-capsule {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 0;
+  height: 32px;
+  padding: 2px 3px 2px 10px;
+  border-radius: 999px;
+  background: var(--hero-pill-bg, rgba(4, 24, 17, 0.62));
+  border: 1px solid var(--hero-pill-border, rgba(255, 255, 255, 0.20));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10);
   flex-shrink: 0;
+  position: relative;
+  z-index: 1;
 }
 
-.platinum-nfc-wave {
-  display: block;
-  color: var(--hero-metal, var(--hero-sub));
-  opacity: 0.72;
+.platinum-capsule-divider {
+  width: 1px;
+  height: 15px;
+  background: rgba(255, 255, 255, 0.20);
   flex-shrink: 0;
 }
 
 .home-hero-eye-btn {
-  width: 44px;
-  height: 44px;
-  margin-right: -4px;
+  width: 28px;
+  height: 28px;
+  min-height: 28px;
+  margin-left: 2px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.07);
+  border: none;
+  background: transparent;
   color: var(--hero-fg);
   display: grid;
   place-items: center;
@@ -10744,13 +10777,18 @@ body {
   flex-shrink: 0;
   position: relative;
   z-index: 1;
-  transition: transform 150ms var(--ease-out), background-color 150ms ease, border-color 150ms ease;
+  transition: transform 150ms var(--ease-out), background-color 150ms ease;
+}
+
+.home-hero-eye-btn::after {
+  content: "";
+  position: absolute;
+  inset: -9px -8px;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .home-hero-eye-btn:hover {
-    background: rgba(255, 255, 255, 0.14);
-    border-color: rgba(255, 255, 255, 0.28);
+    background: rgba(255, 255, 255, 0.12);
   }
 }
 
@@ -10760,24 +10798,7 @@ body {
 }
 
 .home-hero-eye-btn:active {
-  transform: scale(0.94);
-}
-
-/* Band 2: Authentic EMV Chip + Compact Status Seal */
-.platinum-chip-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 10px;
-  position: relative;
-  z-index: 1;
-}
-
-.platinum-emv-chip {
-  display: block;
-  flex-shrink: 0;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.28));
+  transform: scale(0.92);
 }
 
 .home-hero-inline-status,
@@ -10787,64 +10808,117 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  min-height: 26px;
-  padding: 3px 10px 3px 8px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08) !important;
-  color: var(--hero-sub) !important;
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  min-height: 0;
+  padding: 0 8px 0 0;
+  border-radius: 0;
+  background: transparent !important;
+  color: var(--hero-fg) !important;
+  border: none;
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0;
   white-space: nowrap;
 }
 
+.home-hero-inline-status.home-priority-status.is-clear .platinum-status-check-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: #34d399;
+  color: #042419;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.home-hero-inline-status.home-priority-status.is-clear .platinum-status-check-dot svg {
+  color: #042419;
+}
+
 .home-hero-inline-status.home-priority-status.is-pending {
-  color: var(--hero-metal-hi, var(--hero-metal)) !important;
-  border-color: rgba(236, 210, 150, 0.30);
-  background: rgba(236, 210, 150, 0.11) !important;
+  color: #fde68a !important;
+}
+
+.home-hero-inline-status.home-priority-status.is-pending svg {
+  color: #fbbf24;
 }
 
 .home-hero-inline-status.home-priority-status.is-review {
-  background: rgba(254, 243, 199, 0.16) !important;
-  color: #fef3c7 !important;
-  border-color: rgba(253, 224, 71, 0.38);
+  background: transparent !important;
+  color: #fef08a !important;
+  border: none;
 }
 
-/* Band 3: Primary Balance + Gold Metallic Bank Pill CTA */
-.home-hero-stage {
+.home-hero-inline-status.home-priority-status.is-review svg {
+  color: #fde047;
+}
+
+/* Band 2/3: Chip + NFC + Primary Balance + Dark Satin Pill CTA */
+.home-hero-stage,
+.platinum-card-stage {
   position: relative;
   z-index: 1;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  gap: 10px 12px;
+  gap: 8px 6px;
   flex-wrap: wrap;
-  margin-bottom: 14px;
+  margin-bottom: 16px;
+}
+
+.platinum-chip-cluster {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.platinum-emv-chip {
+  display: block;
+  flex-shrink: 0;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.28));
+}
+
+.platinum-nfc-wave {
+  display: block;
+  color: var(--hero-fg);
+  opacity: 0.78;
+  flex-shrink: 0;
 }
 
 .home-hero-balance-block {
   position: relative;
   z-index: 1;
   min-width: 0;
-  flex: 1 1 auto;
+  max-width: 100%;
+  flex: 1 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
   margin-bottom: 0;
 }
 
+.home-hero-label-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  flex-wrap: nowrap;
+}
+
 .home-priority-label {
-  color: var(--hero-sub) !important;
-  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.78) !important;
+  font-size: 12px;
   font-weight: 500;
   line-height: 1.25;
-  letter-spacing: 0.005em;
+  letter-spacing: 0;
   margin: 0 !important;
+  white-space: nowrap;
 }
 
 .home-priority-amount {
-  color: var(--hero-metal, var(--hero-fg)) !important;
+  color: var(--hero-fg, #ffffff) !important;
   margin: 0 !important;
   display: flex;
   align-items: baseline;
@@ -10862,19 +10936,29 @@ body {
   align-items: baseline;
 }
 
+.home-hero-balance-block .money-sign {
+  font-size: 16px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.88);
+  margin-right: 2px;
+}
+
 .home-hero-balance-block .money-rp {
-  font-size: 0.54em;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 500;
   letter-spacing: 0;
-  opacity: 0.84;
+  color: rgba(255, 255, 255, 0.80);
+  opacity: 1;
   margin-top: 0;
-  margin-right: 0.22em;
+  margin-right: 0.24em;
 }
 
 .home-hero-balance-block .money-display--hero {
-  font-size: clamp(27px, 7.6vw, 35px);
-  line-height: 1.02;
-  letter-spacing: -0.028em;
+  font-size: clamp(22px, 7.18vw, 28px);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  color: var(--hero-fg, #ffffff);
   max-width: 100%;
 }
 
@@ -10889,32 +10973,34 @@ body {
 }
 
 .home-hero-cta {
-  min-height: 44px;
-  padding: 0 16px;
+  position: relative;
+  min-height: 36px;
+  height: 36px;
+  padding: 0 10px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.30);
+  border: 1px solid rgba(255, 255, 255, 0.24);
   background: var(--hero-cta-surface, var(--hero-cta-bg));
   color: var(--hero-cta-fg);
-  font-size: 12.5px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 600;
   letter-spacing: -0.005em;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 3px;
   cursor: pointer;
   flex: 0 0 auto;
   white-space: nowrap;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.48),
-    0 8px 18px -6px rgba(0, 0, 0, 0.32);
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    0 8px 18px -6px rgba(0, 0, 0, 0.36);
   transition: transform 160ms var(--ease-out), filter 160ms ease, box-shadow 160ms var(--ease-out);
 }
 
 .home-hero-cta.is-review {
-  background: #fef3c7;
-  color: #451a03;
-  border-color: rgba(254, 243, 199, 0.52);
+  background: #f1f5f9;
+  color: #0f172a;
+  border-color: rgba(255, 255, 255, 0.48);
 }
 
 .home-hero-cta.is-pending,
@@ -10937,7 +11023,7 @@ body {
 
 @media (hover: hover) and (pointer: fine) {
   .home-hero-cta:hover {
-    filter: brightness(1.04);
+    filter: brightness(1.06);
     transform: translate3d(0, -1px, 0);
   }
   .home-hero-cta:hover .home-hero-cta-arrow {
@@ -10949,49 +11035,36 @@ body {
   transform: scale(0.975);
 }
 
-/* Band 4: Platinum Card Embossed Footer — Icon + Short Number + (!) Info Trigger */
+/* Band 4: Platinum Card Footer — Left-Aligned 2-Row Zero-Shift Trend + Label / Nominal */
 .home-hero-footer-bar {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr);
-  align-items: stretch;
-  gap: 0;
+  align-items: center;
+  column-gap: 12px;
   position: relative;
   z-index: 1;
-  padding-top: 12px;
-  border-top: 1px solid var(--hero-divider, rgba(255, 255, 255, 0.16));
+  padding-top: 10px;
+  border-top: 1px solid var(--hero-divider, rgba(255, 255, 255, 0.14));
 }
 
 .home-hero-ledger-divider {
   width: 1px;
+  height: 24px;
   background: var(--hero-divider, rgba(255, 255, 255, 0.15));
-  margin: 2px 0;
-}
-
-.home-hero-footer-col {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: flex-start;
-  gap: 4px;
-  min-width: 0;
-  padding: 2px 10px 2px 0;
-}
-
-.home-hero-footer-col.is-right {
-  padding: 2px 0 2px 12px;
+  align-self: center;
 }
 
 .home-hero-footer-item {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  justify-content: flex-start;
+  justify-content: center;
   gap: 3px;
-  width: 100%;
   min-height: 44px;
   min-width: 0;
-  padding: 2px 4px;
-  margin: -2px -4px;
+  width: calc(100% + 12px);
+  padding: 4px 6px;
+  margin: -4px -6px;
   background: transparent;
   border: none;
   border-radius: 10px;
@@ -11000,18 +11073,14 @@ body {
   transition: background-color 150ms var(--ease-out), transform 150ms var(--ease-out);
 }
 
-.home-hero-footer-item.is-compact {
-  min-height: 36px !important;
-}
-
 @media (hover: hover) and (pointer: fine) {
   .home-hero-footer-item:hover {
-    background: rgba(255, 255, 255, 0.05);
+    background: rgba(255, 255, 255, 0.06);
   }
 }
 
 .home-hero-footer-item:active {
-  transform: scale(0.99);
+  transform: scale(0.985);
 }
 
 .home-hero-footer-item:focus-visible {
@@ -11020,150 +11089,64 @@ body {
   border-radius: 10px;
 }
 
-.home-priority-meta-label {
-  color: var(--hero-sub);
+.home-hero-footer-label-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
+  line-height: 1.25;
+  color: rgba(255, 255, 255, 0.75);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.home-priority-meta-label {
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 12px;
+  font-weight: 500;
   letter-spacing: 0;
   text-transform: none;
-  line-height: 1.2;
+  line-height: 1.25;
   white-space: nowrap;
 }
 
 .home-priority-meta-val {
-  color: var(--hero-fg);
+  color: var(--hero-fg, #ffffff);
   font-size: 15px;
   font-weight: 700;
-  line-height: 1.18;
+  line-height: 1.2;
   white-space: nowrap;
 }
 
 .home-priority-meta-val .money-rp {
-  font-size: 0.72em;
-  font-weight: 600;
-  opacity: 0.78;
+  font-size: 12px;
+  font-weight: 400;
+  color: rgba(255, 255, 255, 0.70);
+  opacity: 1;
 }
 
 .home-priority-meta-val.is-metal {
   color: var(--hero-metal, var(--hero-fg));
 }
 
-.platinum-signal-chip,
-.platinum-signal-trigger {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-height: 26px !important;
-  height: 26px;
-  max-width: 100%;
-  padding: 2px 9px 2px 7px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.2;
-  font-variant-numeric: tabular-nums;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.07);
-  color: var(--hero-sub);
-  margin-top: 2px;
-}
-
-.platinum-signal-trigger {
-  cursor: pointer;
-  text-align: left;
-  transition: background-color 150ms var(--ease-out), border-color 150ms ease, transform 150ms var(--ease-out);
-}
-
-/* Extend touch hit area cleanly to >= 44px without inflating visual badge */
-.platinum-signal-trigger::after {
-  content: "";
-  position: absolute;
-  inset: -10px -6px;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .platinum-signal-trigger:hover {
-    background: rgba(255, 255, 255, 0.13);
-    border-color: rgba(255, 255, 255, 0.26);
-  }
-}
-
-.platinum-signal-trigger:focus-visible {
-  outline: 2px solid var(--hero-fg);
-  outline-offset: 2px;
-}
-
-.platinum-signal-trigger:active {
-  transform: scale(0.97);
-}
-
-.platinum-signal-chip.is-surplus,
-.platinum-signal-trigger.is-surplus {
-  background: rgba(16, 185, 129, 0.18);
-  border-color: rgba(110, 231, 183, 0.34);
-  color: #a7f3d0;
-}
-
-.platinum-signal-chip.is-pending,
-.platinum-signal-trigger.is-pending {
-  background: rgba(245, 158, 11, 0.16);
-  border-color: rgba(253, 230, 138, 0.34);
-  color: #fde68a;
-}
-
-.platinum-signal-chip.is-matched,
-.platinum-signal-trigger.is-matched {
-  background: rgba(16, 185, 129, 0.13);
-  border-color: rgba(167, 243, 208, 0.24);
-  color: #a7f3d0;
-}
-
-.platinum-signal-icon {
+.kinetic-hero-trend {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
 }
 
-.platinum-signal-icon.is-surplus {
-  color: #6ee7b7;
-  animation: sakala-surplus-lift 2.8s var(--ease-out) infinite;
+.kinetic-hero-trend.is-up {
+  color: #34d399;
 }
 
-.platinum-signal-icon.is-pending {
-  color: #fde68a;
-  animation: sakala-pending-pulse 2.6s ease-in-out infinite;
+.kinetic-hero-trend.is-down {
+  color: #f87171;
 }
 
-.platinum-signal-val {
-  white-space: nowrap;
-}
-
-.platinum-info-dot {
-  flex-shrink: 0;
-  opacity: 0.88;
-  margin-left: 1px;
-}
-
-@keyframes sakala-surplus-lift {
-  0%, 100% {
-    transform: translate3d(0, 0, 0);
-  }
-  50% {
-    transform: translate3d(1.5px, -2px, 0);
-  }
-}
-
-@keyframes sakala-pending-pulse {
-  0%, 100% {
-    transform: scale(1);
-    opacity: 0.92;
-  }
-  50% {
-    transform: scale(1.08);
-    opacity: 1;
-  }
+.kinetic-hero-trend.is-pending {
+  color: #fbbf24;
 }
 
 @media (min-width: 768px) {
@@ -11172,11 +11155,8 @@ body {
   .home-priority-panel.is-clear {
     padding: 20px 24px 18px !important;
   }
-  .home-hero-footer-col {
-    padding: 2px 16px 2px 0;
-  }
-  .home-hero-footer-col.is-right {
-    padding: 2px 0 2px 16px;
+  .home-hero-footer-bar {
+    column-gap: 16px;
   }
 }
 
@@ -13544,41 +13524,43 @@ body {
   .home-priority-panel,
   .home-priority-panel.is-review,
   .home-priority-panel.is-clear {
-    padding: 14px 14px 13px !important;
+    padding: 14px 13px 13px !important;
     border-radius: 21px !important;
   }
   .platinum-issuer-name {
-    font-size: 12px;
-    letter-spacing: 0.12em;
+    font-size: 11.5px;
+    letter-spacing: 0.16em;
   }
   .platinum-issuer-tier {
-    display: none;
+    font-size: 9px;
+    letter-spacing: 0.22em;
+  }
+  .platinum-status-eye-capsule {
+    padding: 2px 2px 2px 8px;
+  }
+  .home-hero-inline-status,
+  .home-hero-inline-status.home-priority-status {
+    padding-right: 6px;
+    font-size: 12px;
   }
   .home-hero-balance-block .money-display--hero {
-    font-size: clamp(24px, 7.2vw, 30px);
+    font-size: clamp(21px, 6.8vw, 25px);
   }
-  .home-hero-stage {
-    gap: 8px 10px;
+  .home-hero-stage,
+  .platinum-card-stage {
+    gap: 8px 8px;
     margin-bottom: 12px;
   }
   .home-hero-cta {
-    padding: 0 13px;
+    padding: 0 12px;
     font-size: 12px;
     border-radius: 999px;
   }
-  .home-hero-footer-col {
-    padding: 2px 6px 2px 0;
-  }
-  .home-hero-footer-col.is-right {
-    padding: 2px 0 2px 8px;
+  .home-hero-footer-bar {
+    column-gap: 8px;
   }
   .home-priority-meta-val {
     font-size: 14px;
-  }
-  .platinum-signal-chip,
-  .platinum-signal-trigger {
-    padding: 2px 7px 2px 5px;
-    gap: 4px;
   }
   .pastel-bento-card {
     padding: 14px 12px;
@@ -13647,9 +13629,7 @@ body {
   .home-hero-cta,
   .home-hero-cta-arrow,
   .home-hero-footer-item,
-  .platinum-signal-trigger,
-  .platinum-signal-icon.is-surplus,
-  .platinum-signal-icon.is-pending,
+  .kinetic-hero-trend,
   .home-quick-pill-featured,
   .home-quick-pill-surface,
   .home-quick-pill-primary,
@@ -13904,7 +13884,7 @@ body {
 }
 
 /* ============================================================================
-   SETORAN KARYAWAN V2: LUXURY BENTO HANDOVER & COUNTERPAD
+   SETORAN MITRA V2: LUXURY BENTO HANDOVER & COUNTERPAD
    ============================================================================ */
 .setoran-v2-root {
   display: flex;

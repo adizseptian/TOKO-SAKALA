@@ -58,7 +58,7 @@ describe('Storage Schema & Domain Integrity Rules', () => {
       occurredAt: '2026-10-28T09:00:00Z',
       expectedAmount: 1250000,
       receivedAmount: 1200000,
-      discrepancy: -50000, // Selisih negatif: karyawan menyerahkan kurang Rp 50.000
+      discrepancy: -50000, // Selisih negatif: mitra menyerahkan kurang Rp 50.000
       notes: 'Uang kembalian kurang Rp 50.000',
     };
     const parsed = DepositRecordSchema.safeParse(deposit);

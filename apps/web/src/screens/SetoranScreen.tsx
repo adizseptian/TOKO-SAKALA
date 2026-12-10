@@ -702,7 +702,7 @@ export function SetoranScreen({
                       { label: 'Uang fisik diterima', value: `Rp ${new Intl.NumberFormat('id-ID').format(dep.receivedAmount)}`, isHighlight: true },
                       { label: 'Selisih penyerahan', value: `${authDiscrepancy > 0 ? '+' : ''}Rp ${new Intl.NumberFormat('id-ID').format(authDiscrepancy)}`, isNegative: authDiscrepancy < 0 },
                     ],
-                    note: dep.notes || 'Penyerahan uang tunai dari karyawan ke pemilik toko.',
+                    note: dep.notes || 'Penyerahan uang tunai dari mitra ke pemilik toko.',
                     correctionTarget: {
                       type: 'DEPOSIT',
                       targetId: dep.id,

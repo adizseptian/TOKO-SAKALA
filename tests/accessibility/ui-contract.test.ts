@@ -51,14 +51,14 @@ describe("TOKO MODE shared interaction contract", () => {
   });
 
   it("uses business language for the handover screen", () => {
-    expect(appSource).toContain("{currentScreen === 'setoran' && 'Setoran Karyawan'}");
+    expect(appSource).toContain("{currentScreen === 'setoran' && 'Setoran Mitra'}");
     expect(appSource).not.toContain("TOKO MODE v2.1");
   });
 
   it("uses a task-first home priority panel without decorative finance ornaments", () => {
     expect(appSource).toContain("home-priority-panel");
     expect(appSource).toContain("Saldo Akhir Toko");
-    expect(appSource).toContain("Setoran Karyawan");
+    expect(appSource).toContain("Setoran Mitra");
     expect(appSource).toContain("Sisa setor perlu diterima");
     expect(cssSource).toContain(".home-priority-panel");
     expect(appSource).not.toContain("Guilloche Watermark");
@@ -161,7 +161,7 @@ describe("TOKO MODE shared interaction contract", () => {
 
   it("keeps optional owner modal profit isolated from employee handover targets", () => {
     expect(appSource).toContain("Estimasi Keuntungan Pemilik (Opsional)");
-    expect(appSource).toContain("Tidak memengaruhi transaksi harian maupun target setoran karyawan");
+    expect(appSource).toContain("Tidak memengaruhi transaksi harian maupun target setoran mitra");
     expect(appSource).toContain("Belum dapat dihitung");
     expect(appSource).not.toContain("laporanAsOfEngine.labaSetelahModal?.min ?? 0");
   });
