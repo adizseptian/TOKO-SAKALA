@@ -19,6 +19,7 @@ import {
   KPIStateIcon,
   KineticHeroTrendIcon,
 } from '@/components/ui/animated-icons';
+import { ScrollReveal } from '@/components/ui/ScrollMotion';
 import {
   PlatinumContactlessMark,
   PlatinumEmvChip,
@@ -443,7 +444,8 @@ export function BerandaScreen({
         </div>
       )}
 
-      {/* Section Header ("Hari ini") */}
+      {/* Section Header ("Hari ini") & 2x2 Bento Grid */}
+      <ScrollReveal yOffset={12}>
       <div className="home-today-header">
         <h2 className="home-today-title">
           {ringkasanPeriod === 'HARI'
@@ -578,8 +580,10 @@ export function BerandaScreen({
           <span className="pastel-bento-sub">Cek fisik terjual</span>
         </button>
       </div>
+      </ScrollReveal>
 
       {/* Aktivitas Terbaru (Single Card with Dividers + Swipe/Multi-Select Void) */}
+      <ScrollReveal yOffset={14} staggerIndex={1}>
       <div className="home-activity-head">
         <div className="home-activity-title-group">
           <h3 className="home-activity-title">Aktivitas Terbaru</h3>
@@ -735,6 +739,7 @@ export function BerandaScreen({
           })
         )}
       </div>
+      </ScrollReveal>
     </div>
   );
 }

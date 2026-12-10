@@ -195,7 +195,7 @@ export function classifyToastMessage(msg: string): SakalaToastTone {
   }
 
   if (
-    /^mode pilih|kembali ke waktu|sudah di waktu|diringkas|dibuang dari memori|siap dibagikan|sesi pemilik ditutup/i.test(
+    /^mode pilih|kembali ke waktu|sudah di waktu|diringkas|dibuang dari memori|siap dibagikan|sesi pemilik ditutup|dikembalikan ke status/i.test(
       normalized,
     )
   ) {
@@ -203,7 +203,7 @@ export function classifyToastMessage(msg: string): SakalaToastTone {
   }
 
   if (
-    /harus\b|belum ada|belum dapat dipastikan|belum tercatat|periode.*ditutup|sudah ditutup|sudah ada|nonaktifkan|tambahkan.*dulu|\bisi\b|\bpilih\b|periksa|lengkapi|masih 0|coba lagi/i.test(
+    /harus\b|belum ada|belum dapat dipastikan|belum tercatat|belum terdeteksi|periode.*ditutup|sudah ditutup|sudah ada|nonaktifkan|tambahkan.*dulu|tambahkan minimal|\bisi\b|\bpilih\b|periksa|lengkapi|masih 0|coba lagi/i.test(
       normalized,
     )
   ) {
@@ -211,7 +211,7 @@ export function classifyToastMessage(msg: string): SakalaToastTone {
   }
 
   if (
-    /tersimpan|berhasil|dimuat|dipulihkan|tersinkron|cocok|disalin|terhubung|ditandai|ditambahkan|dihapus|dinonaktifkan|diperbarui|diurungkan|diisi pas|diatur:|diubah menjadi|direset/i.test(
+    /tersimpan|berhasil|dimuat|dipulihkan|tersinkron|cocok|disalin|terhubung|ditandai|ditambahkan|dihapus|dinonaktifkan|diperbarui|diurungkan|diisi pas|diatur:|diubah menjadi|direset|terbaca|dipetakan/i.test(
       normalized,
     )
   ) {

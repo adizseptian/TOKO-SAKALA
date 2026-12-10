@@ -265,7 +265,7 @@ export function AppModals(props: AppModalsProps) {
             className="field-input"
             value={customDateInput}
             onChange={(e) => setCustomDateInput(e.target.value)}
-            style={{ width: '100%', boxSizing: 'border-box', minHeight: '46px', borderRadius: '8px' }}
+            style={{ width: '100%', boxSizing: 'border-box', minHeight: '46px' }}
           />
         </div>
 
@@ -473,7 +473,7 @@ export function AppModals(props: AppModalsProps) {
             className="field-input"
             value={customPurchaseDateInput}
             onChange={(e) => setCustomPurchaseDateInput(e.target.value)}
-            style={{ width: '100%', boxSizing: 'border-box', minHeight: '46px', borderRadius: '8px' }}
+            style={{ width: '100%', boxSizing: 'border-box', minHeight: '46px' }}
           />
         </div>
 
@@ -1805,6 +1805,8 @@ export function AppModals(props: AppModalsProps) {
                           display: 'flex',
                           justifyContent: 'space-between',
                           alignItems: 'center',
+                          minHeight: '44px',
+                          boxSizing: 'border-box',
                           padding: '10px 12px',
                           background: 'var(--paper)',
                           borderBottom: isExpanded ? '1px solid var(--border-hairline)' : 'none',

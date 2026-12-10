@@ -4222,40 +4222,51 @@ function correctionHistoryValue(json: string, targetType: string): string {
       <SakalaToaster theme={theme} />
       <div className="shell" data-theme={theme}>
       {!ownerSessionChecked || !ownerAuthenticated ? (
-        <div role="dialog" aria-modal="true" aria-labelledby="owner-auth-title" style={{
-          position: 'fixed', inset: 0, zIndex: 20000, display: 'grid', placeItems: 'center',
-          padding: '16px', background: 'rgba(15, 23, 42, 0.78)'
-        }}>
-          <form onSubmit={handleOwnerLogin} style={{
-            width: '100%', maxWidth: '380px', boxSizing: 'border-box', padding: '24px',
-            border: '1px solid var(--border-hairline)', borderRadius: '20px',
-            background: 'var(--paper)', color: 'var(--ink)', boxShadow: 'var(--shadow-lg)'
-          }}>
+        <div
+          className="auth-overlay"
+          data-theme={theme}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="owner-auth-title"
+        >
+          <form className="auth-card" onSubmit={handleOwnerLogin}>
             <SakalaBrandLogo size="lg" className="auth-brand-lockup" subtitle="Pencatatan Toko Modern" />
-            <h1 id="owner-auth-title" style={{ margin: '0 0 8px', fontSize: '20px', fontWeight: 700, color: 'var(--ink)' }}>Akses Pemilik TOKO SAKALA</h1>
-            {!ownerSessionChecked ? (
-              <p style={{ margin: 0, color: 'var(--muted)', fontSize: '13px' }}>Memeriksa sesi keamanan...</p>
-            ) : (
-              <>
-                <p style={{ margin: '0 0 18px', color: 'var(--muted)', fontSize: '13px', lineHeight: 1.5 }}>Masukkan kunci pemilik untuk membuka data toko. Kunci tidak disimpan di perangkat.</p>
-                {ownerAuthPreviewMode && (
-                  <p style={{ margin: '-8px 0 14px', color: 'var(--muted)', fontSize: '12px', lineHeight: 1.45 }}>
-                    Mode pratinjau aktif: masukkan kunci apa saja untuk masuk.
-                  </p>
-                )}
-                <label htmlFor="owner-api-key" style={{ display: 'block', marginBottom: '7px', fontSize: '12px', fontWeight: 700, color: 'var(--ink)' }}>Kunci akses pemilik</label>
-                <input id="owner-api-key" type="password" autoComplete="current-password" value={ownerKeyInput}
-                  onChange={e => setOwnerKeyInput(e.target.value)} required
-                  style={{ width: '100%', minHeight: '48px', boxSizing: 'border-box', border: '1px solid var(--border-hairline)', borderRadius: '14px', padding: '0 14px', fontSize: '15px', background: 'var(--surface-inset)', color: 'var(--ink)' }}
-                  placeholder="Masukkan kunci akses" />
-                {ownerAuthError && <p role="alert" style={{ color: 'var(--red)', fontSize: '12px', margin: '10px 0 0' }}>{ownerAuthError}</p>}
-                <button type="submit" disabled={ownerAuthBusy || !ownerKeyInput.trim()} style={{
-                  width: '100%', minHeight: '48px', marginTop: '16px', border: 'none', borderRadius: '14px',
-                  background: 'var(--cta-accent)', color: 'var(--cta-fg)', fontWeight: 600, fontSize: '14px',
-                  boxShadow: 'var(--shadow-lg)', opacity: ownerAuthBusy ? 0.7 : 1
-                }}>{ownerAuthBusy ? 'Memverifikasi...' : 'Masuk ke TOKO SAKALA'}</button>
-              </>
-            )}
+            <h1 id="owner-auth-title" className="auth-title">
+              Akses Pemilik TOKO SAKALA
+            </h1>
+            <p className="auth-desc">
+              Masukkan kunci pemilik untuk membuka data toko. Kunci tidak disimpan di perangkat.
+            </p>
+            <p className="auth-status-slot">
+              {!ownerSessionChecked
+                ? 'Memeriksa sesi keamanan...'
+                : ownerAuthPreviewMode
+                ? 'Mode pratinjau aktif: masukkan kunci apa saja untuk masuk.'
+                : '\u00A0'}
+            </p>
+            <label htmlFor="owner-api-key" className="auth-label">
+              Kunci akses pemilik
+            </label>
+            <input
+              id="owner-api-key"
+              type="password"
+              autoComplete="current-password"
+              className="auth-input"
+              value={ownerKeyInput}
+              onChange={(e) => setOwnerKeyInput(e.target.value)}
+              required
+              placeholder="Masukkan kunci akses"
+            />
+            <p role={ownerAuthError ? 'alert' : undefined} className="auth-error">
+              {ownerAuthError ?? '\u00A0'}
+            </p>
+            <button
+              type="submit"
+              className="auth-submit"
+              disabled={!ownerSessionChecked || ownerAuthBusy || !ownerKeyInput.trim()}
+            >
+              {ownerAuthBusy ? 'Memverifikasi...' : 'Masuk ke TOKO SAKALA'}
+            </button>
           </form>
         </div>
       ) : (

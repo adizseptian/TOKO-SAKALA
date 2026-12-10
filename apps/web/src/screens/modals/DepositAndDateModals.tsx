@@ -143,7 +143,7 @@ export function DepositAndDateModals({
             className="field-input"
             value={customDateInput}
             onChange={(e) => setCustomDateInput(e.target.value)}
-            style={{ width: '100%', boxSizing: 'border-box', minHeight: '46px', borderRadius: '8px' }}
+            style={{ width: '100%', boxSizing: 'border-box', minHeight: '46px' }}
           />
         </div>
 
@@ -248,7 +248,7 @@ export function DepositAndDateModals({
             className="field-input"
             value={customPurchaseDateInput}
             onChange={(e) => setCustomPurchaseDateInput(e.target.value)}
-            style={{ width: '100%', boxSizing: 'border-box', minHeight: '46px', borderRadius: '8px' }}
+            style={{ width: '100%', boxSizing: 'border-box', minHeight: '46px' }}
           />
         </div>
 

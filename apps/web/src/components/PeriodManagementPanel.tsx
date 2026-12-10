@@ -336,8 +336,8 @@ export function PeriodManagementPanel({ payload, ledgerEvents, catalog, serverDa
           <span style={{ fontSize: "12px", fontWeight: 700, background: "var(--brand-tint)", color: "var(--brand-tint-text)", border: "1px solid var(--soft-active-border)", padding: "5px 10px", borderRadius: "999px", flexShrink: 0 }}>Kas Tunai</span>
         </div>
         <div className="period-date-grid">
-          <label><span style={labelStyle}>Mulai periode</span><input aria-label="Mulai periode" type="date" value={periodStart} onChange={e => setPeriodStart(e.target.value)} style={{ ...inputStyle, fontSize: "12.5px", padding: "10px 9px", fontVariantNumeric: "tabular-nums" }} /></label>
-          <label><span style={labelStyle}>Akhir periode</span><input aria-label="Akhir periode" type="date" value={periodEnd} onChange={e => setPeriodEnd(e.target.value)} style={{ ...inputStyle, fontSize: "12.5px", padding: "10px 9px", fontVariantNumeric: "tabular-nums" }} /></label>
+          <label><span style={labelStyle}>Mulai periode</span><input aria-label="Mulai periode" type="date" className="field-input" value={periodStart} onChange={e => setPeriodStart(e.target.value)} style={{ ...inputStyle, fontSize: "12.5px", padding: "10px 9px", fontVariantNumeric: "tabular-nums" }} /></label>
+          <label><span style={labelStyle}>Akhir periode</span><input aria-label="Akhir periode" type="date" className="field-input" value={periodEnd} onChange={e => setPeriodEnd(e.target.value)} style={{ ...inputStyle, fontSize: "12.5px", padding: "10px 9px", fontVariantNumeric: "tabular-nums" }} /></label>
         </div>
         {summary && endEngine && (
           <div style={{ marginTop: "14px", borderTop: "1px solid var(--border-hairline)", paddingTop: "10px", display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "10px 14px", fontVariantNumeric: "tabular-nums" }}>
@@ -449,8 +449,8 @@ export function PeriodManagementPanel({ payload, ledgerEvents, catalog, serverDa
           <label><span style={labelStyle}>Alasan koreksi</span>
             <textarea value={reason} onChange={e => setReason(e.target.value)} minLength={3} maxLength={300} required rows={2} placeholder="Jelaskan alasan koreksi" style={{ ...inputStyle, minHeight: "72px", resize: "vertical" }} />
           </label>
-          <button type="submit" disabled={!serverDataLoaded || busy || !selectedPeriod || !targetRecord || !targetInsidePeriod || !sourceEvent || reason.trim().length < 3 || correctedValue === ""}
-            style={{ minHeight: "48px", borderRadius: "14px", background: "var(--blue)", color: "#fffdf6", fontWeight: 700, border: "none", boxShadow: "var(--shadow)" }}>
+          <button type="submit" className="btn btn-primary" disabled={!serverDataLoaded || busy || !selectedPeriod || !targetRecord || !targetInsidePeriod || !sourceEvent || reason.trim().length < 3 || correctedValue === ""}
+            style={{ width: "100%", minHeight: "48px" }}>
             {busy ? "Menyimpan..." : "Simpan koreksi sebagai catatan baru"}
           </button>
         </form>

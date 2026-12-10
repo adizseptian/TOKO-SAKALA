@@ -1,6 +1,5 @@
 import { lazy, Suspense, type Dispatch, type PointerEvent as ReactPointerEvent, type ReactNode, type SetStateAction, type TouchEvent as ReactTouchEvent } from 'react';
 import {
-  ArrowUpRight,
   Calendar,
   CheckCircle2,
   ChevronDown,
@@ -9,6 +8,8 @@ import {
   Printer,
   Wallet,
 } from 'lucide-react';
+import { KineticCashFlowIcon } from '@/components/ui/animated-icons';
+import { ScrollReveal } from '@/components/ui/ScrollMotion';
 import { showSakalaToast } from '@/components/ui/SakalaToast';
 import { useNativeGestures } from '@/hooks/useNativeGestures';
 import { SwipeableItemCard } from '@/components/SwipeableItemCard';
@@ -425,6 +426,7 @@ export function SetoranScreen({
           )}
         </section>
 
+        <ScrollReveal yOffset={10}>
         <Suspense fallback={<BentoCardSkeleton minHeight={140} />}>
           <SetoranCausalPanel
             activeCycle={activeDepositCycle}
@@ -446,7 +448,9 @@ export function SetoranScreen({
             onRequestCancelRecord={requestVoidOperationalEntry}
           />
         </Suspense>
+        </ScrollReveal>
 
+        <ScrollReveal yOffset={12}>
         <div className="setoran-focus-stack">
           <div
             className={`setoran-nominal-card bento-card native-touch-surface ${setoranNominalHoldGestures.isPressed ? 'is-pressing' : ''} ${setoranNominalHoldGestures.isHolding ? 'is-holding' : ''}`}
@@ -631,8 +635,10 @@ export function SetoranScreen({
             )}
           </div>
         </div>
+        </ScrollReveal>
       </div>
 
+      <ScrollReveal yOffset={12}>
       <div className="setoran-sticky-confirm">
         {!isCashCounted && (
           <p className="setoran-confirm-hint" role="status">
@@ -659,16 +665,18 @@ export function SetoranScreen({
         {isCashCounted && (
           <button
             type="button"
-            className="setoran-tap-fallback-btn"
+            className="setoran-tap-fallback-link"
             disabled={!canConfirmDeposit}
             onClick={handleSaveDeposit}
           >
-            Atau ketuk di sini untuk simpan setoran
+            Susah menggeser? Ketuk di sini untuk simpan
           </button>
         )}
       </div>
+      </ScrollReveal>
 
       {sortedDeposits.length > 0 && (
+        <ScrollReveal yOffset={12}>
         <section aria-label="Riwayat setoran terakhir" style={{ marginBottom: '16px' }}>
           <div className="section-label-luxury" style={{ marginBottom: '8px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
             <span>Riwayat Setoran Terakhir</span>
@@ -796,8 +804,10 @@ export function SetoranScreen({
             })}
           </div>
         </section>
+        </ScrollReveal>
       )}
 
+      <ScrollReveal yOffset={10}>
       <button
         type="button"
         className="setoran-owner-prive-card bento-card"
@@ -809,11 +819,12 @@ export function SetoranScreen({
           </span>
           <span>
             <strong>Ambil Uang Pribadi (Prive)</strong>
-            <small>Diambil dari uang kas di tangan pemilik, bukan setoran kasir</small>
+            <small>Pakai uang pribadi pemilik, bukan uang setoran kasir</small>
           </span>
         </span>
-        <ArrowUpRight size={16} style={{ opacity: 0.6, flexShrink: 0 }} aria-hidden="true" />
+        <KineticCashFlowIcon direction="out" size={16} />
       </button>
+      </ScrollReveal>
     </div>
   );
 }
