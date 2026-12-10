@@ -248,7 +248,7 @@ export function BerandaScreen({
             {/* Band 1: Faceted S Crest | SAKALA PLATINUM + Unified [Status | Eye] Capsule */}
             <div className="platinum-card-header">
               <div className="platinum-issuer-group">
-                <SakalaCardMark size={22} />
+                <SakalaCardMark size={20} />
                 <span className="platinum-crest-divider" aria-hidden="true" />
                 <div className="platinum-brand-lockup">
                   <span className="platinum-issuer-name">SAKALA</span>
@@ -263,10 +263,10 @@ export function BerandaScreen({
                   }`}
                 >
                   {needsReview || hasOutstandingHandover ? (
-                    <AlertCircle size={14} strokeWidth={1.75} aria-hidden="true" />
+                    <AlertCircle size={13} strokeWidth={1.75} aria-hidden="true" />
                   ) : (
                     <span className="platinum-status-check-dot" aria-hidden="true">
-                      <Check size={10} strokeWidth={2.4} />
+                      <Check size={9} strokeWidth={2.6} />
                     </span>
                   )}
                   <span>{heroStatusLabel}</span>
@@ -279,7 +279,7 @@ export function BerandaScreen({
                   aria-label={privacyHidden ? 'Tampilkan nominal' : 'Sembunyikan nominal'}
                   onClick={() => setPrivacyHidden((p) => !p)}
                 >
-                  <AnimatedEye hidden={privacyHidden} size={17} strokeWidth={1.75} />
+                  <AnimatedEye hidden={privacyHidden} size={15} strokeWidth={1.75} />
                 </button>
               </div>
             </div>
@@ -322,7 +322,7 @@ export function BerandaScreen({
                 >
                   <span>{needsReview ? 'Periksa Data' : hasOutstandingHandover ? 'Proses Setoran' : 'Lihat Setoran'}</span>
                   <span className="home-hero-cta-arrow" aria-hidden="true">
-                    <ChevronRight size={15} strokeWidth={1.75} />
+                    <ChevronRight size={13} strokeWidth={2} />
                   </span>
                 </button>
               </div>
@@ -415,7 +415,7 @@ export function BerandaScreen({
 
       {/* Chip ringan jika belum isi stok awal */}
       {recordedCount < totalCount && (
-        <div style={{ marginBottom: '14px' }}>
+        <div style={{ marginBottom: '20px' }}>
           <button
             type="button"
             onClick={() => {
@@ -615,9 +615,9 @@ export function BerandaScreen({
 
       <div className="home-activity-card bento-card">
         {allHistoryItems.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '24px 16px', color: 'var(--muted)' }}>
+          <div style={{ textAlign: 'center', padding: '48px 24px', color: 'var(--muted)' }}>
             <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--ink)' }}>Belum ada aktivitas kasir</div>
-            <div style={{ fontSize: '12px', marginTop: '4px' }}>Aktivitas belanja, stok, dan setoran akan tampil di sini.</div>
+            <div style={{ fontSize: '12px', marginTop: '6px' }}>Aktivitas belanja, stok, dan setoran akan tampil di sini.</div>
           </div>
         ) : (
           allHistoryItems.slice(0, 3).map((item) => {

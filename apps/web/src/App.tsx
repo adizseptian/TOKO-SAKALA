@@ -4431,7 +4431,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
           const isPrimaryTab = ['stok', 'laporan', 'lainnya'].includes(currentScreen);
           const isSecondaryTool = ['biaya', 'riwayat', 'barang', 'pengaturan'].includes(currentScreen);
           return (
-            <div className="screen-header-row" style={{ marginTop: '14px' }}>
+            <div className="screen-header-row">
               <div className="screen-header-left">
                 {!isPrimaryTab && (
                   <button
@@ -4689,7 +4689,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
                 {/* Band 1: Faceted S Crest | SAKALA PLATINUM + Unified [Status | Eye] Capsule */}
                 <div className="platinum-card-header">
                   <div className="platinum-issuer-group">
-                    <SakalaCardMark size={22} />
+                    <SakalaCardMark size={20} />
                     <span className="platinum-crest-divider" aria-hidden="true" />
                     <div className="platinum-brand-lockup">
                       <span className="platinum-issuer-name">SAKALA</span>
@@ -4704,10 +4704,10 @@ function correctionHistoryValue(json: string, targetType: string): string {
                       }`}
                     >
                       {needsReview || hasOutstandingHandover ? (
-                        <AlertCircle size={14} strokeWidth={1.75} aria-hidden="true" />
+                        <AlertCircle size={13} strokeWidth={1.75} aria-hidden="true" />
                       ) : (
                         <span className="platinum-status-check-dot" aria-hidden="true">
-                          <Check size={10} strokeWidth={2.4} />
+                          <Check size={9} strokeWidth={2.6} />
                         </span>
                       )}
                       <span>{heroStatusLabel}</span>
@@ -4720,7 +4720,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
                       aria-label={privacyHidden ? 'Tampilkan nominal' : 'Sembunyikan nominal'}
                       onClick={() => setPrivacyHidden((p) => !p)}
                     >
-                      <AnimatedEye hidden={privacyHidden} size={17} strokeWidth={1.75} />
+                      <AnimatedEye hidden={privacyHidden} size={15} strokeWidth={1.75} />
                     </button>
                   </div>
                 </div>
@@ -4769,7 +4769,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
                     >
                       <span>{needsReview ? 'Periksa Data' : hasOutstandingHandover ? 'Proses Setoran' : 'Lihat Setoran'}</span>
                       <span className="home-hero-cta-arrow" aria-hidden="true">
-                        <ChevronRight size={15} strokeWidth={1.75} />
+                        <ChevronRight size={13} strokeWidth={2} />
                       </span>
                     </button>
                   </div>
@@ -4865,7 +4865,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
 
               {/* Chip ringan jika belum isi stok awal */}
               {recordedCount < totalCount && (
-                <div style={{ marginBottom: '14px' }}>
+                <div style={{ marginBottom: '20px' }}>
                   <button
                     type="button"
                     onClick={() => {
@@ -5062,9 +5062,9 @@ function correctionHistoryValue(json: string, targetType: string): string {
 
               <div className="home-activity-card bento-card">
                 {allHistoryItems.length === 0 ? (
-                  <div style={{ textAlign: 'center', padding: '24px 16px', color: 'var(--muted)' }}>
+                  <div style={{ textAlign: 'center', padding: '48px 24px', color: 'var(--muted)' }}>
                     <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--ink)' }}>Belum ada aktivitas kasir</div>
-                    <div style={{ fontSize: '12px', marginTop: '4px' }}>Aktivitas belanja, stok, dan setoran akan tampil di sini.</div>
+                    <div style={{ fontSize: '12px', marginTop: '6px' }}>Aktivitas belanja, stok, dan setoran akan tampil di sini.</div>
                   </div>
                 ) : (
                   allHistoryItems.slice(0, 3).map((item) => {
@@ -5196,7 +5196,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
         {/* SCREEN 2: CATAT BELANJA (INLINE CARD FORM + KERANJANG)   */}
         {/* ======================================================== */}
         {currentScreen === 'catat' && (
-          <div style={{ paddingBottom: purchaseCart.length > 0 ? '96px' : '24px' }}>
+          <div style={{ paddingBottom: purchaseCart.length > 0 ? 'calc(144px + env(safe-area-inset-bottom, 0px))' : '24px' }}>
 
             {activeCatalogList.length === 0 ? (
               <OnboardingEmptyCard
@@ -5214,7 +5214,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
               contextLabel="Tanggal Nota Belanja"
             />
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', gap: '8px', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', gap: '10px', flexWrap: 'wrap' }}>
               <h2 style={{ fontSize: '16px', fontWeight: 700, margin: 0 }}>Pilih barang ({activeCatalogList.length})</h2>
               <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                 <button
@@ -5285,7 +5285,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
             })()}
 
             {/* Product Selection List with Inline Card Expansion & Structured Pack Calculator */}
-            <div className="product-select-list" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <div className="product-select-list" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               {activeCatalogList
                 .filter((p) => {
                   const matchCat = catatCategory === 'Semua' || p.category === catatCategory;
@@ -5359,9 +5359,9 @@ function correctionHistoryValue(json: string, targetType: string): string {
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'space-between',
-                            padding: '10px 14px',
+                            padding: '14px 16px',
                             border: cartItem ? '1px solid var(--soft-active-border)' : '1px solid var(--border-hairline)',
-                            borderRadius: '14px',
+                            borderRadius: '16px',
                             background: cartItem ? 'var(--soft-active-bg)' : 'var(--paper)',
                           }}
                         >
@@ -5468,10 +5468,10 @@ function correctionHistoryValue(json: string, targetType: string): string {
                         border: '1px solid var(--soft-active-border)',
                         borderRadius: '16px',
                         background: 'var(--paper)',
-                        padding: '14px',
+                        padding: '16px',
                         display: 'flex',
                         flexDirection: 'column',
-                        gap: '12px',
+                        gap: '14px',
                         boxShadow: 'var(--shadow)',
                       }}
                     >
@@ -5904,7 +5904,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
               }).length;
 
               return (
-                <div style={{ marginBottom: '12px' }}>
+                <div style={{ marginBottom: '16px' }}>
                   <LeafTabs
                     variant="segmented"
                     layoutId="stok-hub-leaf"
