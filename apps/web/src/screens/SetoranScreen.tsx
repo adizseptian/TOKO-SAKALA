@@ -9,7 +9,7 @@ import {
   Printer,
   Wallet,
 } from 'lucide-react';
-import { toast } from 'sonner';
+import { showSakalaToast } from '@/components/ui/SakalaToast';
 import { useNativeGestures } from '@/hooks/useNativeGestures';
 import { SwipeableItemCard } from '@/components/SwipeableItemCard';
 import { MoneyDisplay } from '@/components/ui/MoneyDisplay';
@@ -164,7 +164,9 @@ export function SetoranScreen({
       if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
         navigator.clipboard.writeText(String(targetNominal)).catch(() => {});
       }
-      toast.success(`Nominal Rp ${formatted} disalin ke papan klip.`, {
+      showSakalaToast(`Nominal Rp ${formatted} disalin ke papan klip.`, {
+        tone: 'success',
+        duration: 5500,
         action: {
           label: 'Reset 0',
           onClick: () => setReceivedAmountInput(0),

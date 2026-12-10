@@ -4,6 +4,7 @@ import type { DepositCycleSummary } from '@/domain/deposit-cycles';
 import type { HistoryCancellationTarget } from '@/domain/ledger-void';
 import { ExpandableSearch } from '@/components/ExpandableSearch';
 import { SwipeableItemCard } from '@/components/SwipeableItemCard';
+import { ScrollReveal } from '@/components/ui/ScrollMotion';
 import {
   handleRoleButtonKeyDown,
   type DetailModalState,
@@ -106,13 +107,15 @@ export function RiwayatScreen({
       </div>
 
       {riwayatViewMode === 'siklus' ? (
-        <Suspense fallback={<div className="bento-card sakala-skeleton" style={{ minHeight: '180px' }} aria-hidden="true" />}>
-          <DepositCyclesView
-            cycles={depositCycles}
-            onStartPurchase={() => navigateToScreen('catat')}
-            onGoToSetoran={() => navigateToScreen('setoran')}
-          />
-        </Suspense>
+        <ScrollReveal yOffset={10}>
+          <Suspense fallback={<div className="bento-card sakala-skeleton" style={{ minHeight: '180px' }} aria-hidden="true" />}>
+            <DepositCyclesView
+              cycles={depositCycles}
+              onStartPurchase={() => navigateToScreen('catat')}
+              onGoToSetoran={() => navigateToScreen('setoran')}
+            />
+          </Suspense>
+        </ScrollReveal>
       ) : (
         <>
           <div className="native-utility-toolbar">
@@ -167,7 +170,7 @@ export function RiwayatScreen({
               </p>
             </div>
           ) : riwayatViewMode === 'kartu' ? (
-            <div className="home-activity-card riwayat-unified-list">
+            <ScrollReveal className="home-activity-card riwayat-unified-list" yOffset={10}>
               {paginatedItems.map((item) => {
                 const voidTarget: HistoryCancellationTarget | null =
                   item.rawId && item.recordType
@@ -337,9 +340,9 @@ export function RiwayatScreen({
                   Muat 20 lagi ({filteredSortedHistory.length - riwayatPageSize} tersisa)
                 </button>
               )}
-            </div>
+            </ScrollReveal>
           ) : (
-            <div>
+            <ScrollReveal yOffset={10}>
               <div className="riwayat-table-wrap">
                 <table className="riwayat-table">
                   <colgroup>
@@ -458,7 +461,7 @@ export function RiwayatScreen({
                   Muat 20 lagi ({filteredSortedHistory.length - riwayatPageSize} tersisa)
                 </button>
               )}
-            </div>
+            </ScrollReveal>
           )}
         </>
       )}

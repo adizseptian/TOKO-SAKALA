@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Calendar, ChevronLeft, ChevronRight, Clock, RotateCcw } from 'lucide-react';
-import { toast } from 'sonner';
+import { showSakalaToast } from './ui/SakalaToast';
 import { ResponsiveSheet } from './ResponsiveSheet';
 import { useNativeGestures } from '@/hooks/useNativeGestures';
 
@@ -161,9 +161,9 @@ export function TemporalHeadlineBar({
     onHold: () => {
       if (!isLive) {
         onChangeAsOfIso(null);
-        toast.success('Kembali ke waktu LIVE (Sekarang)');
+        showSakalaToast('Kembali ke waktu LIVE (Sekarang)', { tone: 'info' });
       } else {
-        toast.success('Sudah di waktu LIVE (Sekarang)');
+        showSakalaToast('Sudah di waktu LIVE (Sekarang)', { tone: 'info' });
       }
     },
   });

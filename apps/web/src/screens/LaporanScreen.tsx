@@ -14,6 +14,7 @@ import type { ApiEvent } from '@/api/client';
 import type { DateRangePeriodSummary, StoreFinancialSummary } from '@/engine/v1/engineBridge';
 import type { TokoSakalaPayload } from '@/storage';
 import { MoneyDisplay } from '@/components/ui/MoneyDisplay';
+import { ScrollReveal } from '@/components/ui/ScrollMotion';
 import {
   handleRoleButtonKeyDown,
   type DetailModalState,
@@ -156,14 +157,16 @@ export function LaporanScreen({
             </div>
           </div>
 
-          <Suspense fallback={<div className="reports-chart-card bento-card sakala-skeleton" style={{ minHeight: '220px' }} aria-hidden="true" />}>
-            <ReportsChartCard
-              docPayload={docPayload}
-              catalog={catalogList}
-              anchorDateKey={ringkasanAnchorDate}
-              privacyHidden={privacyHidden}
-            />
-          </Suspense>
+          <ScrollReveal immediate yOffset={8}>
+            <Suspense fallback={<div className="reports-chart-card bento-card sakala-skeleton" style={{ minHeight: '220px' }} aria-hidden="true" />}>
+              <ReportsChartCard
+                docPayload={docPayload}
+                catalog={catalogList}
+                anchorDateKey={ringkasanAnchorDate}
+                privacyHidden={privacyHidden}
+              />
+            </Suspense>
+          </ScrollReveal>
 
           <div className="laporan-laba-head">
             <h2 className="laporan-laba-title">Laba rugi</h2>
@@ -191,6 +194,7 @@ export function LaporanScreen({
           </div>
 
           {/* HERO DECK: 2 Executive Anchor Cards */}
+          <ScrollReveal yOffset={12}>
           <div className="laporan-hero-deck" style={{ marginBottom: 0 }}>
             {/* Hero 1: Kas Bersih Toko */}
             <div
@@ -293,6 +297,7 @@ export function LaporanScreen({
               </div>
             </div>
           </div>
+          </ScrollReveal>
 
           <button
             type="button"
@@ -316,6 +321,7 @@ export function LaporanScreen({
           </button>
 
           {/* SLAB 1: Penjualan & Kas Bersih */}
+          <ScrollReveal yOffset={12}>
           <div className="laporan-group-slab">
             <div className="laporan-group-head">
               <h3 className="laporan-group-title">1. Penjualan &amp; Kas Bersih</h3>
@@ -605,8 +611,10 @@ export function LaporanScreen({
               </div>
             </button>
           </div>
+          </ScrollReveal>
 
           {/* SLAB 2: Kasir & Setoran */}
+          <ScrollReveal yOffset={12}>
           <div className="laporan-group-slab">
             <div className="laporan-group-head">
               <h3 className="laporan-group-title">2. Rekonsiliasi Kasir &amp; Setoran</h3>
@@ -728,8 +736,10 @@ export function LaporanScreen({
               </div>
             </button>
           </div>
+          </ScrollReveal>
 
           {/* SLAB 3: Persediaan & Modal Belanja */}
+          <ScrollReveal yOffset={12}>
           <div className="laporan-group-slab">
             <div className="laporan-group-head">
               <h3 className="laporan-group-title">3. Persediaan &amp; Modal Belanja</h3>
@@ -861,17 +871,20 @@ export function LaporanScreen({
               </div>
             </button>
           </div>
+          </ScrollReveal>
         </>
       ) : (
-        <Suspense fallback={<div className="bento-card sakala-skeleton" style={{ minHeight: '180px' }} aria-hidden="true" />}>
-          <PeriodManagementPanel
-            payload={docPayload}
-            ledgerEvents={ledgerEvents}
-            catalog={catalogList}
-            serverDataLoaded={serverDataLoaded}
-            onSave={executeSaveTransaction}
-          />
-        </Suspense>
+        <ScrollReveal yOffset={10}>
+          <Suspense fallback={<div className="bento-card sakala-skeleton" style={{ minHeight: '180px' }} aria-hidden="true" />}>
+            <PeriodManagementPanel
+              payload={docPayload}
+              ledgerEvents={ledgerEvents}
+              catalog={catalogList}
+              serverDataLoaded={serverDataLoaded}
+              onSave={executeSaveTransaction}
+            />
+          </Suspense>
+        </ScrollReveal>
       )}
     </div>
   );

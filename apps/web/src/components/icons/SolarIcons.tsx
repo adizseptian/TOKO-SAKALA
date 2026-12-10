@@ -1,5 +1,5 @@
 import type { ComponentType, SVGProps } from 'react';
-import { motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import {
   AlertTriangle,
   BadgeCheck,
@@ -81,13 +81,18 @@ export function InteractiveSaveIcon({
   active = false,
   className = '',
 }: SolarIconProps) {
+  const prefersReducedMotion = useReducedMotion();
   return (
     <motion.span
       aria-hidden="true"
       className={`sakala-interactive-save ${active ? 'is-active' : ''} ${className}`.trim()}
-      animate={active ? { scale: [1, 1.09, 1] } : { scale: 1 }}
-      whileTap={{ scale: 0.94 }}
-      transition={{ type: 'spring', stiffness: 420, damping: 24 }}
+      animate={prefersReducedMotion ? { scale: 1 } : active ? { scale: [1, 1.09, 1] } : { scale: 1 }}
+      whileTap={prefersReducedMotion ? undefined : { scale: 0.94 }}
+      transition={
+        prefersReducedMotion
+          ? { duration: 0 }
+          : { duration: 0.28, ease: [0.22, 1, 0.36, 1] }
+      }
       style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
     >
       <Save size={size} strokeWidth={2.1} aria-hidden="true" />
@@ -100,13 +105,24 @@ export function InteractiveDeleteIcon({
   active = false,
   className = '',
 }: SolarIconProps) {
+  const prefersReducedMotion = useReducedMotion();
   return (
     <motion.span
       aria-hidden="true"
       className={`sakala-interactive-delete ${active ? 'is-active' : ''} ${className}`.trim()}
-      animate={active ? { rotate: -14, scale: 1.06 } : { rotate: 0, scale: 1 }}
-      whileTap={{ scale: 0.94 }}
-      transition={{ type: 'spring', stiffness: 420, damping: 24 }}
+      animate={
+        prefersReducedMotion
+          ? { rotate: 0, scale: 1 }
+          : active
+            ? { rotate: -14, scale: 1.06 }
+            : { rotate: 0, scale: 1 }
+      }
+      whileTap={prefersReducedMotion ? undefined : { scale: 0.94 }}
+      transition={
+        prefersReducedMotion
+          ? { duration: 0 }
+          : { type: 'spring', stiffness: 420, damping: 24 }
+      }
       style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
     >
       <Trash2 size={size} strokeWidth={2.1} aria-hidden="true" />

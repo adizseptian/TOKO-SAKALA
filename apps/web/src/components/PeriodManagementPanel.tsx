@@ -335,9 +335,9 @@ export function PeriodManagementPanel({ payload, ledgerEvents, catalog, serverDa
           </div>
           <span style={{ fontSize: "12px", fontWeight: 700, background: "var(--brand-tint)", color: "var(--brand-tint-text)", border: "1px solid var(--soft-active-border)", padding: "5px 10px", borderRadius: "999px", flexShrink: 0 }}>Kas Tunai</span>
         </div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "8px" }}>
-          <label><span style={labelStyle}>Mulai periode</span><input aria-label="Mulai periode" type="date" value={periodStart} onChange={e => setPeriodStart(e.target.value)} style={inputStyle} /></label>
-          <label><span style={labelStyle}>Akhir periode</span><input aria-label="Akhir periode" type="date" value={periodEnd} onChange={e => setPeriodEnd(e.target.value)} style={inputStyle} /></label>
+        <div className="period-date-grid">
+          <label><span style={labelStyle}>Mulai periode</span><input aria-label="Mulai periode" type="date" value={periodStart} onChange={e => setPeriodStart(e.target.value)} style={{ ...inputStyle, fontSize: "12.5px", padding: "10px 9px", fontVariantNumeric: "tabular-nums" }} /></label>
+          <label><span style={labelStyle}>Akhir periode</span><input aria-label="Akhir periode" type="date" value={periodEnd} onChange={e => setPeriodEnd(e.target.value)} style={{ ...inputStyle, fontSize: "12.5px", padding: "10px 9px", fontVariantNumeric: "tabular-nums" }} /></label>
         </div>
         {summary && endEngine && (
           <div style={{ marginTop: "14px", borderTop: "1px solid var(--border-hairline)", paddingTop: "10px", display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "10px 14px", fontVariantNumeric: "tabular-nums" }}>

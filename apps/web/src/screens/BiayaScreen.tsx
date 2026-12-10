@@ -1,9 +1,11 @@
 import { CheckCircle2, Plus, ReceiptText, Trash2 } from 'lucide-react';
 import { CurrencyInput } from '@/components/micro/CurrencyInput';
 import { InteractiveSaveIcon } from '@/components/icons/SolarIcons';
+import { ScrollReveal } from '@/components/ui/ScrollMotion';
 import { findClosedPeriodForDate } from '@/domain/correction-helpers';
 import { runStoreFinancialEngine, type StoreFinancialSummary } from '@/engine/v1/engineBridge';
 import type { TokoSakalaPayload } from '@/storage';
+import { prefersReducedMotion } from '@/utils/motion';
 import {
   formatRupiahInput,
   parseRupiahInput,
@@ -196,6 +198,7 @@ export function BiayaScreen({
           </div>
 
           {/* Entry Form */}
+          <ScrollReveal yOffset={10}>
           <div className="form-card" style={{ padding: '16px' }}>
             <div className="field-group" style={{ marginBottom: '12px' }}>
               <label htmlFor="b-name" className="field-label" style={{ fontWeight: 800 }}>Nama Pengeluaran</label>
@@ -206,7 +209,7 @@ export function BiayaScreen({
                 placeholder="Contoh: Listrik, gas, kantong kresek"
                 value={expenseName}
                 onChange={(e) => setExpenseName(e.target.value)}
-                onFocus={(e) => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+                onFocus={(e) => e.target.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' })}
               />
             </div>
 
@@ -218,7 +221,7 @@ export function BiayaScreen({
                 placeholder="Rp 0"
                 className="field-input tabular-nums"
                 onValueChange={(raw) => setExpenseAmountStr(raw ? formatRupiahInput(raw) : '')}
-                onFocus={(e) => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+                onFocus={(e) => e.target.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' })}
               />
             </div>
 
@@ -324,6 +327,7 @@ export function BiayaScreen({
               </div>
             )}
           </div>
+          </ScrollReveal>
         </>
       ) : (
         <>
@@ -343,6 +347,7 @@ export function BiayaScreen({
           </div>
 
           {/* Inline 1-Step Entry Form */}
+          <ScrollReveal yOffset={10}>
           <div className="form-card" style={{ padding: '16px' }}>
             <div style={{ marginBottom: '12px' }}>
               <span className="field-label" style={{ display: 'block', marginBottom: '6px', fontWeight: 800 }}>
@@ -372,7 +377,7 @@ export function BiayaScreen({
                 placeholder="Contoh: Jasa seduh mie"
                 value={otherIncomeName}
                 onChange={(e) => setOtherIncomeName(e.target.value)}
-                onFocus={(e) => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+                onFocus={(e) => e.target.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' })}
               />
             </div>
 
@@ -385,7 +390,7 @@ export function BiayaScreen({
                   placeholder="Rp 0"
                   className="field-input tabular-nums"
                   onValueChange={(raw) => setOtherIncomeNominalStr(raw ? formatRupiahInput(raw) : '')}
-                  onFocus={(e) => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+                  onFocus={(e) => e.target.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' })}
                 />
               </div>
 
@@ -400,7 +405,7 @@ export function BiayaScreen({
                   className="field-input"
                   value={otherIncomeQty}
                   onChange={(e) => setOtherIncomeQty(Math.max(1, parseInt(e.target.value, 10) || 1))}
-                  onFocus={(e) => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+                  onFocus={(e) => e.target.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' })}
                 />
               </div>
             </div>
@@ -473,6 +478,7 @@ export function BiayaScreen({
               </div>
             )}
           </div>
+          </ScrollReveal>
         </>
       )}
     </div>

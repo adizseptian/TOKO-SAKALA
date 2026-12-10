@@ -1,7 +1,7 @@
 import { lazy, Suspense, useDeferredValue, useState, useMemo, useEffect, useRef, type PointerEvent as ReactPointerEvent, type ReactNode, type TouchEvent as ReactTouchEvent } from 'react';
 import { QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { MotionConfig } from 'motion/react';
-import { Toaster, toast } from 'sonner';
+import { SakalaToaster, showSakalaToast } from '@/components/ui/SakalaToast';
 import '@fontsource/plus-jakarta-sans/latin-400.css';
 import '@fontsource/plus-jakarta-sans/latin-500.css';
 import '@fontsource/plus-jakarta-sans/latin-600.css';
@@ -118,7 +118,9 @@ const OdometerStepper = lazy(() =>
 
 import { LeafTabs } from '@/components/micro/LeafTabs';
 import { TriStateCheckbox } from '@/components/micro/TriStateCheckbox';
-import { prefersReducedMotion } from '@/utils/motion';
+import { PullToRefreshStage } from '@/components/ui/PullToRefreshStage';
+import { ScrollProgressHairline, ScrollReveal } from '@/components/ui/ScrollMotion';
+import { prefersReducedMotion, scrollToTopSafe } from '@/utils/motion';
 import { buildDepositCycles, getDepositReadinessStatus } from '@/domain/deposit-cycles';
 import { computeStockIntelligenceSnapshot, type StockIntelligenceBucket } from '@/domain/stock-intelligence';
 import {
@@ -289,7 +291,7 @@ function AppInner({
       } else if (window.history.state?.screen !== nextScreen) {
         window.history.pushState(state, '', url);
       }
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      scrollToTopSafe();
     }
   };
 
@@ -306,7 +308,7 @@ function AppInner({
       const target = event.state?.screen;
       if (typeof target === 'string' && (VALID_SCREENS as readonly string[]).includes(target)) {
         setCurrentScreen(target as Screen);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        scrollToTopSafe();
       }
     };
     window.addEventListener('popstate', handlePopState);
@@ -387,6 +389,7 @@ function AppInner({
   ledgerEventsRef.current = ledgerEvents;
   const lastLoadedSeqRef = useRef<number>(lastLoadedSeq);
   lastLoadedSeqRef.current = lastLoadedSeq;
+  const mainContentRef = useRef<HTMLElement | null>(null);
   // Only safe session diagnostics; never store transaction payloads, event IDs, or credentials.
   const [lastTransactionDiagnostic, setLastTransactionDiagnostic] = useState<TransactionDiagnostic | null>(null);
 
@@ -1457,7 +1460,9 @@ function correctionHistoryValue(json: string, targetType: string): string {
       ...prev,
       [productId]: prev[productId] ?? currentAvailable,
     }));
-    toast.success(`${productName} ditandai Sudah Dicek ✓`, {
+    showSakalaToast(`${productName} ditandai Sudah Dicek ✓`, {
+      tone: 'success',
+      duration: 5500,
       action: {
         label: 'Undo',
         onClick: () => {
@@ -1488,7 +1493,9 @@ function correctionHistoryValue(json: string, targetType: string): string {
       return next;
     });
     if (openedCardId === productId) setOpenedCardId(null);
-    toast.success(`${label || 'Item'} dihapus dari keranjang.`, {
+    showSakalaToast(`${label || 'Item'} dihapus dari keranjang.`, {
+      tone: 'success',
+      duration: 5500,
       action: {
         label: 'Undo',
         onClick: () => {
@@ -1817,11 +1824,12 @@ function correctionHistoryValue(json: string, targetType: string): string {
       setSavedChecksMultiSelect(false);
       setDetailModal(null);
 
-      toast.success(
+      showSakalaToast(
         targets.length === 1
           ? `${summaryLabel || 'Catatan'} dihapus dari riwayat.`
           : `${result.removedCount} catatan dihapus dari riwayat.`,
         {
+          tone: 'success',
           duration: 6000,
           action: {
             label: 'Undo',
@@ -3008,15 +3016,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
   };
 
   const showToast = (msg: string) => {
-    const isPositive = /tersimpan|berhasil|dimuat|dipulihkan|tersinkron|cocok|disalin|terhubung|ditandai|dihapus|dinonaktifkan/i.test(msg);
-    const isError = /gagal|tidak boleh|harus|putus|terputus|konflik|habis masa|berakhir/i.test(msg);
-    if (isError) {
-      toast.error(msg);
-    } else if (isPositive) {
-      toast.success(msg);
-    } else {
-      toast(msg);
-    }
+    showSakalaToast(msg);
   };
 
 
@@ -3063,7 +3063,9 @@ function correctionHistoryValue(json: string, targetType: string): string {
       if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
         navigator.clipboard.writeText(String(targetNominal)).catch(() => {});
       }
-      toast.success(`Nominal Rp ${formatted} disalin ke papan klip.`, {
+      showSakalaToast(`Nominal Rp ${formatted} disalin ke papan klip.`, {
+        tone: 'success',
+        duration: 5500,
         action: {
           label: 'Reset 0',
           onClick: () => setReceivedAmountInput(0),
@@ -3090,7 +3092,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
     swipeThresholdPx: 36,
     onSwipeRight: () => {
       setFabDocked(true);
-      toast.success('Tombol simpan diringkas ke tepi kanan. Ketuk untuk membuka lagi.');
+      showSakalaToast('Tombol simpan diringkas ke tepi kanan. Ketuk untuk membuka lagi.', { tone: 'info' });
     },
     onHold: () => {
       setShowFabActionSheet(true);
@@ -4138,13 +4140,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
 
   return (
     <>
-      <Toaster
-        position="top-center"
-        theme={theme === 'obsidian' ? 'dark' : 'light'}
-        richColors
-        closeButton
-        toastOptions={{ duration: 3200 }}
-      />
+      <SakalaToaster theme={theme} />
       <div className="shell" data-theme={theme}>
       {!ownerSessionChecked || !ownerAuthenticated ? (
         <div role="dialog" aria-modal="true" aria-labelledby="owner-auth-title" style={{
@@ -4185,6 +4181,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
         </div>
       ) : (
         <>
+      <ScrollProgressHairline />
       {/* Accessibility skip link */}
       <a href="#main" className="skip">Lewati ke konten utama</a>
 
@@ -4299,7 +4296,22 @@ function correctionHistoryValue(json: string, targetType: string): string {
       </aside>
 
       {/* Main Content Viewport */}
-      <main id="main" className="main-content">
+      <main id="main" ref={mainContentRef} className="main-content">
+        <PullToRefreshStage
+          containerRef={mainContentRef}
+          onRefresh={handleManualRefresh}
+          isRefreshing={syncStatus.isSyncing}
+          disabled={
+            showCatatSheet ||
+            showReceiptSheet ||
+            showNotificationsSheet ||
+            showReviewChecklistSheet ||
+            exportSheetMode !== null ||
+            showReceiptReviewSheet ||
+            Boolean(detailModal) ||
+            Boolean(confirmActionSheet)
+          }
+        >
         {/* Top Greeting Bar (Beranda) */}
         {currentScreen === 'beranda' && (() => {
           const hour = new Date().getHours();
@@ -4742,7 +4754,8 @@ function correctionHistoryValue(json: string, targetType: string): string {
                 </div>
               )}
 
-              {/* Section Header ("Hari ini") */}
+              {/* Section Header ("Hari ini") & 2x2 Bento Grid */}
+              <ScrollReveal yOffset={12}>
               <div className="home-today-header">
                 <h2 className="home-today-title">
                   {ringkasanPeriod === 'HARI' ? 'Hari ini' : ringkasanPeriod === 'MINGGU' ? 'Minggu ini' : ringkasanPeriod === 'BULAN' ? 'Bulan ini' : 'Tahun ini'}
@@ -4871,8 +4884,10 @@ function correctionHistoryValue(json: string, targetType: string): string {
                   <span className="pastel-bento-sub">Cek fisik terjual</span>
                 </button>
               </div>
+              </ScrollReveal>
 
               {/* Aktivitas Terbaru (Single Card with Dividers + Swipe/Multi-Select Void) */}
+              <ScrollReveal yOffset={14} staggerIndex={1}>
               <div className="home-activity-head">
                 <div className="home-activity-title-group">
                   <h3 className="home-activity-title">Aktivitas Terbaru</h3>
@@ -5028,6 +5043,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
                   })
                 )}
               </div>
+              </ScrollReveal>
                 </>
               )}
             </div>
@@ -6768,29 +6784,32 @@ function correctionHistoryValue(json: string, targetType: string): string {
                 </section>
 
                 {/* Consolidated Causal Formula + Quick Biaya & Jasa Controls */}
-                <Suspense fallback={<div className="bento-card sakala-skeleton" style={{ minHeight: '140px' }} aria-hidden="true" />}>
-                  <SetoranCausalPanel
-                    activeCycle={activeDepositCycle}
-                    storeSummary={storeSummary}
-                    docPayload={docPayload}
-                    catalog={catalogList}
-                    canMutate={serverDataLoaded && syncStatus.isOnline}
-                    isSyncing={syncStatus.isSyncing}
-                    onOpenCekStok={() => {
-                      setStokTab('CEK');
-                      navigateToScreen('stok');
-                    }}
-                    onOpenBiayaScreen={(tab) => {
-                      setBiayaTab(tab);
-                      navigateToScreen('biaya');
-                    }}
-                    onQuickSaveExpense={saveExpenseRecord}
-                    onQuickSaveIncome={saveOtherIncomeRecord}
-                    onRequestCancelRecord={requestVoidOperationalEntry}
-                  />
-                </Suspense>
+                <ScrollReveal yOffset={10}>
+                  <Suspense fallback={<div className="bento-card sakala-skeleton" style={{ minHeight: '140px' }} aria-hidden="true" />}>
+                    <SetoranCausalPanel
+                      activeCycle={activeDepositCycle}
+                      storeSummary={storeSummary}
+                      docPayload={docPayload}
+                      catalog={catalogList}
+                      canMutate={serverDataLoaded && syncStatus.isOnline}
+                      isSyncing={syncStatus.isSyncing}
+                      onOpenCekStok={() => {
+                        setStokTab('CEK');
+                        navigateToScreen('stok');
+                      }}
+                      onOpenBiayaScreen={(tab) => {
+                        setBiayaTab(tab);
+                        navigateToScreen('biaya');
+                      }}
+                      onQuickSaveExpense={saveExpenseRecord}
+                      onQuickSaveIncome={saveOtherIncomeRecord}
+                      onRequestCancelRecord={requestVoidOperationalEntry}
+                    />
+                  </Suspense>
+                </ScrollReveal>
 
                 {/* TIER 2: TACTILE CASH COUNTERPAD (SINGLE UNIFIED COMPONENT) */}
+                <ScrollReveal yOffset={12}>
                 <div className="setoran-focus-stack">
                   <div
                     className={`setoran-nominal-card bento-card native-touch-surface ${setoranNominalHoldGestures.isPressed ? 'is-pressing' : ''} ${setoranNominalHoldGestures.isHolding ? 'is-holding' : ''}`}
@@ -6941,9 +6960,11 @@ function correctionHistoryValue(json: string, targetType: string): string {
                     </div>
                   </div>
                 </div>
+                </ScrollReveal>
               </div>
 
               {/* TIER 3: SINGLE IN-FLOW PRIMARY SETTLEMENT ACTION (ZERO DOUBLE-BUTTON CLUTTER) */}
+              <ScrollReveal yOffset={12}>
               <div className="setoran-sticky-confirm">
                 {!isCashCounted && (
                   <p className="setoran-confirm-hint" role="status">
@@ -6978,9 +6999,11 @@ function correctionHistoryValue(json: string, targetType: string): string {
                   </button>
                 )}
               </div>
+              </ScrollReveal>
 
               {/* Compact Chronological History of Deposits */}
               {sortedDeposits.length > 0 && (
+                <ScrollReveal yOffset={12}>
                 <section aria-label="Riwayat setoran terakhir" style={{ marginBottom: '16px' }}>
                   <div className="section-label-luxury" style={{ marginBottom: '8px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
                     <span>Riwayat Setoran Terakhir</span>
@@ -7098,9 +7121,11 @@ function correctionHistoryValue(json: string, targetType: string): string {
                     ))}
                   </div>
                 </section>
+                </ScrollReveal>
               )}
 
               {/* Discreet Owner Action (Separated from Employee Handover Counterpad) */}
+              <ScrollReveal yOffset={10}>
               <button
                 type="button"
                 className="setoran-owner-prive-card bento-card"
@@ -7117,6 +7142,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
                 </span>
                 <KineticCashFlowIcon direction="out" size={16} />
               </button>
+              </ScrollReveal>
             </div>
           );
         })()}
@@ -7350,6 +7376,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
               </button>
             </div>
 
+            <ScrollReveal yOffset={10}>
             <div>
               <div className="settings-section-label">
                 <span>Tampilan</span>
@@ -7361,6 +7388,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
                 <ThemeSelectorPanel activeTheme={theme} onSelectTheme={setTheme} />
               </Suspense>
             </div>
+            </ScrollReveal>
           </div>
         )}
 
@@ -7621,6 +7649,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
 
           </div>
         )}
+        </PullToRefreshStage>
       </main>
 
       {/* Lazy-mounted secondary sheets & modals */}

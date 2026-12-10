@@ -1,0 +1,100 @@
+import type { ReactNode } from 'react';
+import {
+  motion,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+  useTransform,
+} from 'motion/react';
+
+const SCROLL_REVEAL_EASE = [0.22, 1, 0.36, 1] as const;
+
+export interface ScrollRevealProps {
+  children: ReactNode;
+  className?: string;
+  /** Slight vertical entrance distance in px (default 12px) */
+  yOffset?: number;
+  /** Optional stagger slot (capped cleanly to prevent lag) */
+  staggerIndex?: number;
+  /** Force immediate reveal without waiting on intersection (for above-the-fold blocks) */
+  immediate?: boolean;
+}
+
+/**
+ * ScrollReveal:
+ * - Zero scrollY polling — uses IntersectionObserver via Motion's whileInView
+ * - Strictly compositor-only properties (opacity + transform translate3d)
+ * - Viewport amount 'some' prevents tall slabs from ever remaining hidden on 320px/390px viewports
+ * - Respects prefers-reduced-motion automatically
+ */
+export function ScrollReveal({
+  children,
+  className,
+  yOffset = 12,
+  staggerIndex = 0,
+  immediate = false,
+}: ScrollRevealProps) {
+  const prefersReduced = useReducedMotion();
+
+  if (prefersReduced) {
+    return <div className={className}>{children}</div>;
+  }
+
+  const delay = Math.min(Math.max(0, staggerIndex), 4) * 0.032;
+
+  if (immediate) {
+    return (
+      <motion.div
+        className={className}
+        initial={{ opacity: 0, y: yOffset }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.22, delay, ease: SCROLL_REVEAL_EASE }}
+      >
+        {children}
+      </motion.div>
+    );
+  }
+
+  return (
+    <motion.div
+      className={className}
+      initial={{ opacity: 0, y: yOffset }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 'some' }}
+      transition={{ duration: 0.24, delay, ease: SCROLL_REVEAL_EASE }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+/**
+ * ScrollProgressHairline:
+ * Ultra-subtle 2px GPU-composited scroll progress cue pinned cleanly to top of viewport.
+ * Fades in only once scrolled beyond 24px so scrollTop === 0 stays 100% minimal.
+ */
+export function ScrollProgressHairline() {
+  const prefersReduced = useReducedMotion();
+  const { scrollY, scrollYProgress } = useScroll();
+  const scaleX = useSpring(scrollYProgress, {
+    stiffness: 340,
+    damping: 36,
+    restDelta: 0.001,
+  });
+  const opacity = useTransform(scrollY, [18, 64], [0, 1]);
+
+  if (prefersReduced) {
+    return null;
+  }
+
+  return (
+    <motion.div
+      className="scroll-progress-hairline no-print"
+      aria-hidden="true"
+      style={{
+        scaleX,
+        opacity,
+      }}
+    />
+  );
+}
