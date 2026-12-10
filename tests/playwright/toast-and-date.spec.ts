@@ -170,6 +170,9 @@ test.describe("Max-spec SakalaToast and Date input geometry", () => {
       const style = getComputedStyle(el);
       const closeBtn = el.querySelector("[data-close-button].sakala-toast-close");
       const closeRect = closeBtn?.getBoundingClientRect();
+      const contentEl = el.querySelector("[data-content].sakala-toast-content");
+      const progressStyle = contentEl ? getComputedStyle(contentEl, "::after") : null;
+      const glyph = el.querySelector(".sakala-toast-glyph");
       return {
         x: rect.x,
         right: rect.right,
@@ -177,6 +180,10 @@ test.describe("Max-spec SakalaToast and Date input geometry", () => {
         width: rect.width,
         height: rect.height,
         backdropFilter: style.backdropFilter,
+        boxShadow: style.boxShadow,
+        ttlVar: (el as HTMLElement).style.getPropertyValue("--sakala-toast-ttl").trim(),
+        progressAnimation: progressStyle?.animationName ?? "",
+        hasGlyph: Boolean(glyph),
         dataType: el.getAttribute("data-type"),
         closeWidth: closeRect?.width ?? 0,
         closeHeight: closeRect?.height ?? 0,
@@ -187,8 +194,12 @@ test.describe("Max-spec SakalaToast and Date input geometry", () => {
     expect(toastGeometry.x).toBeGreaterThanOrEqual(8);
     expect(toastGeometry.right).toBeLessThanOrEqual(320 - 8);
     expect(toastGeometry.y).toBeGreaterThanOrEqual(8);
-    expect(toastGeometry.height).toBeGreaterThanOrEqual(50);
+    expect(toastGeometry.height).toBeGreaterThanOrEqual(56);
     expect(toastGeometry.backdropFilter === "none" || toastGeometry.backdropFilter === "").toBe(true);
+    expect(toastGeometry.boxShadow).toContain("inset");
+    expect(toastGeometry.ttlVar).toBe("2800ms");
+    expect(toastGeometry.progressAnimation).toContain("sakalaToastCountdown");
+    expect(toastGeometry.hasGlyph).toBe(true);
     expect(toastGeometry.closeWidth).toBeGreaterThanOrEqual(30);
     expect(toastGeometry.closeHeight).toBeGreaterThanOrEqual(30);
 
@@ -210,16 +221,56 @@ test.describe("Max-spec SakalaToast and Date input geometry", () => {
     await expect(toastEl).toBeVisible({ timeout: 5000 });
     const meta = await toastEl.evaluate((el) => {
       const rect = el.getBoundingClientRect();
+      const contentEl = el.querySelector("[data-content].sakala-toast-content");
+      const progressStyle = contentEl ? getComputedStyle(contentEl, "::after") : null;
       return {
         dataType: el.getAttribute("data-type"),
         transitionProperty: getComputedStyle(el).transitionProperty,
+        progressAnimation: progressStyle?.animationName ?? "",
         x: rect.x,
         right: rect.right,
       };
     });
     expect(meta.dataType).toBe("warning");
     expect(meta.transitionProperty).toBe("opacity");
+    expect(meta.progressAnimation).toBe("none");
     expect(meta.x).toBeGreaterThanOrEqual(8);
     expect(meta.right).toBeLessThanOrEqual(390 - 8);
+  });
+
+  test("dismissing a toast above an open bottom sheet preserves the sheet and Obsidian styling holds", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openAuthenticatedStore(page, true);
+
+    await page.getByRole("button", { name: "Biaya", exact: true }).click();
+    const dateInput = page.locator("#catat-sheet-date");
+    await expect(dateInput).toBeVisible();
+
+    await page.getByRole("textbox", { name: "Nominal transaksi" }).fill("20000");
+    await page.getByRole("button", { name: "Es Batu" }).click();
+    await page.getByRole("button", { name: "Simpan", exact: true }).click();
+
+    const toastEl = page.locator("[data-sonner-toast].sakala-toast[data-type='warning']").first();
+    await expect(toastEl).toBeVisible({ timeout: 5000 });
+
+    // Dismissing toast over Vaul overlay must NOT dismiss the open drawer
+    await toastEl.locator("[data-close-button].sakala-toast-close").click();
+    await expect(toastEl).toBeHidden({ timeout: 2500 });
+    await expect(dateInput).toBeVisible();
+
+    // Verify Obsidian theme semantic jewel token overrides apply cleanly
+    await page.evaluate(() => document.documentElement.setAttribute("data-theme", "obsidian"));
+    await page.getByRole("button", { name: "Simpan", exact: true }).click();
+    const warnObsidian = page.locator("[data-sonner-toast].sakala-toast[data-type='warning']").first();
+    await expect(warnObsidian).toBeVisible({ timeout: 5000 });
+    const obsidianMeta = await warnObsidian.evaluate((el) => {
+      const iconEl = el.querySelector("[data-icon].sakala-toast-icon");
+      return {
+        iconColor: iconEl ? getComputedStyle(iconEl).color : "",
+        titleColor: getComputedStyle(el.querySelector("[data-title]")!).color,
+      };
+    });
+    expect(obsidianMeta.iconColor).toBe("rgb(252, 211, 77)");
+    expect(obsidianMeta.titleColor).toBe("rgb(248, 250, 252)");
   });
 });

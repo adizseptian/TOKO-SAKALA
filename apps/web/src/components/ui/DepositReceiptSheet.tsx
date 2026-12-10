@@ -13,6 +13,11 @@ export interface DepositReceiptData {
   grossSalesAfterDiscount?: number;
   otherIncomeTotal?: number;
   expensesLaci?: number;
+  damageUnits?: number;
+  damageLossRetail?: number;
+  priorShortageCarried?: number;
+  priorSurplusCredit?: number;
+  surplusAboveNetOpsDamage?: number;
   notes?: string;
 }
 
@@ -55,9 +60,17 @@ export function DepositReceiptSheet({
       `STRUK SERAH-TERIMA SETORAN #${receipt.depositNumber}`,
       `TOKO SAKALA • ${formattedDate} WIB`,
       `Status: ${statusLabel}`,
+      receipt.grossSalesAfterDiscount !== undefined
+        ? `Penjualan Bersih Siklus: Rp ${fmt(receipt.grossSalesAfterDiscount)}`
+        : '',
+      receipt.otherIncomeTotal ? `Pemasukan Lain: +Rp ${fmt(receipt.otherIncomeTotal)}` : '',
+      receipt.expensesLaci ? `Biaya Laci: -Rp ${fmt(receipt.expensesLaci)}` : '',
+      receipt.priorSurplusCredit ? `Kredit Lebih Siklus Lalu: -Rp ${fmt(receipt.priorSurplusCredit)}` : '',
+      receipt.priorShortageCarried ? `Kurang Siklus Lalu: +Rp ${fmt(receipt.priorShortageCarried)}` : '',
       `Uang Siap Setoran: Rp ${fmt(receipt.expectedAmount)}`,
-      `Uang Diterima Pemilik: Rp ${fmt(receipt.receivedAmount)}`,
+      `Setoran Karyawan Diterima: Rp ${fmt(receipt.receivedAmount)}`,
       `Selisih: ${receipt.discrepancy < 0 ? '-' : receipt.discrepancy > 0 ? '+' : ''}Rp ${fmt(receipt.discrepancy)}`,
+      receipt.damageUnits ? `Info Barang Rusak (${receipt.damageUnits} pcs harga jual): Rp ${fmt(receipt.damageLossRetail ?? 0)}` : '',
       receipt.notes ? `Catatan: ${receipt.notes}` : '',
     ]
       .filter(Boolean)
@@ -112,7 +125,7 @@ export function DepositReceiptSheet({
         <div className="deposit-receipt-rows">
           {receipt.grossSalesAfterDiscount !== undefined && (
             <div className="deposit-receipt-row">
-              <span>Penjualan bersih periode</span>
+              <span>Penjualan bersih siklus</span>
               <MoneyDisplay amount={receipt.grossSalesAfterDiscount} size="sm" />
             </div>
           )}
@@ -128,12 +141,24 @@ export function DepositReceiptSheet({
               <MoneyDisplay amount={-receipt.expensesLaci} size="sm" />
             </div>
           )}
+          {receipt.priorShortageCarried !== undefined && receipt.priorShortageCarried > 0 && (
+            <div className="deposit-receipt-row">
+              <span>Kurang setor siklus lalu</span>
+              <MoneyDisplay amount={receipt.priorShortageCarried} size="sm" showPlus />
+            </div>
+          )}
+          {receipt.priorSurplusCredit !== undefined && receipt.priorSurplusCredit > 0 && (
+            <div className="deposit-receipt-row">
+              <span>Kredit lebih siklus lalu</span>
+              <MoneyDisplay amount={-receipt.priorSurplusCredit} size="sm" />
+            </div>
+          )}
           <div className="deposit-receipt-row">
             <span>Uang siap setoran</span>
             <MoneyDisplay amount={receipt.expectedAmount} size="sm" />
           </div>
           <div className="deposit-receipt-row is-total">
-            <span>Uang diterima pemilik</span>
+            <span>Setoran karyawan diterima</span>
             <MoneyDisplay amount={receipt.receivedAmount} size="lg" />
           </div>
           <div className="deposit-receipt-row">
@@ -142,7 +167,28 @@ export function DepositReceiptSheet({
               <MoneyDisplay amount={receipt.discrepancy} size="sm" showPlus={receipt.discrepancy > 0} />
             </span>
           </div>
+          {receipt.damageUnits !== undefined && receipt.damageUnits > 0 && (
+            <div className="deposit-receipt-row">
+              <span>Info barang rusak ({receipt.damageUnits} pcs · harga jual)</span>
+              <MoneyDisplay amount={-(receipt.damageLossRetail ?? 0)} size="sm" />
+            </div>
+          )}
+          {receipt.discrepancy > 0 && receipt.surplusAboveNetOpsDamage !== undefined && receipt.surplusAboveNetOpsDamage > 0 && (
+            <div className="deposit-receipt-row">
+              <span>Lebih di atas hitungan bersih &amp; rusak</span>
+              <MoneyDisplay amount={receipt.surplusAboveNetOpsDamage} size="sm" showPlus />
+            </div>
+          )}
         </div>
+
+        {receipt.discrepancy > 0 && (
+          <div className="deposit-receipt-notes">
+            <span>Keterangan Lebih Setor:</span>
+            <p>
+              Kelebihan Rp {fmt(receipt.discrepancy)} tercatat sebagai kredit setoran yang mengurangi target siklus berikutnya.
+            </p>
+          </div>
+        )}
 
         {receipt.notes && (
           <div className="deposit-receipt-notes">

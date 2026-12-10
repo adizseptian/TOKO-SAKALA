@@ -69,8 +69,8 @@ export function ReportsChartCard({
             <span className="reports-chart-readout-month">{activeDatum.shortLabel}</span>
             <span aria-hidden="true">·</span>
             <MoneyDisplay amount={activeDatum.netRevenue} size="sm" privacyHidden={privacyHidden} />
-            <span className="reports-chart-profit-sub" aria-label="Laba bersih">
-              (Laba <MoneyDisplay amount={activeDatum.netCashProfit} size="inline" privacyHidden={privacyHidden} />)
+            <span className="reports-chart-profit-sub" aria-label="Saldo Akhir Toko">
+              (Saldo <MoneyDisplay amount={activeDatum.netCashProfit} size="inline" privacyHidden={privacyHidden} />)
             </span>
           </div>
         )}
@@ -82,7 +82,7 @@ export function ReportsChartCard({
         </div>
       ) : null}
 
-      <div className="reports-chart-bars-area" role="group" aria-label="Perbandingan pendapatan bersih dan laba bersih per bulan">
+      <div className="reports-chart-bars-area" role="group" aria-label="Perbandingan omzet bersih dan saldo akhir toko per bulan">
         <div className="reports-chart-columns">
           {monthsData.map((datum, idx) => {
             const isSelected = idx === safeIndex;
@@ -97,7 +97,7 @@ export function ReportsChartCard({
                 type="button"
                 className={`reports-chart-col ${isSelected ? 'active' : ''}`}
                 aria-pressed={isSelected}
-                aria-label={`${datum.fullLabel}: Pendapatan Rp ${new Intl.NumberFormat('id-ID').format(datum.netRevenue)}, Kas bersih Rp ${new Intl.NumberFormat('id-ID').format(datum.netCashProfit)}`}
+                aria-label={`${datum.fullLabel}: Omzet Rp ${new Intl.NumberFormat('id-ID').format(datum.netRevenue)}, Saldo Akhir Toko Rp ${new Intl.NumberFormat('id-ID').format(datum.netCashProfit)}`}
                 onClick={() => setSelectedIndex(idx)}
               >
                 <div className="reports-chart-bar-pair">
@@ -126,11 +126,11 @@ export function ReportsChartCard({
       <div className="reports-chart-legend">
         <span className="reports-legend-item">
           <span className="reports-legend-dot revenue" aria-hidden="true" />
-          <span>Pendapatan bersih</span>
+          <span>Omzet bersih</span>
         </span>
         <span className="reports-legend-item">
           <span className="reports-legend-dot profit" aria-hidden="true" />
-          <span>Laba bersih</span>
+          <span>Saldo akhir toko</span>
         </span>
       </div>
     </section>

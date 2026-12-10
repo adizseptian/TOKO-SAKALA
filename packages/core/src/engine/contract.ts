@@ -17,6 +17,8 @@ export interface ProductCalculation {
   salesRevenue: AmountRange;
   costOfSoldKnown: number;
   damageLossKnown: number;
+  damageUnits: number;
+  damageLossRetail: number;
   usedLossKnown: number;
   unknownLossKnown: number;
   certainty: "PASTI" | "PERLU_DIPERIKSA" | "BELUM_DIKETAHUI";
@@ -41,6 +43,8 @@ export interface EngineOutput {
     otherIncome: number;
     expenses: number;
     damageLossKnown: number;
+    damageUnits: number;
+    damageLossRetail: number;
     usedLossKnown: number;
     unknownLossKnown: number;
     profit: AmountRange | null;

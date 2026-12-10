@@ -78,6 +78,9 @@ export function ProductModals({
   setNewProdDiscountDay,
   newProdDiscountPerUnit,
   setNewProdDiscountPerUnit,
+  editOriginalStockUnits = 0,
+  editStockDirty = false,
+  setEditStockDirty,
   handleSaveProduct,
   requestArchiveProducts,
   requestReactivateProducts,
@@ -534,41 +537,28 @@ export function ProductModals({
                 <div className="new-prod-step-label">
                   <span>
                     <span className="new-prod-step-badge">4</span>
-                    {editingProductId ? 'Kemasan & Isi Satuan' : 'Jumlah Masuk & Isi Kemasan'}
+                    {editingProductId ? 'Total Kemasan, Satuan & Isi Kemasan' : 'Jumlah Masuk, Satuan & Isi Kemasan'}
                   </span>
                 </div>
                 <div className="form-row-pair">
-                  {!editingProductId ? (
-                    <div className="field-group">
-                      <label htmlFor="np-packs" className="field-label" style={{ fontSize: '12px' }}>
-                        Jumlah Kemasan Dibeli
-                      </label>
-                      <OdometerStepper
-                        id="np-packs"
-                        value={newProdPurchasePacks}
-                        min={0}
-                        allowEmpty={false}
-                        ariaLabel="Jumlah kemasan dibeli"
-                        decrementAriaLabel="Kurangi jumlah kemasan"
-                        incrementAriaLabel="Tambah jumlah kemasan"
-                        onChange={(v) => setNewProdPurchasePacks(v ?? 0)}
-                      />
-                    </div>
-                  ) : (
-                    <div className="field-group">
-                      <label htmlFor="np-unit" className="field-label" style={{ fontSize: '12px' }}>
-                        Nama Kemasan
-                      </label>
-                      <input
-                        id="np-unit"
-                        type="text"
-                        className="field-input"
-                        placeholder="Contoh: Dus, Renceng"
-                        value={newProdUnit}
-                        onChange={(e) => setNewProdUnit(e.target.value)}
-                      />
-                    </div>
-                  )}
+                  <div className="field-group">
+                    <label htmlFor="np-packs" className="field-label" style={{ fontSize: '12px' }}>
+                      {editingProductId ? 'Total Kemasan Stok' : 'Jumlah Kemasan Dibeli'}
+                    </label>
+                    <OdometerStepper
+                      id="np-packs"
+                      value={newProdPurchasePacks}
+                      min={0}
+                      allowEmpty={false}
+                      ariaLabel={editingProductId ? 'Total kemasan stok' : 'Jumlah kemasan dibeli'}
+                      decrementAriaLabel="Kurangi jumlah kemasan"
+                      incrementAriaLabel="Tambah jumlah kemasan"
+                      onChange={(v) => {
+                        setNewProdPurchasePacks(v ?? 0);
+                        if (editingProductId) setEditStockDirty?.(true);
+                      }}
+                    />
+                  </div>
 
                   <div className={`field-group ${receiptPackSizeCheck ? 'receipt-field-attention' : ''}`}>
                     <label htmlFor="np-packsize" className="field-label" style={{ fontSize: '12px' }}>
@@ -593,6 +583,20 @@ export function ProductModals({
                       </span>
                     )}
                   </div>
+                </div>
+                <div className="field-group" style={{ marginTop: '10px' }}>
+                  <label htmlFor="np-unit" className="field-label" style={{ fontSize: '12px' }}>
+                    Nama Satuan / Kemasan
+                  </label>
+                  <input
+                    id="np-unit"
+                    type="text"
+                    className="field-input"
+                    placeholder="Contoh: Dus, Renceng, Pack, Pcs"
+                    value={newProdUnit}
+                    onChange={(e) => setNewProdUnit(e.target.value)}
+                    style={{ width: '100%', boxSizing: 'border-box' }}
+                  />
                 </div>
               </div>
 
@@ -621,13 +625,13 @@ export function ProductModals({
 
                   <div className="field-group">
                     <label htmlFor="np-cost" className="field-label" style={{ fontSize: '12px' }}>
-                      Modal/{packLabel} (Rp)
+                      Modal/{packLabel} (Opsional · Rp)
                     </label>
                     <CurrencyInput
                       id="np-cost"
                       disabled={newProdIsCostUnknown}
                       value={!newProdIsCostUnknown ? newProdCostPerPack.replace(/\D/g, '') : ''}
-                      placeholder={newProdIsCostUnknown ? 'Belum diketahui' : 'Contoh: 72.000'}
+                      placeholder={newProdIsCostUnknown ? 'Belum diketahui' : 'Opsional (boleh kosong)'}
                       prefix={newProdIsCostUnknown ? '' : 'Rp '}
                       className="field-input tabular-nums"
                       onValueChange={(raw) => setNewProdCostPerPack(raw)}
@@ -642,7 +646,7 @@ export function ProductModals({
                     checked={newProdIsCostUnknown}
                     onChange={(e) => setNewProdIsCostUnknown(e.target.checked)}
                   />
-                  <span>Modal belum diketahui</span>
+                  <span>Modal belum diketahui (tidak memengaruhi setoran karyawan)</span>
                 </label>
 
                 {receiptSingleMeta && !editingProductId && totalUnits > 0 && costNum !== null && costNum > 0 && setReceiptSingleSourceMoney && (
@@ -682,13 +686,15 @@ export function ProductModals({
                   <div className="new-prod-emerald-headline">
                     {!editingProductId
                       ? `${newProdPurchasePacks} ${packLabel} × ${packSizeNum} pcs = ${totalUnits} pcs Total Stok Masuk`
-                      : `1 ${packLabel} = ${packSizeNum} pcs`}
+                      : editStockDirty
+                      ? `${newProdPurchasePacks} ${packLabel} × ${packSizeNum} pcs = ${totalUnits} pcs (stok lama ${editOriginalStockUnits} pcs)`
+                      : `Stok tercatat: ${editOriginalStockUnits} pcs · 1 ${packLabel} = ${packSizeNum} pcs`}
                   </div>
                   <div className="new-prod-emerald-row">
-                    <span style={{ color: 'var(--muted)' }}>Modal per pcs</span>
+                    <span style={{ color: 'var(--muted)' }}>Modal per pcs (opsional)</span>
                     <strong style={{ color: newModalPerPcs === null ? 'var(--muted)' : 'var(--ink)', fontWeight: newModalPerPcs === null ? 600 : 700 }}>
                       {newModalPerPcs === null
-                        ? (newProdIsCostUnknown ? 'Modal belum diketahui' : 'Belum diisi (opsional)')
+                        ? (newProdIsCostUnknown ? 'Belum diketahui' : 'Belum diisi (opsional)')
                         : `Rp ${new Intl.NumberFormat('id-ID').format(newModalPerPcs)}/pcs`}
                     </strong>
                   </div>

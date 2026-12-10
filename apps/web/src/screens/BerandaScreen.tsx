@@ -14,6 +14,8 @@ import {
   Receipt,
   ShoppingBag,
   Square,
+  TrendingDown,
+  TrendingUp,
   Wallet,
 } from 'lucide-react';
 import {
@@ -194,17 +196,19 @@ export function BerandaScreen({
         </Suspense>
       )}
 
-      {/* TOKO SAKALA Luxury Card Hero Panel */}
+      {/* TOKO SAKALA Authentic Platinum Bank ATM Card */}
       <section
         className={`home-priority-panel platinum-bank-card ${needsReview ? 'is-review' : hasOutstandingHandover ? 'is-pending' : 'is-clear'}`}
         aria-labelledby="home-priority-title"
       >
         <SakalaCardWaves />
 
+        {/* Band 1: Issuer Crest + Contactless Wave + Privacy Eye */}
         <div className="platinum-card-header">
           <div className="platinum-issuer-group">
-            <SakalaCardMark size={22} />
+            <SakalaCardMark size={19} />
             <span className="platinum-issuer-name">SAKALA</span>
+            <span className="platinum-issuer-tier">PLATINUM</span>
           </div>
           <div className="platinum-hardware-group">
             <PlatinumContactlessMark />
@@ -220,96 +224,257 @@ export function BerandaScreen({
           </div>
         </div>
 
-        <div className="platinum-chip-row" aria-hidden="true">
+        {/* Band 2: Brushed Metallic EMV Chip + Compact Status Seal */}
+        <div className="platinum-chip-row">
           <PlatinumEmvChip theme={activeTheme} />
-        </div>
-
-        <div className="home-hero-balance-block">
-          <div id="home-priority-title" className="home-hero-label home-priority-label">
-            {needsReview ? 'Perkiraan sisa setoran' : 'Sisa setoran perlu diterima'}
-          </div>
-          <div className="home-hero-amount home-priority-amount">
-            {!privacyHidden && needsReview ? (
-              <span className="home-hero-approx" aria-hidden="true">≈</span>
-            ) : null}
-            <MoneyDisplay
-              amount={storeSummary.remainingDeposit}
-              size="hero"
-              privacyHidden={privacyHidden}
-            />
-          </div>
-        </div>
-
-        <div className="home-hero-actions">
           <span
-            className={`home-hero-pill home-priority-status ${
+            className={`home-hero-inline-status home-priority-status ${
               needsReview ? 'is-review' : hasOutstandingHandover ? 'is-pending' : 'is-clear'
             }`}
           >
             {needsReview ? (
-              <AlertCircle size={15} aria-hidden="true" />
+              <AlertCircle size={13} aria-hidden="true" />
             ) : hasOutstandingHandover ? (
-              <Clock size={15} aria-hidden="true" />
+              <Clock size={13} aria-hidden="true" />
             ) : (
-              <CheckCircle2 size={15} aria-hidden="true" />
+              <CheckCircle2 size={13} aria-hidden="true" />
             )}
             <span>{heroStatusLabel}</span>
           </span>
-
-          <button
-            type="button"
-            className={`home-hero-cta ${
-              needsReview ? 'is-review' : hasOutstandingHandover ? 'is-pending' : 'is-clear'
-            }`}
-            onClick={() => navigateToScreen(needsReview ? 'stok' : 'setoran')}
-          >
-            <span>{needsReview ? 'Periksa Data' : hasOutstandingHandover ? 'Proses Setoran' : 'Lihat Setoran'}</span>
-            <span className="home-hero-cta-arrow" aria-hidden="true">
-              <ArrowRight size={15} />
-            </span>
-          </button>
         </div>
 
-        <div className="home-hero-footer-bar">
-          <button
-            type="button"
-            className="home-hero-footer-item"
-            onClick={() => setDetailModal({
-              title: 'Kas Bersih Toko',
-              formula: 'Omzet bersih − pengeluaran + pemasukan lain',
-              rows: [
-                { label: 'Omzet bersih', value: `+Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.untungKotor.min)}` },
-                { label: 'Pengeluaran', value: `-Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.expensesTotal)}`, isNegative: true },
-                { label: 'Pemasukan lain', value: `+Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.otherIncomeTotal)}` },
-                { label: 'Kas bersih toko', value: `Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.untungBersih.min)}`, isHighlight: true },
-              ],
-              note: 'Belum dipotong modal beli barang.',
-            })}
-          >
-            <span className="home-priority-meta-label">Kas Bersih</span>
-            <strong className="home-priority-meta-val tabular-nums">
+        {/* Band 3: Saldo Akhir Toko + Gold Metallic Pill CTA */}
+        <div className="home-hero-stage">
+          <div className="home-hero-balance-block">
+            <div id="home-priority-title" className="home-hero-label home-priority-label">
+              {needsReview ? 'Perkiraan Saldo Akhir Toko' : 'Saldo Akhir Toko'}
+            </div>
+            <div className="home-hero-amount home-priority-amount">
+              {!privacyHidden && needsReview ? (
+                <span className="home-hero-approx" aria-hidden="true">≈</span>
+              ) : null}
               <MoneyDisplay
                 amount={ringkasanData.untungBersih.min}
-                size="sm"
+                size="hero"
                 privacyHidden={privacyHidden}
               />
-            </strong>
-          </button>
+            </div>
+          </div>
 
-          <button
-            type="button"
-            className="home-hero-footer-item is-right"
-            onClick={() => navigateToScreen('setoran')}
-          >
-            <span className="home-priority-meta-label">Sudah Disetor</span>
-            <strong className="home-priority-meta-val is-metal tabular-nums">
-              <MoneyDisplay
-                amount={storeSummary.totalDeposits}
-                size="sm"
-                privacyHidden={privacyHidden}
-              />
-            </strong>
-          </button>
+          <div className="home-hero-actions">
+            <button
+              type="button"
+              className={`home-hero-cta ${
+                needsReview ? 'is-review' : hasOutstandingHandover ? 'is-pending' : 'is-clear'
+              }`}
+              onClick={() => navigateToScreen(needsReview ? 'stok' : 'setoran')}
+            >
+              <span>{needsReview ? 'Periksa Data' : hasOutstandingHandover ? 'Proses Setoran' : 'Lihat Setoran'}</span>
+              <span className="home-hero-cta-arrow" aria-hidden="true">
+                <ArrowRight size={15} />
+              </span>
+            </button>
+          </div>
+        </div>
+
+        {/* Band 4: Embossed Platinum Footer — Icon + Compact Delta + (!) Breakdown */}
+        <div className="home-hero-footer-bar">
+          <div className="home-hero-footer-col">
+            <button
+              type="button"
+              className="home-hero-footer-item"
+              onClick={() => setDetailModal({
+                title: 'Omzet Bersih & Sisa Setor',
+                formula: 'Omzet bersih = Penjualan − Diskon; Saldo Akhir = Omzet + Jasa − Biaya',
+                rows: [
+                  { label: 'Penjualan kotor', value: `+Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.grossSales.min)}` },
+                  ...(ringkasanData.discountTotal.max > 0
+                    ? [{ label: 'Diskon promosi', value: `-Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.discountTotal.max)}`, isNegative: true }]
+                    : []),
+                  { label: 'Omzet bersih', value: `Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.untungKotor.min)}`, isHighlight: true },
+                  { label: 'Sisa setor perlu diterima', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.remainingDeposit)}` },
+                  ...(storeSummary.depositSurplus > 0
+                    ? [{ label: 'Kelebihan setoran tersimpan', value: `+Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.depositSurplus)}` }]
+                    : []),
+                ],
+                note: 'Belum dipotong modal beli barang. Modal barang bersifat opsional di menu Laporan.',
+              })}
+            >
+              <span className="home-priority-meta-label">Omzet Bersih</span>
+              <strong className="home-priority-meta-val tabular-nums">
+                <MoneyDisplay
+                  amount={ringkasanData.untungKotor.min}
+                  size="sm"
+                  privacyHidden={privacyHidden}
+                />
+              </strong>
+              {(() => {
+                if (privacyHidden) {
+                  return (
+                    <span className="platinum-signal-chip">
+                      <Clock size={12} className="platinum-signal-icon" aria-hidden="true" />
+                      <span className="platinum-signal-val">Rp ••••••</span>
+                      <AlertCircle size={12} className="platinum-info-dot" aria-hidden="true" />
+                    </span>
+                  );
+                }
+                if (storeSummary.depositSurplus > 0) {
+                  return (
+                    <span className="platinum-signal-chip is-surplus">
+                      <span className="platinum-signal-icon is-surplus" aria-hidden="true">
+                        <TrendingUp size={13} />
+                      </span>
+                      <span className="platinum-signal-val">
+                        +Rp {new Intl.NumberFormat('id-ID').format(storeSummary.depositSurplus)}
+                      </span>
+                      <AlertCircle size={12} className="platinum-info-dot" aria-hidden="true" />
+                    </span>
+                  );
+                }
+                if (storeSummary.remainingDeposit > 0) {
+                  return (
+                    <span className="platinum-signal-chip is-pending">
+                      <span className="platinum-signal-icon is-pending" aria-hidden="true">
+                        <Clock size={13} />
+                      </span>
+                      <span className="platinum-signal-val">
+                        Rp {new Intl.NumberFormat('id-ID').format(storeSummary.remainingDeposit)}
+                      </span>
+                      <AlertCircle size={12} className="platinum-info-dot" aria-hidden="true" />
+                    </span>
+                  );
+                }
+                return (
+                  <span className="platinum-signal-chip is-matched">
+                    <span className="platinum-signal-icon" aria-hidden="true">
+                      <CheckCircle2 size={13} />
+                    </span>
+                    <span className="platinum-signal-val">Cocok</span>
+                    <AlertCircle size={12} className="platinum-info-dot" aria-hidden="true" />
+                  </span>
+                );
+              })()}
+            </button>
+          </div>
+
+          <span className="home-hero-ledger-divider" aria-hidden="true" />
+
+          <div className="home-hero-footer-col is-right">
+            <button
+              type="button"
+              className="home-hero-footer-item is-compact"
+              onClick={() => navigateToScreen('setoran')}
+            >
+              <span className="home-priority-meta-label">Setoran Karyawan</span>
+              <strong className="home-priority-meta-val is-metal tabular-nums">
+                <MoneyDisplay
+                  amount={storeSummary.totalDeposits}
+                  size="sm"
+                  privacyHidden={privacyHidden}
+                />
+              </strong>
+            </button>
+
+            <button
+              type="button"
+              className={`platinum-signal-trigger ${
+                privacyHidden
+                  ? ''
+                  : storeSummary.depositDiscrepancy > 0
+                  ? 'is-surplus'
+                  : storeSummary.remainingDeposit > 0
+                  ? 'is-pending'
+                  : storeSummary.totalDeposits === 0
+                  ? ''
+                  : 'is-matched'
+              }`}
+              aria-label="Lihat penjelasan selisih dan target setoran karyawan"
+              onClick={() => {
+                const fmt = (n: number) => new Intl.NumberFormat('id-ID').format(n);
+                setDetailModal({
+                  title: 'Rincian Setoran Karyawan',
+                  formula: 'Selisih = Setoran diterima − Target setoran siklus',
+                  rows: [
+                    { label: 'Target setoran', value: `Rp ${fmt(storeSummary.cumulativeExpectedDeposit)}` },
+                    { label: 'Setoran diterima', value: `Rp ${fmt(storeSummary.totalDeposits)}` },
+                    ...(storeSummary.depositDiscrepancy > 0
+                      ? [{ label: 'Kelebihan setoran', value: `+Rp ${fmt(storeSummary.depositDiscrepancy)}`, isHighlight: true }]
+                      : storeSummary.remainingDeposit > 0
+                      ? [{ label: 'Kurang setor', value: `-Rp ${fmt(storeSummary.remainingDeposit)}`, isNegative: true, isHighlight: true }]
+                      : [{ label: 'Selisih setoran', value: 'Cocok · Rp 0', isHighlight: true }]),
+                  ],
+                  note:
+                    storeSummary.depositDiscrepancy > 0
+                      ? `Karyawan menyetor lebih Rp ${fmt(storeSummary.depositDiscrepancy)} dari target. Kelebihan tercatat dan otomatis menjadi saldo kredit untuk siklus berikutnya.`
+                      : storeSummary.remainingDeposit > 0
+                      ? `Masih ada Rp ${fmt(storeSummary.remainingDeposit)} yang perlu disetor karyawan agar cocok dengan target.`
+                      : storeSummary.totalDeposits === 0
+                      ? `Belum ada setoran diterima. Target saat ini Rp ${fmt(storeSummary.cumulativeExpectedDeposit)}.`
+                      : 'Semua setoran karyawan sudah diterima dan cocok 100% dengan target toko.',
+                  actionLink: {
+                    label: 'Buka Halaman Setoran',
+                    onTrigger: () => {
+                      setDetailModal(null);
+                      navigateToScreen('setoran');
+                    },
+                  },
+                });
+              }}
+            >
+              {(() => {
+                if (privacyHidden) {
+                  return (
+                    <>
+                      <Clock size={12} className="platinum-signal-icon" aria-hidden="true" />
+                      <span className="platinum-signal-val">Rp ••••••</span>
+                      <AlertCircle size={12} className="platinum-info-dot" aria-hidden="true" />
+                    </>
+                  );
+                }
+                const fmt = (n: number) => new Intl.NumberFormat('id-ID').format(n);
+                if (storeSummary.depositDiscrepancy > 0) {
+                  return (
+                    <>
+                      <span className="platinum-signal-icon is-surplus" aria-hidden="true">
+                        <TrendingUp size={13} />
+                      </span>
+                      <span className="platinum-signal-val">+Rp {fmt(storeSummary.depositDiscrepancy)}</span>
+                      <AlertCircle size={12} className="platinum-info-dot" aria-hidden="true" />
+                    </>
+                  );
+                }
+                if (storeSummary.remainingDeposit > 0) {
+                  return (
+                    <>
+                      <span className="platinum-signal-icon is-pending" aria-hidden="true">
+                        <TrendingDown size={13} />
+                      </span>
+                      <span className="platinum-signal-val">-Rp {fmt(storeSummary.remainingDeposit)}</span>
+                      <AlertCircle size={12} className="platinum-info-dot" aria-hidden="true" />
+                    </>
+                  );
+                }
+                if (storeSummary.totalDeposits === 0) {
+                  return (
+                    <>
+                      <Clock size={12} className="platinum-signal-icon" aria-hidden="true" />
+                      <span className="platinum-signal-val">Rp 0</span>
+                      <AlertCircle size={12} className="platinum-info-dot" aria-hidden="true" />
+                    </>
+                  );
+                }
+                return (
+                  <>
+                    <span className="platinum-signal-icon" aria-hidden="true">
+                      <CheckCircle2 size={13} />
+                    </span>
+                    <span className="platinum-signal-val">Cocok</span>
+                    <AlertCircle size={12} className="platinum-info-dot" aria-hidden="true" />
+                  </>
+                );
+              })()}
+            </button>
+          </div>
         </div>
       </section>
 

@@ -236,6 +236,39 @@ export function SetoranCausalPanel({
           </strong>
         </div>
 
+        {(activeCycle?.priorSurplusCredit ?? 0) > 0 && (
+          <div className="setoran-ledger-row is-info">
+            <div className="setoran-ledger-meta">
+              <span>Kredit lebih setor siklus sebelumnya</span>
+            </div>
+            <strong className="tabular-nums is-positive">
+              <MoneyDisplay amount={-(activeCycle?.priorSurplusCredit ?? 0)} size="sm" />
+            </strong>
+          </div>
+        )}
+
+        {(activeCycle?.priorShortageCarried ?? 0) > 0 && (
+          <div className="setoran-ledger-row is-info">
+            <div className="setoran-ledger-meta">
+              <span>Kurang setor dibawa dari sebelumnya</span>
+            </div>
+            <strong className="tabular-nums is-negative">
+              <MoneyDisplay amount={activeCycle?.priorShortageCarried ?? 0} size="sm" showPlus />
+            </strong>
+          </div>
+        )}
+
+        {(activeCycle?.damageUnits ?? 0) > 0 && (
+          <div className="setoran-ledger-row is-info">
+            <div className="setoran-ledger-meta">
+              <span>Barang rusak ({activeCycle?.damageUnits ?? 0} pcs · info harga jual)</span>
+            </div>
+            <span className="tabular-nums is-negative">
+              −Rp {fmt(activeCycle?.damageLossRetail ?? 0)}
+            </span>
+          </div>
+        )}
+
         {(activeCycle?.expensesOther ?? 0) > 0 && (
           <div className="setoran-ledger-row is-info">
             <div className="setoran-ledger-meta">

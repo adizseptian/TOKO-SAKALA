@@ -89,18 +89,15 @@ export function SakalaCardWaves({ className = '' }: { className?: string }) {
       className={`sakala-card-waves ${className}`.trim()}
       aria-hidden="true"
     >
-      <path d="M98 -18C128 62 192 94 274 96C328 97 368 82 396 58" stroke="currentColor" strokeWidth="1" />
-      <path d="M114 -20C144 56 204 88 282 90C334 91 372 78 398 54" stroke="currentColor" strokeWidth="0.95" />
-      <path d="M130 -22C160 50 216 82 290 84C340 85 376 74 400 50" stroke="currentColor" strokeWidth="0.95" />
-      <path d="M146 -24C176 44 228 76 298 78C346 79 380 70 402 46" stroke="currentColor" strokeWidth="0.9" />
-      <path d="M162 -26C192 38 240 70 306 72C352 73 384 66 404 42" stroke="currentColor" strokeWidth="0.9" />
-      <path d="M178 -28C208 32 252 64 314 66C358 67 388 62 406 38" stroke="currentColor" strokeWidth="0.85" />
-      <path d="M194 -30C224 26 264 58 322 60C364 61 392 58 408 34" stroke="currentColor" strokeWidth="0.85" />
-      <path d="M210 -32C240 20 276 52 330 54C370 55 396 54 410 30" stroke="currentColor" strokeWidth="0.8" />
-      <path d="M168 208C214 148 266 112 336 106C368 103 392 108 408 120" stroke="currentColor" strokeWidth="0.9" />
-      <path d="M182 212C226 154 276 120 344 114C374 111 396 116 410 128" stroke="currentColor" strokeWidth="0.85" />
-      <path d="M196 216C238 160 286 128 352 122C380 119 400 124 412 136" stroke="currentColor" strokeWidth="0.8" />
-      <path d="M210 220C250 166 296 136 360 130C386 127 404 132 414 144" stroke="currentColor" strokeWidth="0.75" />
+      <path d="M110 -18C138 58 200 90 278 92C330 93 368 78 396 54" stroke="currentColor" strokeWidth="0.75" />
+      <path d="M128 -20C156 52 214 84 288 86C338 87 374 74 400 50" stroke="currentColor" strokeWidth="0.7" />
+      <path d="M146 -22C174 46 228 78 298 80C346 81 380 70 402 46" stroke="currentColor" strokeWidth="0.7" />
+      <path d="M164 -24C192 40 242 72 308 74C354 75 386 66 404 42" stroke="currentColor" strokeWidth="0.65" />
+      <path d="M182 -26C210 34 256 66 318 68C362 69 392 62 406 38" stroke="currentColor" strokeWidth="0.65" />
+      <path d="M200 -28C228 28 270 60 328 62C370 63 398 58 408 34" stroke="currentColor" strokeWidth="0.6" />
+      <path d="M174 208C218 150 268 114 338 108C370 105 394 110 408 122" stroke="currentColor" strokeWidth="0.7" />
+      <path d="M190 212C232 156 280 122 346 116C376 113 398 118 410 130" stroke="currentColor" strokeWidth="0.65" />
+      <path d="M206 216C246 162 292 130 354 124C382 121 402 126 412 138" stroke="currentColor" strokeWidth="0.6" />
     </svg>
   );
 }
@@ -121,8 +118,8 @@ export function PlatinumEmvChip({
 
   return (
     <svg
-      width="44"
-      height="32"
+      width="36"
+      height="26"
       viewBox="0 0 44 32"
       fill="none"
       className={`platinum-emv-chip ${className}`.trim()}
@@ -143,14 +140,14 @@ export function PlatinumEmvChip({
         rx="6"
         fill={`url(#chip-${gradId})`}
         stroke={palette.stroke}
-        strokeOpacity="0.65"
+        strokeOpacity="0.68"
         strokeWidth="1"
       />
       {/* Internal EMV circuit contact paths */}
       <path
         d="M15.5 1.5V30.5M28.5 1.5V30.5M1.5 11H15.5M28.5 11H42.5M1.5 21H15.5M28.5 21H42.5M15.5 16H28.5"
         stroke={palette.trace}
-        strokeOpacity="0.56"
+        strokeOpacity="0.58"
         strokeWidth="1.15"
         strokeLinecap="round"
       />
@@ -161,7 +158,7 @@ export function PlatinumEmvChip({
         height="13"
         rx="2.6"
         stroke={palette.trace}
-        strokeOpacity="0.52"
+        strokeOpacity="0.54"
         strokeWidth="1.05"
       />
     </svg>
@@ -171,8 +168,8 @@ export function PlatinumEmvChip({
 export function PlatinumContactlessMark({ className = '' }: { className?: string }) {
   return (
     <svg
-      width="19"
-      height="19"
+      width="18"
+      height="18"
       viewBox="0 0 20 20"
       fill="none"
       className={`platinum-nfc-wave ${className}`.trim()}

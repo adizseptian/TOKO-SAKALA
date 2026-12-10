@@ -54,7 +54,22 @@ export function ResponsiveSheetImpl({
     >
       <Drawer.Portal>
         <Drawer.Overlay className="vaul-sheet-overlay" style={overlayStyle} />
-        <Drawer.Content className="vaul-sheet-content" style={contentStyle}>
+        <Drawer.Content
+          className="vaul-sheet-content"
+          style={contentStyle}
+          onPointerDownOutside={(event) => {
+            const target = event.target as HTMLElement | null;
+            if (target?.closest('[data-sonner-toaster], [data-sonner-toast]')) {
+              event.preventDefault();
+            }
+          }}
+          onInteractOutside={(event) => {
+            const target = event.target as HTMLElement | null;
+            if (target?.closest('[data-sonner-toaster], [data-sonner-toast]')) {
+              event.preventDefault();
+            }
+          }}
+        >
           <div className="vaul-sheet-handle-hitbox" aria-hidden="true">
             <div className="vaul-sheet-handle" />
           </div>

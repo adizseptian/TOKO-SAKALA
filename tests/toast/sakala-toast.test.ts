@@ -37,6 +37,8 @@ describe('SakalaToast classification, durations, and dedupe', () => {
 
     expect(classifyToastMessage('Isi total nota')).toBe('warning');
     expect(classifyToastMessage('Pilih barang terlebih dahulu.')).toBe('warning');
+    expect(classifyToastMessage('Produk dengan nama tersebut sudah ada.')).toBe('warning');
+    expect(classifyToastMessage('Tambahkan barang dulu lewat tombol + Produk.')).toBe('warning');
     expect(classifyToastMessage('Belum ada item sisa fisik yang diisi untuk disimpan.')).toBe('warning');
     expect(classifyToastMessage('Tanggal nota belanja berada di periode yang sudah ditutup. Pilih tanggal lain.')).toBe('warning');
     expect(classifyToastMessage('Stok Mie Suksess masih 0 pcs.')).toBe('warning');
@@ -44,21 +46,28 @@ describe('SakalaToast classification, durations, and dedupe', () => {
 
     expect(classifyToastMessage('Data contoh 1 minggu (25 barang) berhasil dimuat!')).toBe('success');
     expect(classifyToastMessage('3 belanja tersimpan · +24 pcs')).toBe('success');
+    expect(classifyToastMessage('Indomie Goreng (+40 pcs) ditambahkan ke keranjang.')).toBe('success');
+    expect(classifyToastMessage('Data toko diperbarui')).toBe('success');
+    expect(classifyToastMessage('2 cek stok diurungkan.')).toBe('success');
     expect(classifyToastMessage('Ringkasan laporan disalin')).toBe('success');
     expect(classifyToastMessage('Nominal setoran direset ke Rp 0')).toBe('success');
 
     expect(classifyToastMessage('Kembali ke waktu LIVE (Sekarang)')).toBe('info');
     expect(classifyToastMessage('Mode pilih aktif (Saltchees)')).toBe('info');
+    expect(classifyToastMessage('Sesi pemilik ditutup')).toBe('info');
     expect(classifyToastMessage('Foto sementara dibuang dari memori.')).toBe('info');
 
     expect(classifyToastMessage('Catatan baru dibuka')).toBe('neutral');
   });
 
-  it('assigns adaptive reading durations by semantic tone and extends success with actions', () => {
+  it('assigns adaptive reading durations, syncs TTL CSS variable, and handles sticky durations', () => {
     showSakalaToast('Catatan pengeluaran tersimpan.');
     expect(sonnerMocks.toast.success).toHaveBeenLastCalledWith(
       'Catatan pengeluaran tersimpan.',
-      expect.objectContaining({ duration: 2800 }),
+      expect.objectContaining({
+        duration: 2800,
+        style: expect.objectContaining({ '--sakala-toast-ttl': '2800ms' }),
+      }),
     );
 
     showSakalaToast('Item dihapus.', {
@@ -67,25 +76,46 @@ describe('SakalaToast classification, durations, and dedupe', () => {
     });
     expect(sonnerMocks.toast.success).toHaveBeenLastCalledWith(
       'Item dihapus.',
-      expect.objectContaining({ duration: 5500 }),
+      expect.objectContaining({
+        duration: 5500,
+        style: expect.objectContaining({ '--sakala-toast-ttl': '5500ms' }),
+      }),
     );
 
     showSakalaToast('Isi total nota');
     expect(sonnerMocks.toast.warning).toHaveBeenLastCalledWith(
       'Isi total nota',
-      expect.objectContaining({ duration: 4600 }),
+      expect.objectContaining({
+        duration: 4600,
+        style: expect.objectContaining({ '--sakala-toast-ttl': '4600ms' }),
+      }),
     );
 
     showSakalaToast('Gagal menyimpan transaksi.');
     expect(sonnerMocks.toast.error).toHaveBeenLastCalledWith(
       'Gagal menyimpan transaksi.',
-      expect.objectContaining({ duration: 5400 }),
+      expect.objectContaining({
+        duration: 5400,
+        style: expect.objectContaining({ '--sakala-toast-ttl': '5400ms' }),
+      }),
     );
 
     showSakalaToast('Kembali ke waktu LIVE (Sekarang)', { tone: 'info' });
     expect(sonnerMocks.toast.info).toHaveBeenLastCalledWith(
       'Kembali ke waktu LIVE (Sekarang)',
-      expect.objectContaining({ duration: 3200 }),
+      expect.objectContaining({
+        duration: 3200,
+        style: expect.objectContaining({ '--sakala-toast-ttl': '3200ms' }),
+      }),
+    );
+
+    showSakalaToast('Menunggu sinkronisasi penuh', { tone: 'info', duration: Infinity });
+    expect(sonnerMocks.toast.info).toHaveBeenLastCalledWith(
+      'Menunggu sinkronisasi penuh',
+      expect.objectContaining({
+        duration: Infinity,
+        className: 'sakala-toast-sticky',
+      }),
     );
   });
 

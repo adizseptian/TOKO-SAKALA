@@ -316,6 +316,17 @@ export function LedgerAndReviewModals({
               </button>
             )}
 
+            {detailModal.actionLink && (
+              <button
+                type="button"
+                className="btn btn-paper"
+                onClick={() => detailModal.actionLink?.onTrigger()}
+                style={{ width: '100%', minHeight: '44px', marginBottom: '8px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px', fontWeight: 700 }}
+              >
+                <span>{detailModal.actionLink.label}</span>
+              </button>
+            )}
+
             <button
               type="button"
               className="btn btn-primary"

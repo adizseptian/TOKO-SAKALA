@@ -47,6 +47,7 @@ export interface CycleDamageItem {
   productId: string;
   productName: string;
   units: number;
+  retailValue: number;
   notes?: string;
   occurredAt: string;
 }
@@ -75,10 +76,16 @@ export interface DepositCycleSummary {
   discountTotal: { min: number; max: number };
   damageUnits: number;
   damageLossKnown: number;
+  damageLossRetail: number;
   expensesLaci: number;
   expensesOther: number;
   expensesTotal: number;
   otherIncomeTotal: number;
+  priorSurplusCredit: number;
+  priorShortageCarried: number;
+  netAfterOpsAndDamage: number;
+  surplusAboveNetAfterOpsAndDamage: number;
+  surplusAmount: number;
   expectedDeposit: number;
   receivedAmount: number | null;
   discrepancy: number | null;
@@ -189,6 +196,7 @@ export function buildDepositCycles(
   let prevSnap: StoreFinancialSummary | null = null;
   let prevEndMs = -Infinity;
   let prevEndIso: string | null = null;
+  let runningPriorBalance = 0; // > 0 = kurang setor dibawa; < 0 = lebih setor (kredit) dibawa
 
   for (let idx = 0; idx < totalWindows; idx++) {
     const isCurrent = idx === sortedDeposits.length;
@@ -273,12 +281,14 @@ export function buildDepositCycles(
           stockChecksCount += 1;
         }
       } else if (mov.type === 'LOSS_DAMAGE') {
+        const unitSell = prod?.sellingPricePerUnit ?? 0;
         damageUnits += mov.quantity;
         damagesList.push({
           id: mov.id,
           productId: mov.productId,
           productName: prod?.name ?? mov.productId,
           units: mov.quantity,
+          retailValue: mov.quantity * unitSell,
           notes: mov.notes,
           occurredAt: mov.occurredAt,
         });
@@ -321,6 +331,10 @@ export function buildDepositCycles(
     const discountMin = Math.max(0, endSnap.discountTotal.min - (prevSnap ? prevSnap.discountTotal.min : 0));
     const discountMax = Math.max(0, endSnap.discountTotal.max - (prevSnap ? prevSnap.discountTotal.max : 0));
     const damageLossKnown = Math.max(0, endSnap.damageLossTotal - (prevSnap ? prevSnap.damageLossTotal : 0));
+    const damageLossRetail = Math.max(
+      0,
+      endSnap.damageLossRetailTotal - (prevSnap ? prevSnap.damageLossRetailTotal : 0)
+    );
     const expensesTotal = Math.max(0, endSnap.expensesTotal - (prevSnap ? prevSnap.expensesTotal : 0));
     const expensesLaci = Math.max(0, endSnap.expensesLaci - (prevSnap ? prevSnap.expensesLaci : 0));
     const expensesOther = Math.max(0, expensesTotal - expensesLaci);
@@ -329,16 +343,28 @@ export function buildDepositCycles(
       endSnap.otherIncomeTotal - (prevSnap ? prevSnap.otherIncomeTotal : 0)
     );
 
-    const expectedDeposit = deposit ? deposit.expectedAmount : endSnap.runningExpectedDeposit;
+    const cycleNetSales = Math.max(0, grossSales - discountMax);
+    const cycleNetCashDelta = cycleNetSales + otherIncomeTotal - expensesLaci;
+    const priorShortageCarried = Math.max(0, runningPriorBalance);
+    const priorSurplusCredit = Math.max(0, -runningPriorBalance);
+    const cycleExpectedDeposit = Math.max(0, runningPriorBalance + cycleNetCashDelta);
+    const netAfterOpsAndDamage = Math.max(0, runningPriorBalance + cycleNetCashDelta - damageLossRetail);
+
+    const expectedDeposit = cycleExpectedDeposit;
     const receivedAmount = deposit ? deposit.receivedAmount : null;
-    const discrepancy = deposit ? deposit.discrepancy : null;
+    const discrepancy = deposit && receivedAmount !== null ? receivedAmount - expectedDeposit : null;
+    const surplusAmount = discrepancy !== null && discrepancy > 0 ? discrepancy : 0;
+    const surplusAboveNetAfterOpsAndDamage =
+      receivedAmount !== null ? Math.max(0, receivedAmount - netAfterOpsAndDamage) : 0;
     const depositStatus: DepositCycleSummary['depositStatus'] = !deposit
       ? 'BERJALAN'
-      : deposit.discrepancy === 0
+      : discrepancy === 0
         ? 'COCOK'
-        : deposit.discrepancy < 0
+        : (discrepancy ?? 0) < 0
           ? 'KURANG'
           : 'LEBIH';
+
+    runningPriorBalance = runningPriorBalance + cycleNetCashDelta - (receivedAmount ?? 0);
 
     const hasActivity = Boolean(
       deposit ||
@@ -347,7 +373,8 @@ export function buildDepositCycles(
       windowMovementsRaw.length > 0 ||
       expensesList.length > 0 ||
       otherIncomesList.length > 0 ||
-      expectedDeposit > 0
+      expectedDeposit > 0 ||
+      priorSurplusCredit > 0
     );
 
     cycles.push({
@@ -374,10 +401,16 @@ export function buildDepositCycles(
       discountTotal: { min: discountMin, max: discountMax },
       damageUnits,
       damageLossKnown,
+      damageLossRetail,
       expensesLaci,
       expensesOther,
       expensesTotal,
       otherIncomeTotal,
+      priorSurplusCredit,
+      priorShortageCarried,
+      netAfterOpsAndDamage,
+      surplusAboveNetAfterOpsAndDamage,
+      surplusAmount,
       expectedDeposit,
       receivedAmount,
       discrepancy,
@@ -402,6 +435,51 @@ export function buildDepositCycles(
   }
 
   return cycles;
+}
+
+export interface CanonicalDepositReceiptData {
+  depositNumber: number;
+  occurredAt: string;
+  grossSalesAfterDiscount: number;
+  otherIncomeTotal: number;
+  expensesLaci: number;
+  damageUnits: number;
+  damageLossRetail: number;
+  priorShortageCarried: number;
+  priorSurplusCredit: number;
+  expectedAmount: number;
+  receivedAmount: number;
+  discrepancy: number;
+  surplusAboveNetOpsDamage: number;
+  notes?: string;
+}
+
+/**
+ * Membangun data struk serah-terima kanonik langsung dari siklus hasil rekonsiliasi ledger
+ * agar Struk & PDF Struk selalu 100% sinkron dengan hitungan Per Siklus.
+ */
+export function buildReceiptDataForDepositCycle(
+  cycle: DepositCycleSummary
+): CanonicalDepositReceiptData {
+  const grossSalesAfterDiscount = Math.max(0, cycle.grossSales - cycle.discountTotal.max);
+  const receivedAmount = cycle.receivedAmount ?? 0;
+  const expectedAmount = cycle.expectedDeposit;
+  return {
+    depositNumber: cycle.cycleNumber,
+    occurredAt: cycle.endAt ?? new Date().toISOString(),
+    grossSalesAfterDiscount,
+    otherIncomeTotal: cycle.otherIncomeTotal,
+    expensesLaci: cycle.expensesLaci,
+    damageUnits: cycle.damageUnits,
+    damageLossRetail: cycle.damageLossRetail,
+    priorShortageCarried: cycle.priorShortageCarried,
+    priorSurplusCredit: cycle.priorSurplusCredit,
+    expectedAmount,
+    receivedAmount,
+    discrepancy: receivedAmount - expectedAmount,
+    surplusAboveNetOpsDamage: cycle.surplusAboveNetAfterOpsAndDamage,
+    notes: cycle.depositNotes || undefined,
+  };
 }
 
 export interface DepositReadinessStatus {

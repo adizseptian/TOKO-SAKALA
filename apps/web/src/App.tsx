@@ -19,7 +19,8 @@ import {
   FileDown, Printer, Pencil, Coins,
   Boxes,
   CheckSquare, Square,
-  AlertCircle, BarChart3, ClipboardCheck, Home, LayoutGrid, Receipt, ReceiptText, RefreshCw, Search, ShoppingBag
+  AlertCircle, BarChart3, ClipboardCheck, Home, LayoutGrid, Receipt, ReceiptText, RefreshCw, Search, ShoppingBag,
+  TrendingDown, TrendingUp
 } from 'lucide-react';
 import { readEvents, appendEventsBatch, toLedgerEvent, checkOwnerSessionStatus, createOwnerSession, endOwnerSession, ApiError, type ApiEvent } from '@/api/client';
 import { classifyTransactionRecovery, type PendingTransactionEvent } from '@/api/transactionRecovery';
@@ -121,7 +122,7 @@ import { TriStateCheckbox } from '@/components/micro/TriStateCheckbox';
 import { PullToRefreshStage } from '@/components/ui/PullToRefreshStage';
 import { ScrollProgressHairline, ScrollReveal } from '@/components/ui/ScrollMotion';
 import { prefersReducedMotion, scrollToTopSafe } from '@/utils/motion';
-import { buildDepositCycles, getDepositReadinessStatus } from '@/domain/deposit-cycles';
+import { buildDepositCycles, buildReceiptDataForDepositCycle, getDepositReadinessStatus } from '@/domain/deposit-cycles';
 import { computeStockIntelligenceSnapshot, type StockIntelligenceBucket } from '@/domain/stock-intelligence';
 import {
   cancelHistoryEntriesCleanly,
@@ -517,6 +518,8 @@ function correctionHistoryValue(json: string, targetType: string): string {
   const [newProdDiscountDay, setNewProdDiscountDay] = useState<'Senin' | 'Selasa' | 'Rabu' | 'Kamis' | 'Jumat' | 'Sabtu' | 'Minggu' | null>(null);
   const [newProdDiscountPerUnit, setNewProdDiscountPerUnit] = useState<string>('');
   const [newProdInitialStock, setNewProdInitialStock] = useState<string>('');
+  const [editOriginalStockUnits, setEditOriginalStockUnits] = useState<number>(0);
+  const [editStockDirty, setEditStockDirty] = useState<boolean>(false);
   const [receiptPackSizeCheck, setReceiptPackSizeCheck] = useState<boolean>(false);
   const [receiptSingleImageDraft, setReceiptSingleImageDraft] = useState<ReceiptImageDraft | null>(null);
   const [receiptSingleSourceMoney, setReceiptSingleSourceMoney] = useState<'SETORAN' | 'PRIBADI' | null>(null);
@@ -655,6 +658,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
     itemsBreakdown?: Array<{ name: string; calculation: string; total: string }>;
     correctionTarget?: { type: CorrectionType; targetId: string; title: string };
     cancelEntryAction?: { label: string; onTrigger: () => void };
+    actionLink?: { label: string; onTrigger: () => void };
   } | null>(null);
   const [directCorrectionTarget, setDirectCorrectionTarget] = useState<{
     type: CorrectionType;
@@ -2107,6 +2111,8 @@ function correctionHistoryValue(json: string, targetType: string): string {
     setNewProdDiscountDay(null);
     setNewProdDiscountPerUnit('');
     setNewProdInitialStock('');
+    setEditOriginalStockUnits(0);
+    setEditStockDirty(false);
     setReceiptPackSizeCheck(false);
     setReceiptSingleImageDraft(null);
     setReceiptSingleSourceMoney(null);
@@ -2276,8 +2282,12 @@ function correctionHistoryValue(json: string, targetType: string): string {
       setNewProdUnit(customLabel);
     }
 
-    setNewProdPackSize(Math.max(1, prod.packSize || 1));
-    setNewProdPurchasePacks(0);
+    const prodPackSize = Math.max(1, prod.packSize || 1);
+    const availUnits = storeSummary.stockByProduct.get(prod.id)?.availableUnits ?? 0;
+    setNewProdPackSize(prodPackSize);
+    setEditOriginalStockUnits(availUnits);
+    setEditStockDirty(false);
+    setNewProdPurchasePacks(Math.floor(availUnits / prodPackSize));
     const hasKnownCost = prod.costPerPack !== null && prod.costPerPack !== undefined;
     setNewProdIsCostUnknown(!hasKnownCost);
     setNewProdCostPerPack(hasKnownCost ? String(prod.costPerPack) : '');
@@ -2377,7 +2387,35 @@ function correctionHistoryValue(json: string, targetType: string): string {
     let openingPurchases: PurchaseRecord[] = [];
     let openingMovement: StockMovementRecord[] = [];
 
-    if (isReceiptPurchaseSave) {
+    let stockDeltaOnEdit = 0;
+    if (editingProductId) {
+      const targetStockUnits = editStockDirty ? totalUnitsFromPacks : editOriginalStockUnits;
+      stockDeltaOnEdit = targetStockUnits - editOriginalStockUnits;
+      if (editStockDirty && stockDeltaOnEdit !== 0) {
+        const nowEditIso = new Date().toISOString();
+        if (stockDeltaOnEdit > 0) {
+          openingMovement = [{
+            id: `mov-edit-add-${savedProduct.id}-${Date.now()}`,
+            occurredAt: nowEditIso,
+            productId: savedProduct.id,
+            type: 'IN_PURCHASE',
+            quantity: stockDeltaOnEdit,
+            unit: 'pcs',
+            notes: `Penyesuaian Ubah Produk: ${newProdPurchasePacks} ${normalizedUnit} (+${stockDeltaOnEdit} pcs)`,
+          }];
+        } else {
+          openingMovement = [{
+            id: `mov-edit-sub-${savedProduct.id}-${Date.now()}`,
+            occurredAt: nowEditIso,
+            productId: savedProduct.id,
+            type: 'LOSS_UNKNOWN',
+            quantity: Math.abs(stockDeltaOnEdit),
+            unit: 'pcs',
+            notes: `Penyesuaian Ubah Produk: ${newProdPurchasePacks} ${normalizedUnit} (-${Math.abs(stockDeltaOnEdit)} pcs, bukan penjualan)`,
+          }];
+        }
+      }
+    } else if (isReceiptPurchaseSave) {
       const trimmedSupplier = receiptSingleMeta?.supplierName?.trim() || '';
       const supplierSuffix = trimmedSupplier ? ` · ${trimmedSupplier}` : '';
       const unitDesc = newProdPreset === 'Eceran (1 pcs)' || packSize === 1
@@ -2431,7 +2469,9 @@ function correctionHistoryValue(json: string, targetType: string): string {
     const ok = await executeSaveTransaction(
       nextPayload,
       editingProductId
-        ? `Produk ${trimmedName} berhasil diperbarui`
+        ? stockDeltaOnEdit !== 0
+          ? `Produk ${trimmedName} diperbarui (stok ${stockDeltaOnEdit > 0 ? `+${stockDeltaOnEdit}` : stockDeltaOnEdit} pcs)`
+          : `Produk ${trimmedName} berhasil diperbarui`
         : isReceiptPurchaseSave
         ? `Produk ${trimmedName} & belanja nota (+${totalUnitsFromPacks} pcs) tersimpan`
         : initialStockUnits > 0
@@ -2439,6 +2479,13 @@ function correctionHistoryValue(json: string, targetType: string): string {
         : `Produk ${trimmedName} berhasil didaftarkan`
     );
     if (ok) {
+      if (editingProductId && stockDeltaOnEdit !== 0) {
+        setStockCounts((prev) => {
+          const next = { ...prev };
+          delete next[savedProduct.id];
+          return next;
+        });
+      }
       resetProductModalFields();
       setShowAddProductModal(false);
       setSelectedProduct(savedProduct);
@@ -2681,9 +2728,12 @@ function correctionHistoryValue(json: string, targetType: string): string {
     const actualReceived = receivedAmount;
     const expected = storeSummary.expectedDeposit;
     const discrepancy = actualReceived - expected;
+    const freshNowIso = new Date().toISOString();
+    const occurredAt =
+      selectedDateTab === 'HARI_INI' ? freshNowIso : depositDateIso || freshNowIso;
     const depositItem: DepositRecord = {
       id: `dep-${Date.now()}`,
-      occurredAt: depositDateIso || new Date().toISOString(),
+      occurredAt,
       expectedAmount: expected,
       receivedAmount: actualReceived,
       discrepancy,
@@ -2697,22 +2747,31 @@ function correctionHistoryValue(json: string, targetType: string): string {
 
     const ok = await executeSaveTransaction(nextPayload, 'Setoran karyawan');
     if (ok) {
-      const depositNumber = (docPayload.deposits?.length || 0) + 1;
-      setActiveReceiptData({
-        depositNumber,
-        occurredAt: depositItem.occurredAt,
-        expectedAmount: expected,
-        receivedAmount: actualReceived,
-        discrepancy,
-        grossSalesAfterDiscount: storeSummary.untungKotor.min,
-        otherIncomeTotal: storeSummary.otherIncomeTotal,
-        expensesLaci: storeSummary.expensesLaci,
-        notes: depositItem.notes,
-      });
+      const updatedCycles = buildDepositCycles(nextPayload, catalogList, occurredAt);
+      const savedCycle = updatedCycles.find((c) => c.depositId === depositItem.id);
+      const depositNumber = savedCycle?.cycleNumber ?? (docPayload.deposits?.length || 0) + 1;
+      setActiveReceiptData(
+        savedCycle
+          ? buildReceiptDataForDepositCycle(savedCycle)
+          : {
+              depositNumber,
+              occurredAt: depositItem.occurredAt,
+              expectedAmount: expected,
+              receivedAmount: actualReceived,
+              discrepancy,
+              grossSalesAfterDiscount: storeSummary.untungKotor.min,
+              otherIncomeTotal: storeSummary.otherIncomeTotal,
+              expensesLaci: storeSummary.expensesLaci,
+              notes: depositItem.notes,
+            }
+      );
       setShowReceiptSheet(true);
       setDepositNote('');
       setShowDepositNoteInput(false);
       setReceivedAmountInput(null);
+      if (selectedDateTab === 'HARI_INI') {
+        setDepositDateIso(new Date().toISOString());
+      }
       navigateToScreen('beranda', { replace: true });
     }
   };
@@ -3270,8 +3329,11 @@ function correctionHistoryValue(json: string, targetType: string): string {
       `• Penjualan Kotor: ${fmt(ringkasanData.grossSales.min)}`,
       `• Omzet Bersih: ${fmt(ringkasanData.untungKotor.min)}`,
       `• Biaya Operasional: ${fmt(ringkasanData.expensesTotal)}`,
-      `• Kas Bersih Toko: ${ringkasanData.untungBersih ? fmt(ringkasanData.untungBersih.min) : 'Belum pasti'}`,
-      `• Setoran Diterima: ${fmt(ringkasanData.depositsTotal)}`,
+      ...(ringkasanData.damageUnits > 0
+        ? [`• Barang Rusak (Harga Jual): ${ringkasanData.damageUnits} pcs (${fmt(ringkasanData.damageLossRetailTotal)})`]
+        : []),
+      `• Saldo Akhir Toko: ${ringkasanData.untungBersih ? fmt(ringkasanData.untungBersih.min) : 'Belum pasti'}`,
+      `• Setoran Karyawan: ${fmt(ringkasanData.depositsTotal)}`,
     ].join('\n');
 
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
@@ -3512,6 +3574,9 @@ function correctionHistoryValue(json: string, targetType: string): string {
             : 'Selisih dari stok catatan sebelumnya tidak menghasilkan penjualan pada pemeriksaan ini.',
         });
       } else if (m.type === 'LOSS_DAMAGE' || m.type === 'LOSS_UNKNOWN') {
+        const unitSell = prod?.sellingPricePerUnit ?? 0;
+        const retailLoss = m.quantity * unitSell;
+        const fmtRp = new Intl.NumberFormat('id-ID').format(retailLoss);
         list.push({
           id: m.id,
           rawId: m.id,
@@ -3522,16 +3587,17 @@ function correctionHistoryValue(json: string, targetType: string): string {
           type: 'rusak',
           typeLabel: 'Rusak',
           summary: `${prod?.name || 'Barang'}: ${m.quantity} pcs (${m.notes || 'rusak'})`,
-          nominal: 0,
-          nominalText: `-${m.quantity} pcs`,
+          nominal: retailLoss,
+          nominalText: retailLoss > 0 ? `-Rp ${fmtRp}` : `-${m.quantity} pcs`,
           detailTitle: `Rincian Barang Rusak: ${prod?.name || 'Barang'}`,
-          detailFormula: 'Stok tersedia berkurang, tidak dihitung penjualan',
+          detailFormula: 'Nilai harga jual = jumlah rusak × harga jual satuan',
           detailRows: [
             { label: 'Barang', value: prod?.name || m.productId },
             { label: 'Jumlah rusak', value: `${m.quantity} pcs`, isHighlight: true },
+            { label: 'Nilai harga jual', value: retailLoss > 0 ? `Rp ${fmtRp}` : 'Belum ada harga jual' },
             { label: 'Alasan', value: m.notes || 'Rusak/cacat fisik' },
           ],
-          detailNote: 'Mengurangi stok barang fisik dan dicatat sebagai Rugi Barang Rusak di Laporan.',
+          detailNote: 'Mengurangi stok fisik rak. Dihitung senilai harga jual barang di Laporan & Siklus Setoran.',
         });
       }
     });
@@ -3611,33 +3677,46 @@ function correctionHistoryValue(json: string, targetType: string): string {
           { label: 'Jumlah kali', value: `${i.quantity} kali` },
           { label: 'Total pemasukan', value: `Rp ${new Intl.NumberFormat('id-ID').format(i.totalAmount)}`, isHighlight: true },
         ],
-        detailNote: 'Menambah Kas Bersih Toko dan Setoran Seharusnya.',
+        detailNote: 'Menambah Saldo Akhir Toko dan Setoran Seharusnya.',
       });
     });
 
-    // Setoran
+    // Setoran (disinkronkan dengan hasil rekonsiliasi siklus agar angka Seharusnya & Selisih selalu akurat)
+    const cycleByDepId = new Map(
+      depositCycles.filter((c) => Boolean(c.depositId)).map((c) => [c.depositId as string, c])
+    );
     (docPayload.deposits || []).forEach((d, idx) => {
+      const matchedCycle = cycleByDepId.get(d.id);
+      const authExpected = matchedCycle?.expectedDeposit ?? d.expectedAmount;
+      const authDiscrepancy = d.receivedAmount - authExpected;
+      const depositNum = matchedCycle?.cycleNumber ?? idx + 1;
+      const statusTxt =
+        authDiscrepancy === 0 ? 'Cocok' : authDiscrepancy < 0 ? 'Kurang' : 'Lebih';
       list.push({
         id: d.id,
         rawId: d.id,
         recordType: 'deposit',
-        correctionTarget: { type: 'DEPOSIT', targetId: d.id, title: `Setoran ke-${idx + 1}` },
+        correctionTarget: { type: 'DEPOSIT', targetId: d.id, title: `Setoran ke-${depositNum}` },
         isSample: d.isSample ?? false,
         time: d.occurredAt,
         timeMs: Date.parse(d.occurredAt),
         type: 'setoran',
         typeLabel: 'Setoran',
-        summary: `Setoran ke-${idx + 1} (${d.receivedAmount === d.expectedAmount ? 'Cocok' : d.discrepancy < 0 ? 'Kurang' : 'Lebih'})`,
+        summary: `Setoran ke-${depositNum} (${statusTxt})`,
         nominal: d.receivedAmount,
         nominalText: `Rp ${new Intl.NumberFormat('id-ID').format(d.receivedAmount)}`,
-        detailTitle: `Rincian Setoran ke-${idx + 1}`,
+        detailTitle: `Rincian Setoran ke-${depositNum}`,
         detailFormula: 'Selisih = Diterima − Seharusnya',
         detailRows: [
-          { label: 'Setoran seharusnya', value: `Rp ${new Intl.NumberFormat('id-ID').format(d.expectedAmount)}` },
+          { label: 'Setoran seharusnya', value: `Rp ${new Intl.NumberFormat('id-ID').format(authExpected)}` },
           { label: 'Uang fisik diterima', value: `Rp ${new Intl.NumberFormat('id-ID').format(d.receivedAmount)}`, isHighlight: true },
-          { label: 'Selisih penyerahan', value: `Rp ${new Intl.NumberFormat('id-ID').format(d.discrepancy)}`, isNegative: d.discrepancy < 0 },
+          {
+            label: 'Selisih penyerahan',
+            value: `${authDiscrepancy > 0 ? '+' : ''}Rp ${new Intl.NumberFormat('id-ID').format(authDiscrepancy)}`,
+            isNegative: authDiscrepancy < 0,
+          },
         ],
-        detailNote: 'Penyerahan uang tunai dari kasir ke pemilik toko.',
+        detailNote: 'Penyerahan uang tunai dari karyawan ke pemilik toko.',
       });
     });
 
@@ -3705,7 +3784,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
     });
 
     return list;
-  }, [docPayload, catalogById, eventsById]);
+  }, [docPayload, catalogById, eventsById, depositCycles]);
 
   const filteredSortedHistory = useMemo(() => {
     let res = [...allHistoryItems];
@@ -4555,17 +4634,19 @@ function correctionHistoryValue(json: string, targetType: string): string {
                 />
               )}
 
-              {/* TOKO SAKALA Luxury Card Hero Panel */}
+              {/* TOKO SAKALA Authentic Platinum Bank ATM Card */}
               <section
                 className={`home-priority-panel platinum-bank-card ${needsReview ? 'is-review' : hasOutstandingHandover ? 'is-pending' : 'is-clear'}`}
                 aria-labelledby="home-priority-title"
               >
                 <SakalaCardWaves />
 
+                {/* Band 1: Issuer Crest + Contactless Wave + Privacy Eye */}
                 <div className="platinum-card-header">
                   <div className="platinum-issuer-group">
-                    <SakalaCardMark size={22} />
+                    <SakalaCardMark size={19} />
                     <span className="platinum-issuer-name">SAKALA</span>
+                    <span className="platinum-issuer-tier">PLATINUM</span>
                   </div>
                   <div className="platinum-hardware-group">
                     <PlatinumContactlessMark />
@@ -4581,102 +4662,263 @@ function correctionHistoryValue(json: string, targetType: string): string {
                   </div>
                 </div>
 
-                <div className="platinum-chip-row" aria-hidden="true">
+                {/* Band 2: Brushed Metallic EMV Chip + Compact Status Seal */}
+                <div className="platinum-chip-row">
                   <PlatinumEmvChip theme={theme} />
-                </div>
-
-                <div className="home-hero-balance-block">
-                  <div id="home-priority-title" className="home-hero-label home-priority-label">
-                    {needsReview ? 'Perkiraan sisa setoran' : 'Sisa setoran perlu diterima'}
-                  </div>
-                  <div className="home-hero-amount home-priority-amount">
-                    {!privacyHidden && needsReview ? (
-                      <span className="home-hero-approx" aria-hidden="true">≈</span>
-                    ) : null}
-                    <MoneyDisplay
-                      amount={storeSummary.remainingDeposit}
-                      size="hero"
-                      privacyHidden={privacyHidden}
-                    />
-                  </div>
-                </div>
-
-                <div className="home-hero-actions">
                   <span
-                    className={`home-hero-pill home-priority-status ${
+                    className={`home-hero-inline-status home-priority-status ${
                       needsReview ? 'is-review' : hasOutstandingHandover ? 'is-pending' : 'is-clear'
                     }`}
                   >
                     {needsReview ? (
-                      <AlertCircle size={15} aria-hidden="true" />
+                      <AlertCircle size={13} aria-hidden="true" />
                     ) : hasOutstandingHandover ? (
-                      <Clock size={15} aria-hidden="true" />
+                      <Clock size={13} aria-hidden="true" />
                     ) : (
-                      <CheckCircle2 size={15} aria-hidden="true" />
+                      <CheckCircle2 size={13} aria-hidden="true" />
                     )}
                     <span>{heroStatusLabel}</span>
                   </span>
-
-                  <button
-                    type="button"
-                    className={`home-hero-cta ${
-                      needsReview ? 'is-review' : hasOutstandingHandover ? 'is-pending' : 'is-clear'
-                    }`}
-                    onClick={() => {
-                      if (needsReview) {
-                        setShowReviewChecklistSheet(true);
-                      } else {
-                        navigateToScreen('setoran');
-                      }
-                    }}
-                  >
-                    <span>{needsReview ? 'Periksa Data' : hasOutstandingHandover ? 'Proses Setoran' : 'Lihat Setoran'}</span>
-                    <span className="home-hero-cta-arrow" aria-hidden="true">
-                      <ArrowRight size={15} />
-                    </span>
-                  </button>
                 </div>
 
-                <div className="home-hero-footer-bar">
-                  <button
-                    type="button"
-                    className="home-hero-footer-item"
-                    onClick={() => setDetailModal({
-                      title: 'Kas Bersih Toko',
-                      formula: 'Omzet bersih − pengeluaran + pemasukan lain',
-                      rows: [
-                        { label: 'Omzet bersih', value: `+Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.untungKotor.min)}` },
-                        { label: 'Pengeluaran', value: `-Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.expensesTotal)}`, isNegative: true },
-                        { label: 'Pemasukan lain', value: `+Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.otherIncomeTotal)}` },
-                        { label: 'Kas bersih toko', value: `Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.untungBersih.min)}`, isHighlight: true },
-                      ],
-                      note: 'Belum dipotong modal beli barang.',
-                    })}
-                  >
-                    <span className="home-priority-meta-label">Kas Bersih</span>
-                    <strong className="home-priority-meta-val tabular-nums">
+                {/* Band 3: Saldo Akhir Toko + Gold Metallic Pill CTA */}
+                <div className="home-hero-stage">
+                  <div className="home-hero-balance-block">
+                    <div id="home-priority-title" className="home-hero-label home-priority-label">
+                      {needsReview ? 'Perkiraan Saldo Akhir Toko' : 'Saldo Akhir Toko'}
+                    </div>
+                    <div className="home-hero-amount home-priority-amount">
+                      {!privacyHidden && needsReview ? (
+                        <span className="home-hero-approx" aria-hidden="true">≈</span>
+                      ) : null}
                       <MoneyDisplay
                         amount={ringkasanData.untungBersih.min}
-                        size="sm"
+                        size="hero"
                         privacyHidden={privacyHidden}
                       />
-                    </strong>
-                  </button>
+                    </div>
+                  </div>
 
-                  <button
-                    type="button"
-                    className="home-hero-footer-item is-right"
-                    onClick={() => navigateToScreen('setoran')}
-                  >
-                    <span className="home-priority-meta-label">Sudah Disetor</span>
-                    <strong className="home-priority-meta-val is-metal tabular-nums">
-                      <MoneyDisplay
-                        amount={storeSummary.totalDeposits}
-                        size="sm"
-                        privacyHidden={privacyHidden}
-                      />
-                    </strong>
-                  </button>
+                  <div className="home-hero-actions">
+                    <button
+                      type="button"
+                      className={`home-hero-cta ${
+                        needsReview ? 'is-review' : hasOutstandingHandover ? 'is-pending' : 'is-clear'
+                      }`}
+                      onClick={() => {
+                        if (needsReview) {
+                          setShowReviewChecklistSheet(true);
+                        } else {
+                          navigateToScreen('setoran');
+                        }
+                      }}
+                    >
+                      <span>{needsReview ? 'Periksa Data' : hasOutstandingHandover ? 'Proses Setoran' : 'Lihat Setoran'}</span>
+                      <span className="home-hero-cta-arrow" aria-hidden="true">
+                        <ArrowRight size={15} />
+                      </span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Band 4: Embossed Platinum Footer — Icon + Compact Delta + (!) Breakdown */}
+                <div className="home-hero-footer-bar">
+                  <div className="home-hero-footer-col">
+                    <button
+                      type="button"
+                      className="home-hero-footer-item"
+                      onClick={() => setDetailModal({
+                        title: 'Omzet Bersih & Sisa Setor',
+                        formula: 'Omzet bersih = Penjualan − Diskon; Saldo Akhir = Omzet + Jasa − Biaya',
+                        rows: [
+                          { label: 'Penjualan kotor', value: `+Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.grossSales.min)}` },
+                          ...(ringkasanData.discountTotal.max > 0
+                            ? [{ label: 'Diskon promosi', value: `-Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.discountTotal.max)}`, isNegative: true }]
+                            : []),
+                          { label: 'Omzet bersih', value: `Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.untungKotor.min)}`, isHighlight: true },
+                          { label: 'Sisa setor perlu diterima', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.remainingDeposit)}` },
+                          ...(storeSummary.depositSurplus > 0
+                            ? [{ label: 'Kelebihan setoran tersimpan', value: `+Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.depositSurplus)}` }]
+                            : []),
+                        ],
+                        note: 'Belum dipotong modal beli barang. Modal barang bersifat opsional di menu Laporan.',
+                      })}
+                    >
+                      <span className="home-priority-meta-label">Omzet Bersih</span>
+                      <strong className="home-priority-meta-val tabular-nums">
+                        <MoneyDisplay
+                          amount={ringkasanData.untungKotor.min}
+                          size="sm"
+                          privacyHidden={privacyHidden}
+                        />
+                      </strong>
+                      {(() => {
+                        if (privacyHidden) {
+                          return (
+                            <span className="platinum-signal-chip">
+                              <Clock size={12} className="platinum-signal-icon" aria-hidden="true" />
+                              <span className="platinum-signal-val">Rp ••••••</span>
+                              <AlertCircle size={12} className="platinum-info-dot" aria-hidden="true" />
+                            </span>
+                          );
+                        }
+                        if (storeSummary.depositSurplus > 0) {
+                          return (
+                            <span className="platinum-signal-chip is-surplus">
+                              <span className="platinum-signal-icon is-surplus" aria-hidden="true">
+                                <TrendingUp size={13} />
+                              </span>
+                              <span className="platinum-signal-val">
+                                +Rp {new Intl.NumberFormat('id-ID').format(storeSummary.depositSurplus)}
+                              </span>
+                              <AlertCircle size={12} className="platinum-info-dot" aria-hidden="true" />
+                            </span>
+                          );
+                        }
+                        if (storeSummary.remainingDeposit > 0) {
+                          return (
+                            <span className="platinum-signal-chip is-pending">
+                              <span className="platinum-signal-icon is-pending" aria-hidden="true">
+                                <Clock size={13} />
+                              </span>
+                              <span className="platinum-signal-val">
+                                Rp {new Intl.NumberFormat('id-ID').format(storeSummary.remainingDeposit)}
+                              </span>
+                              <AlertCircle size={12} className="platinum-info-dot" aria-hidden="true" />
+                            </span>
+                          );
+                        }
+                        return (
+                          <span className="platinum-signal-chip is-matched">
+                            <span className="platinum-signal-icon" aria-hidden="true">
+                              <CheckCircle2 size={13} />
+                            </span>
+                            <span className="platinum-signal-val">Cocok</span>
+                            <AlertCircle size={12} className="platinum-info-dot" aria-hidden="true" />
+                          </span>
+                        );
+                      })()}
+                    </button>
+                  </div>
+
+                  <span className="home-hero-ledger-divider" aria-hidden="true" />
+
+                  <div className="home-hero-footer-col is-right">
+                    <button
+                      type="button"
+                      className="home-hero-footer-item is-compact"
+                      onClick={() => navigateToScreen('setoran')}
+                    >
+                      <span className="home-priority-meta-label">Setoran Karyawan</span>
+                      <strong className="home-priority-meta-val is-metal tabular-nums">
+                        <MoneyDisplay
+                          amount={storeSummary.totalDeposits}
+                          size="sm"
+                          privacyHidden={privacyHidden}
+                        />
+                      </strong>
+                    </button>
+
+                    <button
+                      type="button"
+                      className={`platinum-signal-trigger ${
+                        privacyHidden
+                          ? ''
+                          : storeSummary.depositDiscrepancy > 0
+                          ? 'is-surplus'
+                          : storeSummary.remainingDeposit > 0
+                          ? 'is-pending'
+                          : storeSummary.totalDeposits === 0
+                          ? ''
+                          : 'is-matched'
+                      }`}
+                      aria-label="Lihat penjelasan selisih dan target setoran karyawan"
+                      onClick={() => {
+                        const fmt = (n: number) => new Intl.NumberFormat('id-ID').format(n);
+                        setDetailModal({
+                          title: 'Rincian Setoran Karyawan',
+                          formula: 'Selisih = Setoran diterima − Target setoran siklus',
+                          rows: [
+                            { label: 'Target setoran', value: `Rp ${fmt(storeSummary.cumulativeExpectedDeposit)}` },
+                            { label: 'Setoran diterima', value: `Rp ${fmt(storeSummary.totalDeposits)}` },
+                            ...(storeSummary.depositDiscrepancy > 0
+                              ? [{ label: 'Kelebihan setoran', value: `+Rp ${fmt(storeSummary.depositDiscrepancy)}`, isHighlight: true }]
+                              : storeSummary.remainingDeposit > 0
+                              ? [{ label: 'Kurang setor', value: `-Rp ${fmt(storeSummary.remainingDeposit)}`, isNegative: true, isHighlight: true }]
+                              : [{ label: 'Selisih setoran', value: 'Cocok · Rp 0', isHighlight: true }]),
+                          ],
+                          note:
+                            storeSummary.depositDiscrepancy > 0
+                              ? `Karyawan menyetor lebih Rp ${fmt(storeSummary.depositDiscrepancy)} dari target. Kelebihan tercatat dan otomatis menjadi saldo kredit untuk siklus berikutnya.`
+                              : storeSummary.remainingDeposit > 0
+                              ? `Masih ada Rp ${fmt(storeSummary.remainingDeposit)} yang perlu disetor karyawan agar cocok dengan target.`
+                              : storeSummary.totalDeposits === 0
+                              ? `Belum ada setoran diterima. Target saat ini Rp ${fmt(storeSummary.cumulativeExpectedDeposit)}.`
+                              : 'Semua setoran karyawan sudah diterima dan cocok 100% dengan target toko.',
+                          actionLink: {
+                            label: 'Buka Halaman Setoran',
+                            onTrigger: () => {
+                              setDetailModal(null);
+                              navigateToScreen('setoran');
+                            },
+                          },
+                        });
+                      }}
+                    >
+                      {(() => {
+                        if (privacyHidden) {
+                          return (
+                            <>
+                              <Clock size={12} className="platinum-signal-icon" aria-hidden="true" />
+                              <span className="platinum-signal-val">Rp ••••••</span>
+                              <AlertCircle size={12} className="platinum-info-dot" aria-hidden="true" />
+                            </>
+                          );
+                        }
+                        const fmt = (n: number) => new Intl.NumberFormat('id-ID').format(n);
+                        if (storeSummary.depositDiscrepancy > 0) {
+                          return (
+                            <>
+                              <span className="platinum-signal-icon is-surplus" aria-hidden="true">
+                                <TrendingUp size={13} />
+                              </span>
+                              <span className="platinum-signal-val">+Rp {fmt(storeSummary.depositDiscrepancy)}</span>
+                              <AlertCircle size={12} className="platinum-info-dot" aria-hidden="true" />
+                            </>
+                          );
+                        }
+                        if (storeSummary.remainingDeposit > 0) {
+                          return (
+                            <>
+                              <span className="platinum-signal-icon is-pending" aria-hidden="true">
+                                <TrendingDown size={13} />
+                              </span>
+                              <span className="platinum-signal-val">-Rp {fmt(storeSummary.remainingDeposit)}</span>
+                              <AlertCircle size={12} className="platinum-info-dot" aria-hidden="true" />
+                            </>
+                          );
+                        }
+                        if (storeSummary.totalDeposits === 0) {
+                          return (
+                            <>
+                              <Clock size={12} className="platinum-signal-icon" aria-hidden="true" />
+                              <span className="platinum-signal-val">Rp 0</span>
+                              <AlertCircle size={12} className="platinum-info-dot" aria-hidden="true" />
+                            </>
+                          );
+                        }
+                        return (
+                          <>
+                            <span className="platinum-signal-icon" aria-hidden="true">
+                              <CheckCircle2 size={13} />
+                            </span>
+                            <span className="platinum-signal-val">Cocok</span>
+                            <AlertCircle size={12} className="platinum-info-dot" aria-hidden="true" />
+                          </>
+                        );
+                      })()}
+                    </button>
+                  </div>
                 </div>
               </section>
 
@@ -6335,8 +6577,16 @@ function correctionHistoryValue(json: string, targetType: string): string {
                         const prodChecks = (docPayload.stockMovements || [])
                           .filter(m => m.productId === item.id && m.type === 'CHECK_ADJUSTMENT')
                           .sort((a, b) => Date.parse(b.occurredAt) - Date.parse(a.occurredAt));
-                        if (prodChecks.length === 0) return null;
-                        const prevCheckTime = prodChecks[0].occurredAt;
+                        const stockEntryIsoList: string[] = [
+                          ...(docPayload.purchaseRecords || [])
+                            .filter((p) => p.productId === item.id)
+                            .map((p) => p.occurredAt),
+                          ...(docPayload.stockMovements || [])
+                            .filter((m) => m.productId === item.id && m.type === 'IN_PURCHASE')
+                            .map((m) => m.occurredAt),
+                        ].sort((a, b) => Date.parse(a) - Date.parse(b));
+                        const prevCheckTime = prodChecks[0]?.occurredAt ?? stockEntryIsoList[0];
+                        if (!prevCheckTime) return null;
                         const crossedDiscountDay = hasDayInInterval(prevCheckTime, new Date().toISOString(), item.discountDay);
                         const hasDraftDiscountVal = discountCounts[item.id] !== undefined && discountCounts[item.id] !== null;
 
@@ -6556,7 +6806,13 @@ function correctionHistoryValue(json: string, targetType: string): string {
           const cycleOtherIncome = activeDepositCycle?.otherIncomeTotal ?? storeSummary.otherIncomeTotal;
           const cycleExpensesLaci = activeDepositCycle?.expensesLaci ?? storeSummary.expensesLaci;
           const cycleNetCashDelta = cycleNetSalesAfterDiscount + cycleOtherIncome - cycleExpensesLaci;
+          const cycleDamageRetail = activeDepositCycle?.damageLossRetail ?? 0;
+          const cycleNetAfterOpsAndDamage =
+            activeDepositCycle?.netAfterOpsAndDamage ?? Math.max(0, cycleNetCashDelta - cycleDamageRetail);
           const hasLaciDeficit = cycleNetCashDelta < 0;
+          const cycleByDepositId = new Map(
+            depositCycles.filter((c) => Boolean(c.depositId)).map((c) => [c.depositId as string, c])
+          );
           const isCashCounted = receivedAmountInput !== null;
           const actualReceived = receivedAmountInput ?? 0;
           const discrepancy = actualReceived - expectedAmount;
@@ -6759,14 +7015,29 @@ function correctionHistoryValue(json: string, targetType: string): string {
                   <div className="slip-sales-reference">
                     <div className="slip-sales-ref-copy">
                       <span>Penjualan kotor terhitung</span>
-                      <small>Hasil cek stok (sebelum diskon)</small>
+                      <small>Dari cek stok siklus ini (sebelum diskon)</small>
                     </div>
                     <strong className="tabular-nums">
-                      {privacyHidden
-                        ? 'Rp ••••••'
-                        : `${storeSummary.grossSales.min !== storeSummary.grossSales.max ? '≈ ' : ''}Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.grossSales.min)}${storeSummary.grossSales.min !== storeSummary.grossSales.max ? ` – Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.grossSales.max)}` : ''}`}
+                      {(() => {
+                        if (privacyHidden) return 'Rp ••••••';
+                        const cycleGross = activeDepositCycle?.grossSales ?? 0;
+                        const cycleDiscMin = activeDepositCycle?.discountTotal.min ?? 0;
+                        const cycleDiscMax = activeDepositCycle?.discountTotal.max ?? 0;
+                        const prefix = cycleDiscMin !== cycleDiscMax ? '≈ ' : '';
+                        return `${prefix}Rp ${new Intl.NumberFormat('id-ID').format(cycleGross)}`;
+                      })()}
                     </strong>
                   </div>
+
+                  {(activeDepositCycle?.priorSurplusCredit ?? 0) > 0 && (
+                    <div className="setoran-cycle-credit-banner" role="note">
+                      Siklus sebelumnya mencatat kelebihan setoran{' '}
+                      <strong className="tabular-nums">
+                        +Rp {new Intl.NumberFormat('id-ID').format(activeDepositCycle?.priorSurplusCredit ?? 0)}
+                      </strong>{' '}
+                      yang otomatis memotong target setoran siklus ini.
+                    </div>
+                  )}
 
                   {/* Crystal-clear causal deficit notice when laci expenses > sales */}
                   {hasLaciDeficit && (
@@ -6958,6 +7229,55 @@ function correctionHistoryValue(json: string, targetType: string): string {
                         />
                       )}
                     </div>
+
+                    {isCashCounted && (discrepancy > 0 || actualReceived > cycleNetAfterOpsAndDamage) && (
+                      <div className="setoran-surplus-card" role="note">
+                        <div className="setoran-surplus-head">
+                          <span>Analisis Lebih Setor</span>
+                          <strong className="tabular-nums">
+                            +Rp {new Intl.NumberFormat('id-ID').format(Math.max(0, discrepancy))}
+                          </strong>
+                        </div>
+                        <div className="setoran-surplus-rows">
+                          <div className="setoran-surplus-row">
+                            <span>Target setoran (sesudah biaya laci)</span>
+                            <strong className="tabular-nums">
+                              Rp {new Intl.NumberFormat('id-ID').format(expectedAmount)}
+                            </strong>
+                          </div>
+                          {cycleDamageRetail > 0 && (
+                            <div className="setoran-surplus-row">
+                              <span>Sesudah dikurangi barang rusak (harga jual)</span>
+                              <strong className="tabular-nums">
+                                Rp {new Intl.NumberFormat('id-ID').format(cycleNetAfterOpsAndDamage)}
+                              </strong>
+                            </div>
+                          )}
+                          <div className="setoran-surplus-row">
+                            <span>Selisih di atas hitungan laci &amp; rusak</span>
+                            <strong className="tabular-nums" style={{ color: 'var(--blue)' }}>
+                              +Rp {new Intl.NumberFormat('id-ID').format(Math.max(0, actualReceived - cycleNetAfterOpsAndDamage))}
+                            </strong>
+                          </div>
+                        </div>
+                        <p className="setoran-surplus-note">
+                          Kelebihan atas target dicatat sebagai kredit setoran untuk siklus berikutnya (misalnya penjualan hari sebelumnya sudah masuk laci sebelum cek stok hari ini).
+                        </p>
+                        {needsSalesCheckBeforeDeposit && (
+                          <button
+                            type="button"
+                            className="btn btn-paper"
+                            style={{ alignSelf: 'flex-start', minHeight: '44px', padding: '0 12px', fontSize: '12px', fontWeight: 700 }}
+                            onClick={() => {
+                              setStokTab('CEK');
+                              navigateToScreen('stok');
+                            }}
+                          >
+                            Cek Stok Terjual →
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
                 </ScrollReveal>
@@ -7019,24 +7339,29 @@ function correctionHistoryValue(json: string, targetType: string): string {
                     </button>
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                    {sortedDeposits.slice(0, 3).map((dep, idx) => (
+                    {sortedDeposits.slice(0, 3).map((dep, idx) => {
+                      const matchedCycle = cycleByDepositId.get(dep.id);
+                      const authExpected = matchedCycle?.expectedDeposit ?? dep.expectedAmount;
+                      const authDiscrepancy = dep.receivedAmount - authExpected;
+                      const depositNum = matchedCycle?.cycleNumber ?? (sortedDeposits.length - idx);
+                      return (
                       <SwipeableItemCard
                         key={dep.id}
                         editLabel="Detail"
                         onQuickEdit={() =>
                           setDetailModal({
-                            title: `Rincian Setoran #${sortedDeposits.length - idx}`,
+                            title: `Rincian Setoran #${depositNum}`,
                             formula: 'Selisih = Diterima − Seharusnya',
                             rows: [
-                              { label: 'Setoran seharusnya', value: `Rp ${new Intl.NumberFormat('id-ID').format(dep.expectedAmount)}` },
+                              { label: 'Setoran seharusnya', value: `Rp ${new Intl.NumberFormat('id-ID').format(authExpected)}` },
                               { label: 'Uang fisik diterima', value: `Rp ${new Intl.NumberFormat('id-ID').format(dep.receivedAmount)}`, isHighlight: true },
-                              { label: 'Selisih penyerahan', value: `Rp ${new Intl.NumberFormat('id-ID').format(dep.discrepancy)}`, isNegative: dep.discrepancy < 0 },
+                              { label: 'Selisih penyerahan', value: `${authDiscrepancy > 0 ? '+' : ''}Rp ${new Intl.NumberFormat('id-ID').format(authDiscrepancy)}`, isNegative: authDiscrepancy < 0 },
                             ],
-                            note: dep.notes || 'Penyerahan uang tunai dari kasir ke pemilik toko.',
+                            note: dep.notes || 'Penyerahan uang tunai dari karyawan ke pemilik toko.',
                             correctionTarget: {
                               type: 'DEPOSIT',
                               targetId: dep.id,
-                              title: `Setoran #${sortedDeposits.length - idx}`,
+                              title: `Setoran #${depositNum}`,
                             },
                           })
                         }
@@ -7045,7 +7370,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
                           openDirectCorrection({
                             type: 'DEPOSIT',
                             targetId: dep.id,
-                            title: `Setoran #${sortedDeposits.length - idx}`,
+                            title: `Setoran #${depositNum}`,
                           })
                         }
                       >
@@ -7063,7 +7388,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
                         >
                           <div style={{ minWidth: 0, flex: 1 }}>
                             <strong style={{ fontSize: '13px', display: 'block' }}>
-                              Setoran #{sortedDeposits.length - idx}
+                              Setoran #{depositNum}
                             </strong>
                             <span className="tabular-nums" style={{ fontSize: '12px', color: 'var(--muted)' }}>
                               {new Intl.DateTimeFormat('id-ID', {
@@ -7084,31 +7409,35 @@ function correctionHistoryValue(json: string, targetType: string): string {
                                 style={{
                                   fontSize: '12px',
                                   fontWeight: 700,
-                                  color: dep.discrepancy === 0 ? 'var(--green)' : dep.discrepancy < 0 ? 'var(--red)' : 'var(--blue)',
+                                  color: authDiscrepancy === 0 ? 'var(--green)' : authDiscrepancy < 0 ? 'var(--red)' : 'var(--blue)',
                                 }}
                               >
-                                {dep.discrepancy === 0
+                                {authDiscrepancy === 0
                                   ? 'Pas'
-                                  : dep.discrepancy < 0
-                                  ? `Kurang Rp ${new Intl.NumberFormat('id-ID').format(Math.abs(dep.discrepancy))}`
-                                  : `Lebih Rp ${new Intl.NumberFormat('id-ID').format(dep.discrepancy)}`}
+                                  : authDiscrepancy < 0
+                                  ? `Kurang Rp ${new Intl.NumberFormat('id-ID').format(Math.abs(authDiscrepancy))}`
+                                  : `Lebih Rp ${new Intl.NumberFormat('id-ID').format(authDiscrepancy)}`}
                               </span>
                             </div>
                             <button
                               type="button"
                               className="btn btn-paper"
-                              aria-label={`Buka struk Setoran #${sortedDeposits.length - idx}`}
+                              aria-label={`Buka struk Setoran #${depositNum}`}
                               style={{ minHeight: '44px', padding: '0 10px', fontSize: '12px', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}
                               onClick={(e) => {
                                 e.stopPropagation();
-                                setActiveReceiptData({
-                                  depositNumber: sortedDeposits.length - idx,
-                                  occurredAt: dep.occurredAt,
-                                  expectedAmount: dep.expectedAmount,
-                                  receivedAmount: dep.receivedAmount,
-                                  discrepancy: dep.discrepancy,
-                                  notes: dep.notes,
-                                });
+                                setActiveReceiptData(
+                                  matchedCycle
+                                    ? buildReceiptDataForDepositCycle(matchedCycle)
+                                    : {
+                                        depositNumber: depositNum,
+                                        occurredAt: dep.occurredAt,
+                                        expectedAmount: authExpected,
+                                        receivedAmount: dep.receivedAmount,
+                                        discrepancy: authDiscrepancy,
+                                        notes: dep.notes,
+                                      }
+                                );
                                 setShowReceiptSheet(true);
                               }}
                             >
@@ -7118,7 +7447,8 @@ function correctionHistoryValue(json: string, targetType: string): string {
                           </div>
                         </div>
                       </SwipeableItemCard>
-                    ))}
+                    );
+                    })}
                   </div>
                 </section>
                 </ScrollReveal>
@@ -7774,6 +8104,9 @@ function correctionHistoryValue(json: string, targetType: string): string {
               setNewProdDiscountDay={setNewProdDiscountDay}
               newProdDiscountPerUnit={newProdDiscountPerUnit}
               setNewProdDiscountPerUnit={setNewProdDiscountPerUnit}
+              editOriginalStockUnits={editOriginalStockUnits}
+              editStockDirty={editStockDirty}
+              setEditStockDirty={setEditStockDirty}
               handleSaveProduct={handleSaveProduct}
               requestArchiveProducts={requestArchiveProducts}
               requestReactivateProducts={requestReactivateProducts}
@@ -8534,16 +8867,64 @@ function correctionHistoryValue(json: string, targetType: string): string {
                   });
                 }
 
-                // Check open discount review items directly from recorded checks
+                // Check open discount review items directly from recorded checks (including purchase -> first Sunday check)
                 catalogList.forEach((prod) => {
                   if (!prod.discountDay || !prod.discountPerUnit || prod.discountPerUnit <= 0) return;
                   const checks = (docPayload.stockMovements || [])
                     .filter((m) => m.productId === prod.id && m.type === 'CHECK_ADJUSTMENT')
                     .sort((a, b) => Date.parse(a.occurredAt) - Date.parse(b.occurredAt));
+                  const earliestEntryMs = Math.min(
+                    ...([
+                      ...(docPayload.purchaseRecords || [])
+                        .filter((p) => p.productId === prod.id)
+                        .map((p) => Date.parse(p.occurredAt)),
+                      ...(docPayload.stockMovements || [])
+                        .filter((m) => m.productId === prod.id && m.type === 'IN_PURCHASE')
+                        .map((m) => Date.parse(m.occurredAt)),
+                    ].filter(Number.isFinite) as number[]),
+                    Infinity
+                  );
+
+                  if (
+                    checks.length > 0 &&
+                    Number.isFinite(earliestEntryMs) &&
+                    earliestEntryMs <= Date.parse(checks[0].occurredAt)
+                  ) {
+                    const firstCheck = checks[0];
+                    const relatedSale = (docPayload.salesRecords || []).find(
+                      (s) => s.productId === prod.id && s.occurredAt === firstCheck.occurredAt
+                    );
+                    const soldOnFirstCheck = relatedSale?.soldUnits ?? 0;
+                    if (
+                      soldOnFirstCheck > 0 &&
+                      (firstCheck.discountSoldUnits === null || firstCheck.discountSoldUnits === undefined) &&
+                      hasDayInInterval(new Date(earliestEntryMs).toISOString(), firstCheck.occurredAt, prod.discountDay)
+                    ) {
+                      issueCards.push({
+                        id: `disc-${firstCheck.id}`,
+                        title: `Diskon ${prod.discountDay}: ${prod.name}`,
+                        desc: `${soldOnFirstCheck} pcs terjual lintas hari ${prod.discountDay}, jumlah diskonnya belum diisi.`,
+                        actionLabel: 'Koreksi',
+                        tone: 'amber',
+                        onAction: () => {
+                          setShowReviewChecklistSheet(false);
+                          openDirectCorrection({
+                            type: 'STOCK_COUNT',
+                            targetId: firstCheck.id,
+                            title: `Cek ${prod.name}`,
+                          });
+                        },
+                      });
+                    }
+                  }
+
                   for (let i = 1; i < checks.length; i++) {
                     const prev = checks[i - 1];
                     const cur = checks[i];
-                    const soldInInterval = Math.max(0, prev.quantity - cur.quantity);
+                    const relatedSale = (docPayload.salesRecords || []).find(
+                      (s) => s.productId === prod.id && s.occurredAt === cur.occurredAt
+                    );
+                    const soldInInterval = relatedSale?.soldUnits ?? Math.max(0, prev.quantity - cur.quantity);
                     if (
                       soldInInterval > 0 &&
                       (cur.discountSoldUnits === null || cur.discountSoldUnits === undefined) &&

@@ -14,6 +14,8 @@ interface Pool {
   salesRevenue: AmountRange;
   costOfSoldKnown: number;
   damageLossKnown: number;
+  damageUnits: number;
+  damageLossRetail: number;
   usedLossKnown: number;
   unknownLossKnown: number;
   uncertainCostSold: boolean;
@@ -106,7 +108,7 @@ export function calculate(input: EngineInput): EngineOutput {
       knownUnits: 0, knownValue: 0, unknownUnits: 0, latestUnitCost: null,
       currentPrice: product.sellingPrice, intervalPrices: [product.sellingPrice],
       lastObservedUnits: null, baselineSeen: false, unitsSold: 0, salesRevenue: exact(0),
-      costOfSoldKnown: 0, damageLossKnown: 0, usedLossKnown: 0, unknownLossKnown: 0,
+      costOfSoldKnown: 0, damageLossKnown: 0, damageUnits: 0, damageLossRetail: 0, usedLossKnown: 0, unknownLossKnown: 0,
       uncertainCostSold: false, notes: [], certainty: "PASTI"
     });
   }
@@ -114,6 +116,8 @@ export function calculate(input: EngineInput): EngineOutput {
   let otherIncome = 0;
   let expenses = 0;
   let damageLossKnown = 0;
+  let damageUnits = 0;
+  let damageLossRetail = 0;
   let usedLossKnown = 0;
   let unknownLossKnown = 0;
   let salesRevenue: AmountRange = exact(0);
@@ -275,7 +279,17 @@ export function calculate(input: EngineInput): EngineOutput {
         continue;
       }
       const removed = removeUnits(pool, event.units);
-      if (event.reason === "DAMAGE") { pool.damageLossKnown += removed.knownValueRemoved; damageLossKnown += removed.knownValueRemoved; }
+      if (event.reason === "DAMAGE") {
+        pool.damageLossKnown += removed.knownValueRemoved;
+        damageLossKnown += removed.knownValueRemoved;
+        pool.damageUnits += removed.removed;
+        damageUnits += removed.removed;
+        const retailValue = removed.removed * pool.currentPrice;
+        ensureSafeInteger(retailValue, "damageLossRetail");
+        pool.damageLossRetail += retailValue;
+        damageLossRetail += retailValue;
+        ensureSafeInteger(damageLossRetail, "totalDamageLossRetail");
+      }
       if (event.reason === "USED") { pool.usedLossKnown += removed.knownValueRemoved; usedLossKnown += removed.knownValueRemoved; }
       if (event.reason === "UNKNOWN") { pool.unknownLossKnown += removed.knownValueRemoved; unknownLossKnown += removed.knownValueRemoved; }
       if (removed.unknownUnitsRemoved > 0) {
@@ -329,6 +343,8 @@ export function calculate(input: EngineInput): EngineOutput {
       salesRevenue: pool.salesRevenue,
       costOfSoldKnown: pool.costOfSoldKnown,
       damageLossKnown: pool.damageLossKnown,
+      damageUnits: pool.damageUnits,
+      damageLossRetail: pool.damageLossRetail,
       usedLossKnown: pool.usedLossKnown,
       unknownLossKnown: pool.unknownLossKnown,
       certainty: pool.certainty,
@@ -368,6 +384,8 @@ export function calculate(input: EngineInput): EngineOutput {
       otherIncome,
       expenses,
       damageLossKnown,
+      damageUnits,
+      damageLossRetail,
       usedLossKnown,
       unknownLossKnown,
       profit,

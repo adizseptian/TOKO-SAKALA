@@ -126,6 +126,9 @@ export interface AppModalsProps {
   setNewProdDiscountDay: Dispatch<SetStateAction<'Senin' | 'Selasa' | 'Rabu' | 'Kamis' | 'Jumat' | 'Sabtu' | 'Minggu' | null>>;
   newProdDiscountPerUnit: string;
   setNewProdDiscountPerUnit: Dispatch<SetStateAction<string>>;
+  editOriginalStockUnits?: number;
+  editStockDirty?: boolean;
+  setEditStockDirty?: Dispatch<SetStateAction<boolean>>;
   handleSaveProduct: (afterSave?: 'stay' | 'catat') => Promise<void> | void;
   requestArchiveProducts: (productIds: string[], label?: string) => void;
   requestReactivateProducts: (productIds: string[], label?: string) => void;

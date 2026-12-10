@@ -177,10 +177,9 @@ export function DepositCyclesView({
 
               {cycle.damageUnits > 0 && (
                 <div className="cycle-flow-row">
-                  <span className="cycle-flow-label">Barang rusak / hama</span>
+                  <span className="cycle-flow-label">Barang rusak (harga jual)</span>
                   <strong className="cycle-flow-val is-negative">
-                    {fmt(cycle.damageUnits)} pcs
-                    {cycle.damageLossKnown > 0 ? ` (modal Rp ${fmt(cycle.damageLossKnown)})` : ''}
+                    {fmt(cycle.damageUnits)} pcs · −Rp {fmt(cycle.damageLossRetail)}
                   </strong>
                 </div>
               )}
@@ -205,6 +204,19 @@ export function DepositCyclesView({
                   <strong className="cycle-flow-val is-positive">+Rp {fmt(cycle.otherIncomeTotal)}</strong>
                 </div>
               )}
+              {cycle.priorSurplusCredit > 0 && (
+                <div className="cycle-flow-row">
+                  <span className="cycle-flow-label">Kredit lebih setor sebelumnya</span>
+                  <strong className="cycle-flow-val is-positive">−Rp {fmt(cycle.priorSurplusCredit)}</strong>
+                </div>
+              )}
+
+              {cycle.priorShortageCarried > 0 && (
+                <div className="cycle-flow-row">
+                  <span className="cycle-flow-label">Kurang setor sebelumnya</span>
+                  <strong className="cycle-flow-val is-negative">+Rp {fmt(cycle.priorShortageCarried)}</strong>
+                </div>
+              )}
             </div>
 
             {/* Footer Hasil Setoran & Sisa Stok */}
@@ -225,11 +237,23 @@ export function DepositCyclesView({
               ) : (
                 <>
                   <div className="cycle-result-row">
-                    <span>Setoran: diterima / seharusnya</span>
+                    <span>Setoran karyawan: diterima / seharusnya</span>
                     <strong>
                       Rp {fmt(cycle.receivedAmount ?? 0)} / Rp {fmt(cycle.expectedDeposit)}
                     </strong>
                   </div>
+                  {(cycle.discrepancy ?? 0) > 0 && (
+                    <div className="cycle-result-row secondary">
+                      <span>Kelebihan setor (kredit siklus berikutnya)</span>
+                      <strong style={{ color: 'var(--blue)' }}>+Rp {fmt(cycle.discrepancy ?? 0)}</strong>
+                    </div>
+                  )}
+                  {cycle.damageLossRetail > 0 && cycle.surplusAboveNetAfterOpsAndDamage > 0 && (
+                    <div className="cycle-result-row secondary">
+                      <span>Selisih di atas (penjualan − biaya − rusak)</span>
+                      <strong style={{ color: 'var(--blue)' }}>+Rp {fmt(cycle.surplusAboveNetAfterOpsAndDamage)}</strong>
+                    </div>
+                  )}
                   <div className="cycle-result-row secondary">
                     <span>Sisa stok dibawa ke siklus berikutnya ({fmt(cycle.endingUnits)} pcs)</span>
                     <strong>Nilai jual Rp {fmt(cycle.endingRetailValue)}</strong>
@@ -337,11 +361,13 @@ export function DepositCyclesView({
 
                 {cycle.damagesList.length > 0 && (
                   <div className="cycle-detail-block">
-                    <div className="cycle-detail-heading">Barang rusak / susut</div>
+                    <div className="cycle-detail-heading">Barang rusak (harga jual)</div>
                     {cycle.damagesList.map((dmg) => (
                       <div key={dmg.id} className="cycle-detail-item">
                         <span>{dmg.productName}</span>
-                        <span className="tabular-nums is-negative">−{fmt(dmg.units)} pcs</span>
+                        <span className="tabular-nums is-negative">
+                          −{fmt(dmg.units)} pcs{dmg.retailValue > 0 ? ` · −Rp ${fmt(dmg.retailValue)}` : ''}
+                        </span>
                       </div>
                     ))}
                   </div>

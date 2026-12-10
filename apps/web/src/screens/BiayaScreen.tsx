@@ -141,7 +141,7 @@ export function BiayaScreen({
             )}
           </div>
           <div className="biaya-causal-metric">
-            <span className="biaya-causal-kicker">Kas Bersih Toko</span>
+            <span className="biaya-causal-kicker">Saldo Akhir Toko</span>
             <strong className="biaya-causal-val tabular-nums">
               {(storeSummary.untungBersih?.min ?? 0) < 0 ? '−' : ''}Rp {new Intl.NumberFormat('id-ID').format(Math.abs(storeSummary.untungBersih?.min ?? 0))}
             </strong>
@@ -342,7 +342,7 @@ export function BiayaScreen({
               </strong>
             </div>
             <p style={{ margin: 0, fontSize: '12px', color: 'var(--muted)', lineHeight: 1.4 }}>
-              Jasa seduh mie, titipan barang, atau komisi sampingan yang menambah Kas Bersih Toko dan Setoran Kasir.
+              Jasa seduh mie, titipan barang, atau komisi sampingan yang menambah Saldo Akhir Toko dan Setoran Karyawan.
             </p>
           </div>
 

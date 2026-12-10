@@ -518,4 +518,93 @@ describe('FASE 1 Formula & Decision Lock — Business Invariants', () => {
     expect(afterRestock.recentRestocked[0].unitsAdded).toBe(24);
     expect(afterRestock.engineSummary.stockByProduct.get('a')?.availableUnits).toBe(38);
   });
+
+  it('values damaged goods at selling price even when optional modal is empty and detects Friday promo on Sunday first check', () => {
+    const miePromo = makeProduct({
+      id: 'mie-promo',
+      name: 'Indomie Goreng Promo',
+      costPerPack: null,
+      sellingPricePerUnit: 4000,
+      discountDay: 'Jumat',
+      discountPerUnit: 500,
+    });
+    const catalog = [miePromo];
+
+    // Thursday stock-in without modal (IN_PURCHASE without PurchaseRecord) -> first check on Sunday
+    const baseThursdayToSunday = makeBasePayload({
+      products: [{ ...miePromo, active: true }],
+      stockMovements: [
+        {
+          id: 'in-thu',
+          occurredAt: '2026-10-08T08:00:00.000Z', // Thursday
+          productId: 'mie-promo',
+          type: 'IN_PURCHASE',
+          quantity: 24,
+          unit: 'pcs',
+        },
+        {
+          id: 'chk-sun',
+          occurredAt: '2026-10-11T17:00:00.000Z', // Sunday
+          productId: 'mie-promo',
+          type: 'CHECK_ADJUSTMENT',
+          quantity: 14, // 10 pcs sold between Thu..Sun (covers Friday!)
+          unit: 'pcs',
+          discountSoldUnits: null,
+        },
+        {
+          id: 'dmg-sun',
+          occurredAt: '2026-10-11T18:00:00.000Z',
+          productId: 'mie-promo',
+          type: 'LOSS_DAMAGE',
+          quantity: 4,
+          unit: 'pcs',
+        },
+      ],
+    });
+
+    const reviewSummary = runStoreFinancialEngine(
+      baseThursdayToSunday,
+      catalog,
+      '2026-10-11T23:59:59.000Z',
+    );
+    expect(reviewSummary.depositCertainty).toBe('PERLU_DIPERIKSA');
+    expect(reviewSummary.depositReviewReason).toBe('Perlu diperiksa (diskon hari tertentu)');
+    // Even without modal, damaged goods are valued at 4 * 4000 = 16000 retail while modal loss stays 0
+    expect(reviewSummary.damageUnits).toBe(4);
+    expect(reviewSummary.damageLossRetailTotal).toBe(16000);
+    expect(reviewSummary.damageLossTotal).toBe(0);
+    // Range accounts for possible 0..10 discounted pcs on Friday
+    expect(reviewSummary.discountTotal).toEqual({ min: 0, max: 5000 });
+
+    // Confirming 6 discounted units sold on Friday resolves discount exact and keeps deposit PASTI despite null modal
+    const confirmedPayload: TokoSakalaPayload = {
+      ...baseThursdayToSunday,
+      stockMovements: baseThursdayToSunday.stockMovements.map((m) =>
+        m.id === 'chk-sun' ? { ...m, discountSoldUnits: 6 } : m,
+      ),
+      deposits: [
+        {
+          id: 'dep-surplus',
+          occurredAt: '2026-10-11T20:00:00.000Z',
+          expectedAmount: 37000,
+          receivedAmount: 50000,
+          discrepancy: 13000,
+        },
+      ],
+    };
+
+    const confirmedSummary = runStoreFinancialEngine(
+      confirmedPayload,
+      catalog,
+      '2026-10-11T23:59:59.000Z',
+    );
+    expect(confirmedSummary.depositCertainty).toBe('PASTI');
+    expect(confirmedSummary.grossSales).toEqual({ min: 40000, max: 40000 });
+    expect(confirmedSummary.discountTotal).toEqual({ min: 3000, max: 3000 });
+    expect(confirmedSummary.untungBersih).toEqual({ min: 37000, max: 37000 });
+    expect(confirmedSummary.cumulativeExpectedDeposit).toBe(37000);
+    expect(confirmedSummary.depositSurplus).toBe(13000);
+    expect(confirmedSummary.netAfterOpsAndDamage).toBe(21000); // 37000 - 16000
+    expect(confirmedSummary.netProfit).toBeNull(); // optional modal unknown
+  });
 });

@@ -16,7 +16,7 @@ import { MoneyDisplay } from '@/components/ui/MoneyDisplay';
 import { BentoCardSkeleton } from '@/components/ui/BentoSkeleton';
 import type { DepositReceiptData } from '@/components/ui/DepositReceiptSheet';
 import type { CorrectionType } from '@/domain/correction-helpers';
-import type { buildDepositCycles, getDepositReadinessStatus } from '@/domain/deposit-cycles';
+import { buildReceiptDataForDepositCycle, type buildDepositCycles, type getDepositReadinessStatus } from '@/domain/deposit-cycles';
 import type { StoreFinancialSummary } from '@/engine/v1/engineBridge';
 import type { TokoSakalaPayload } from '@/storage';
 import { toLocalDateKey } from '@/utils/localDate';
@@ -243,7 +243,13 @@ export function SetoranScreen({
   const cycleOtherIncome = activeDepositCycle?.otherIncomeTotal ?? storeSummary.otherIncomeTotal;
   const cycleExpensesLaci = activeDepositCycle?.expensesLaci ?? storeSummary.expensesLaci;
   const cycleNetCashDelta = cycleNetSalesAfterDiscount + cycleOtherIncome - cycleExpensesLaci;
+  const cycleDamageRetail = activeDepositCycle?.damageLossRetail ?? 0;
+  const cycleNetAfterOpsAndDamage =
+    activeDepositCycle?.netAfterOpsAndDamage ?? Math.max(0, cycleNetCashDelta - cycleDamageRetail);
   const hasLaciDeficit = cycleNetCashDelta < 0;
+  const cycleByDepositId = new Map(
+    depositCycles.filter((c) => Boolean(c.depositId)).map((c) => [c.depositId as string, c])
+  );
   const canConfirmDeposit =
     serverDataLoaded && syncStatus.isOnline && !syncStatus.isSyncing && isCashCounted;
 
@@ -381,14 +387,29 @@ export function SetoranScreen({
           <div className="slip-sales-reference">
             <div className="slip-sales-ref-copy">
               <span>Penjualan kotor terhitung</span>
-              <small>Dari cek sisa stok, sebelum diskon</small>
+              <small>Dari cek stok siklus ini, sebelum diskon</small>
             </div>
             <strong className="tabular-nums">
-              {privacyHidden
-                ? 'Rp ••••••'
-                : `${storeSummary.grossSales.min !== storeSummary.grossSales.max ? '≈ ' : ''}Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.grossSales.min)}${storeSummary.grossSales.min !== storeSummary.grossSales.max ? ` – Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.grossSales.max)}` : ''}`}
+              {(() => {
+                if (privacyHidden) return 'Rp ••••••';
+                const cycleGross = activeDepositCycle?.grossSales ?? 0;
+                const cycleDiscMin = activeDepositCycle?.discountTotal.min ?? 0;
+                const cycleDiscMax = activeDepositCycle?.discountTotal.max ?? 0;
+                const prefix = cycleDiscMin !== cycleDiscMax ? '≈ ' : '';
+                return `${prefix}Rp ${new Intl.NumberFormat('id-ID').format(cycleGross)}`;
+              })()}
             </strong>
           </div>
+
+          {(activeDepositCycle?.priorSurplusCredit ?? 0) > 0 && (
+            <div className="setoran-cycle-credit-banner" role="note">
+              Siklus sebelumnya mencatat kelebihan setoran{' '}
+              <strong className="tabular-nums">
+                +Rp {new Intl.NumberFormat('id-ID').format(activeDepositCycle?.priorSurplusCredit ?? 0)}
+              </strong>{' '}
+              yang otomatis memotong target setoran siklus ini.
+            </div>
+          )}
 
           {hasLaciDeficit && (
             <div className="setoran-deficit-note" role="note">
@@ -559,6 +580,55 @@ export function SetoranScreen({
                 />
               )}
             </div>
+
+            {isCashCounted && (discrepancy > 0 || actualReceived > cycleNetAfterOpsAndDamage) && (
+              <div className="setoran-surplus-card" role="note">
+                <div className="setoran-surplus-head">
+                  <span>Analisis Lebih Setor</span>
+                  <strong className="tabular-nums">
+                    +Rp {new Intl.NumberFormat('id-ID').format(Math.max(0, discrepancy))}
+                  </strong>
+                </div>
+                <div className="setoran-surplus-rows">
+                  <div className="setoran-surplus-row">
+                    <span>Target setoran (sesudah biaya laci)</span>
+                    <strong className="tabular-nums">
+                      Rp {new Intl.NumberFormat('id-ID').format(expectedAmount)}
+                    </strong>
+                  </div>
+                  {cycleDamageRetail > 0 && (
+                    <div className="setoran-surplus-row">
+                      <span>Sesudah dikurangi barang rusak (harga jual)</span>
+                      <strong className="tabular-nums">
+                        Rp {new Intl.NumberFormat('id-ID').format(cycleNetAfterOpsAndDamage)}
+                      </strong>
+                    </div>
+                  )}
+                  <div className="setoran-surplus-row">
+                    <span>Selisih di atas hitungan laci &amp; rusak</span>
+                    <strong className="tabular-nums" style={{ color: 'var(--blue)' }}>
+                      +Rp {new Intl.NumberFormat('id-ID').format(Math.max(0, actualReceived - cycleNetAfterOpsAndDamage))}
+                    </strong>
+                  </div>
+                </div>
+                <p className="setoran-surplus-note">
+                  Kelebihan atas target dicatat sebagai kredit setoran untuk siklus berikutnya (misalnya penjualan hari sebelumnya sudah masuk laci sebelum cek stok hari ini).
+                </p>
+                {needsSalesCheckBeforeDeposit && (
+                  <button
+                    type="button"
+                    className="btn btn-paper"
+                    style={{ alignSelf: 'flex-start', minHeight: '44px', padding: '0 12px', fontSize: '12px', fontWeight: 700 }}
+                    onClick={() => {
+                      setStokTab('CEK');
+                      navigateToScreen('stok');
+                    }}
+                  >
+                    Cek Stok Terjual →
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -614,24 +684,29 @@ export function SetoranScreen({
             </button>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            {sortedDeposits.slice(0, 3).map((dep, idx) => (
+            {sortedDeposits.slice(0, 3).map((dep, idx) => {
+              const matchedCycle = cycleByDepositId.get(dep.id);
+              const authExpected = matchedCycle?.expectedDeposit ?? dep.expectedAmount;
+              const authDiscrepancy = dep.receivedAmount - authExpected;
+              const depositNum = matchedCycle?.cycleNumber ?? (sortedDeposits.length - idx);
+              return (
               <SwipeableItemCard
                 key={dep.id}
                 editLabel="Detail"
                 onQuickEdit={() =>
                   setDetailModal({
-                    title: `Rincian Setoran #${sortedDeposits.length - idx}`,
+                    title: `Rincian Setoran #${depositNum}`,
                     formula: 'Selisih = Diterima − Seharusnya',
                     rows: [
-                      { label: 'Setoran seharusnya', value: `Rp ${new Intl.NumberFormat('id-ID').format(dep.expectedAmount)}` },
+                      { label: 'Setoran seharusnya', value: `Rp ${new Intl.NumberFormat('id-ID').format(authExpected)}` },
                       { label: 'Uang fisik diterima', value: `Rp ${new Intl.NumberFormat('id-ID').format(dep.receivedAmount)}`, isHighlight: true },
-                      { label: 'Selisih penyerahan', value: `Rp ${new Intl.NumberFormat('id-ID').format(dep.discrepancy)}`, isNegative: dep.discrepancy < 0 },
+                      { label: 'Selisih penyerahan', value: `${authDiscrepancy > 0 ? '+' : ''}Rp ${new Intl.NumberFormat('id-ID').format(authDiscrepancy)}`, isNegative: authDiscrepancy < 0 },
                     ],
-                    note: dep.notes || 'Penyerahan uang tunai dari kasir ke pemilik toko.',
+                    note: dep.notes || 'Penyerahan uang tunai dari karyawan ke pemilik toko.',
                     correctionTarget: {
                       type: 'DEPOSIT',
                       targetId: dep.id,
-                      title: `Setoran #${sortedDeposits.length - idx}`,
+                      title: `Setoran #${depositNum}`,
                     },
                   })
                 }
@@ -640,7 +715,7 @@ export function SetoranScreen({
                   openDirectCorrection({
                     type: 'DEPOSIT',
                     targetId: dep.id,
-                    title: `Setoran #${sortedDeposits.length - idx}`,
+                    title: `Setoran #${depositNum}`,
                   })
                 }
               >
@@ -658,7 +733,7 @@ export function SetoranScreen({
                 >
                   <div style={{ minWidth: 0, flex: 1 }}>
                     <strong style={{ fontSize: '13px', display: 'block' }}>
-                      Setoran #{sortedDeposits.length - idx}
+                      Setoran #{depositNum}
                     </strong>
                     <span className="tabular-nums" style={{ fontSize: '12px', color: 'var(--muted)' }}>
                       {new Intl.DateTimeFormat('id-ID', {
@@ -679,31 +754,35 @@ export function SetoranScreen({
                         style={{
                           fontSize: '12px',
                           fontWeight: 700,
-                          color: dep.discrepancy === 0 ? 'var(--green)' : dep.discrepancy < 0 ? 'var(--red)' : 'var(--blue)',
+                          color: authDiscrepancy === 0 ? 'var(--green)' : authDiscrepancy < 0 ? 'var(--red)' : 'var(--blue)',
                         }}
                       >
-                        {dep.discrepancy === 0
+                        {authDiscrepancy === 0
                           ? 'Pas'
-                          : dep.discrepancy < 0
-                          ? `Kurang Rp ${new Intl.NumberFormat('id-ID').format(Math.abs(dep.discrepancy))}`
-                          : `Lebih Rp ${new Intl.NumberFormat('id-ID').format(dep.discrepancy)}`}
+                          : authDiscrepancy < 0
+                          ? `Kurang Rp ${new Intl.NumberFormat('id-ID').format(Math.abs(authDiscrepancy))}`
+                          : `Lebih Rp ${new Intl.NumberFormat('id-ID').format(authDiscrepancy)}`}
                       </span>
                     </div>
                     <button
                       type="button"
                       className="btn btn-paper"
-                      aria-label={`Buka struk Setoran #${sortedDeposits.length - idx}`}
+                      aria-label={`Buka struk Setoran #${depositNum}`}
                       style={{ minHeight: '44px', padding: '0 10px', fontSize: '12px', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}
                       onClick={(e) => {
                         e.stopPropagation();
-                        setActiveReceiptData({
-                          depositNumber: sortedDeposits.length - idx,
-                          occurredAt: dep.occurredAt,
-                          expectedAmount: dep.expectedAmount,
-                          receivedAmount: dep.receivedAmount,
-                          discrepancy: dep.discrepancy,
-                          notes: dep.notes,
-                        });
+                        setActiveReceiptData(
+                          matchedCycle
+                            ? buildReceiptDataForDepositCycle(matchedCycle)
+                            : {
+                                depositNumber: depositNum,
+                                occurredAt: dep.occurredAt,
+                                expectedAmount: authExpected,
+                                receivedAmount: dep.receivedAmount,
+                                discrepancy: authDiscrepancy,
+                                notes: dep.notes,
+                              }
+                        );
                         setShowReceiptSheet(true);
                       }}
                     >
@@ -713,7 +792,8 @@ export function SetoranScreen({
                   </div>
                 </div>
               </SwipeableItemCard>
-            ))}
+            );
+            })}
           </div>
         </section>
       )}

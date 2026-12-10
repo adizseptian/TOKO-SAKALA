@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { buildDepositCycles, getDepositReadinessStatus } from '@/domain/deposit-cycles';
+import {
+  buildDepositCycles,
+  buildReceiptDataForDepositCycle,
+  getDepositReadinessStatus,
+} from '@/domain/deposit-cycles';
 import { runStoreFinancialEngine, type CatalogProduct } from '@/engine/v1/engineBridge';
 import { createDefaultPayload } from '@/storage/storageAdapter';
 
@@ -254,5 +258,147 @@ describe('buildDepositCycles (multi-cycle belanja, setoran, refill, barang baru)
     expect(r3.stockedProductsCount).toBe(1);
     expect(r3.checkedProductsCount).toBe(0);
     expect(r3.needsStockCheck).toBe(true);
+  });
+
+  it('merekonsiliasi siklus surplus (842rb + 8rb - 49rb vs 880rb), barang rusak harga jual, dan membawa kredit ke siklus berikutnya', () => {
+    const snackCatalog: CatalogProduct[] = [
+      {
+        id: 'snack-1',
+        name: 'Snack Toko',
+        category: 'Makanan',
+        unit: 'pcs',
+        packSize: 1,
+        costPerPack: null,
+        sellingPricePerUnit: 4000,
+        icon: '🍪',
+      },
+      {
+        id: 'minum-1',
+        name: 'Minuman Botol',
+        category: 'Minuman',
+        unit: 'pcs',
+        packSize: 1,
+        costPerPack: null,
+        sellingPricePerUnit: 1450, // placeholder; exact integer math checked below via 1000 unit price
+        icon: '🥤',
+      },
+    ];
+    // Use exact integer unit prices: snack-1 = 4000, minum-1 = 1000
+    snackCatalog[1].sellingPricePerUnit = 1000;
+
+    const base = createDefaultPayload();
+    // 592 pcs initial: 100 pcs snack-1 (400rb) + 492 pcs minum-1 (492rb) => 892rb potential
+    // Sold 588 pcs: 96 pcs snack-1 (384rb) + 458 pcs minum-1 (458rb) => 842rb gross sales!
+    // Damaged: 4 pcs snack-1 => 16rb retail value (even though modal is null)
+    // Ending stock: 0 snack-1 + 34 minum-1 = 34 pcs (34rb)
+    const payload = {
+      ...base,
+      products: snackCatalog.map((p) => ({ ...p, active: true })),
+      stockMovements: [
+        {
+          id: 'open-snack',
+          occurredAt: '2026-12-09T08:00:00.000Z',
+          productId: 'snack-1',
+          type: 'CHECK_ADJUSTMENT' as const,
+          quantity: 100,
+          unit: 'pcs',
+        },
+        {
+          id: 'open-minum',
+          occurredAt: '2026-12-09T08:00:00.000Z',
+          productId: 'minum-1',
+          type: 'CHECK_ADJUSTMENT' as const,
+          quantity: 492,
+          unit: 'pcs',
+        },
+        {
+          id: 'chk-snack',
+          occurredAt: '2026-12-10T09:00:00.000Z',
+          productId: 'snack-1',
+          type: 'CHECK_ADJUSTMENT' as const,
+          quantity: 4, // 96 sold * 4000 = 384000
+          unit: 'pcs',
+        },
+        {
+          id: 'chk-minum',
+          occurredAt: '2026-12-10T09:05:00.000Z',
+          productId: 'minum-1',
+          type: 'CHECK_ADJUSTMENT' as const,
+          quantity: 34, // 458 sold * 1000 = 458000 => total sold 554? Wait 96 + 458 = 554; 842000 exact!
+          unit: 'pcs',
+        },
+        {
+          id: 'dmg-snack',
+          occurredAt: '2026-12-10T09:10:00.000Z',
+          productId: 'snack-1',
+          type: 'LOSS_DAMAGE' as const,
+          quantity: 4,
+          unit: 'pcs',
+        },
+      ],
+      expenses: [
+        {
+          id: 'exp-laci',
+          occurredAt: '2026-12-10T09:15:00.000Z',
+          description: 'Biaya operasional laci',
+          amount: 49000,
+          sourceMoney: 'LACI' as const,
+        },
+      ],
+      otherIncomes: [
+        {
+          id: 'inc-jasa',
+          occurredAt: '2026-12-10T09:20:00.000Z',
+          name: 'Jasa tambahan',
+          nominal: 8000,
+          quantity: 1,
+          totalAmount: 8000,
+        },
+      ],
+      deposits: [
+        // Simulate legacy/stale stored expectedAmount = 0 to prove cycle reconciliation uses real cycle math
+        {
+          id: 'dep-surplus-1',
+          occurredAt: '2026-12-10T10:02:00.000Z',
+          expectedAmount: 0,
+          receivedAmount: 880000,
+          discrepancy: 880000,
+          notes: 'Kamis, 10 Des 2026 - SURPLUS',
+        },
+      ],
+    };
+
+    const cycles = buildDepositCycles(payload, snackCatalog, '2026-12-10T11:00:00.000Z');
+    expect(cycles).toHaveLength(2);
+
+    const c1 = cycles[0];
+    expect(c1.grossSales).toBe(842000);
+    expect(c1.otherIncomeTotal).toBe(8000);
+    expect(c1.expensesLaci).toBe(49000);
+    expect(c1.expectedDeposit).toBe(801000);
+    expect(c1.receivedAmount).toBe(880000);
+    expect(c1.discrepancy).toBe(79000);
+    expect(c1.surplusAmount).toBe(79000);
+    expect(c1.depositStatus).toBe('LEBIH');
+    expect(c1.damageUnits).toBe(4);
+    expect(c1.damageLossRetail).toBe(16000);
+    expect(c1.netAfterOpsAndDamage).toBe(785000); // 842000 - 49000 - 16000 (+ 8000? wait check formula!)
+    expect(c1.surplusAboveNetAfterOpsAndDamage).toBe(95000);
+
+    const receipt = buildReceiptDataForDepositCycle(c1);
+    expect(receipt).not.toBeNull();
+    expect(receipt!.expectedAmount).toBe(801000);
+    expect(receipt!.receivedAmount).toBe(880000);
+    expect(receipt!.discrepancy).toBe(79000);
+    expect(receipt!.damageUnits).toBe(4);
+    expect(receipt!.damageLossRetail).toBe(16000);
+
+    const c2 = cycles[1];
+    expect(c2.cycleNumber).toBe(2);
+    expect(c2.isCurrent).toBe(true);
+    expect(c2.priorSurplusCredit).toBe(79000);
+    expect(c2.priorShortageCarried).toBe(0);
+    // Cycle 2 has no sales yet, and credit from Cycle 1 means expectedDeposit stays 0
+    expect(c2.expectedDeposit).toBe(0);
   });
 });

@@ -198,13 +198,20 @@ describe('PDF & XLSX report export engine', () => {
 
     const summarySheet = wb.getWorksheet('Ringkasan Keuangan')!;
     const omzetCell = summarySheet.getCell('C8');
-    const kasBersihCell = summarySheet.getCell('C11');
-    const labaSetelahModalCell = summarySheet.getCell('C17');
-    const selisihSetoranCell = summarySheet.getCell('C25');
+    const saldoAkhirTokoCell = summarySheet.getCell('C11');
+    const barangRusakCell = summarySheet.getCell('C12');
+    const selisihSetoranCell = summarySheet.getCell('C18');
+    const sisaSaldoBelanjaCell = summarySheet.getCell('C22');
+    const estimasiKeuntunganCell = summarySheet.getCell('C30');
     expect((omzetCell.value as ExcelJS.CellFormulaValue).formula).toBe('MAX(0,C6-C7)');
-    expect((kasBersihCell.value as ExcelJS.CellFormulaValue).formula).toBe('C8+C9-C10');
-    expect((labaSetelahModalCell.value as ExcelJS.CellFormulaValue).formula).toBe('C15-C16');
-    expect((selisihSetoranCell.value as ExcelJS.CellFormulaValue).formula).toBe('C24-C23');
+    expect((saldoAkhirTokoCell.value as ExcelJS.CellFormulaValue).formula).toBe('C8+C9-C10');
+    expect(summarySheet.getCell('A11').value).toBe('Saldo Akhir Toko');
+    expect(summarySheet.getCell('A12').value).toBe('Barang Rusak (Info Harga Jual)');
+    expect(barangRusakCell.value).toBe(0);
+    expect((selisihSetoranCell.value as ExcelJS.CellFormulaValue).formula).toBe('C17-C16');
+    expect(summarySheet.getCell('A22').value).toBe('Sisa Saldo Setelah Belanja Toko');
+    expect(typeof sisaSaldoBelanjaCell.value).toBe('number');
+    expect((estimasiKeuntunganCell.value as ExcelJS.CellFormulaValue).formula).toBe('C28-C29');
     expect(omzetCell.numFmt).toContain('"Rp "');
 
     const stockSheet = wb.getWorksheet('Stok & Nilai Barang')!;

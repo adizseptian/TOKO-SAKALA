@@ -76,6 +76,7 @@ export interface DetailModalState {
   itemsBreakdown?: Array<{ name: string; calculation: string; total: string }>;
   correctionTarget?: { type: CorrectionType; targetId: string; title: string };
   cancelEntryAction?: { label: string; onTrigger: () => void };
+  actionLink?: { label: string; onTrigger: () => void };
 }
 
 export interface SaveResultModalState {

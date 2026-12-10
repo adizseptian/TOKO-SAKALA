@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react';
 import {
+  ArrowRight,
   Calendar,
   Check,
   Pencil,
@@ -839,6 +840,18 @@ export function AppModals(props: AppModalsProps) {
               >
                 <Trash2 size={15} />
                 <span>{detailModal.cancelEntryAction.label}</span>
+              </button>
+            )}
+
+            {detailModal.actionLink && (
+              <button
+                type="button"
+                className="btn btn-paper"
+                onClick={() => detailModal.actionLink?.onTrigger()}
+                style={{ width: '100%', minHeight: '44px', marginBottom: '8px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px', fontWeight: 700 }}
+              >
+                <span>{detailModal.actionLink.label}</span>
+                <ArrowRight size={15} />
               </button>
             )}
 

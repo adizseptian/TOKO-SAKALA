@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 
 const appScreenFiles = [
   "apps/web/src/App.tsx",
+  "apps/web/src/screens/BerandaScreen.tsx",
+  "apps/web/src/screens/SetoranScreen.tsx",
   "apps/web/src/screens/LaporanScreen.tsx",
   "apps/web/src/screens/RiwayatScreen.tsx",
   "apps/web/src/screens/BiayaScreen.tsx",
@@ -55,7 +57,9 @@ describe("TOKO MODE shared interaction contract", () => {
 
   it("uses a task-first home priority panel without decorative finance ornaments", () => {
     expect(appSource).toContain("home-priority-panel");
-    expect(appSource).toContain("Sisa setoran perlu diterima");
+    expect(appSource).toContain("Saldo Akhir Toko");
+    expect(appSource).toContain("Setoran Karyawan");
+    expect(appSource).toContain("Sisa setor perlu diterima");
     expect(cssSource).toContain(".home-priority-panel");
     expect(appSource).not.toContain("Guilloche Watermark");
     expect(appSource).not.toContain("Audit Siap");
@@ -155,9 +159,9 @@ describe("TOKO MODE shared interaction contract", () => {
     expect(appSource).not.toContain("correction.sourceEventId || 'ID belum tersedia'");
   });
 
-  it("labels cumulative post-cost profit separately from selected-period totals", () => {
-    expect(appSource).toContain("Laba Setelah Modal (Kumulatif)");
-    expect(appSource).toContain("bukan laba selama rentang Hari/Minggu/Bulan/Tahun yang dipilih");
+  it("keeps optional owner modal profit isolated from employee handover targets", () => {
+    expect(appSource).toContain("Estimasi Keuntungan Pemilik (Opsional)");
+    expect(appSource).toContain("Tidak memengaruhi transaksi harian maupun target setoran karyawan");
     expect(appSource).toContain("Belum dapat dihitung");
     expect(appSource).not.toContain("laporanAsOfEngine.labaSetelahModal?.min ?? 0");
   });
