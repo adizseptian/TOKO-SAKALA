@@ -1427,7 +1427,7 @@ export function AppModals(props: AppModalsProps) {
             onReset={() => {
               if (currentScreen === 'barang') setBarangCategory('Semua');
               else setStokCategory('Semua');
-              setKatalogStockFilter('SEMUA');
+              setKatalogStockFilter((docPayload.closedPeriods?.length ?? 0) > 0 ? 'TERSEDIA' : 'SEMUA');
               setKatalogSort('default');
               setStockIntelBucket(null);
               setKatalogPage(1);

@@ -124,6 +124,8 @@ export const ClosedPeriodSchema = z.object({
   periodStart: z.string().datetime({ offset: true }),
   periodEnd: z.string().datetime({ offset: true }),
   closedAt: z.string().datetime({ offset: true }),
+  label: z.string().trim().max(100).optional(),
+  notes: z.string().trim().max(300).optional(),
   totalSales: RupiahSchema,
   totalExpenses: RupiahSchema,
   totalDeposits: RupiahSchema,
@@ -133,6 +135,12 @@ export const ClosedPeriodSchema = z.object({
   expensesLaciTotal: RupiahSchema.optional(),
   expectedDeposit: RupiahSchema.optional(),
   depositDiscrepancy: z.number().int().safe().optional(),
+  varianceStatus: z.enum(['SHORTAGE', 'SURPLUS', 'SETTLED']).optional(),
+  varianceAmount: RupiahSchema.optional(),
+  varianceNote: z.string().trim().max(300).optional(),
+  openingCashBalance: z.number().int().safe().optional(),
+  carryoverStockUnits: QuantitySchema.optional(),
+  carryoverRetailValue: RupiahSchema.optional(),
   certainty: z.enum(["PASTI", "PERLU_DIPERIKSA", "BELUM_DIKETAHUI"]).optional(),
   finalCashBalance: z.number().int().safe(),
   isLocked: z.literal(true), // Periode yang ditutup tidak boleh diedit diam-diam
@@ -142,6 +150,69 @@ export const ClosedPeriodSchema = z.object({
   const closedAt = Date.parse(period.closedAt);
   if (start >= end) ctx.addIssue({ code: "custom", path: ["periodEnd"], message: "Akhir periode harus setelah awal periode." });
   if (closedAt < end) ctx.addIssue({ code: "custom", path: ["closedAt"], message: "Periode hanya dapat ditutup setelah tanggal akhirnya." });
+});
+
+export const DELETION_CATEGORY_VALUES = [
+  'belanja_barang',
+  'restok',
+  'barang_terjual',
+  'operasional',
+  'barang_rusak',
+  'pemasukan',
+  'setoran',
+  'prive',
+  'produk',
+  'cek_stok',
+] as const;
+
+export type DeletionCategory = (typeof DELETION_CATEGORY_VALUES)[number];
+
+export const DeletionTargetTypeSchema = z.enum([
+  'product',
+  'stockMovement',
+  'purchase',
+  'sale',
+  'expense',
+  'deposit',
+  'ownerWithdrawal',
+  'otherIncome',
+]);
+
+export type DeletionTargetType = z.infer<typeof DeletionTargetTypeSchema>;
+
+export const DeletionLogEntrySchema = z.object({
+  id: z.string().min(1),
+  targetType: DeletionTargetTypeSchema,
+  targetId: z.string().min(1),
+  category: z.enum(DELETION_CATEGORY_VALUES),
+  label: z.string().min(1).max(200),
+  quantity: QuantitySchema.nullable().optional(),
+  amount: RupiahSchema.nullable().optional(),
+  originalOccurredAt: z.string().datetime({ offset: true }).nullable().optional(),
+  deletedAt: z.string().datetime({ offset: true }),
+  restoredAt: z.string().datetime({ offset: true }).nullable().optional(),
+  status: z.enum(['DELETED', 'RESTORED']),
+  reason: z.string().max(300).optional(),
+  closedPeriodId: z.string().min(1).nullable().optional(),
+  sourceEventId: z.string().min(1).optional(),
+  latestEventId: z.string().min(1).optional(),
+  entrySnapshotJson: z.string(),
+});
+
+export const PeriodAuditEntrySchema = z.object({
+  id: z.string().min(1),
+  action: z.enum(['DELETE', 'UNDO_RESTORE', 'REDO_DELETE']),
+  occurredAt: z.string().datetime({ offset: true }),
+  targetType: DeletionTargetTypeSchema,
+  targetId: z.string().min(1),
+  category: z.enum(DELETION_CATEGORY_VALUES),
+  label: z.string().min(1).max(200),
+  quantity: QuantitySchema.nullable().optional(),
+  amount: RupiahSchema.nullable().optional(),
+  reason: z.string().max(300).optional(),
+  closedPeriodId: z.string().min(1).nullable().optional(),
+  sourceEventId: z.string().min(1).optional(),
+  supersedesEventId: z.string().min(1).nullable().optional(),
 });
 
 export const CorrectionRecordSchema = z.object({
@@ -193,6 +264,8 @@ export const TokoSakalaPayloadSchema = z.object({
   otherIncomes: z.array(OtherIncomeRecordSchema).optional().default([]),
   closedPeriods: z.array(ClosedPeriodSchema).default([]),
   corrections: z.array(CorrectionRecordSchema).default([]),
+  deletionLogs: z.array(DeletionLogEntrySchema).optional(),
+  periodAuditLogs: z.array(PeriodAuditEntrySchema).optional(),
   settings: AppSettingsSchema.default({
     shopName: 'TOKO SAKALA',
     ownerEmail: 'adizseptian@gmail.com',
@@ -223,6 +296,9 @@ export type ExpenseRecord = z.infer<typeof ExpenseRecordSchema>;
 export type DepositRecord = z.infer<typeof DepositRecordSchema>;
 export type OwnerWithdrawalRecord = z.infer<typeof OwnerWithdrawalRecordSchema>;
 export type OtherIncomeRecord = z.infer<typeof OtherIncomeRecordSchema>;
+export type ClosedPeriodRecord = z.infer<typeof ClosedPeriodSchema>;
+export type DeletionLogEntry = z.infer<typeof DeletionLogEntrySchema>;
+export type PeriodAuditEntry = z.infer<typeof PeriodAuditEntrySchema>;
 
 /**
  * Migrasi data lama dari STORE | PERSONAL ke LACI | SETORAN | PRIBADI
@@ -240,6 +316,8 @@ export function migrateLegacyPayload(raw: unknown): TokoSakalaPayload {
       otherIncomes: [],
       closedPeriods: [],
       corrections: [],
+      deletionLogs: [],
+      periodAuditLogs: [],
       settings: {
         shopName: 'TOKO SAKALA',
         ownerEmail: 'adizseptian@gmail.com',
@@ -301,6 +379,8 @@ export function migrateLegacyPayload(raw: unknown): TokoSakalaPayload {
     deposits: (Array.isArray(rawObj.deposits) ? rawObj.deposits : []) as DepositRecord[],
     closedPeriods: (Array.isArray(rawObj.closedPeriods) ? rawObj.closedPeriods : []) as TokoSakalaPayload['closedPeriods'],
     corrections: (Array.isArray(rawObj.corrections) ? rawObj.corrections : []) as TokoSakalaPayload['corrections'],
+    deletionLogs: (Array.isArray(rawObj.deletionLogs) ? rawObj.deletionLogs : []) as DeletionLogEntry[],
+    periodAuditLogs: (Array.isArray(rawObj.periodAuditLogs) ? rawObj.periodAuditLogs : []) as PeriodAuditEntry[],
     settings,
   };
 }

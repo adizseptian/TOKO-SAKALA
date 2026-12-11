@@ -77,6 +77,7 @@ interface SharedCatalogSectionProps {
   setKatalogSearchExpanded: Dispatch<SetStateAction<boolean>>;
   katalogStockFilter: 'SEMUA' | 'TERSEDIA' | 'HABIS' | 'NONAKTIF';
   setKatalogStockFilter: Dispatch<SetStateAction<'SEMUA' | 'TERSEDIA' | 'HABIS' | 'NONAKTIF'>>;
+  hasClosedPeriod?: boolean;
   katalogSort: 'default' | 'alphabetical' | 'stock-desc';
   setKatalogSort: Dispatch<SetStateAction<'default' | 'alphabetical' | 'stock-desc'>>;
   showKatalogFilterSheet: boolean;
@@ -152,6 +153,7 @@ function UnifiedCatalogSection(props: SharedCatalogSectionProps) {
     setKatalogSearchExpanded,
     katalogStockFilter,
     setKatalogStockFilter,
+    hasClosedPeriod = false,
     katalogSort,
     setKatalogSort,
     showKatalogFilterSheet,
@@ -214,8 +216,10 @@ function UnifiedCatalogSection(props: SharedCatalogSectionProps) {
       return 0;
     });
 
+  const defaultCatalogStockFilter = hasClosedPeriod ? 'TERSEDIA' : 'SEMUA';
+  const showOutOfStockInCatalog = katalogStockFilter === 'SEMUA' || katalogStockFilter === 'HABIS';
   const activeFilterCount =
-    (katalogStockFilter !== 'SEMUA' ? 1 : 0) +
+    (katalogStockFilter !== defaultCatalogStockFilter ? 1 : 0) +
     (activeCat !== 'Semua' ? 1 : 0) +
     (katalogSort !== 'default' ? 1 : 0) +
     (stockIntelBucket && !isViewingArchive ? 1 : 0);
@@ -412,15 +416,54 @@ function UnifiedCatalogSection(props: SharedCatalogSectionProps) {
         </button>
       </div>
 
+      {hasClosedPeriod && emptyItemCount > 0 && !isViewingArchive && (
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '8px',
+            marginBottom: '12px',
+            flexWrap: 'wrap',
+          }}
+        >
+          <button
+            type="button"
+            className={`utility-filter-btn ${showOutOfStockInCatalog ? 'active' : ''}`}
+            aria-pressed={showOutOfStockInCatalog}
+            onClick={() => {
+              setKatalogStockFilter((prev) => (prev === 'TERSEDIA' ? 'SEMUA' : 'TERSEDIA'));
+            }}
+            style={{ minHeight: '44px' }}
+          >
+            <span>Stok Habis ({emptyItemCount})</span>
+            <span style={{ fontSize: '12px', fontWeight: 700, opacity: 0.85 }}>
+              {showOutOfStockInCatalog ? 'ON' : 'OFF'}
+            </span>
+          </button>
+          <span className="tabular-nums" style={{ fontSize: '12px', color: 'var(--muted)' }}>
+            {katalogStockFilter === 'TERSEDIA'
+              ? `Hanya tampilkan ${stockedItemCount} barang berstok`
+              : `${stockedItemCount} tersedia · ${emptyItemCount} habis`}
+          </span>
+        </div>
+      )}
+
       {filteredProducts.length === 0 ? (
         <div className="stock-empty-state">
           <Package size={36} strokeWidth={1.6} style={{ opacity: 0.65 }} />
           <div style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--ink)' }}>
-            {isViewingArchive ? 'Belum Ada Produk Nonaktif' : 'Produk Tidak Ditemukan'}
+            {isViewingArchive
+              ? 'Belum Ada Produk Nonaktif'
+              : hasClosedPeriod && katalogStockFilter === 'TERSEDIA' && stockedItemCount === 0 && emptyItemCount > 0
+              ? 'Belum Ada Stok Tersisa (0 pcs)'
+              : 'Produk Tidak Ditemukan'}
           </div>
-          <div style={{ fontSize: '12px', color: 'var(--muted)', maxWidth: '240px', lineHeight: 1.4 }}>
+          <div style={{ fontSize: '12px', color: 'var(--muted)', maxWidth: '250px', lineHeight: 1.45 }}>
             {isViewingArchive
               ? 'Produk yang Anda nonaktifkan akan tersimpan aman di sini dan bisa diaktifkan kembali kapan saja.'
+              : hasClosedPeriod && katalogStockFilter === 'TERSEDIA' && stockedItemCount === 0 && emptyItemCount > 0
+              ? `Semua ${emptyItemCount} produk saat ini bersaldo 0 pcs. Aktifkan "Stok Habis" atau restok barang untuk menampilkannya lagi.`
               : 'Tidak ada produk yang cocok dengan filter atau pencarian saat ini.'}
           </div>
           <button
@@ -429,13 +472,21 @@ function UnifiedCatalogSection(props: SharedCatalogSectionProps) {
             onClick={() => {
               setActiveSearch('');
               setActiveCat('Semua');
-              setKatalogStockFilter('SEMUA');
+              setKatalogStockFilter(
+                hasClosedPeriod && stockedItemCount === 0 && emptyItemCount > 0 && katalogStockFilter === 'TERSEDIA'
+                  ? 'SEMUA'
+                  : defaultCatalogStockFilter
+              );
               setKatalogSort('default');
               setStockIntelBucket(null);
             }}
             style={{ minHeight: '44px', fontSize: '12px', fontWeight: 700, padding: '4px 14px', marginTop: '4px' }}
           >
-            {isViewingArchive ? 'Kembali ke Produk Aktif' : 'Reset Filter'}
+            {isViewingArchive
+              ? 'Kembali ke Produk Aktif'
+              : hasClosedPeriod && katalogStockFilter === 'TERSEDIA' && stockedItemCount === 0 && emptyItemCount > 0
+              ? 'Tampilkan Stok Habis'
+              : 'Reset Filter'}
           </button>
         </div>
       ) : (
@@ -1155,7 +1206,7 @@ export function StokScreen(props: StokScreenProps) {
 
       <div style={{ touchAction: 'pan-y' }} {...guardedTabSwipeProps}>
         {stokTab === 'KATALOG' ? (
-          <UnifiedCatalogSection {...props} source="stok" />
+          <UnifiedCatalogSection {...props} source="stok" hasClosedPeriod={(docPayload.closedPeriods?.length ?? 0) > 0} />
         ) : (
           <>
             <div className={`native-utility-toolbar ${stokSearchExpanded ? 'is-search-expanded' : ''}`}>

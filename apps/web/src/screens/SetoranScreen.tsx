@@ -18,6 +18,7 @@ import { BentoCardSkeleton } from '@/components/ui/BentoSkeleton';
 import type { DepositReceiptData } from '@/components/ui/DepositReceiptSheet';
 import type { CorrectionType } from '@/domain/correction-helpers';
 import { buildReceiptDataForDepositCycle, type buildDepositCycles, type getDepositReadinessStatus } from '@/domain/deposit-cycles';
+import { getLatestClosedPeriodDepositNotice } from '@/domain/period-close';
 import type { StoreFinancialSummary } from '@/engine/v1/engineBridge';
 import type { TokoSakalaPayload } from '@/storage';
 import { toLocalDateKey } from '@/utils/localDate';
@@ -253,6 +254,7 @@ export function SetoranScreen({
   );
   const canConfirmDeposit =
     serverDataLoaded && syncStatus.isOnline && !syncStatus.isSyncing && isCashCounted;
+  const closedDepositNotice = getLatestClosedPeriodDepositNotice(docPayload);
 
   return (
     <div className="setoran-v2-root screen-reveal">
@@ -293,6 +295,72 @@ export function SetoranScreen({
               Perhatian: {storeSummary.depositReviewReason || 'Angka penjualan belum final'}. Cek data penjualan atau sisa stok terlebih dahulu.
             </div>
           </div>
+        )}
+
+        {closedDepositNotice && (
+          <section
+            aria-label="Status setoran periode sebelumnya"
+            style={{
+              marginBottom: '12px',
+              padding: '12px',
+              borderRadius: '14px',
+              border:
+                closedDepositNotice.varianceStatus === 'SHORTAGE'
+                  ? '1px solid rgba(220, 38, 38, 0.25)'
+                  : closedDepositNotice.varianceStatus === 'SURPLUS'
+                  ? '1px solid rgba(37, 99, 235, 0.22)'
+                  : '1px solid rgba(22, 163, 74, 0.22)',
+              background:
+                closedDepositNotice.varianceStatus === 'SHORTAGE'
+                  ? 'var(--red-pale)'
+                  : closedDepositNotice.varianceStatus === 'SURPLUS'
+                  ? 'var(--blue-pale)'
+                  : 'var(--green-pale)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '4px',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <strong style={{ fontSize: '12.5px', color: 'var(--ink)' }}>
+                Status Setoran Periode Sebelumnya
+              </strong>
+              <span
+                style={{
+                  fontSize: '12px',
+                  fontWeight: 700,
+                  padding: '2px 8px',
+                  borderRadius: '8px',
+                  background: 'var(--paper)',
+                  color:
+                    closedDepositNotice.varianceStatus === 'SHORTAGE'
+                      ? 'var(--red)'
+                      : closedDepositNotice.varianceStatus === 'SURPLUS'
+                      ? 'var(--blue)'
+                      : 'var(--green)',
+                }}
+              >
+                {closedDepositNotice.varianceStatus === 'SHORTAGE'
+                  ? 'Kurang Setor'
+                  : closedDepositNotice.varianceStatus === 'SURPLUS'
+                  ? 'Lebih Setor'
+                  : 'Selesai'}
+              </span>
+            </div>
+            <div className="tabular-nums" style={{ fontSize: '12px', color: 'var(--ink)', lineHeight: 1.45 }}>
+              Periode <strong>{closedDepositNotice.periodLabel}</strong>:{' '}
+              {closedDepositNotice.varianceStatus === 'SHORTAGE'
+                ? `kurang setor ${privacyHidden ? 'Rp ••••••' : `Rp ${new Intl.NumberFormat('id-ID').format(closedDepositNotice.varianceAmount)}`} tetap dicatat (tidak dihapus saat tutup periode).`
+                : closedDepositNotice.varianceStatus === 'SURPLUS'
+                ? `lebih setor ${privacyHidden ? 'Rp ••••••' : `+Rp ${new Intl.NumberFormat('id-ID').format(closedDepositNotice.varianceAmount)}`}.`
+                : 'setoran lunas sesuai target.'}
+            </div>
+            {closedDepositNotice.varianceNote && (
+              <div style={{ fontSize: '12px', color: 'var(--muted)', lineHeight: 1.4 }}>
+                Catatan selisih: {closedDepositNotice.varianceNote}
+              </div>
+            )}
+          </section>
         )}
 
         <section className="setoran-hero-sheet" aria-label="Target uang siap setoran">

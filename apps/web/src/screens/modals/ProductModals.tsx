@@ -770,6 +770,24 @@ export function ProductModals({
                     />
                   </div>
                 </div>
+                {newProdDiscountDay && (
+                  <div className="template-chip-row" style={{ marginTop: '8px', marginBottom: 0 }}>
+                    {[500, 1000, 2000].map((discAmt) => {
+                      const active = parseRupiahInput(newProdDiscountPerUnit) === discAmt;
+                      return (
+                        <button
+                          key={discAmt}
+                          type="button"
+                          className={`template-chip-btn tabular-nums ${active ? 'active' : ''}`}
+                          aria-pressed={active}
+                          onClick={() => setNewProdDiscountPerUnit(String(discAmt))}
+                        >
+                          −Rp {new Intl.NumberFormat('id-ID').format(discAmt)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
                 {newProdDiscountDay && parseRupiahInput(newProdDiscountPerUnit) > 0 && sellNum > 0 && (
                   <div style={{ marginTop: '8px', fontSize: '12px', color: 'var(--green)', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
                     Harga promo hari {newProdDiscountDay}: Rp {new Intl.NumberFormat('id-ID').format(Math.max(0, sellNum - parseRupiahInput(newProdDiscountPerUnit)))}/pcs
@@ -918,7 +936,7 @@ export function ProductModals({
                   </div>
                 )}
 
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', marginBottom: '12px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', marginBottom: '8px' }}>
                   <label htmlFor="qr-qty" className="field-label" style={{ margin: 0 }}>
                     Jumlah Restok ({isKemasan ? packLabel : 'pcs'})
                   </label>
@@ -936,6 +954,22 @@ export function ProductModals({
                       updateQuickCostDefault(next, quickRestokUnit);
                     }}
                   />
+                </div>
+                <div className="template-chip-row" style={{ marginBottom: '12px' }}>
+                  {[1, 2, 5, 10].map((n) => (
+                    <button
+                      key={n}
+                      type="button"
+                      className={`template-chip-btn tabular-nums ${quickRestokQty === n ? 'active' : ''}`}
+                      aria-pressed={quickRestokQty === n}
+                      onClick={() => {
+                        setQuickRestokQty(n);
+                        updateQuickCostDefault(n, quickRestokUnit);
+                      }}
+                    >
+                      {n} {isKemasan ? packLabel : 'pcs'}
+                    </button>
+                  ))}
                 </div>
 
                 <div style={{ marginBottom: '12px', padding: '10px 12px', background: 'var(--paper)', borderRadius: '10px', border: '1.5px solid var(--border-hairline)' }}>

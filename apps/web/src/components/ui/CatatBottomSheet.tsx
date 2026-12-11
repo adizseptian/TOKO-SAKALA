@@ -16,6 +16,8 @@ import {
   Wallet,
 } from 'lucide-react';
 import type { CatalogProduct } from '@/engine/v1/engineBridge';
+import type { ClosedPeriodRecord } from '@/storage/types';
+import { assertTransactionDateAllowed } from '@/domain/period-close';
 import { calculatePurchasePreview } from '@/engine/v1/purchase-preview';
 import { extractPackUnitLabel } from '@/utils/catalogUnits';
 import { toLocalDateKey } from '@/utils/localDate';
@@ -43,6 +45,7 @@ export interface CatatBottomSheetProps {
   initialMode?: CatatSheetMode;
   initialProductId?: string | null;
   catalog: CatalogProduct[];
+  closedPeriods?: ClosedPeriodRecord[];
   stockByProduct?: Map<string, CatatProductStockInfo>;
   canMutate: boolean;
   isSyncing: boolean;
@@ -124,6 +127,7 @@ export function CatatBottomSheet({
   initialMode = 'BELANJA',
   initialProductId = null,
   catalog,
+  closedPeriods,
   stockByProduct,
   canMutate,
   isSyncing,
@@ -287,8 +291,20 @@ export function CatatBottomSheet({
     return new Date(`${dateKey}T12:00:00`).toISOString();
   };
 
+  const closedDateCheck = useMemo(() => {
+    if (!closedPeriods || closedPeriods.length === 0) {
+      return { ok: true as const };
+    }
+    const todayKey = toLocalDateKey();
+    const probeIso =
+      !dateKey || dateKey === todayKey
+        ? new Date().toISOString()
+        : new Date(`${dateKey}T12:00:00`).toISOString();
+    return assertTransactionDateAllowed(closedPeriods, probeIso, 'Tanggal catatan');
+  }, [closedPeriods, dateKey]);
+
   const canSubmit = useMemo(() => {
-    if (!canMutate || isSyncing) return false;
+    if (!canMutate || isSyncing || !closedDateCheck.ok) return false;
     if (mode === 'BELANJA') return Boolean(selectedProduct) && numericAmount > 0 && purchaseQty >= 1;
     if (mode === 'BIAYA') return Boolean(expenseTitle.trim()) && numericAmount > 0;
     if (mode === 'PEMASUKAN') return Boolean(incomeTitle.trim()) && numericAmount > 0 && incomeQty >= 1;
@@ -299,6 +315,7 @@ export function CatatBottomSheet({
   }, [
     canMutate,
     isSyncing,
+    closedDateCheck.ok,
     mode,
     selectedProduct,
     numericAmount,
@@ -1055,6 +1072,49 @@ export function CatatBottomSheet({
             />
           </div>
         </div>
+
+        {/* Clickable Note Templates per active mode */}
+        <div className="template-chip-row" style={{ marginBottom: 0 }}>
+          {(mode === 'BELANJA'
+            ? ['Nota supplier', 'Belanja rutin', 'Bayar tunai']
+            : mode === 'BIAYA'
+            ? ['Keperluan toko', 'Bayar tunai', 'Pembelian mendadak']
+            : mode === 'RUSAK'
+            ? ['Kemasan sobek', 'Kedaluwarsa', 'Cacat fisik']
+            : ['Keperluan pribadi', 'Tarik keuntungan', 'Operasional keluarga']
+          ).map((tpl) => (
+            <button
+              key={tpl}
+              type="button"
+              className={`template-chip-btn ${notes === tpl ? 'active' : ''}`}
+              aria-pressed={notes === tpl}
+              onClick={() => setNotes(tpl)}
+            >
+              {tpl}
+            </button>
+          ))}
+        </div>
+
+        {!closedDateCheck.ok && (
+          <div
+            role="alert"
+            style={{
+              padding: '10px 12px',
+              borderRadius: '12px',
+              background: 'var(--red-pale)',
+              border: '1px solid rgba(220, 38, 38, 0.28)',
+              color: 'var(--red)',
+              fontSize: '12px',
+              lineHeight: 1.45,
+              display: 'flex',
+              alignItems: 'flex-start',
+              gap: '8px',
+            }}
+          >
+            <AlertCircle size={15} strokeWidth={1.75} style={{ flexShrink: 0, marginTop: '1px' }} aria-hidden="true" />
+            <span>{closedDateCheck.message}</span>
+          </div>
+        )}
       </div>
     </ResponsiveSheet>
   );

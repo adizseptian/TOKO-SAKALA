@@ -4,6 +4,10 @@ import {
   SalesRecordSchema, ExpenseRecordSchema, DepositRecordSchema,
   OwnerWithdrawalRecordSchema, OtherIncomeRecordSchema, ClosedPeriodSchema,
   CorrectionRecordSchema, AppSettingsSchema,
+  type DeletionCategory,
+  type DeletionLogEntry,
+  type DeletionTargetType,
+  type PeriodAuditEntry,
   type TokoSakalaPayload,
 } from "@/storage/types";
 import { z } from "zod";
@@ -26,12 +30,29 @@ export const LedgerEventSchema = z.object({
 });
 export type LedgerEvent = z.infer<typeof LedgerEventSchema>;
 
+interface EventAuditMeta {
+  action: "UNDO_RESTORE";
+  occurredAt: string;
+  reason?: string;
+  closedPeriodId?: string | null;
+  category?: DeletionCategory;
+  label?: string;
+  quantity?: number | null;
+  amount?: number | null;
+}
+
 function stable(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(stable).join(",")}]`;
   if (value && typeof value === "object") {
     return `{${Object.keys(value as object).sort().map(k => `${JSON.stringify(k)}:${stable((value as Record<string, unknown>)[k])}`).join(",")}}`;
   }
   return JSON.stringify(value);
+}
+function canonicalEventPayload(payload: Record<string, unknown>): Record<string, unknown> {
+  if (!("_auditMeta" in payload)) return payload;
+  const copy = { ...payload };
+  delete copy._auditMeta;
+  return copy;
 }
 function stableHash(value: unknown): string {
   const input = stable(value);
@@ -55,20 +76,164 @@ function make(kind: LedgerEvent["kind"], entityId: string, payload: unknown, occ
   });
 }
 
+function deriveDeletionDescriptor(
+  targetType: DeletionTargetType,
+  record: Record<string, unknown>,
+  productsById: ReadonlyMap<string, { name?: string; category?: string }>,
+): {
+  category: DeletionCategory;
+  label: string;
+  quantity: number | null;
+  amount: number | null;
+  originalOccurredAt: string | null;
+} {
+  const occurredAt = typeof record.occurredAt === "string" ? record.occurredAt : null;
+  const productId = typeof record.productId === "string" ? record.productId : "";
+  const productName = productsById.get(productId)?.name || productId || "Barang";
+
+  if (targetType === "product") {
+    return {
+      category: "produk",
+      label: `Produk ${String(record.name || record.id || "Tanpa Nama")}`,
+      quantity: null,
+      amount: typeof record.sellingPricePerUnit === "number" ? record.sellingPricePerUnit : null,
+      originalOccurredAt: null,
+    };
+  }
+  if (targetType === "purchase") {
+    const packs = Number(record.packs || 0);
+    const unitsPerPack = Number(record.unitsPerPack || 1);
+    const qty = packs * unitsPerPack;
+    return {
+      category: "belanja_barang",
+      label: `Belanja ${productName}`,
+      quantity: Number.isFinite(qty) && qty > 0 ? qty : null,
+      amount: typeof record.totalCost === "number" ? record.totalCost : null,
+      originalOccurredAt: occurredAt,
+    };
+  }
+  if (targetType === "sale") {
+    return {
+      category: "barang_terjual",
+      label: `Terjual ${productName}`,
+      quantity: typeof record.soldUnits === "number" ? record.soldUnits : null,
+      amount: typeof record.totalSalesValue === "number" ? record.totalSalesValue : null,
+      originalOccurredAt: occurredAt,
+    };
+  }
+  if (targetType === "expense") {
+    return {
+      category: "operasional",
+      label: String(record.description || "Biaya Operasional"),
+      quantity: null,
+      amount: typeof record.amount === "number" ? record.amount : null,
+      originalOccurredAt: occurredAt,
+    };
+  }
+  if (targetType === "otherIncome") {
+    return {
+      category: "pemasukan",
+      label: String(record.name || "Pemasukan Lain"),
+      quantity: typeof record.quantity === "number" ? record.quantity : null,
+      amount: typeof record.totalAmount === "number" ? record.totalAmount : null,
+      originalOccurredAt: occurredAt,
+    };
+  }
+  if (targetType === "deposit") {
+    return {
+      category: "setoran",
+      label: "Setoran Mitra",
+      quantity: null,
+      amount: typeof record.receivedAmount === "number" ? record.receivedAmount : null,
+      originalOccurredAt: occurredAt,
+    };
+  }
+  if (targetType === "ownerWithdrawal") {
+    return {
+      category: "prive",
+      label: String(record.notes || "Pengambilan Pemilik (Prive)"),
+      quantity: null,
+      amount: typeof record.amount === "number" ? record.amount : null,
+      originalOccurredAt: occurredAt,
+    };
+  }
+
+  // stockMovement
+  const movType = String(record.type || "");
+  const qty = typeof record.quantity === "number" ? record.quantity : null;
+  if (movType === "IN_PURCHASE") {
+    return {
+      category: "restok",
+      label: `Stok Masuk ${productName}`,
+      quantity: qty,
+      amount: null,
+      originalOccurredAt: occurredAt,
+    };
+  }
+  if (movType === "LOSS_DAMAGE" || movType === "LOSS_UNKNOWN") {
+    return {
+      category: "barang_rusak",
+      label: `Barang Rusak ${productName}`,
+      quantity: qty,
+      amount: null,
+      originalOccurredAt: occurredAt,
+    };
+  }
+  return {
+    category: "cek_stok",
+    label: `Cek Sisa ${productName}`,
+    quantity: qty,
+    amount: null,
+    originalOccurredAt: occurredAt,
+  };
+}
+
 /** Converts all 11 payload groups to append-only ledger events.
  * Product/settings records have no source timestamp in the legacy schema; occurredAt stays null.
  */
 export function payloadToEvents(input: TokoSakalaPayload, previous?: TokoSakalaPayload): LedgerEvent[] {
   const p = TokoSakalaPayloadSchema.parse(input);
   const out: LedgerEvent[] = [];
-  for (const x of p.products) out.push(make("product_upsert", x.id, StorageProductSchema.parse(x), null));
-  for (const x of p.stockMovements) out.push(make("stock_movement", x.id, StockMovementSchema.parse(x), x.occurredAt));
-  for (const x of p.purchaseRecords) out.push(make("purchase", x.id, PurchaseRecordSchema.parse(x), x.occurredAt));
-  for (const x of p.salesRecords) out.push(make("sale", x.id, SalesRecordSchema.parse(x), x.occurredAt));
-  for (const x of p.expenses) out.push(make("expense", x.id, ExpenseRecordSchema.parse(x), x.occurredAt));
-  for (const x of p.deposits) out.push(make("deposit", x.id, DepositRecordSchema.parse(x), x.occurredAt));
-  for (const x of p.ownerWithdrawals) out.push(make("owner_withdrawal", x.id, OwnerWithdrawalRecordSchema.parse(x), x.occurredAt));
-  for (const x of p.otherIncomes) out.push(make("other_income", x.id, OtherIncomeRecordSchema.parse(x), x.occurredAt));
+
+  const prevAuditIds = new Set((previous?.periodAuditLogs || []).map(a => a.id));
+  const newlyAddedUndoByKey = new Map<string, PeriodAuditEntry>();
+  const newlyAddedRedoByKey = new Map<string, PeriodAuditEntry>();
+  if (previous) {
+    for (const audit of p.periodAuditLogs || []) {
+      if (prevAuditIds.has(audit.id)) continue;
+      const key = `${audit.targetType}:${audit.targetId}`;
+      if (audit.action === "UNDO_RESTORE" && !newlyAddedUndoByKey.has(key)) {
+        newlyAddedUndoByKey.set(key, audit);
+      } else if (audit.action === "REDO_DELETE" && !newlyAddedRedoByKey.has(key)) {
+        newlyAddedRedoByKey.set(key, audit);
+      }
+    }
+  }
+
+  const withAudit = (targetType: DeletionTargetType, id: string, parsedPayload: Record<string, unknown>) => {
+    const undoAudit = newlyAddedUndoByKey.get(`${targetType}:${id}`);
+    if (!undoAudit) return parsedPayload;
+    const _auditMeta: EventAuditMeta = {
+      action: "UNDO_RESTORE",
+      occurredAt: undoAudit.occurredAt,
+      ...(undoAudit.reason ? { reason: undoAudit.reason } : {}),
+      closedPeriodId: undoAudit.closedPeriodId ?? null,
+      category: undoAudit.category,
+      label: undoAudit.label,
+      quantity: undoAudit.quantity ?? null,
+      amount: undoAudit.amount ?? null,
+    };
+    return { ...parsedPayload, _auditMeta };
+  };
+
+  for (const x of p.products) out.push(make("product_upsert", x.id, withAudit("product", x.id, StorageProductSchema.parse(x)), null));
+  for (const x of p.stockMovements) out.push(make("stock_movement", x.id, withAudit("stockMovement", x.id, StockMovementSchema.parse(x)), x.occurredAt));
+  for (const x of p.purchaseRecords) out.push(make("purchase", x.id, withAudit("purchase", x.id, PurchaseRecordSchema.parse(x)), x.occurredAt));
+  for (const x of p.salesRecords) out.push(make("sale", x.id, withAudit("sale", x.id, SalesRecordSchema.parse(x)), x.occurredAt));
+  for (const x of p.expenses) out.push(make("expense", x.id, withAudit("expense", x.id, ExpenseRecordSchema.parse(x)), x.occurredAt));
+  for (const x of p.deposits) out.push(make("deposit", x.id, withAudit("deposit", x.id, DepositRecordSchema.parse(x)), x.occurredAt));
+  for (const x of p.ownerWithdrawals) out.push(make("owner_withdrawal", x.id, withAudit("ownerWithdrawal", x.id, OwnerWithdrawalRecordSchema.parse(x)), x.occurredAt));
+  for (const x of p.otherIncomes) out.push(make("other_income", x.id, withAudit("otherIncome", x.id, OtherIncomeRecordSchema.parse(x)), x.occurredAt));
   for (const x of p.closedPeriods) out.push(make("period_closed", x.id, ClosedPeriodSchema.parse(x), x.closedAt));
   for (const x of p.corrections) {
     const correction = CorrectionRecordSchema.parse(x);
@@ -84,6 +249,15 @@ export function payloadToEvents(input: TokoSakalaPayload, previous?: TokoSakalaP
     }
   }
   if (previous) {
+    const productsById = new Map<string, { name?: string; category?: string }>();
+    for (const prod of previous.products || []) productsById.set(prod.id, prod);
+    for (const prod of p.products || []) productsById.set(prod.id, prod);
+
+    const deletionLogByKey = new Map<string, DeletionLogEntry>();
+    for (const log of p.deletionLogs || []) {
+      deletionLogByKey.set(`${log.targetType}:${log.targetId}`, log);
+    }
+
     const groups = [
       ["product", previous.products, p.products],
       ["stockMovement", previous.stockMovements, p.stockMovements],
@@ -98,8 +272,35 @@ export function payloadToEvents(input: TokoSakalaPayload, previous?: TokoSakalaP
       const currentIds = new Set(after.map(x => x.id));
       for (const item of before) {
         if (!currentIds.has(item.id)) {
-          const occurredAt = new Date().toISOString();
-          out.push(make("record_removed", `${targetType}:${item.id}`, { targetType, id: item.id }, occurredAt));
+          const key = `${targetType}:${item.id}`;
+          const matchedLog = deletionLogByKey.get(key);
+          const matchedRedo = newlyAddedRedoByKey.get(key);
+          const descriptor = deriveDeletionDescriptor(
+            targetType,
+            item as unknown as Record<string, unknown>,
+            productsById,
+          );
+          const occurredAt = matchedRedo?.occurredAt || matchedLog?.deletedAt || new Date().toISOString();
+          const closedMatch = descriptor.originalOccurredAt
+            ? closedPeriodsSorted.find(cp => {
+                const t = Date.parse(descriptor.originalOccurredAt!);
+                return t >= Date.parse(cp.periodStart) && t <= Date.parse(cp.periodEnd);
+              })
+            : undefined;
+          const removalPayload: Record<string, unknown> = {
+            targetType,
+            id: item.id,
+            action: matchedRedo ? "REDO_DELETE" : "DELETE",
+            category: matchedRedo?.category || matchedLog?.category || descriptor.category,
+            label: matchedRedo?.label || matchedLog?.label || descriptor.label,
+            quantity: matchedRedo?.quantity ?? matchedLog?.quantity ?? descriptor.quantity,
+            amount: matchedRedo?.amount ?? matchedLog?.amount ?? descriptor.amount,
+            originalOccurredAt: matchedLog?.originalOccurredAt ?? descriptor.originalOccurredAt,
+            reason: matchedRedo?.reason || matchedLog?.reason || "Dihapus dari riwayat aktif",
+            closedPeriodId: matchedRedo?.closedPeriodId ?? matchedLog?.closedPeriodId ?? closedMatch?.id ?? null,
+            entrySnapshotJson: matchedLog?.entrySnapshotJson || JSON.stringify(item),
+          };
+          out.push(make("record_removed", key, removalPayload, occurredAt));
         }
       }
     }
@@ -169,6 +370,21 @@ export function eventsToPayload(events: readonly LedgerEvent[]): TokoSakalaPaylo
     salesRecords: new Map(), expenses: new Map(), deposits: new Map(),
     ownerWithdrawals: new Map(), otherIncomes: new Map(), closedPeriods: new Map(), corrections: new Map(),
   };
+  const targetTypeByKind: Record<string, DeletionTargetType> = {
+    product_upsert: "product",
+    stock_movement: "stockMovement",
+    purchase: "purchase",
+    sale: "sale",
+    expense: "expense",
+    deposit: "deposit",
+    owner_withdrawal: "ownerWithdrawal",
+    other_income: "otherIncome",
+  };
+  const latestEntitySnapshotByKey = new Map<string, { eventId: string; value: Record<string, unknown> }>();
+  const productNamesById = new Map<string, { name?: string; category?: string }>();
+  const deletionLogsByKey = new Map<string, DeletionLogEntry>();
+  const periodAuditLogs: PeriodAuditEntry[] = [];
+
   let settings: unknown = AppSettingsSchema.parse({});
   for (const e of checked) {
     const fingerprint = stable({kind:e.kind,payload:e.payload,occurredAt:e.occurredAt,supersedesEventId:e.supersedesEventId ?? null});
@@ -184,7 +400,7 @@ export function eventsToPayload(events: readonly LedgerEvent[]): TokoSakalaPaylo
     } as Record<string,string>)[e.kind];
     if (e.kind === "product_removed") { collections.products.delete(String(e.payload.id)); continue; }
     if (e.kind === "record_removed") {
-      const targetType = String(e.payload.targetType);
+      const targetType = String(e.payload.targetType) as DeletionTargetType;
       const id = String(e.payload.id);
       const targetMap = ({
         product: "products", stockMovement: "stockMovements", purchase: "purchaseRecords",
@@ -192,7 +408,80 @@ export function eventsToPayload(events: readonly LedgerEvent[]): TokoSakalaPaylo
         ownerWithdrawal: "ownerWithdrawals", otherIncome: "otherIncomes",
       } as Record<string,string>)[targetType];
       if (!targetMap || !collections[targetMap]) throw new Error(`INVALID_RECORD_REMOVAL_TARGET:${targetType}`);
+
+      const entityKey = `${targetType}:${id}`;
+      const priorRecord = (collections[targetMap].get(id) as Record<string, unknown> | undefined)
+        ?? latestEntitySnapshotByKey.get(entityKey)?.value;
+      const priorLog = deletionLogsByKey.get(entityKey);
       collections[targetMap].delete(id);
+
+      const snapshotJson = typeof e.payload.entrySnapshotJson === "string" && e.payload.entrySnapshotJson.length > 0
+        ? e.payload.entrySnapshotJson
+        : priorRecord
+        ? JSON.stringify(priorRecord)
+        : priorLog?.entrySnapshotJson || "";
+
+      if (snapshotJson) {
+        let parsedSnap: Record<string, unknown> = {};
+        try {
+          parsedSnap = JSON.parse(snapshotJson) as Record<string, unknown>;
+        } catch {
+          parsedSnap = priorRecord ?? {};
+        }
+        const derived = deriveDeletionDescriptor(targetType, parsedSnap, productNamesById);
+        const deletedAt = e.occurredAt || e.recordedAt || new Date(0).toISOString();
+        const category = (typeof e.payload.category === "string" ? e.payload.category : priorLog?.category || derived.category) as DeletionCategory;
+        const label = typeof e.payload.label === "string" && e.payload.label.trim() ? e.payload.label : priorLog?.label || derived.label;
+        const quantity = typeof e.payload.quantity === "number" ? e.payload.quantity : (priorLog?.quantity ?? derived.quantity);
+        const amount = typeof e.payload.amount === "number" ? e.payload.amount : (priorLog?.amount ?? derived.amount);
+        const originalOccurredAt = typeof e.payload.originalOccurredAt === "string"
+          ? e.payload.originalOccurredAt
+          : (priorLog?.originalOccurredAt ?? derived.originalOccurredAt);
+        const reason = typeof e.payload.reason === "string" && e.payload.reason.trim()
+          ? e.payload.reason.trim()
+          : (priorLog?.reason || "Dihapus dari riwayat aktif");
+        const closedPeriodId = typeof e.payload.closedPeriodId === "string" && e.payload.closedPeriodId.trim()
+          ? e.payload.closedPeriodId
+          : (priorLog?.closedPeriodId ?? null);
+        const sourceEventId = priorLog?.sourceEventId || latestEntitySnapshotByKey.get(entityKey)?.eventId || e.supersedesEventId || e.id;
+
+        const entry: DeletionLogEntry = {
+          id: `del:${targetType}:${id}`,
+          targetType,
+          targetId: id,
+          category,
+          label,
+          quantity: quantity ?? null,
+          amount: amount ?? null,
+          originalOccurredAt: originalOccurredAt ?? null,
+          deletedAt,
+          restoredAt: null,
+          status: "DELETED",
+          reason,
+          closedPeriodId,
+          sourceEventId,
+          latestEventId: e.id,
+          entrySnapshotJson: snapshotJson,
+        };
+        deletionLogsByKey.set(entityKey, entry);
+
+        const auditAction = e.payload.action === "REDO_DELETE" ? "REDO_DELETE" : "DELETE";
+        periodAuditLogs.push({
+          id: `audit:${e.id}`,
+          action: auditAction,
+          occurredAt: deletedAt,
+          targetType,
+          targetId: id,
+          category,
+          label,
+          quantity: quantity ?? null,
+          amount: amount ?? null,
+          reason,
+          closedPeriodId,
+          sourceEventId,
+          supersedesEventId: e.supersedesEventId ?? null,
+        });
+      }
       continue;
     }
     if (e.kind === "settings_updated") { settings = AppSettingsSchema.parse(e.payload); continue; }
@@ -203,6 +492,7 @@ export function eventsToPayload(events: readonly LedgerEvent[]): TokoSakalaPaylo
         ownerWithdrawals:OwnerWithdrawalRecordSchema, otherIncomes:OtherIncomeRecordSchema,
         closedPeriods:ClosedPeriodSchema, corrections:CorrectionRecordSchema,
       };
+      const rawAuditMeta = (e.payload as { _auditMeta?: EventAuditMeta })._auditMeta;
       const value = schemas[bucket].parse(e.payload);
       const key = String((value as {id:string}).id);
       if (bucket === "closedPeriods" && collections.closedPeriods.has(key)) {
@@ -214,6 +504,56 @@ export function eventsToPayload(events: readonly LedgerEvent[]): TokoSakalaPaylo
         continue;
       }
       collections[bucket].set(key, value);
+
+      const entityTargetType = targetTypeByKind[e.kind];
+      if (entityTargetType) {
+        const entityKey = `${entityTargetType}:${key}`;
+        const recordObj = value as Record<string, unknown>;
+        if (entityTargetType === "product") {
+          productNamesById.set(key, {
+            name: typeof recordObj.name === "string" ? recordObj.name : undefined,
+            category: typeof recordObj.category === "string" ? recordObj.category : undefined,
+          });
+        }
+        latestEntitySnapshotByKey.set(entityKey, { eventId: e.id, value: recordObj });
+
+        const existingDeletion = deletionLogsByKey.get(entityKey);
+        const superseded = e.supersedesEventId ? eventById.get(e.supersedesEventId) : undefined;
+        const isRestoringDeleted =
+          rawAuditMeta?.action === "UNDO_RESTORE" ||
+          superseded?.kind === "record_removed" ||
+          existingDeletion?.status === "DELETED";
+
+        if (isRestoringDeleted && existingDeletion) {
+          const restoredAt = rawAuditMeta?.occurredAt || e.recordedAt || e.occurredAt || existingDeletion.deletedAt;
+          const restoreReason = rawAuditMeta?.reason || "Dipulihkan setelah tutup periode (Undo)";
+          const closedPeriodId = rawAuditMeta?.closedPeriodId ?? existingDeletion.closedPeriodId ?? null;
+          deletionLogsByKey.set(entityKey, {
+            ...existingDeletion,
+            status: "RESTORED",
+            restoredAt,
+            reason: restoreReason,
+            closedPeriodId,
+            latestEventId: e.id,
+            entrySnapshotJson: JSON.stringify(recordObj),
+          });
+          periodAuditLogs.push({
+            id: `audit:${e.id}`,
+            action: "UNDO_RESTORE",
+            occurredAt: restoredAt,
+            targetType: entityTargetType,
+            targetId: key,
+            category: rawAuditMeta?.category || existingDeletion.category,
+            label: rawAuditMeta?.label || existingDeletion.label,
+            quantity: rawAuditMeta?.quantity ?? existingDeletion.quantity ?? null,
+            amount: rawAuditMeta?.amount ?? existingDeletion.amount ?? null,
+            reason: restoreReason,
+            closedPeriodId,
+            sourceEventId: existingDeletion.sourceEventId,
+            supersedesEventId: e.supersedesEventId ?? null,
+          });
+        }
+      }
     }
   }
   return TokoSakalaPayloadSchema.parse({
@@ -221,7 +561,10 @@ export function eventsToPayload(events: readonly LedgerEvent[]): TokoSakalaPaylo
     purchaseRecords:[...collections.purchaseRecords.values()], salesRecords:[...collections.salesRecords.values()],
     expenses:[...collections.expenses.values()], deposits:[...collections.deposits.values()],
     ownerWithdrawals:[...collections.ownerWithdrawals.values()], otherIncomes:[...collections.otherIncomes.values()],
-    closedPeriods:[...collections.closedPeriods.values()], corrections:[...collections.corrections.values()], settings,
+    closedPeriods:[...collections.closedPeriods.values()], corrections:[...collections.corrections.values()],
+    deletionLogs: [...deletionLogsByKey.values()].sort((a, b) => Date.parse(b.deletedAt) - Date.parse(a.deletedAt)),
+    periodAuditLogs: [...periodAuditLogs].sort((a, b) => Date.parse(b.occurredAt) - Date.parse(a.occurredAt)),
+    settings,
   });
 }
 
@@ -263,9 +606,20 @@ export function prepareEventsForAppend(
   for (const candidate of candidates) {
     const key = entityKey(candidate);
     const latest = latestByEntity.get(key);
+    const candidateHasAuditMeta = "_auditMeta" in candidate.payload;
+
     if (!existingIds.has(candidate.id)) {
+      if (
+        !candidateHasAuditMeta &&
+        latest &&
+        latest.kind === candidate.kind &&
+        stable(canonicalEventPayload(latest.payload)) === stable(canonicalEventPayload(candidate.payload)) &&
+        latest.occurredAt === candidate.occurredAt
+      ) {
+        continue;
+      }
       const next = latest && !(latest.kind === candidate.kind &&
-        stable(latest.payload) === stable(candidate.payload) &&
+        stable(canonicalEventPayload(latest.payload)) === stable(canonicalEventPayload(candidate.payload)) &&
         latest.occurredAt === candidate.occurredAt)
         ? { ...candidate, supersedesEventId: latest.id }
         : candidate;
@@ -276,7 +630,7 @@ export function prepareEventsForAppend(
     }
 
     if (latest && latest.kind === candidate.kind &&
-      stable(latest.payload) === stable(candidate.payload) &&
+      stable(canonicalEventPayload(latest.payload)) === stable(canonicalEventPayload(candidate.payload)) &&
       latest.occurredAt === candidate.occurredAt) {
       continue;
     }

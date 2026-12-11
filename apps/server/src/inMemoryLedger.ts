@@ -64,6 +64,79 @@ export class InMemoryLedgerStore {
       throw new Error("TS_CORRECTION_SOURCE_EVENT_NOT_FOUND");
     }
 
+    const closedPeriods = this.events.filter((event) => event.kind === "period_closed");
+
+    if (input.kind === "period_closed") {
+      const pId = typeof input.payload.id === "string" ? input.payload.id : "";
+      const pStart = typeof input.payload.periodStart === "string" ? Date.parse(input.payload.periodStart) : NaN;
+      const pEnd = typeof input.payload.periodEnd === "string" ? Date.parse(input.payload.periodEnd) : NaN;
+      const pClosedAt = typeof input.payload.closedAt === "string" ? Date.parse(input.payload.closedAt) : NaN;
+      if (!pId || input.payload.isLocked !== true || !Number.isFinite(pStart) || !Number.isFinite(pEnd) || !Number.isFinite(pClosedAt)) {
+        throw new Error("TS_CLOSED_PERIOD_INVALID");
+      }
+      if (pEnd <= pStart || pClosedAt < pEnd) {
+        throw new Error("TS_CLOSED_PERIOD_INVALID_RANGE");
+      }
+      if (closedPeriods.some((cp) => cp.payload.id === pId)) {
+        throw new Error("TS_CLOSED_PERIOD_IMMUTABLE");
+      }
+      if (
+        closedPeriods.some((cp) => {
+          const a = Date.parse(String(cp.payload.periodStart || ""));
+          const b = Date.parse(String(cp.payload.periodEnd || ""));
+          return pStart <= b && pEnd >= a;
+        })
+      ) {
+        throw new Error("TS_CLOSED_PERIOD_OVERLAP");
+      }
+    }
+
+    const DATED_LEDGER_KINDS = new Set([
+      "purchase",
+      "stock_movement",
+      "sale",
+      "expense",
+      "deposit",
+      "owner_withdrawal",
+      "other_income",
+    ]);
+
+    if (DATED_LEDGER_KINDS.has(input.kind) && input.occurredAt) {
+      const occurredMs = Date.parse(input.occurredAt);
+      const insideClosed = closedPeriods.some((cp) => {
+        const a = Date.parse(String(cp.payload.periodStart || ""));
+        const b = Date.parse(String(cp.payload.periodEnd || ""));
+        return Number.isFinite(occurredMs) && occurredMs >= a && occurredMs <= b;
+      });
+      if (insideClosed) {
+        const superseded = input.supersedesEventId ? this.eventsById.get(input.supersedesEventId) : undefined;
+        const isPostCloseUndoRestore = superseded?.kind === "record_removed";
+        if (!isPostCloseUndoRestore) {
+          throw new Error("TS_CLOSED_PERIOD_MUTATION_BLOCKED");
+        }
+      }
+    }
+
+    if (input.kind === "record_removed" && input.supersedesEventId) {
+      const superseded = this.eventsById.get(input.supersedesEventId);
+      const targetOccurredMs = superseded?.occurred_at ? Date.parse(superseded.occurred_at) : NaN;
+      const insideClosed = Number.isFinite(targetOccurredMs) && closedPeriods.some((cp) => {
+        const a = Date.parse(String(cp.payload.periodStart || ""));
+        const b = Date.parse(String(cp.payload.periodEnd || ""));
+        return targetOccurredMs >= a && targetOccurredMs <= b;
+      });
+      if (insideClosed) {
+        const priorToTarget = superseded?.supersedes_event_id
+          ? this.eventsById.get(superseded.supersedes_event_id)
+          : undefined;
+        const isPostCloseRedoDelete =
+          input.payload.action === "REDO_DELETE" && priorToTarget?.kind === "record_removed";
+        if (!isPostCloseRedoDelete) {
+          throw new Error("TS_CLOSED_PERIOD_MUTATION_BLOCKED");
+        }
+      }
+    }
+
     this.lastSeq += 1;
     const row: StoredEventRow = {
       id: input.id,

@@ -143,6 +143,10 @@ import {
   getCorrectionTypeLabel,
   type CorrectionType,
 } from '@/domain/correction-helpers';
+import {
+  assertTransactionDateAllowed,
+  getLatestClosedPeriodDepositNotice,
+} from '@/domain/period-close';
 import { calculatePurchasePreview, calculateCartRetailSummary } from '@/engine/v1/purchase-preview';
 import { type ProductCategory } from '@/storage/types';
 import { toLocalDateKey, yesterdayLocalDateKey, parseLocalDateKey, localDateKeyToIso } from '@/utils/localDate';
@@ -538,6 +542,8 @@ function correctionHistoryValue(json: string, targetType: string): string {
   const [katalogSearch, setKatalogSearch] = useState<string>('');
   const deferredKatalogSearch = useDeferredValue(katalogSearch);
   const [katalogStockFilter, setKatalogStockFilter] = useState<'SEMUA' | 'TERSEDIA' | 'HABIS' | 'NONAKTIF'>('SEMUA');
+  const [showOutOfStockInCek, setShowOutOfStockInCek] = useState<boolean>(false);
+  const hasInitializedPostCloseFilterRef = useRef<boolean>(false);
 
   // Screen 3: Unified Katalog & Stok State (Katalog PERTAMA, Cek Sisa Stok KEDUA)
   const [stokTab, setStokTab] = useState<'CEK' | 'KATALOG'>('KATALOG');
@@ -812,6 +818,11 @@ function correctionHistoryValue(json: string, targetType: string): string {
           setDocPayload(snapshot.payload);
           setLedgerEvents(snapshot.events);
           setLastLoadedSeq(snapshot.lastSeq);
+          if ((snapshot.payload.closedPeriods?.length ?? 0) > 0 && !hasInitializedPostCloseFilterRef.current) {
+            hasInitializedPostCloseFilterRef.current = true;
+            setKatalogStockFilter('TERSEDIA');
+            setShowOutOfStockInCek(false);
+          }
           setServerDataLoaded(true);
           setOwnerAuthenticated(true);
           setSyncStatus(s => ({ ...s, isSyncing: false, lastSyncedAt: new Date().toISOString(), lastError: null }));
@@ -892,6 +903,11 @@ function correctionHistoryValue(json: string, targetType: string): string {
       setDocPayload(snapshot.payload);
       setLedgerEvents(snapshot.events);
       setLastLoadedSeq(snapshot.lastSeq);
+      if ((snapshot.payload.closedPeriods?.length ?? 0) > 0 && !hasInitializedPostCloseFilterRef.current) {
+        hasInitializedPostCloseFilterRef.current = true;
+        setKatalogStockFilter('TERSEDIA');
+        setShowOutOfStockInCek(false);
+      }
       setServerDataLoaded(true);
       setOwnerAuthenticated(true);
       setOwnerKeyInput('');
@@ -925,6 +941,9 @@ function correctionHistoryValue(json: string, targetType: string): string {
       setDocPayload(createDefaultPayload());
       setLedgerEvents([]);
       setLastLoadedSeq(0);
+      hasInitializedPostCloseFilterRef.current = false;
+      setKatalogStockFilter('SEMUA');
+      setShowOutOfStockInCek(false);
       setOwnerKeyInput('');
       setOwnerAuthError(null);
       navigateToScreen('beranda', { replace: true });
@@ -943,6 +962,11 @@ function correctionHistoryValue(json: string, targetType: string): string {
       setDocPayload(snapshot.payload);
       setLedgerEvents(snapshot.events);
       setLastLoadedSeq(snapshot.lastSeq);
+      if ((snapshot.payload.closedPeriods?.length ?? 0) > 0 && !hasInitializedPostCloseFilterRef.current) {
+        hasInitializedPostCloseFilterRef.current = true;
+        setKatalogStockFilter('TERSEDIA');
+        setShowOutOfStockInCek(false);
+      }
       setServerDataLoaded(true);
       setSyncStatus(s => ({ ...s, isSyncing: false, lastSyncedAt: new Date().toISOString(), lastError: null }));
       showToast('Data toko diperbarui');
@@ -1233,7 +1257,23 @@ function correctionHistoryValue(json: string, targetType: string): string {
       setDocPayload(activePayload);
       setSyncStatus(s => ({ ...s, isSyncing: false, lastError: 'Perubahan belum tersimpan' }));
       finishDiagnostic('FAILED', 'Permintaan gagal sebelum simpan selesai. Tidak ada perubahan tersimpan.', sanitizeTransactionFailure(error));
-      showToast(`Gagal menyimpan: ${error instanceof Error ? error.message : 'Periksa koneksi lalu coba lagi.'}`);
+      const friendlyErrorMessage =
+        error instanceof ApiError
+          ? error.code === 'TS_CLOSED_PERIOD_MUTATION_BLOCKED'
+            ? 'Transaksi masuk dalam periode terkunci. Pilih tanggal periode berjalan atau gunakan Koreksi Catatan di menu Laporan.'
+            : error.code === 'TS_CLOSED_PERIOD_OVERLAP'
+            ? 'Rentang periode bertumpang-tindih dengan periode terkunci lain.'
+            : error.code === 'TS_CLOSED_PERIOD_INVALID_RANGE' || error.code === 'TS_CLOSED_PERIOD_INVALID'
+            ? 'Rentang waktu tutup periode belum valid.'
+            : error.code === 'TS_CLOSED_PERIOD_IMMUTABLE'
+            ? 'Snapshot periode yang sudah ditutup bersifat permanen.'
+            : error.code.startsWith('TS_CORRECTION_')
+            ? 'Referensi sumber koreksi belum lengkap atau sudah tidak aktif.'
+            : error.message
+          : error instanceof Error
+          ? error.message
+          : 'Periksa koneksi lalu coba lagi.';
+      showToast(`Gagal menyimpan: ${friendlyErrorMessage}`);
       return false;
     } finally {
       isSavingRef.current = false;
@@ -1890,9 +1930,9 @@ function correctionHistoryValue(json: string, targetType: string): string {
     }
 
     const nowIso = resolvePurchaseOccurredAtIso();
-    const closedPeriod = findClosedPeriodForDate(docPayload.closedPeriods, nowIso);
-    if (closedPeriod) {
-      showToast('Tanggal nota belanja berada di periode yang sudah ditutup. Pilih tanggal lain.');
+    const dateCheck = assertTransactionDateAllowed(docPayload.closedPeriods, nowIso, 'Nota belanja');
+    if (!dateCheck.ok) {
+      showToast(dateCheck.message);
       return;
     }
 
@@ -2041,9 +2081,9 @@ function correctionHistoryValue(json: string, targetType: string): string {
     }
 
     const nowIso = new Date().toISOString();
-    const closedPeriod = findClosedPeriodForDate(docPayload.closedPeriods, nowIso);
-    if (closedPeriod) {
-      showToast('Tanggal hari ini berada di periode yang sudah ditutup.');
+    const dateCheck = assertTransactionDateAllowed(docPayload.closedPeriods, nowIso, 'Restok cepat');
+    if (!dateCheck.ok) {
+      showToast(dateCheck.message);
       return;
     }
 
@@ -2228,8 +2268,9 @@ function correctionHistoryValue(json: string, targetType: string): string {
         ? new Date().toISOString()
         : new Date(`${safeDateKey}T12:00:00`).toISOString());
 
-    if (findClosedPeriodForDate(docPayload.closedPeriods, referenceIso)) {
-      showToast('Tanggal nota berada di periode yang sudah ditutup. Pilih tanggal lain.');
+    const dateCheck = assertTransactionDateAllowed(docPayload.closedPeriods, referenceIso, 'Nota belanja');
+    if (!dateCheck.ok) {
+      showToast(dateCheck.message);
       return false;
     }
 
@@ -2370,8 +2411,9 @@ function correctionHistoryValue(json: string, targetType: string): string {
         : new Date(`${receiptDateKey}T12:00:00`).toISOString();
 
     if (isReceiptPurchaseSave) {
-      if (findClosedPeriodForDate(docPayload.closedPeriods, receiptOccurredAt)) {
-        showToast('Tanggal nota berada di periode yang sudah ditutup.');
+      const receiptDateCheck = assertTransactionDateAllowed(docPayload.closedPeriods, receiptOccurredAt, 'Nota produk baru');
+      if (!receiptDateCheck.ok) {
+        showToast(receiptDateCheck.message);
         return;
       }
       if (!newProdIsCostUnknown && costPerPack !== null && costPerPack > 0 && !receiptSingleSourceMoney) {
@@ -2395,6 +2437,11 @@ function correctionHistoryValue(json: string, targetType: string): string {
       stockDeltaOnEdit = targetStockUnits - editOriginalStockUnits;
       if (editStockDirty && stockDeltaOnEdit !== 0) {
         const nowEditIso = new Date().toISOString();
+        const editDateCheck = assertTransactionDateAllowed(docPayload.closedPeriods, nowEditIso, 'Penyesuaian stok produk');
+        if (!editDateCheck.ok) {
+          showToast(editDateCheck.message);
+          return;
+        }
         if (stockDeltaOnEdit > 0) {
           openingMovement = [{
             id: `mov-edit-add-${savedProduct.id}-${Date.now()}`,
@@ -2450,9 +2497,15 @@ function correctionHistoryValue(json: string, targetType: string): string {
           : `Nota${supplierSuffix}: ${newProdPurchasePacks} ${unitDesc} (modal belum diketahui)`,
       }];
     } else if (initialStockUnits > 0) {
+      const nowInitIso = new Date().toISOString();
+      const initDateCheck = assertTransactionDateAllowed(docPayload.closedPeriods, nowInitIso, 'Stok awal produk');
+      if (!initDateCheck.ok) {
+        showToast(initDateCheck.message);
+        return;
+      }
       openingMovement = [{
         id: `mov-init-${savedProduct.id}-${Date.now()}`,
-        occurredAt: new Date().toISOString(),
+        occurredAt: nowInitIso,
         productId: savedProduct.id,
         type: 'CHECK_ADJUSTMENT',
         quantity: initialStockUnits,
@@ -2543,6 +2596,11 @@ function correctionHistoryValue(json: string, targetType: string): string {
     const nowIso = new Date().toISOString();
     if (entries.length === 0) {
       showToast('Belum ada item sisa fisik yang diisi untuk disimpan.');
+      return;
+    }
+    const checkDateGuard = assertTransactionDateAllowed(docPayload.closedPeriods, nowIso, 'Cek sisa stok');
+    if (!checkDateGuard.ok) {
+      showToast(checkDateGuard.message);
       return;
     }
 
@@ -2733,6 +2791,11 @@ function correctionHistoryValue(json: string, targetType: string): string {
     const freshNowIso = new Date().toISOString();
     const occurredAt =
       selectedDateTab === 'HARI_INI' ? freshNowIso : depositDateIso || freshNowIso;
+    const depositDateCheck = assertTransactionDateAllowed(docPayload.closedPeriods, occurredAt, 'Setoran mitra');
+    if (!depositDateCheck.ok) {
+      showToast(depositDateCheck.message);
+      return;
+    }
     const depositItem: DepositRecord = {
       id: `dep-${Date.now()}`,
       occurredAt,
@@ -2794,8 +2857,9 @@ function correctionHistoryValue(json: string, targetType: string): string {
       return false;
     }
     const targetIso = params.occurredAt || new Date().toISOString();
-    if (findClosedPeriodForDate(docPayload.closedPeriods, targetIso)) {
-      showToast('Tanggal transaksi berada di periode yang sudah ditutup.');
+    const expenseDateCheck = assertTransactionDateAllowed(docPayload.closedPeriods, targetIso, 'Biaya operasional');
+    if (!expenseDateCheck.ok) {
+      showToast(expenseDateCheck.message);
       return false;
     }
 
@@ -2830,8 +2894,9 @@ function correctionHistoryValue(json: string, targetType: string): string {
       showToast('Pilih barang terlebih dahulu.');
       return false;
     }
-    if (findClosedPeriodForDate(docPayload.closedPeriods, params.occurredAt)) {
-      showToast('Tanggal transaksi berada di periode yang sudah ditutup.');
+    const purchaseDateCheck = assertTransactionDateAllowed(docPayload.closedPeriods, params.occurredAt, 'Belanja restok');
+    if (!purchaseDateCheck.ok) {
+      showToast(purchaseDateCheck.message);
       return false;
     }
     const pieces = params.qty * params.unitsPerPack;
@@ -2881,8 +2946,9 @@ function correctionHistoryValue(json: string, targetType: string): string {
       showToast(`Jumlah rusak (${params.quantity} pcs) melebihi stok tersedia (${available} pcs).`);
       return false;
     }
-    if (findClosedPeriodForDate(docPayload.closedPeriods, params.occurredAt)) {
-      showToast('Tanggal transaksi berada di periode yang sudah ditutup.');
+    const damageDateCheck = assertTransactionDateAllowed(docPayload.closedPeriods, params.occurredAt, 'Barang rusak');
+    if (!damageDateCheck.ok) {
+      showToast(damageDateCheck.message);
       return false;
     }
     const newMovement: StockMovementRecord = {
@@ -2910,8 +2976,9 @@ function correctionHistoryValue(json: string, targetType: string): string {
       showToast('Nominal pengambilan harus lebih besar dari Rp 0.');
       return false;
     }
-    if (findClosedPeriodForDate(docPayload.closedPeriods, params.occurredAt)) {
-      showToast('Tanggal transaksi berada di periode yang sudah ditutup.');
+    const wdDateCheck = assertTransactionDateAllowed(docPayload.closedPeriods, params.occurredAt, 'Pengambilan pemilik');
+    if (!wdDateCheck.ok) {
+      showToast(wdDateCheck.message);
       return false;
     }
     const newWd: OwnerWithdrawalRecord = {
@@ -2958,8 +3025,9 @@ function correctionHistoryValue(json: string, targetType: string): string {
       return false;
     }
     const targetIso = params.occurredAt || new Date().toISOString();
-    if (findClosedPeriodForDate(docPayload.closedPeriods, targetIso)) {
-      showToast('Tanggal transaksi berada di periode yang sudah ditutup.');
+    const incDateCheck = assertTransactionDateAllowed(docPayload.closedPeriods, targetIso, 'Pemasukan lain');
+    if (!incDateCheck.ok) {
+      showToast(incDateCheck.message);
       return false;
     }
     const qty = Math.max(1, params.quantity);
@@ -3053,9 +3121,16 @@ function correctionHistoryValue(json: string, targetType: string): string {
       return;
     }
 
+    const nowIso = new Date().toISOString();
+    const wdDateCheck = assertTransactionDateAllowed(docPayload.closedPeriods, nowIso, 'Pengambilan pemilik');
+    if (!wdDateCheck.ok) {
+      showToast(wdDateCheck.message);
+      return;
+    }
+
     const newWd: OwnerWithdrawalRecord = {
       id: `wd-${Date.now()}`,
-      occurredAt: new Date().toISOString(),
+      occurredAt: nowIso,
       amount: nominal,
       notes: withdrawNote.trim() || 'Pengambilan pemilik',
     };
@@ -3529,11 +3604,14 @@ function correctionHistoryValue(json: string, targetType: string): string {
       }
     });
 
+    const pairedSaleIds = new Set<string>();
+
     (docPayload.stockMovements || []).forEach((m) => {
       const prod = catalogById.get(m.productId);
       const t = Date.parse(m.occurredAt);
       if (m.type === 'CHECK_ADJUSTMENT') {
         const relatedSale = salesByProductAndTime.get(`${m.productId}::${m.occurredAt}`);
+        if (relatedSale) pairedSaleIds.add(relatedSale.id);
         const isInitialCheck = earliestCheckByProduct.get(m.productId)?.id === m.id;
         const isInClosedPeriod = Boolean(findClosedPeriodForDate(docPayload.closedPeriods, m.occurredAt));
         list.push({
@@ -3551,7 +3629,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
           time: m.occurredAt,
           timeMs: t,
           type: 'cek stok',
-          typeLabel: !relatedSale && isInitialCheck ? 'Stok Awal' : 'Cek Stok',
+          typeLabel: relatedSale ? 'Terjual' : isInitialCheck ? 'Stok Awal' : 'Cek Stok',
           summary: `${prod?.name || 'Barang'}: sisa ${m.quantity} pcs${relatedSale ? ` · terjual ${relatedSale.soldUnits} pcs` : ''}`,
           nominal: relatedSale?.totalSalesValue ?? 0,
           nominalText: relatedSale
@@ -3559,7 +3637,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
             : isInitialCheck
             ? 'Stok awal'
             : '0 terjual',
-          detailTitle: `Rincian Cek Stok: ${prod?.name || 'Barang'}`,
+          detailTitle: relatedSale ? `Rincian Penjualan: ${prod?.name || 'Barang'}` : `Rincian Cek Stok: ${prod?.name || 'Barang'}`,
           detailFormula: 'Terjual = stok tersedia sebelum cek − sisa fisik',
           detailRows: [
             { label: 'Barang', value: prod?.name || m.productId },
@@ -3602,6 +3680,34 @@ function correctionHistoryValue(json: string, targetType: string): string {
           detailNote: 'Mengurangi stok fisik rak. Dihitung senilai harga jual barang di Laporan & Siklus Setoran.',
         });
       }
+    });
+
+    // Penjualan yang dipulihkan manual tanpa cek stok pasangannya tetap tampil sebagai Terjual
+    (docPayload.salesRecords || []).forEach((s) => {
+      if (pairedSaleIds.has(s.id)) return;
+      const prod = catalogById.get(s.productId);
+      const t = Date.parse(s.occurredAt);
+      list.push({
+        id: s.id,
+        rawId: s.id,
+        recordType: 'stock',
+        isSample: s.isSample ?? false,
+        time: s.occurredAt,
+        timeMs: t,
+        type: 'cek stok',
+        typeLabel: 'Terjual',
+        summary: `${prod?.name || 'Barang'}: terjual ${s.soldUnits} pcs`,
+        nominal: s.totalSalesValue,
+        nominalText: `+Rp ${new Intl.NumberFormat('id-ID').format(s.totalSalesValue)}`,
+        detailTitle: `Rincian Penjualan: ${prod?.name || 'Barang'}`,
+        detailFormula: 'Penjualan = terjual × harga jual satuan',
+        detailRows: [
+          { label: 'Barang', value: prod?.name || s.productId },
+          { label: 'Terjual dihitung', value: `${s.soldUnits} pcs`, isHighlight: true },
+          { label: 'Penjualan terhitung', value: `Rp ${new Intl.NumberFormat('id-ID').format(s.totalSalesValue)}` },
+        ],
+        detailNote: 'Catatan penjualan terpulihkan dan dihitung dalam riwayat transaksi.',
+      });
     });
 
     // Biaya
@@ -3894,7 +4000,10 @@ function correctionHistoryValue(json: string, targetType: string): string {
     ).length;
     const emptyItemCount = activeCatalogList.length - stockedItemCount;
 
+    const hasClosedPeriod = (docPayload.closedPeriods?.length ?? 0) > 0;
     const isViewingArchive = katalogStockFilter === 'NONAKTIF';
+    const defaultCatalogStockFilter = hasClosedPeriod ? 'TERSEDIA' : 'SEMUA';
+    const showOutOfStockInCatalog = katalogStockFilter === 'SEMUA' || katalogStockFilter === 'HABIS';
     const baseCatalogPool = isViewingArchive ? inactiveCatalogList : getFilteredByIntelBucket(activeCatalogList);
 
     const filteredProducts = baseCatalogPool
@@ -3927,7 +4036,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
     const pagedProducts = filteredProducts.slice(pageStart, pageStart + ITEMS_PER_PAGE);
 
     const activeFilterCount =
-      (katalogStockFilter !== 'SEMUA' ? 1 : 0) +
+      (katalogStockFilter !== defaultCatalogStockFilter ? 1 : 0) +
       (activeCat !== 'Semua' ? 1 : 0) +
       (katalogSort !== 'default' ? 1 : 0) +
       (stockIntelBucket && !isViewingArchive ? 1 : 0);
@@ -4001,15 +4110,55 @@ function correctionHistoryValue(json: string, targetType: string): string {
           </button>
         </div>
 
+        {hasClosedPeriod && emptyItemCount > 0 && !isViewingArchive && (
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '8px',
+              marginBottom: '12px',
+              flexWrap: 'wrap',
+            }}
+          >
+            <button
+              type="button"
+              className={`utility-filter-btn ${showOutOfStockInCatalog ? 'active' : ''}`}
+              aria-pressed={showOutOfStockInCatalog}
+              onClick={() => {
+                setKatalogStockFilter((prev) => (prev === 'TERSEDIA' ? 'SEMUA' : 'TERSEDIA'));
+                setKatalogPage(1);
+              }}
+              style={{ minHeight: '44px' }}
+            >
+              <span>Stok Habis ({emptyItemCount})</span>
+              <span style={{ fontSize: '12px', fontWeight: 700, opacity: 0.85 }}>
+                {showOutOfStockInCatalog ? 'ON' : 'OFF'}
+              </span>
+            </button>
+            <span className="tabular-nums" style={{ fontSize: '12px', color: 'var(--muted)' }}>
+              {katalogStockFilter === 'TERSEDIA'
+                ? `Hanya tampilkan ${stockedItemCount} barang berstok`
+                : `${stockedItemCount} tersedia · ${emptyItemCount} habis`}
+            </span>
+          </div>
+        )}
+
         {filteredProducts.length === 0 ? (
           <div className="stock-empty-state">
             <Package size={36} strokeWidth={1.6} style={{ opacity: 0.65 }} />
             <div style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--ink)' }}>
-              {isViewingArchive ? 'Belum Ada Produk Nonaktif' : 'Produk Tidak Ditemukan'}
+              {isViewingArchive
+                ? 'Belum Ada Produk Nonaktif'
+                : hasClosedPeriod && katalogStockFilter === 'TERSEDIA' && stockedItemCount === 0 && emptyItemCount > 0
+                ? 'Belum Ada Stok Tersisa (0 pcs)'
+                : 'Produk Tidak Ditemukan'}
             </div>
-            <div style={{ fontSize: '12px', color: 'var(--muted)', maxWidth: '240px', lineHeight: 1.4 }}>
+            <div style={{ fontSize: '12px', color: 'var(--muted)', maxWidth: '250px', lineHeight: 1.45 }}>
               {isViewingArchive
                 ? 'Produk yang Anda nonaktifkan akan tersimpan aman di sini dan bisa diaktifkan kembali kapan saja.'
+                : hasClosedPeriod && katalogStockFilter === 'TERSEDIA' && stockedItemCount === 0 && emptyItemCount > 0
+                ? `Semua ${emptyItemCount} produk saat ini bersaldo 0 pcs. Aktifkan "Stok Habis" atau restok barang untuk menampilkannya lagi.`
                 : 'Tidak ada produk yang cocok dengan filter atau pencarian saat ini.'}
             </div>
             <button
@@ -4018,14 +4167,22 @@ function correctionHistoryValue(json: string, targetType: string): string {
               onClick={() => {
                 setActiveSearch('');
                 setActiveCat('Semua');
-                setKatalogStockFilter('SEMUA');
+                setKatalogStockFilter(
+                  hasClosedPeriod && stockedItemCount === 0 && emptyItemCount > 0 && katalogStockFilter === 'TERSEDIA'
+                    ? 'SEMUA'
+                    : defaultCatalogStockFilter
+                );
                 setKatalogSort('default');
                 setStockIntelBucket(null);
                 setKatalogPage(1);
               }}
               style={{ minHeight: '44px', fontSize: '12px', fontWeight: 800, padding: '4px 14px', marginTop: '4px' }}
             >
-              {isViewingArchive ? 'Kembali ke Produk Aktif' : 'Reset Filter'}
+              {isViewingArchive
+                ? 'Kembali ke Produk Aktif'
+                : hasClosedPeriod && katalogStockFilter === 'TERSEDIA' && stockedItemCount === 0 && emptyItemCount > 0
+                ? 'Tampilkan Stok Habis'
+                : 'Reset Filter'}
             </button>
           </div>
         ) : (() => {
@@ -5949,6 +6106,10 @@ function correctionHistoryValue(json: string, targetType: string): string {
               <>
             {/* Compact Toolbar: ExpandableSearch + Badge Filter + Multi-Select */}
             {(() => {
+              const hasClosedPeriod = (docPayload.closedPeriods?.length ?? 0) > 0;
+              const cekEmptyCount = activeCatalogList.filter(
+                (item) => (activeStoreSummary.stockByProduct.get(item.id)?.availableUnits ?? 0) <= 0
+              ).length;
               const stokFilterCount =
                 (stokStatusFilter !== 'SEMUA' ? 1 : 0) +
                 (stokCategory !== 'Semua' ? 1 : 0) +
@@ -5956,50 +6117,91 @@ function correctionHistoryValue(json: string, targetType: string): string {
                 (stockIntelBucket ? 1 : 0);
 
               return (
-                <div className="native-utility-toolbar">
-                  <ExpandableSearch
-                    value={stokSearch}
-                    onChange={(val) => {
-                      setStokSearch(val);
-                      setStokPage(1);
-                    }}
-                    placeholder="Cari barang cek stok..."
-                    ariaLabel="Cari barang stok"
-                  />
-                  <button
-                    type="button"
-                    className={`utility-filter-btn ${stokFilterCount > 0 ? 'active' : ''}`}
-                    aria-pressed={showStokFilterSheet || stokFilterCount > 0}
-                    onClick={() => setShowStokFilterSheet(true)}
-                    aria-label={`Buka filter stok (${stokFilterCount} aktif)`}
-                  >
-                    <SolarFilterIcon size={15} active={stokFilterCount > 0} />
-                    <span>Filter</span>
-                    {stokFilterCount > 0 && (
-                      <span className="utility-filter-badge tabular-nums">{stokFilterCount}</span>
-                    )}
-                  </button>
-                  <button
-                    type="button"
-                    className={`utility-filter-btn ${stokMultiSelect ? 'active' : ''}`}
-                    aria-pressed={stokMultiSelect}
-                    onClick={() => {
-                      setStokMultiSelect((prev) => !prev);
-                      setSelectedStokIds(new Set());
-                    }}
-                    style={{ marginLeft: 'auto' }}
-                  >
-                    {stokMultiSelect ? <CheckSquare size={15} /> : <Square size={15} />}
-                    <span>{stokMultiSelect ? 'Selesai' : 'Pilih'}</span>
-                  </button>
-                </div>
+                <>
+                  <div className="native-utility-toolbar">
+                    <ExpandableSearch
+                      value={stokSearch}
+                      onChange={(val) => {
+                        setStokSearch(val);
+                        setStokPage(1);
+                      }}
+                      placeholder="Cari barang cek stok..."
+                      ariaLabel="Cari barang stok"
+                    />
+                    <button
+                      type="button"
+                      className={`utility-filter-btn ${stokFilterCount > 0 ? 'active' : ''}`}
+                      aria-pressed={showStokFilterSheet || stokFilterCount > 0}
+                      onClick={() => setShowStokFilterSheet(true)}
+                      aria-label={`Buka filter stok (${stokFilterCount} aktif)`}
+                    >
+                      <SolarFilterIcon size={15} active={stokFilterCount > 0} />
+                      <span>Filter</span>
+                      {stokFilterCount > 0 && (
+                        <span className="utility-filter-badge tabular-nums">{stokFilterCount}</span>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      className={`utility-filter-btn ${stokMultiSelect ? 'active' : ''}`}
+                      aria-pressed={stokMultiSelect}
+                      onClick={() => {
+                        setStokMultiSelect((prev) => !prev);
+                        setSelectedStokIds(new Set());
+                      }}
+                      style={{ marginLeft: 'auto' }}
+                    >
+                      {stokMultiSelect ? <CheckSquare size={15} /> : <Square size={15} />}
+                      <span>{stokMultiSelect ? 'Selesai' : 'Pilih'}</span>
+                    </button>
+                  </div>
+
+                  {hasClosedPeriod && cekEmptyCount > 0 && stokStatusFilter !== 'STOK_KOSONG' && (
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '8px',
+                        marginBottom: '12px',
+                        flexWrap: 'wrap',
+                      }}
+                    >
+                      <button
+                        type="button"
+                        className={`utility-filter-btn ${showOutOfStockInCek ? 'active' : ''}`}
+                        aria-pressed={showOutOfStockInCek}
+                        onClick={() => {
+                          setShowOutOfStockInCek((prev) => !prev);
+                          setStokPage(1);
+                        }}
+                        style={{ minHeight: '44px' }}
+                      >
+                        <span>Stok Habis ({cekEmptyCount})</span>
+                        <span style={{ fontSize: '12px', fontWeight: 700, opacity: 0.85 }}>
+                          {showOutOfStockInCek ? 'ON' : 'OFF'}
+                        </span>
+                      </button>
+                      <span className="tabular-nums" style={{ fontSize: '12px', color: 'var(--muted)' }}>
+                        {showOutOfStockInCek
+                          ? `Menampilkan semua ${activeCatalogList.length} barang`
+                          : `Fokus ${activeCatalogList.length - cekEmptyCount} barang berstok`}
+                      </span>
+                    </div>
+                  )}
+                </>
               );
             })()}
 
             {/* Slim 1-Row Audit Strip + Progress Bar */}
             {(() => {
+              const hasClosedPeriod = (docPayload.closedPeriods?.length ?? 0) > 0;
+              const cekVisibleBaseList =
+                hasClosedPeriod && !showOutOfStockInCek && stokStatusFilter !== 'STOK_KOSONG'
+                  ? activeCatalogList.filter((item) => (activeStoreSummary.stockByProduct.get(item.id)?.availableUnits ?? 0) > 0)
+                  : activeCatalogList;
               const draftCount = Object.values(stockCounts).filter(v => v !== null && v !== undefined).length;
-              const totalCount = activeCatalogList.length;
+              const totalCount = cekVisibleBaseList.length;
               const lastDepositTimeMs = Math.max(
                 0,
                 ...(docPayload.deposits || []).map((d) => Date.parse(d.occurredAt) || 0)
@@ -6008,7 +6210,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
                 .filter((m) => m.type === 'CHECK_ADJUSTMENT' && Date.parse(m.occurredAt) > lastDepositTimeMs)
                 .sort((a, b) => Date.parse(b.occurredAt) - Date.parse(a.occurredAt));
               const checkedCycleIds = new Set(cycleCheckMovements.map((m) => m.productId));
-              const doneCount = activeCatalogList.filter((item) => {
+              const doneCount = cekVisibleBaseList.filter((item) => {
                 const hasDraft = stockCounts[item.id] !== null && stockCounts[item.id] !== undefined;
                 return hasDraft || checkedTodayIds.has(item.id) || checkedCycleIds.has(item.id);
               }).length;
@@ -6092,6 +6294,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
 
             {/* Stock List with Collapsible Category Accordions, Pagination, Swipe & Streamlined 2-Row Card */}
             {(() => {
+              const hasClosedPeriod = (docPayload.closedPeriods?.length ?? 0) > 0;
               const filteredCatalog = getFilteredByIntelBucket(activeCatalogList)
                 .filter((item) => {
                   const matchCat = stokCategory === 'Semua' || item.category === stokCategory;
@@ -6100,6 +6303,9 @@ function correctionHistoryValue(json: string, targetType: string): string {
                   const avail = activeStoreSummary.stockByProduct.get(item.id)?.availableUnits ?? 0;
                   const isFilled = stockCounts[item.id] !== null && stockCounts[item.id] !== undefined;
                   const hasStock = hasRecordedStock(item.id);
+                  if (hasClosedPeriod && !showOutOfStockInCek && stokStatusFilter !== 'STOK_KOSONG' && avail <= 0) {
+                    return false;
+                  }
                   const matchStatus =
                     stokStatusFilter === 'SEMUA'
                       ? true
@@ -6121,27 +6327,38 @@ function correctionHistoryValue(json: string, targetType: string): string {
                 });
 
               if (filteredCatalog.length === 0) {
+                const onlyHiddenByEmptyStock =
+                  hasClosedPeriod && !showOutOfStockInCek && stokStatusFilter === 'SEMUA' && !stokSearch.trim() && stokCategory === 'Semua';
                 return (
                   <div className="stock-empty-state">
                     <Search size={42} strokeWidth={1.6} style={{ opacity: 0.65, color: 'var(--brand-tint-text)' }} />
-                    <div style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--ink)' }}>Barang Tidak Ditemukan</div>
-                    <div style={{ fontSize: '12px', color: 'var(--muted)', maxWidth: '240px', lineHeight: 1.4 }}>
-                      Tidak ada barang yang cocok dengan kata kunci atau filter terpilih.
+                    <div style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--ink)' }}>
+                      {onlyHiddenByEmptyStock ? 'Belum Ada Stok Tersisa (0 pcs)' : 'Barang Tidak Ditemukan'}
+                    </div>
+                    <div style={{ fontSize: '12px', color: 'var(--muted)', maxWidth: '250px', lineHeight: 1.45 }}>
+                      {onlyHiddenByEmptyStock
+                        ? 'Semua barang saat ini bersaldo 0 pcs setelah tutup periode. Aktifkan "Stok Habis" atau restok barang.'
+                        : 'Tidak ada barang yang cocok dengan kata kunci atau filter terpilih.'}
                     </div>
                     <button
                       type="button"
                       className="btn btn-paper"
                       onClick={() => {
-                        setStokSearch('');
-                        setStokCategory('Semua');
-                        setStokStatusFilter('SEMUA');
-                        setStokSort('default');
-                        setStockIntelBucket(null);
+                        if (onlyHiddenByEmptyStock) {
+                          setShowOutOfStockInCek(true);
+                        } else {
+                          setStokSearch('');
+                          setStokCategory('Semua');
+                          setStokStatusFilter('SEMUA');
+                          setStokSort('default');
+                          setStockIntelBucket(null);
+                          setShowOutOfStockInCek(false);
+                        }
                         setStokPage(1);
                       }}
                       style={{ minHeight: '44px', fontSize: '12px', fontWeight: 800, padding: '4px 14px', marginTop: '4px' }}
                     >
-                      Reset Filter Pencarian
+                      {onlyHiddenByEmptyStock ? 'Tampilkan Stok Habis' : 'Reset Filter Pencarian'}
                     </button>
                   </div>
                 );
@@ -6830,6 +7047,76 @@ function correctionHistoryValue(json: string, targetType: string): string {
                   </div>
                 )}
 
+                {(() => {
+                  const closedDepositNotice = getLatestClosedPeriodDepositNotice(docPayload);
+                  if (!closedDepositNotice) return null;
+                  return (
+                    <section
+                      aria-label="Status setoran periode sebelumnya"
+                      style={{
+                        marginBottom: '12px',
+                        padding: '12px',
+                        borderRadius: '14px',
+                        border:
+                          closedDepositNotice.varianceStatus === 'SHORTAGE'
+                            ? '1px solid rgba(220, 38, 38, 0.25)'
+                            : closedDepositNotice.varianceStatus === 'SURPLUS'
+                            ? '1px solid rgba(37, 99, 235, 0.22)'
+                            : '1px solid rgba(22, 163, 74, 0.22)',
+                        background:
+                          closedDepositNotice.varianceStatus === 'SHORTAGE'
+                            ? 'var(--red-pale)'
+                            : closedDepositNotice.varianceStatus === 'SURPLUS'
+                            ? 'var(--blue-pale)'
+                            : 'var(--green-pale)',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '4px',
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        <strong style={{ fontSize: '12.5px', color: 'var(--ink)' }}>
+                          Status Setoran Periode Sebelumnya
+                        </strong>
+                        <span
+                          style={{
+                            fontSize: '12px',
+                            fontWeight: 700,
+                            padding: '2px 8px',
+                            borderRadius: '8px',
+                            background: 'var(--paper)',
+                            color:
+                              closedDepositNotice.varianceStatus === 'SHORTAGE'
+                                ? 'var(--red)'
+                                : closedDepositNotice.varianceStatus === 'SURPLUS'
+                                ? 'var(--blue)'
+                                : 'var(--green)',
+                          }}
+                        >
+                          {closedDepositNotice.varianceStatus === 'SHORTAGE'
+                            ? 'Kurang Setor'
+                            : closedDepositNotice.varianceStatus === 'SURPLUS'
+                            ? 'Lebih Setor'
+                            : 'Selesai'}
+                        </span>
+                      </div>
+                      <div className="tabular-nums" style={{ fontSize: '12px', color: 'var(--ink)', lineHeight: 1.45 }}>
+                        Periode <strong>{closedDepositNotice.periodLabel}</strong>:{' '}
+                        {closedDepositNotice.varianceStatus === 'SHORTAGE'
+                          ? `kurang setor ${privacyHidden ? 'Rp ••••••' : `Rp ${new Intl.NumberFormat('id-ID').format(closedDepositNotice.varianceAmount)}`} tetap dicatat (tidak dihapus saat tutup periode).`
+                          : closedDepositNotice.varianceStatus === 'SURPLUS'
+                          ? `lebih setor ${privacyHidden ? 'Rp ••••••' : `+Rp ${new Intl.NumberFormat('id-ID').format(closedDepositNotice.varianceAmount)}`}.`
+                          : 'setoran lunas sesuai target.'}
+                      </div>
+                      {closedDepositNotice.varianceNote && (
+                        <div style={{ fontSize: '12px', color: 'var(--muted)', lineHeight: 1.4 }}>
+                          Catatan selisih: {closedDepositNotice.varianceNote}
+                        </div>
+                      )}
+                    </section>
+                  );
+                })()}
+
                 {/* TIER 1: THEME-NATIVE LUXURY HERO SETTLEMENT CARD */}
                 <section className="setoran-hero-sheet" aria-label="Target uang siap setoran">
                   <div className="setoran-hero-top">
@@ -7456,6 +7743,18 @@ function correctionHistoryValue(json: string, targetType: string): string {
               onOpenExport={() => setExportSheetMode('laporan')}
               setDetailModal={setDetailModal}
               executeSaveTransaction={executeSaveTransaction}
+              onPeriodClosed={() => {
+                hasInitializedPostCloseFilterRef.current = true;
+                setKatalogStockFilter('TERSEDIA');
+                setShowOutOfStockInCek(false);
+                setKatalogPage(1);
+                setStokPage(1);
+              }}
+              onNavigateToStockCheck={() => {
+                setStokTab('CEK');
+                setStokStatusFilter('PERLU_DICEK');
+                navigateToScreen('stok');
+              }}
             />
           </Suspense>
         )}
@@ -8578,6 +8877,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
                   onOpenChange={setShowCatatSheet}
                   initialMode={catatSheetMode}
                   catalog={activeCatalogList}
+                  closedPeriods={docPayload.closedPeriods}
                   canMutate={serverDataLoaded && syncStatus.isOnline}
                   isSyncing={syncStatus.isSyncing}
                   onSaveQuickPurchase={handleQuickCatatPurchase}

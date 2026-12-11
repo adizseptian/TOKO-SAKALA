@@ -14,6 +14,7 @@ const PackTypePickerSheet = lazy(() =>
 
 export function FilterModals({
   currentScreen,
+  docPayload,
   catalogList,
   inactiveCatalogList,
   setStockIntelBucket,
@@ -101,7 +102,7 @@ export function FilterModals({
           onReset={() => {
             if (currentScreen === 'barang') setBarangCategory('Semua');
             else setStokCategory('Semua');
-            setKatalogStockFilter('SEMUA');
+            setKatalogStockFilter((docPayload.closedPeriods?.length ?? 0) > 0 ? 'TERSEDIA' : 'SEMUA');
             setKatalogSort('default');
             setStockIntelBucket(null);
           }}

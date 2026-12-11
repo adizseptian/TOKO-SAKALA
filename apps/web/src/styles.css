@@ -16823,8 +16823,754 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   }
 }
 
+/* ============================================================================
+   LAPORAN & PERIOD SUITE (2026 EDITORIAL LUXURY BENTO)
+   Minimalist, zero backdrop-blur, >=44px touch targets, high contrast.
+   ============================================================================ */
+.laporan-top-panel {
+  background: var(--paper);
+  border: 1px solid var(--rim-light);
+  border-radius: 22px;
+  padding: 12px;
+  box-shadow: var(--bento-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
 
+.laporan-head-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
 
+.laporan-head-title-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
 
+.laporan-guide-inline-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--rim-light);
+  background: var(--surface-subtle);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
 
+.laporan-guide-inline-btn:hover {
+  background: var(--surface-inset);
+}
 
+.period-suite {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.period-bento-card {
+  background: var(--paper);
+  border: 1px solid var(--rim-light);
+  border-radius: 24px;
+  padding: 18px;
+  box-shadow: var(--bento-shadow);
+  color: var(--ink);
+}
+
+.period-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.period-card-title {
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+
+.period-card-sub {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 4px 0 0;
+  line-height: 1.45;
+}
+
+.period-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 10px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+
+.period-status-pill.ready {
+  background: var(--green-pale);
+  color: var(--green);
+  border-color: rgba(4, 120, 87, 0.24);
+}
+
+.period-status-pill.warning {
+  background: var(--amber-pale);
+  color: var(--amber);
+  border-color: rgba(180, 83, 9, 0.24);
+}
+
+.period-status-pill.danger {
+  background: var(--red-pale);
+  color: var(--red);
+  border-color: rgba(220, 38, 38, 0.24);
+}
+
+.period-chip-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.period-quick-chip {
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--rim-light);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.period-quick-chip.active {
+  background: var(--brand-tint);
+  color: var(--brand-tint-text);
+  border-color: var(--soft-active-border);
+}
+
+.period-optional-box {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--canvas);
+  border: 1px solid var(--border-hairline);
+}
+
+.period-snapshot-block {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-hairline);
+}
+
+.period-metric-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.period-metric-tile {
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--canvas);
+  border: 1px solid var(--border-hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.period-metric-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.period-metric-val {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.period-metric-val.green { color: var(--green); }
+.period-metric-val.red { color: var(--red); }
+.period-metric-val.blue { color: var(--blue); }
+.period-metric-val.amber { color: var(--amber); }
+
+.period-metric-hint {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.period-details-toggle {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 10px;
+  background: transparent;
+  border: 1px dashed var(--rim-light);
+  border-radius: 12px;
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+}
+
+.period-details-panel {
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--canvas);
+  border: 1px solid var(--border-hairline);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+  font-size: 12px;
+}
+
+.period-inline-alert {
+  font-size: 12px;
+  font-weight: 600;
+  margin: 10px 0 0;
+  line-height: 1.45;
+}
+
+.period-inline-alert.danger { color: var(--red); }
+.period-inline-alert.muted { color: var(--muted); }
+
+.period-blocker-card {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--amber-pale);
+  border: 1px solid rgba(180, 83, 9, 0.25);
+  color: var(--ink);
+  display: grid;
+  gap: 10px;
+  font-size: 12px;
+}
+
+.period-blocker-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--amber);
+  font-size: 13px;
+}
+
+.period-blocker-list {
+  display: grid;
+  gap: 6px;
+}
+
+.period-blocker-sub {
+  font-size: 12px;
+  color: var(--ink);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.period-blocker-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: var(--paper);
+  border: 1px solid var(--border-hairline);
+}
+
+.period-blocker-name {
+  font-size: 12px;
+  font-weight: 600;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.period-blocker-more {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.period-mini-action {
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--rim-light);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.period-blocker-cta {
+  width: 100%;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.period-action-hub {
+  background: var(--paper);
+  border: 1px solid var(--rim-light);
+  border-radius: 24px;
+  box-shadow: var(--bento-shadow);
+  overflow: hidden;
+}
+
+.period-hub-row {
+  width: 100%;
+  min-height: 64px;
+  padding: 14px 16px;
+  border: none;
+  border-bottom: 1px solid var(--border-hairline);
+  background: transparent;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  cursor: pointer;
+  color: var(--ink);
+}
+
+.period-hub-row:last-child {
+  border-bottom: none;
+}
+
+.period-hub-row:hover {
+  background: var(--surface-subtle);
+}
+
+.period-hub-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.period-hub-icon.tone-neutral {
+  background: var(--surface-subtle);
+  color: var(--ink);
+  border: 1px solid var(--rim-light);
+}
+
+.period-hub-icon.tone-brand {
+  background: var(--brand-tint);
+  color: var(--brand-tint-text);
+  border: 1px solid var(--soft-active-border);
+}
+
+.period-hub-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.period-hub-copy strong {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.period-hub-copy span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.period-hub-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--brand-tint-text);
+  flex-shrink: 0;
+}
+
+.period-closed-item {
+  border: 1px solid var(--border-hairline);
+  border-radius: 14px;
+  background: var(--canvas);
+  padding: 10px 12px;
+  font-size: 12px;
+}
+
+.period-closed-trigger {
+  width: 100%;
+  min-height: 44px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: var(--ink);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+}
+
+.period-closed-details {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-hairline);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 12px;
+}
+
+/* Clickable Context Templates (App-wide) */
+.template-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.template-chip-btn {
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--rim-light);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.template-chip-btn:hover {
+  background: var(--surface-inset);
+}
+
+.template-chip-btn.active {
+  background: var(--brand-tint);
+  color: var(--brand-tint-text);
+  border-color: var(--soft-active-border);
+  font-weight: 700;
+}
+
+/* Consolidated Archive Drawer */
+.archive-filter-stack {
+  display: grid;
+  gap: 10px;
+}
+
+.archive-search-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 14px;
+  border: 1px solid var(--rim-light);
+  background: var(--surface-subtle);
+  color: var(--muted);
+}
+
+.archive-search-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+.archive-filter-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.archive-select-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 6px 2px;
+}
+
+.archive-empty-box {
+  padding: 20px 14px;
+  border-radius: 16px;
+  border: 1px dashed var(--rim-light);
+  background: var(--canvas);
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.archive-group-list {
+  display: grid;
+  gap: 10px;
+}
+
+.archive-group-card {
+  border-radius: 16px;
+  border: 1px solid var(--border-hairline);
+  background: var(--canvas);
+  padding: 12px;
+  display: grid;
+  gap: 8px;
+}
+
+.archive-group-card.selected {
+  border-color: var(--soft-active-border);
+  background: var(--paper);
+}
+
+.archive-group-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.archive-check-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  border: 1.5px solid var(--rim-light);
+  background: var(--paper);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.archive-check-btn.checked,
+.archive-check-btn.mixed {
+  background: var(--brand-primary);
+  border-color: var(--brand-primary);
+}
+
+.archive-group-body {
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+  display: grid;
+  gap: 4px;
+}
+
+.archive-group-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.archive-cat-badge {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  color: var(--ink);
+}
+
+.archive-cat-badge.sale {
+  background: var(--green-pale);
+  color: var(--green);
+}
+
+.archive-state-tag {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.archive-state-tag.deleted { color: var(--red); }
+.archive-state-tag.restored { color: var(--green); }
+
+.archive-group-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.archive-group-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.archive-group-amount {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.archive-group-sub {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--brand-tint-text);
+}
+
+.archive-group-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.archive-group-expand-bar {
+  border-top: 1px solid var(--border-hairline);
+  padding-top: 6px;
+}
+
+.archive-expand-btn {
+  width: 100%;
+  min-height: 44px;
+  background: transparent;
+  border: none;
+  padding: 0 4px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.archive-member-list {
+  display: grid;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.archive-member-row {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border-hairline);
+  background: var(--paper);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  font-size: 12px;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.archive-member-row.checked {
+  border-color: var(--soft-active-border);
+}
+
+.archive-mini-check {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  border: 1.5px solid var(--rim-light);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: #ffffff;
+}
+
+.archive-mini-check.checked {
+  background: var(--brand-primary);
+  border-color: var(--brand-primary);
+}
+
+.archive-member-label {
+  flex: 1;
+  min-width: 0;
+}
+
+.archive-member-val {
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.archive-action-footer {
+  display: grid;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-hairline);
+}
+
+.archive-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.archive-selection-hint {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-subtle);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+[data-theme="obsidian"] .laporan-top-panel,
+[data-theme="obsidian"] .period-bento-card,
+[data-theme="obsidian"] .period-action-hub,
+[data-theme="dark"] .laporan-top-panel,
+[data-theme="dark"] .period-bento-card,
+[data-theme="dark"] .period-action-hub {
+  background: var(--paper);
+}

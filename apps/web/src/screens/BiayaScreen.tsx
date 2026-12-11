@@ -200,6 +200,25 @@ export function BiayaScreen({
           {/* Entry Form */}
           <ScrollReveal yOffset={10}>
           <div className="form-card" style={{ padding: '16px' }}>
+            <div style={{ marginBottom: '12px' }}>
+              <span className="field-label" style={{ display: 'block', marginBottom: '6px', fontWeight: 800 }}>
+                Pilih Cepat
+              </span>
+              <div className="template-chip-row" style={{ marginBottom: 0 }}>
+                {['Kantong Plastik', 'Listrik / Token', 'Gas Elpiji', 'Parkir / Kurir', 'Kebersihan'].map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    className={`template-chip-btn ${expenseName === preset ? 'active' : ''}`}
+                    aria-pressed={expenseName === preset}
+                    onClick={() => setExpenseName(preset)}
+                  >
+                    {preset}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <div className="field-group" style={{ marginBottom: '12px' }}>
               <label htmlFor="b-name" className="field-label" style={{ fontWeight: 800 }}>Nama Pengeluaran</label>
               <input
@@ -215,6 +234,23 @@ export function BiayaScreen({
 
             <div className="field-group" style={{ marginBottom: '14px' }}>
               <label htmlFor="b-cost" className="field-label" style={{ fontWeight: 800 }}>Nominal (Rp)</label>
+              <div className="template-chip-row">
+                {[5000, 10000, 20000, 50000].map((amt) => {
+                  const formatted = formatRupiahInput(String(amt));
+                  const active = parseRupiahInput(expenseAmountStr) === amt;
+                  return (
+                    <button
+                      key={amt}
+                      type="button"
+                      className={`template-chip-btn tabular-nums ${active ? 'active' : ''}`}
+                      aria-pressed={active}
+                      onClick={() => setExpenseAmountStr(formatted)}
+                    >
+                      Rp {new Intl.NumberFormat('id-ID').format(amt)}
+                    </button>
+                  );
+                })}
+              </div>
               <CurrencyInput
                 id="b-cost"
                 value={expenseAmountStr.replace(/\D/g, '')}
@@ -354,7 +390,7 @@ export function BiayaScreen({
                 Pilih Cepat
               </span>
               <div className="quick-chips-row">
-                {['Jasa seduh mie', 'Titip jual', 'Komisi'].map((preset) => (
+                {['Jasa seduh mie', 'Titip jual', 'Kardus / Kemasan', 'Komisi'].map((preset) => (
                   <button
                     key={preset}
                     type="button"
@@ -381,7 +417,7 @@ export function BiayaScreen({
               />
             </div>
 
-            <div className="form-row-pair" style={{ marginBottom: '12px' }}>
+            <div className="form-row-pair" style={{ marginBottom: '10px' }}>
               <div className="field-group">
                 <label className="field-label" htmlFor="inc-nominal" style={{ fontWeight: 800 }}>Nominal (Rp / kali)</label>
                 <CurrencyInput
@@ -408,6 +444,34 @@ export function BiayaScreen({
                   onFocus={(e) => e.target.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' })}
                 />
               </div>
+            </div>
+
+            <div className="template-chip-row" style={{ marginBottom: '12px' }}>
+              {[2000, 5000, 10000, 20000].map((amt) => {
+                const active = parseRupiahInput(otherIncomeNominalStr) === amt;
+                return (
+                  <button
+                    key={amt}
+                    type="button"
+                    className={`template-chip-btn tabular-nums ${active ? 'active' : ''}`}
+                    aria-pressed={active}
+                    onClick={() => setOtherIncomeNominalStr(formatRupiahInput(String(amt)))}
+                  >
+                    Rp {new Intl.NumberFormat('id-ID').format(amt)}
+                  </button>
+                );
+              })}
+              {[1, 2, 5].map((q) => (
+                <button
+                  key={`qty-${q}`}
+                  type="button"
+                  className={`template-chip-btn tabular-nums ${otherIncomeQty === q ? 'active' : ''}`}
+                  aria-pressed={otherIncomeQty === q}
+                  onClick={() => setOtherIncomeQty(q)}
+                >
+                  {q}×
+                </button>
+              ))}
             </div>
 
             {draftIncomeTotal > 0 && (

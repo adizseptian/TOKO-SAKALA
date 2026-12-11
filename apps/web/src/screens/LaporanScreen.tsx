@@ -1,6 +1,5 @@
 import { lazy, Suspense, type Dispatch, type SetStateAction } from 'react';
 import {
-  ArrowRight,
   Calendar,
   ChevronLeft,
   ChevronRight,
@@ -12,7 +11,7 @@ import {
 } from 'lucide-react';
 import type { ApiEvent } from '@/api/client';
 import type { DateRangePeriodSummary, StoreFinancialSummary } from '@/engine/v1/engineBridge';
-import type { TokoSakalaPayload } from '@/storage';
+import type { ClosedPeriodRecord, TokoSakalaPayload } from '@/storage';
 import { MoneyDisplay } from '@/components/ui/MoneyDisplay';
 import { ScrollReveal } from '@/components/ui/ScrollMotion';
 import {
@@ -55,6 +54,8 @@ export interface LaporanScreenProps {
     successTitle: string,
     options?: { skipToast?: boolean }
   ) => Promise<boolean>;
+  onPeriodClosed?: (closedPeriod: ClosedPeriodRecord) => void;
+  onNavigateToStockCheck?: () => void;
 }
 
 export function LaporanScreen({
@@ -80,6 +81,8 @@ export function LaporanScreen({
   onOpenExport,
   setDetailModal,
   executeSaveTransaction,
+  onPeriodClosed,
+  onNavigateToStockCheck,
 }: LaporanScreenProps) {
   return (
     <div className="screen-reveal" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
@@ -105,8 +108,8 @@ export function LaporanScreen({
 
       {laporanTab === 'RINGKASAN' ? (
         <>
-          {/* Kapsul Periode Analisis & Tab Hari / Minggu / Bulan / Tahun */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+          {/* Unified Period & Scale Panel */}
+          <div className="laporan-top-panel">
             <div className="laporan-period-capsule" role="group" aria-label="Navigasi periode laporan">
               <button
                 type="button"
@@ -114,7 +117,7 @@ export function LaporanScreen({
                 aria-label="Periode sebelumnya"
                 onClick={() => setRingkasanAnchorDate(computeSteppedAnchorDate(-1))}
               >
-                <ChevronLeft size={18} aria-hidden="true" />
+                <ChevronLeft size={18} strokeWidth={1.75} aria-hidden="true" />
               </button>
               <button
                 type="button"
@@ -122,7 +125,7 @@ export function LaporanScreen({
                 onClick={() => setShowRingkasanDatePicker(true)}
                 aria-label="Pilih tanggal acuan ringkasan"
               >
-                <Calendar size={15} color="var(--brand-tint-text)" aria-hidden="true" />
+                <Calendar size={15} strokeWidth={1.75} color="var(--brand-tint-text)" aria-hidden="true" />
                 <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {laporanPeriodCapsuleLabel}
                 </span>
@@ -134,7 +137,7 @@ export function LaporanScreen({
                 disabled={!canStepForwardAnchorDate}
                 onClick={() => setRingkasanAnchorDate(computeSteppedAnchorDate(1))}
               >
-                <ChevronRight size={18} aria-hidden="true" />
+                <ChevronRight size={18} strokeWidth={1.75} aria-hidden="true" />
               </button>
             </div>
 
@@ -168,8 +171,29 @@ export function LaporanScreen({
             </Suspense>
           </ScrollReveal>
 
-          <div className="laporan-laba-head">
-            <h2 className="laporan-laba-title">Laba rugi</h2>
+          <div className="laporan-head-bar">
+            <div className="laporan-head-title-group">
+              <h2 className="laporan-laba-title">Laba rugi</h2>
+              <button
+                type="button"
+                className="laporan-guide-inline-btn"
+                onClick={() => setDetailModal({
+                  title: 'Cara Baca Angka Laporan',
+                  formula: 'Pemisahan penjualan harian, setoran mitra, dan catatan modal opsional',
+                  rows: [
+                    { label: 'Omzet bersih', value: 'Penjualan riil − diskon promosi' },
+                    { label: 'Saldo Akhir Toko', value: 'Omzet bersih − biaya + pemasukan lain' },
+                    { label: 'Target Setoran', value: 'Omzet bersih − biaya laci + pemasukan lain' },
+                    { label: 'Uang Kas di Tangan', value: 'Setoran mitra − belanja kas − prive' },
+                    { label: 'Catatan Modal (Opsional)', value: 'Info pemilik saja · bukan potongan setoran' },
+                  ],
+                  note: 'Modal barang tidak pernah digabungkan ke hitungan setoran mitra ke pemilik.',
+                })}
+              >
+                <Info size={14} strokeWidth={1.75} color="var(--brand-tint-text)" aria-hidden="true" />
+                <span>Panduan</span>
+              </button>
+            </div>
             <div className="laporan-head-actions">
               {onOpenExport && (
                 <button
@@ -178,7 +202,7 @@ export function LaporanScreen({
                   onClick={onOpenExport}
                   aria-label="Ekspor laporan PDF atau Excel"
                 >
-                  <FileDown size={15} aria-hidden="true" />
+                  <FileDown size={15} strokeWidth={1.75} aria-hidden="true" />
                   <span>PDF / Excel</span>
                 </button>
               )}
@@ -187,7 +211,7 @@ export function LaporanScreen({
                 className="laporan-bagikan-btn"
                 onClick={handleShareReport}
               >
-                <Share2 size={15} aria-hidden="true" />
+                <Share2 size={15} strokeWidth={1.75} aria-hidden="true" />
                 <span>Bagikan</span>
               </button>
             </div>
@@ -217,11 +241,11 @@ export function LaporanScreen({
             >
               <div className="laporan-hero-top">
                 <span className="laporan-hero-label" style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                  <TrendingUp size={13} color="var(--green)" />
+                  <TrendingUp size={13} strokeWidth={1.75} color="var(--green)" />
                   <span>Saldo Akhir Toko</span>
                 </span>
                 <span className={`laporan-hero-badge ${laporanAsOfEngine.certainty === 'PASTI' ? 'success' : 'warning'}`}>
-                  {laporanAsOfEngine.certainty === 'PASTI' ? 'Pasti' : 'Perlu diperiksa'}
+                  {laporanAsOfEngine.certainty === 'PASTI' ? 'Pasti' : 'Perlu cek'}
                 </span>
               </div>
               <div className={`laporan-hero-val ${ringkasanData.untungBersih.min >= 0 ? 'green' : ''}`}>
@@ -266,7 +290,7 @@ export function LaporanScreen({
             >
               <div className="laporan-hero-top">
                 <span className="laporan-hero-label" style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                  <Wallet size={13} color="var(--blue)" />
+                  <Wallet size={13} strokeWidth={1.75} color="var(--blue)" />
                   <span>Uang Kas di Tangan</span>
                 </span>
                 <span className="laporan-hero-badge">
@@ -298,27 +322,6 @@ export function LaporanScreen({
             </div>
           </div>
           </ScrollReveal>
-
-          <button
-            type="button"
-            className="laporan-guide-chip"
-            onClick={() => setDetailModal({
-              title: 'Cara Baca Angka Laporan',
-              formula: 'Pemisahan penjualan harian, setoran mitra, dan catatan modal opsional',
-              rows: [
-                { label: 'Omzet bersih', value: 'Penjualan riil − diskon promosi' },
-                { label: 'Saldo Akhir Toko', value: 'Omzet bersih − biaya + pemasukan lain' },
-                { label: 'Target Setoran', value: 'Omzet bersih − biaya laci + pemasukan lain' },
-                { label: 'Uang di tangan', value: 'Setoran mitra − belanja kas − prive' },
-                { label: 'Catatan Modal (Opsional)', value: 'Info pemilik saja · bukan potongan setoran' },
-              ],
-              note: 'Modal barang tidak pernah digabungkan ke hitungan setoran mitra ke pemilik.',
-            })}
-          >
-            <Info size={14} color="var(--brand-tint-text)" aria-hidden="true" />
-            <span>Cara baca angka laporan</span>
-            <ArrowRight size={13} color="var(--muted)" aria-hidden="true" />
-          </button>
 
           {/* SLAB 1: Penjualan & Saldo Akhir Toko */}
           <ScrollReveal yOffset={12}>
@@ -639,23 +642,23 @@ export function LaporanScreen({
               </div>
             </button>
 
-            {/* Uang di Tangan Row */}
+            {/* Uang Kas di Tangan Row */}
             <button
               type="button"
               className="laporan-row-btn highlight-row"
               onClick={() => setDetailModal({
-                title: 'Uang di Tangan',
+                title: 'Uang Kas di Tangan',
                 formula: 'Setoran diterima − Belanja dari setoran − Pengambilan pribadi',
                 rows: [
                   { label: 'Setoran diterima', value: `+Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.depositsTotal)}` },
                   { label: 'Belanja dari setoran', value: `-Rp ${new Intl.NumberFormat('id-ID').format(laporanAsOfEngine.purchasesFromSetoran)}`, isNegative: true },
                   { label: 'Pengambilan pribadi', value: `-Rp ${new Intl.NumberFormat('id-ID').format(laporanAsOfEngine.ownerWithdrawalsTotal)}`, isNegative: true },
-                  { label: 'Uang di tangan', value: laporanAsOfEngine.isCashInHandCalculable ? `Rp ${new Intl.NumberFormat('id-ID').format(laporanAsOfEngine.cashInHand)}` : 'Belum bisa dihitung', isHighlight: true },
+                  { label: 'Uang Kas di Tangan', value: laporanAsOfEngine.isCashInHandCalculable ? `Rp ${new Intl.NumberFormat('id-ID').format(laporanAsOfEngine.cashInHand)}` : 'Belum bisa dihitung', isHighlight: true },
                 ],
                 note: laporanAsOfEngine.isCashInHandCalculable ? undefined : 'Belum ada setoran kas yang diterima dari mitra.',
               })}
             >
-              <span className="laporan-row-name bold" style={{ fontSize: '13px' }}>Uang di Tangan Pemilik</span>
+              <span className="laporan-row-name bold" style={{ fontSize: '13px' }}>Uang Kas di Tangan</span>
               <div className="laporan-row-value-group">
                 <strong className="laporan-row-num" style={{ fontSize: '13.5px' }}>
                   {laporanAsOfEngine.isCashInHandCalculable ? (
@@ -812,7 +815,7 @@ export function LaporanScreen({
               <h3 className="laporan-group-title">4. Catatan Modal &amp; Keuntungan Pemilik</h3>
               <span className="laporan-group-tag">Opsional</span>
             </div>
-            <p style={{ margin: '0 0 8px 0', fontSize: '12px', color: 'var(--muted)', lineHeight: 1.45 }}>
+            <p style={{ margin: '10px 18px 4px', fontSize: '12px', color: 'var(--muted)', lineHeight: 1.45 }}>
               Pelengkap untuk info keuntungan pemilik saja. Tidak memengaruhi transaksi harian maupun target setoran mitra.
             </p>
             <button
@@ -865,6 +868,8 @@ export function LaporanScreen({
               catalog={catalogList}
               serverDataLoaded={serverDataLoaded}
               onSave={executeSaveTransaction}
+              onPeriodClosed={onPeriodClosed}
+              onNavigateToStockCheck={onNavigateToStockCheck}
             />
           </Suspense>
         </ScrollReveal>

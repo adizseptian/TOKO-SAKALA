@@ -3,10 +3,12 @@ import { ResponsiveSheet } from '@/components/ResponsiveSheet';
 import { InteractiveSaveIcon } from '@/components/icons/SolarIcons';
 import { CurrencyInput } from '@/components/micro/CurrencyInput';
 import { toLocalDateKey, yesterdayLocalDateKey, parseLocalDateKey, localDateKeyToIso } from '@/utils/localDate';
+import { assertTransactionDateAllowed } from '@/domain/period-close';
 import { formatRupiahInput, parseRupiahInput } from '../appShared';
 import type { AppModalsProps } from './modalTypes';
 
 export function DepositAndDateModals({
+  docPayload,
   storeSummary,
   currentPeriodData,
   serverDataLoaded,
@@ -155,6 +157,11 @@ export function DepositAndDateModals({
               const parsed = customDateInput ? parseLocalDateKey(customDateInput) : null;
               const iso = customDateInput ? localDateKeyToIso(customDateInput) : null;
               if (parsed && iso) {
+                const check = assertTransactionDateAllowed(docPayload.closedPeriods, iso, 'Tanggal setoran');
+                if (!check.ok) {
+                  showToast(check.message);
+                  return;
+                }
                 const isToday = customDateInput === toLocalDateKey();
                 setSelectedDateTab(isToday ? 'HARI_INI' : customDateInput === yesterdayLocalDateKey() ? 'KEMARIN' : 'PILIH_TANGGAL');
                 const formatted = new Intl.DateTimeFormat('id-ID', {
@@ -258,7 +265,13 @@ export function DepositAndDateModals({
             className="btn btn-primary"
             onClick={() => {
               const parsed = customPurchaseDateInput ? parseLocalDateKey(customPurchaseDateInput) : null;
-              if (parsed) {
+              const iso = customPurchaseDateInput ? localDateKeyToIso(customPurchaseDateInput) : null;
+              if (parsed && iso) {
+                const check = assertTransactionDateAllowed(docPayload.closedPeriods, iso, 'Tanggal nota belanja');
+                if (!check.ok) {
+                  showToast(check.message);
+                  return;
+                }
                 const todayKey = toLocalDateKey();
                 const yestKey = yesterdayLocalDateKey();
                 setPurchaseDateTab(
