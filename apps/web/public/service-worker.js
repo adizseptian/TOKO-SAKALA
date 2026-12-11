@@ -1,16 +1,16 @@
-const CACHE_NAME = "toko-sakala-shell-v11";
+const CACHE_NAME = "toko-sakala-shell-v12";
 const APP_SHELL = [
   "/",
-  "/favicon.ico",
-  "/manifest.webmanifest",
+  "/favicon.ico?v=2",
+  "/favicon-16x16.png?v=2",
+  "/favicon-32x32.png?v=2",
+  "/apple-touch-icon.png?v=2",
+  "/android-chrome-192x192.png?v=2",
+  "/android-chrome-512x512.png?v=2",
+  "/icon-maskable-512x512.png?v=2",
+  "/manifest.webmanifest?v=2",
   "/manifest.json",
-  "/icons/toko-sakala.svg",
-  "/icons/toko-sakala-logo.svg",
-  "/icons/favicon-32x32.png",
-  "/icons/pwa-192x192.png",
-  "/icons/pwa-512x512.png",
-  "/icons/pwa-maskable-512x512.png",
-  "/icons/apple-touch-icon.png",
+  "/site.webmanifest",
 ];
 
 self.addEventListener("install", (event) => {
@@ -60,7 +60,14 @@ self.addEventListener("fetch", (event) => {
   }
 
   const isHashedBuildAsset = url.pathname.startsWith("/assets/");
-  const isStaticIcon = url.pathname.startsWith("/icons/") || url.pathname === "/favicon.ico";
+  const isStaticIcon =
+    url.pathname === "/favicon.ico" ||
+    url.pathname === "/favicon-16x16.png" ||
+    url.pathname === "/favicon-32x32.png" ||
+    url.pathname === "/apple-touch-icon.png" ||
+    url.pathname === "/android-chrome-192x192.png" ||
+    url.pathname === "/android-chrome-512x512.png" ||
+    url.pathname === "/icon-maskable-512x512.png";
 
   if (isHashedBuildAsset || isStaticIcon) {
     event.respondWith(

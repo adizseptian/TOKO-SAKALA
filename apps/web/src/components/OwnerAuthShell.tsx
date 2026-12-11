@@ -2,8 +2,6 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEven
 import { ApiError, checkOwnerSessionStatus, createOwnerSession } from '@/api/authClient';
 import { AppSplashScreen } from '@/components/ui/AppSplashScreen';
 import { SakalaBrandLogo } from '@/components/ui/SakalaBrandLogo';
-import type { BentoThemeId } from '@/components/ui/ThemeSelectorPanel';
-import { applyThemeFavicon } from '@/utils/themeFavicon';
 
 const LazyAuthenticatedApp = lazy(() => import('../App'));
 
@@ -37,11 +35,6 @@ function AuthTransitionFallback({ theme }: { theme: string }) {
 
 export function OwnerAuthShell() {
   const [theme] = useState<string>(readSavedTheme);
-  useEffect(() => {
-    const resolvedTheme: BentoThemeId =
-      theme === 'gold' || theme === 'amethyst' || theme === 'obsidian' ? theme : 'emerald';
-    applyThemeFavicon(resolvedTheme);
-  }, [theme]);
   const [splashDone, setSplashDone] = useState(false);
   const [sessionChecked, setSessionChecked] = useState(false);
   const [authenticated, setAuthenticated] = useState(false);

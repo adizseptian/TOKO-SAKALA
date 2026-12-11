@@ -53,7 +53,6 @@ import {
 import type { BentoThemeId } from '@/components/ui/ThemeSelectorPanel';
 import { FloatingDock, type PrimaryDockTab } from '@/components/ui/FloatingDock';
 import { SakalaBrandLogo, SakalaMonogramMark } from '@/components/ui/SakalaBrandLogo';
-import { applyThemeFavicon } from '@/utils/themeFavicon';
 import type { CatatSheetMode } from '@/components/ui/CatatBottomSheet';
 import type { DepositReceiptData } from '@/components/ui/DepositReceiptSheet';
 import {
@@ -358,7 +357,6 @@ function AppInner({
         };
         themeMeta.setAttribute('content', metaColors[theme]);
       }
-      applyThemeFavicon(theme);
     }
   }, [theme]);
 
