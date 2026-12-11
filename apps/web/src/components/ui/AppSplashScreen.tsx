@@ -7,9 +7,9 @@ export interface AppSplashScreenProps {
   onFinished?: () => void;
 }
 
-const MIN_SPLASH_MS = 820;
-const FADE_OUT_MS = 300;
-const REDUCED_MOTION_MS = 320;
+const MIN_SPLASH_MS = 1650;
+const FADE_OUT_MS = 340;
+const REDUCED_MOTION_MS = 480;
 
 export function AppSplashScreen({ theme, sessionReady, onFinished }: AppSplashScreenProps) {
   const uid = useId().replace(/:/g, '');

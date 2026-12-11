@@ -8,8 +8,8 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="TOKO SAKALA" />
-    <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" type="image/svg+xml" href="/icons/toko-sakala.svg" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32x32.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="/icons/pwa-192x192.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
@@ -26,6 +26,9 @@
         if (t === 'dark') t = 'obsidian';
         if (t === 'emerald' || t === 'gold' || t === 'amethyst' || t === 'obsidian') {
           document.documentElement.setAttribute('data-theme', t);
+          var mc = { emerald: '#064E3B', gold: '#8C5C0E', amethyst: '#5630F0', obsidian: '#0B0F17' };
+          var tm = document.querySelector('meta[name="theme-color"]');
+          if (tm && mc[t]) tm.setAttribute('content', mc[t]);
         }
       } catch (e) {}
     </script>

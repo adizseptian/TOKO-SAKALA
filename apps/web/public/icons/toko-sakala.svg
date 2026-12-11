@@ -1,26 +1,50 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
   <defs>
-    <radialGradient id="tsSheen" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(36 28) rotate(45) scale(88)">
-      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.14" />
-      <stop offset="65%" stop-color="#FFFFFF" stop-opacity="0.02" />
-      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
-    </radialGradient>
+    <linearGradient id="ts-bag-grad" x1="16" y1="28" x2="104" y2="114" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#08634B" />
+      <stop offset="100%" stop-color="#04392B" />
+    </linearGradient>
   </defs>
-  <circle cx="60" cy="60" r="56" fill="#064E3B" />
-  <circle cx="60" cy="60" r="56" fill="url(#tsSheen)" />
-  <circle cx="60" cy="60" r="50" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="1.4" />
-  <path d="M 27 25 A 48 48 0 0 1 93 25" stroke="#FFFFFF" stroke-opacity="0.34" stroke-width="1.75" stroke-linecap="round" />
+  <!-- Marketplace Shopping Bag Handle -->
   <path
-    d="M27.5 32.5H56.5C58.4 32.5 60 34.1 60 36V38.2C60 40.1 58.4 41.7 56.5 41.7H47.6V73.5C47.6 75.4 46 77 44.1 77H40.9C39 77 37.4 75.4 37.4 73.5V41.7H27.5C25.6 41.7 24 40.1 24 38.2V36C24 34.1 25.6 32.5 27.5 32.5Z"
+    d="M41 35V22.5C41 13.4 49.2 8 60 8C70.8 8 79 13.4 79 22.5V35"
+    stroke="#D99B26"
+    stroke-width="9.5"
+    stroke-linecap="round"
+  />
+  <!-- Marketplace Shopping Bag Body -->
+  <rect x="13" y="28" width="94" height="84" rx="22" fill="url(#ts-bag-grad)" />
+  <rect
+    x="14.2"
+    y="29.2"
+    width="91.6"
+    height="81.6"
+    rx="20.8"
+    stroke="#34D399"
+    stroke-opacity="0.32"
+    stroke-width="2.4"
+  />
+  <!-- Bag Handle Eyelets -->
+  <circle cx="41" cy="38.5" r="3.6" fill="#FDE68A" fill-opacity="0.94" />
+  <circle cx="79" cy="38.5" r="3.6" fill="#FDE68A" fill-opacity="0.94" />
+  <!-- Bold Marketplace Geometric Wordmark: T -->
+  <path
+    d="M25.5 48H55.5C57.4 48 59 49.6 59 51.5V54.8C59 56.7 57.4 58.3 55.5 58.3H46.8V87.5C46.8 89.4 45.2 91 43.3 91H37.7C35.8 91 34.2 89.4 34.2 87.5V58.3H25.5C23.6 58.3 22 56.7 22 54.8V51.5C22 49.6 23.6 48 25.5 48Z"
     fill="#FFFFFF"
   />
-  <rect x="29" y="83" width="18.5" height="3" rx="1.5" fill="#FFFFFF" fill-opacity="0.42" />
+  <!-- Bold Marketplace Geometric Wordmark: S -->
   <path
-    d="M88.5 47.5C85 45.6 80.5 45 75.4 45C68.6 45 64.5 48.6 64.5 53.6C64.5 58.8 69 61.4 78 63.6C87.4 65.8 91.5 69.2 91.5 75.2C91.5 81.2 86.3 85.5 78.2 85.5C71.6 85.5 66.8 84 63.2 81.8"
-    stroke="#FFFFFF"
-    stroke-opacity="0.92"
-    stroke-width="9.8"
+    d="M89.8 56.4C86.9 54 82.6 53.1 77.6 53.1C70.2 53.1 65.4 56.8 65.4 61.9C65.4 67.2 70.5 69.5 78.6 71.2C86.8 73 91.2 75.7 91.2 80.5C91.2 84.6 85.8 85.9 77.6 85.9C71.6 85.9 66.9 84.4 64 82"
+    stroke="#FDE68A"
+    stroke-width="10.2"
     stroke-linecap="round"
     stroke-linejoin="round"
+  />
+  <!-- Marketplace Commerce Smile Accent -->
+  <path
+    d="M39 99.5Q60 105.5 81 99.5"
+    stroke="#D99B26"
+    stroke-width="4.2"
+    stroke-linecap="round"
   />
 </svg>
