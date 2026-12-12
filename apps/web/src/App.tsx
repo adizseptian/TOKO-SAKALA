@@ -45,8 +45,6 @@ import {
   ProductSemanticIcon,
 } from '@/components/ui/animated-icons';
 import {
-  PlatinumContactlessMark,
-  PlatinumEmvChip,
   SakalaCardMark,
   SakalaCardWaves,
 } from '@/components/ui/PlatinumCardChrome';
@@ -4660,18 +4658,8 @@ function correctionHistoryValue(json: string, targetType: string): string {
               {(currentScreen === 'laporan' || currentScreen === 'riwayat') && (
                 <button
                   type="button"
-                  className="btn btn-paper"
+                  className="btn btn-paper header-action-pill"
                   onClick={() => setExportSheetMode(currentScreen === 'riwayat' ? 'riwayat' : 'laporan')}
-                  style={{
-                    minHeight: '44px',
-                    fontSize: '12px',
-                    padding: '6px 12px',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    fontWeight: 800,
-                    flexShrink: 0,
-                  }}
                   aria-label={currentScreen === 'riwayat' ? 'Ekspor riwayat PDF atau Excel' : 'Ekspor laporan PDF atau Excel'}
                 >
                   <FileDown size={15} aria-hidden="true" />
@@ -4682,20 +4670,9 @@ function correctionHistoryValue(json: string, targetType: string): string {
               {currentScreen === 'barang' && (
                 <button
                   type="button"
-                  className="btn btn-primary"
+                  className="btn btn-primary header-action-pill"
+                  style={{ width: 'auto' }}
                   onClick={openAddProductModal}
-                  style={{
-                    width: 'auto',
-                    minHeight: '44px',
-                    fontSize: '12px',
-                    padding: '6px 12px',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '5px',
-                    fontWeight: 700,
-                    flexShrink: 0,
-                    whiteSpace: 'nowrap',
-                  }}
                 >
                   <Plus size={14} />
                   <span>Produk Baru</span>
@@ -4844,15 +4821,12 @@ function correctionHistoryValue(json: string, targetType: string): string {
               >
                 <SakalaCardWaves />
 
-                {/* Band 1: Faceted S Crest | SAKALA PLATINUM + Unified [Status | Eye] Capsule */}
+                {/* Band 1: Store Mark + Unified [Status | Eye] Capsule */}
                 <div className="platinum-card-header">
                   <div className="platinum-issuer-group">
-                    <SakalaCardMark size={20} />
+                    <SakalaCardMark size={18} />
                     <span className="platinum-crest-divider" aria-hidden="true" />
-                    <div className="platinum-brand-lockup">
-                      <span className="platinum-issuer-name">SAKALA</span>
-                      <span className="platinum-issuer-tier">PLATINUM</span>
-                    </div>
+                    <span className="platinum-issuer-name">TOKO SAKALA</span>
                   </div>
 
                   <div className="platinum-status-eye-capsule">
@@ -4883,13 +4857,8 @@ function correctionHistoryValue(json: string, targetType: string): string {
                   </div>
                 </div>
 
-                {/* Band 2/3: Brushed Titanium EMV Chip + NFC + Saldo Akhir Toko + Pill CTA */}
+                {/* Band 2: Saldo Akhir Toko + Primary CTA */}
                 <div className="home-hero-stage platinum-card-stage">
-                  <div className="platinum-chip-cluster" aria-hidden="true">
-                    <PlatinumEmvChip theme={theme} />
-                    <PlatinumContactlessMark />
-                  </div>
-
                   <div className="home-hero-balance-block">
                     <div className="home-hero-label-row">
                       <span id="home-priority-title" className="home-hero-label home-priority-label">
@@ -4933,7 +4902,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
                   </div>
                 </div>
 
-                {/* Band 4: 2-Column Left-Aligned Footer — Zero-Shift Inline Trend + Label / Nominal */}
+                {/* Band 3: 2-Column Left-Aligned Footer — Setoran Mitra & Setoran Lebih */}
                 <div className="home-hero-footer-bar">
                   <button
                     type="button"
@@ -4942,11 +4911,11 @@ function correctionHistoryValue(json: string, targetType: string): string {
                   >
                     <span className="home-hero-footer-label-row">
                       {omzetTrendVariant && <KineticHeroTrendIcon variant={omzetTrendVariant} size={14} />}
-                      <span className="home-priority-meta-label">Omzet Bersih</span>
+                      <span className="home-priority-meta-label">Setoran Mitra</span>
                     </span>
                     <strong className="home-priority-meta-val tabular-nums">
                       <MoneyDisplay
-                        amount={ringkasanData.untungKotor.min}
+                        amount={storeSummary.remainingDeposit}
                         size="sm"
                         privacyHidden={privacyHidden}
                       />
@@ -4983,7 +4952,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
                 <button
                   type="button"
                   className={
-                    needsReview
+                    needsReview || recordedCount < totalCount
                       ? 'home-quick-pill-featured is-spotlight is-warning'
                       : 'home-quick-pill-surface'
                   }
@@ -4994,6 +4963,11 @@ function correctionHistoryValue(json: string, targetType: string): string {
                 >
                   <ClipboardCheck size={16} strokeWidth={2.2} aria-hidden="true" />
                   <span>Cek Stok</span>
+                  {recordedCount < totalCount && (
+                    <span className="home-quick-pill-badge" title={`${totalCount - recordedCount} barang belum diisi stok awal`}>
+                      {totalCount - recordedCount}
+                    </span>
+                  )}
                 </button>
 
                 <button
@@ -5021,36 +4995,6 @@ function correctionHistoryValue(json: string, targetType: string): string {
                   <span>Biaya</span>
                 </button>
               </div>
-
-              {/* Chip ringan jika belum isi stok awal */}
-              {recordedCount < totalCount && (
-                <div style={{ marginBottom: '20px' }}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setStokTab('CEK');
-                      navigateToScreen('stok');
-                    }}
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '8px',
-                      minHeight: '44px',
-                      padding: '6px 14px',
-                      borderRadius: '14px',
-                      background: 'var(--amber-pale)',
-                      border: '1px solid rgba(180, 83, 9, 0.22)',
-                      fontSize: '12px',
-                      fontWeight: 600,
-                      color: 'var(--amber)',
-                    }}
-                  >
-                    <Package size={15} />
-                    <span>Belum isi stok awal ({recordedCount}/{totalCount} barang)</span>
-                    <ChevronRight size={14} />
-                  </button>
-                </div>
-              )}
 
               {/* Section Header ("Hari ini") & 2x2 Bento Grid */}
               <ScrollReveal yOffset={12}>
@@ -5814,6 +5758,21 @@ function correctionHistoryValue(json: string, targetType: string): string {
                             }}
                           />
                         </Suspense>
+                        <div className="quick-nominal-row" role="group" aria-label="Pilih cepat total nota">
+                          {[50_000, 100_000, 200_000, 500_000].map((presetAmt) => (
+                            <button
+                              key={presetAmt}
+                              type="button"
+                              className={`quick-nominal-chip ${totalCost === presetAmt ? 'active' : ''}`}
+                              onClick={() => {
+                                setCardDraftCostStr(formatRupiahInput(String(presetAmt)));
+                                setCardValidationError(null);
+                              }}
+                            >
+                              {presetAmt / 1000} rb
+                            </button>
+                          ))}
+                        </div>
                         {cardValidationError === 'Isi total nota' && (
                           <span style={{ color: 'var(--red)', fontSize: '12px', fontWeight: 700, display: 'block', marginTop: '4px' }}>
                             Isi total nota
@@ -7496,11 +7455,12 @@ function correctionHistoryValue(json: string, targetType: string): string {
                 {isCashCounted && (
                   <button
                     type="button"
-                    className="setoran-tap-fallback-link"
+                    className="btn-subtle-save"
                     disabled={!canConfirmDeposit}
                     onClick={handleSaveDeposit}
                   >
-                    Susah menggeser? Ketuk di sini untuk simpan
+                    <InteractiveSaveIcon size={15} active={syncStatus.isSyncing} />
+                    <span>Simpan Setoran Langsung</span>
                   </button>
                 )}
               </div>
@@ -7904,19 +7864,22 @@ function correctionHistoryValue(json: string, targetType: string): string {
               </button>
             </div>
 
-            <ScrollReveal yOffset={10}>
-            <div>
-              <div className="settings-section-label">
-                <span>Tampilan</span>
-                <span style={{ fontSize: '12px', fontWeight: 700, textTransform: 'none', letterSpacing: 0 }}>
-                  4 Tema Luxury Bento
-                </span>
+            <button
+              type="button"
+              className="kelola-theme-shortcut"
+              onClick={() => navigateToScreen('pengaturan')}
+            >
+              <div>
+                <div style={{ fontSize: '13.5px', fontWeight: 700 }}>Tema Tampilan Toko</div>
+                <div style={{ fontSize: '12px', color: 'var(--muted)' }}>
+                  Pilih dari 4 tema di Pengaturan
+                </div>
               </div>
-              <Suspense fallback={<div className="sakala-skeleton sakala-skeleton-card" aria-hidden="true" />}>
-                <ThemeSelectorPanel activeTheme={theme} onSelectTheme={setTheme} />
-              </Suspense>
-            </div>
-            </ScrollReveal>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '12px', fontWeight: 700, color: 'var(--brand-tint-text)' }}>
+                <span>Ubah</span>
+                <ChevronRight size={15} />
+              </span>
+            </button>
           </div>
         )}
 
@@ -8867,6 +8830,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
                   initialMode={catatSheetMode}
                   catalog={activeCatalogList}
                   closedPeriods={docPayload.closedPeriods}
+                  stockByProduct={activeStoreSummary.stockByProduct}
                   canMutate={serverDataLoaded && syncStatus.isOnline}
                   isSyncing={syncStatus.isSyncing}
                   onSaveQuickPurchase={handleQuickCatatPurchase}

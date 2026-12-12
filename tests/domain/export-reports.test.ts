@@ -208,7 +208,10 @@ describe('PDF & XLSX report export engine', () => {
     expect((saldoAkhirTokoCell.value as ExcelJS.CellFormulaValue).formula).toBe('C8+C9-C10');
     expect(summarySheet.getCell('A11').value).toBe('Saldo Akhir Toko');
     expect(summarySheet.getCell('A12').value).toBe('Barang Rusak (Info Harga Jual)');
+    expect(summarySheet.getCell('B12').value).toBe('Info Kontrol · Tidak Potong Saldo');
     expect(barangRusakCell.value).toBe(0);
+    expect(summarySheet.getCell('C11').font?.name).toBe('Arial');
+    expect(summarySheet.pageSetup.fitToWidth).toBe(1);
     expect((selisihSetoranCell.value as ExcelJS.CellFormulaValue).formula).toBe('C17-C16');
     expect(summarySheet.getCell('A20').value).toBe('Uang Kas di Tangan Pemilik (Mitra -> Owner)');
     expect((mitraCashInHandCell.value as ExcelJS.CellFormulaValue).formula).toBe('C17-C19');
@@ -217,6 +220,12 @@ describe('PDF & XLSX report export engine', () => {
     expect(typeof sisaSaldoBelanjaCell.value).toBe('number');
     expect((estimasiKeuntunganCell.value as ExcelJS.CellFormulaValue).formula).toBe('C29-C30');
     expect(omzetCell.numFmt).toContain('"Rp "');
+
+    const depositSheet = wb.getWorksheet('Siklus Setoran')!;
+    expect(depositSheet.pageSetup.orientation).toBe('landscape');
+    expect(depositSheet.getCell('B5').value).toBe('Berjalan (Menunggu Setor)');
+    expect(depositSheet.getCell('I5').value).toBeNull();
+    expect(depositSheet.getCell('J5').value).toBeNull();
 
     const stockSheet = wb.getWorksheet('Stok & Nilai Barang')!;
     expect(stockSheet.getCell('B5').value).toBe('Mie Suksess Ayam Kecap');

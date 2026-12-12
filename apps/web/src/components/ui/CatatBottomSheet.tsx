@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
+import { LayoutGroup, motion } from 'motion/react';
 import {
   AlertCircle,
   ArrowRight,
@@ -118,8 +118,16 @@ const DAMAGE_REASONS = [
 ] as const;
 
 const PRIVE_PRESETS = [50_000, 100_000, 200_000, 500_000];
+const BELANJA_NOMINAL_PRESETS = [20_000, 50_000, 100_000, 200_000];
+const OPS_NOMINAL_PRESETS = [5_000, 10_000, 20_000, 50_000];
 
 const fmtId = (n: number) => new Intl.NumberFormat('id-ID').format(Math.max(0, Math.round(n)));
+
+const getYesterdayLocalKey = () => {
+  const d = new Date();
+  d.setDate(d.getDate() - 1);
+  return toLocalDateKey(d);
+};
 
 export function CatatBottomSheet({
   open,
@@ -463,39 +471,57 @@ export function CatatBottomSheet({
           </div>
         </LayoutGroup>
 
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div
-            key={mode}
-            className="catat-mode-panel"
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -4 }}
-            transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-          >
+        <motion.div
+          key={mode}
+          className="catat-mode-panel"
+          initial={{ opacity: 0, y: 4 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.13, ease: [0.22, 1, 0.36, 1] }}
+        >
             {/* Giant Nominal Input Card (Belanja, Biaya, Pemasukan, Prive) */}
             {mode !== 'RUSAK' ? (
-              <div className="catat-nominal-card">
-                <div className="catat-nominal-input-row">
-                  <span className="catat-nominal-rp">Rp</span>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    aria-label={mode === 'PEMASUKAN' ? 'Nominal per kali pemasukan' : 'Nominal transaksi'}
-                    className="catat-nominal-input tabular-nums"
-                    placeholder="0"
-                    value={numericAmount > 0 ? fmtId(numericAmount) : ''}
-                    onChange={(e) => setAmountStr(e.target.value.replace(/\D/g, ''))}
-                  />
+              <>
+                <div className="catat-nominal-card">
+                  <div className="catat-nominal-input-row">
+                    <span className="catat-nominal-rp">Rp</span>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      aria-label={mode === 'PEMASUKAN' ? 'Nominal per kali pemasukan' : 'Nominal transaksi'}
+                      className="catat-nominal-input tabular-nums"
+                      placeholder="0"
+                      value={numericAmount > 0 ? fmtId(numericAmount) : ''}
+                      onChange={(e) => setAmountStr(e.target.value.replace(/\D/g, ''))}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    className="catat-thousand-pill"
+                    onClick={handleMultiplyThousand}
+                    aria-label="Tambah tiga nol ribuan"
+                  >
+                    000
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  className="catat-thousand-pill"
-                  onClick={handleMultiplyThousand}
-                  aria-label="Tambah tiga nol ribuan"
-                >
-                  000
-                </button>
-              </div>
+                <div className="quick-nominal-row" role="group" aria-label="Pilih cepat nominal">
+                  {(mode === 'PRIVE'
+                    ? PRIVE_PRESETS
+                    : mode === 'BELANJA'
+                    ? BELANJA_NOMINAL_PRESETS
+                    : OPS_NOMINAL_PRESETS
+                  ).map((amt) => (
+                    <button
+                      key={amt}
+                      type="button"
+                      className={`quick-nominal-chip ${numericAmount === amt ? 'active' : ''}`}
+                      aria-pressed={numericAmount === amt}
+                      onClick={() => setAmountStr(String(amt))}
+                    >
+                      {amt >= 1000 ? `${amt / 1000} rb` : `Rp ${fmtId(amt)}`}
+                    </button>
+                  ))}
+                </div>
+              </>
             ) : (
               /* Barang Rusak Causal Specimen & Stepper Bento Card */
               selectedProduct && (
@@ -1027,29 +1053,32 @@ export function CatatBottomSheet({
               </>
             )}
 
-            {/* PRIVE: Quick Amounts */}
-            {mode === 'PRIVE' && (
-              <div className="catat-chip-pair" style={{ flexWrap: 'wrap' }}>
-                {PRIVE_PRESETS.map((amt) => (
-                  <button
-                    key={amt}
-                    type="button"
-                    className={`catat-pill-chip ${numericAmount === amt ? 'active' : ''}`}
-                    aria-pressed={numericAmount === amt}
-                    onClick={() => setAmountStr(String(amt))}
-                  >
-                    Rp {fmtId(amt)}
-                  </button>
-                ))}
-              </div>
-            )}
           </motion.div>
-        </AnimatePresence>
 
         {/* 2-Column Tanggal & Catatan */}
         <div className="catat-meta-pair">
           <div className="catat-meta-field">
-            <label htmlFor="catat-sheet-date">Tanggal</label>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
+              <label htmlFor="catat-sheet-date">Tanggal</label>
+              <div className="quick-date-chip-bar">
+                <button
+                  type="button"
+                  className={`quick-nominal-chip ${dateKey === toLocalDateKey() ? 'active' : ''}`}
+                  style={{ minHeight: '28px', padding: '2px 8px', fontSize: '11.5px' }}
+                  onClick={() => setDateKey(toLocalDateKey())}
+                >
+                  Hari ini
+                </button>
+                <button
+                  type="button"
+                  className={`quick-nominal-chip ${dateKey === getYesterdayLocalKey() ? 'active' : ''}`}
+                  style={{ minHeight: '28px', padding: '2px 8px', fontSize: '11.5px' }}
+                  onClick={() => setDateKey(getYesterdayLocalKey())}
+                >
+                  Kemarin
+                </button>
+              </div>
+            </div>
             <div className="catat-date-input-wrap">
               <Calendar size={15} className="catat-date-icon" aria-hidden="true" />
               <input
@@ -1098,18 +1127,8 @@ export function CatatBottomSheet({
         {!closedDateCheck.ok && (
           <div
             role="alert"
-            style={{
-              padding: '10px 12px',
-              borderRadius: '12px',
-              background: 'var(--red-pale)',
-              border: '1px solid rgba(220, 38, 38, 0.28)',
-              color: 'var(--red)',
-              fontSize: '12px',
-              lineHeight: 1.45,
-              display: 'flex',
-              alignItems: 'flex-start',
-              gap: '8px',
-            }}
+            className="inline-notice-banner danger"
+            style={{ flexDirection: 'row', alignItems: 'flex-start', gap: '8px' }}
           >
             <AlertCircle size={15} strokeWidth={1.75} style={{ flexShrink: 0, marginTop: '1px' }} aria-hidden="true" />
             <span>{closedDateCheck.message}</span>

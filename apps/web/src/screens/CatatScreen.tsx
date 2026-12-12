@@ -599,6 +599,21 @@ export function CatatScreen({
                           }}
                         />
                       </Suspense>
+                      <div className="quick-nominal-row" role="group" aria-label="Pilih cepat total nota">
+                        {[50_000, 100_000, 200_000, 500_000].map((presetAmt) => (
+                          <button
+                            key={presetAmt}
+                            type="button"
+                            className={`quick-nominal-chip ${totalCost === presetAmt ? 'active' : ''}`}
+                            onClick={() => {
+                              setCardDraftCostStr(formatRupiahInput(String(presetAmt)));
+                              setCardValidationError(null);
+                            }}
+                          >
+                            {presetAmt / 1000} rb
+                          </button>
+                        ))}
+                      </div>
                       {cardValidationError === 'Isi total nota' && (
                         <span style={{ color: 'var(--red)', fontSize: '12px', fontWeight: 700, display: 'block', marginTop: '4px' }}>
                           Isi total nota

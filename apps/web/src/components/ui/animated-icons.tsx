@@ -656,31 +656,12 @@ export function KineticHeroTrendIcon({
   return (
     <motion.span
       className={`kinetic-hero-trend is-${variant} ${className}`.trim()}
-      animate={
-        prefersReducedMotion
-          ? { x: 0, y: 0, scale: 1, opacity: 1 }
-          : isDown
-          ? {
-              x: [0, 1.5, 0],
-              y: [0, 2.2, 0],
-              scale: [1, 1.06, 1],
-              opacity: [0.88, 1, 0.88],
-            }
-          : {
-              x: [0, 1.5, 0],
-              y: [0, -2.2, 0],
-              scale: [1, 1.06, 1],
-              opacity: [0.88, 1, 0.88],
-            }
-      }
+      initial={prefersReducedMotion ? false : { opacity: 0, y: isDown ? -3 : 3, scale: 0.92 }}
+      animate={{ x: 0, y: 0, scale: 1, opacity: 1 }}
       transition={
         prefersReducedMotion
           ? { duration: 0 }
-          : {
-              duration: 2.2,
-              repeat: Infinity,
-              ease: 'easeInOut',
-            }
+          : { duration: 0.2, ease: [0.22, 1, 0.36, 1] }
       }
       style={{
         display: 'inline-flex',

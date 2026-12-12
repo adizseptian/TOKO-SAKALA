@@ -164,7 +164,7 @@ export function PeriodManagementPanel({
   const [auditLimit, setAuditLimit] = useState(8);
 
   // Linked Correction Form
-  const [correctionPeriodId, setCorrectionPeriodId] = useState("");
+  const [correctionPeriodId, setCorrectionPeriodId] = useState("OPEN_RANGE");
   const [correctionType, setCorrectionType] = useState<CorrectionType>("EXPENSE");
   const [targetId, setTargetId] = useState("");
   const [reason, setReason] = useState("");
@@ -272,6 +272,50 @@ export function PeriodManagementPanel({
     : undefined;
 
   const productName = (productId: string) => catalog.find(product => product.id === productId)?.name || productId;
+
+  const openRangeValid = rangeValid && periodComplete && !overlap;
+
+  useEffect(() => {
+    if (!showCorrectionDrawer) return;
+    const hasCurrentClosed = closedPeriods.some((p) => p.id === correctionPeriodId);
+    if (correctionPeriodId === "OPEN_RANGE" && openRangeValid) return;
+    if (hasCurrentClosed) return;
+    if (openRangeValid) {
+      setCorrectionPeriodId("OPEN_RANGE");
+    } else if (closedPeriods.length > 0) {
+      const latestClosed = [...closedPeriods].sort(
+        (a, b) => Date.parse(b.periodEnd) - Date.parse(a.periodEnd)
+      )[0];
+      setCorrectionPeriodId(latestClosed.id);
+    }
+  }, [showCorrectionDrawer, correctionPeriodId, openRangeValid, closedPeriods]);
+
+  const correctionCountsByType = useMemo(() => {
+    const counts: Record<CorrectionType, number> = {
+      EXPENSE: 0,
+      PURCHASE: 0,
+      DEPOSIT: 0,
+      OTHER_INCOME: 0,
+      OWNER_WITHDRAWAL: 0,
+      STOCK_COUNT: 0,
+    };
+    if (!selectedPeriod) return counts;
+    const startMs = Date.parse(selectedPeriod.periodStart);
+    const endMs = Date.parse(selectedPeriod.periodEnd);
+    const inPeriod = (value: string) => {
+      const time = Date.parse(value);
+      return time >= startMs && time <= endMs;
+    };
+    counts.EXPENSE = payload.expenses.filter((i) => inPeriod(i.occurredAt)).length;
+    counts.PURCHASE = payload.purchaseRecords.filter((i) => inPeriod(i.occurredAt)).length;
+    counts.DEPOSIT = payload.deposits.filter((i) => inPeriod(i.occurredAt)).length;
+    counts.OTHER_INCOME = payload.otherIncomes.filter((i) => inPeriod(i.occurredAt)).length;
+    counts.OWNER_WITHDRAWAL = payload.ownerWithdrawals.filter((i) => inPeriod(i.occurredAt)).length;
+    counts.STOCK_COUNT = payload.stockMovements.filter(
+      (i) => i.type === "CHECK_ADJUSTMENT" && inPeriod(i.occurredAt)
+    ).length;
+    return counts;
+  }, [payload, selectedPeriod]);
 
   const availableTargets = useMemo(() => {
     if (!selectedPeriod) return [];
@@ -1522,33 +1566,101 @@ export function PeriodManagementPanel({
         title="Koreksi Catatan"
         description="Perbaiki nominal atau jumlah pada periode berjalan maupun terkunci tanpa menghapus catatan lama."
       >
-        <form onSubmit={handleCorrection} style={{ display: "grid", gap: "10px" }}>
-          <label><span style={labelStyle}>Rentang catatan</span>
-            <select value={correctionPeriodId} onChange={e => { setCorrectionPeriodId(e.target.value); setTargetId(""); }} required style={inputStyle}>
-              <option value="">Pilih rentang</option>
+        <form onSubmit={handleCorrection} className="form-section-stack">
+          <label className="period-field-label">
+            <span>Rentang catatan</span>
+            <select
+              value={correctionPeriodId}
+              onChange={(e) => {
+                setCorrectionPeriodId(e.target.value);
+                setTargetId("");
+              }}
+              required
+              className="period-field-input"
+            >
               <option value="OPEN_RANGE" disabled={!rangeValid || !periodComplete || overlap}>
                 Periode belum ditutup · {periodStart} – {periodEnd}
               </option>
-              {closedPeriods.map(period => <option key={period.id} value={period.id}>{new Date(period.periodStart).toLocaleDateString("id-ID")} – {new Date(period.periodEnd).toLocaleDateString("id-ID")} · Ditutup</option>)}
+              {closedPeriods.map((period) => (
+                <option key={period.id} value={period.id}>
+                  {period.label || `${new Date(period.periodStart).toLocaleDateString("id-ID")} – ${new Date(period.periodEnd).toLocaleDateString("id-ID")}`} · Ditutup
+                </option>
+              ))}
             </select>
-            {overlap && correctionPeriodId === "OPEN_RANGE" && <span role="alert" style={{ color: "var(--red)", fontSize: "12px", display: "block", marginTop: "4px" }}>Rentang aktif bertumpang-tindih dengan periode yang sudah ditutup.</span>}
-            {!periodComplete && correctionPeriodId === "OPEN_RANGE" && <span role="alert" style={{ color: "var(--amber)", fontSize: "12px", display: "block", marginTop: "4px" }}>Rentang aktif harus berakhir pada waktu sekarang atau sebelumnya.</span>}
+            {overlap && correctionPeriodId === "OPEN_RANGE" && (
+              <span role="alert" style={{ color: "var(--red)", fontSize: "12px", fontWeight: 600 }}>
+                Rentang aktif bertumpang-tindih dengan periode yang sudah ditutup.
+              </span>
+            )}
+            {!periodComplete && correctionPeriodId === "OPEN_RANGE" && (
+              <span role="alert" style={{ color: "var(--amber)", fontSize: "12px", fontWeight: 600 }}>
+                Rentang aktif harus berakhir pada waktu sekarang atau sebelumnya.
+              </span>
+            )}
           </label>
 
-          <label><span style={labelStyle}>Jenis catatan</span>
-            <select value={correctionType} onChange={e => { setCorrectionType(e.target.value as CorrectionType); setTargetId(""); }} style={inputStyle}>
-              <option value="EXPENSE">Pengeluaran</option><option value="PURCHASE">Belanja barang</option>
-              <option value="DEPOSIT">Setoran mitra</option><option value="OTHER_INCOME">Pemasukan lain</option>
-              <option value="OWNER_WITHDRAWAL">Pengambilan pemilik</option><option value="STOCK_COUNT">Cek sisa stok</option>
-            </select>
-          </label>
+          <div>
+            <span className="period-field-label" style={{ marginBottom: "6px" }}>Jenis catatan</span>
+            <div className="template-chip-row" style={{ marginBottom: 0 }}>
+              {(
+                [
+                  { id: "EXPENSE", label: "Biaya" },
+                  { id: "PURCHASE", label: "Belanja" },
+                  { id: "DEPOSIT", label: "Setoran" },
+                  { id: "OTHER_INCOME", label: "Masuk" },
+                  { id: "OWNER_WITHDRAWAL", label: "Prive" },
+                  { id: "STOCK_COUNT", label: "Cek Stok" },
+                ] as const
+              ).map((item) => {
+                const active = correctionType === item.id;
+                const count = correctionCountsByType[item.id];
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`template-chip-btn ${active ? "active" : ""}`}
+                    aria-pressed={active}
+                    onClick={() => {
+                      setCorrectionType(item.id);
+                      setTargetId("");
+                    }}
+                  >
+                    {item.label} ({count})
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
-          <label><span style={labelStyle}>Catatan yang dikoreksi</span>
-            <select value={targetId} onChange={e => setTargetId(e.target.value)} required style={inputStyle}>
-              <option value="">Pilih catatan pada periode ini</option>
-              {availableTargets.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
-            </select>
-          </label>
+          <div>
+            <span className="period-field-label" style={{ marginBottom: "6px" }}>Pilih catatan yang dikoreksi</span>
+            {availableTargets.length === 0 ? (
+              <div className="archive-empty-box" style={{ padding: "14px 12px" }}>
+                Belum ada catatan jenis ini pada rentang waktu terpilih.
+              </div>
+            ) : (
+              <div className="period-target-list" role="listbox" aria-label="Pilih catatan yang dikoreksi">
+                {availableTargets.map((item) => {
+                  const selected = targetId === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      role="option"
+                      aria-selected={selected}
+                      className={`period-target-btn ${selected ? "active" : ""}`}
+                      onClick={() => setTargetId(item.id)}
+                    >
+                      <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>
+                        {item.label}
+                      </span>
+                      {selected && <Check size={15} strokeWidth={2.2} style={{ flexShrink: 0 }} aria-hidden="true" />}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
 
           {targetRecord && <div style={{ padding: "10px", background: "var(--canvas)", border: "1px solid var(--border-hairline)", borderRadius: "10px", fontSize: "12px", display: "grid", gap: "5px" }}>
             <strong>Nilai saat ini: {String(currentValue)}</strong>

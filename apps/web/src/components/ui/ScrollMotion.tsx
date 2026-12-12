@@ -30,7 +30,7 @@ export interface ScrollRevealProps {
 export function ScrollReveal({
   children,
   className,
-  yOffset = 12,
+  yOffset = 6,
   staggerIndex = 0,
   immediate = false,
 }: ScrollRevealProps) {
@@ -40,7 +40,7 @@ export function ScrollReveal({
     return <div className={className}>{children}</div>;
   }
 
-  const delay = Math.min(Math.max(0, staggerIndex), 4) * 0.032;
+  const delay = Math.min(Math.max(0, staggerIndex), 3) * 0.02;
 
   if (immediate) {
     return (
@@ -48,7 +48,7 @@ export function ScrollReveal({
         className={className}
         initial={{ opacity: 0, y: yOffset }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.22, delay, ease: SCROLL_REVEAL_EASE }}
+        transition={{ duration: 0.15, delay, ease: SCROLL_REVEAL_EASE }}
       >
         {children}
       </motion.div>
@@ -60,8 +60,8 @@ export function ScrollReveal({
       className={className}
       initial={{ opacity: 0, y: yOffset }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 'some' }}
-      transition={{ duration: 0.24, delay, ease: SCROLL_REVEAL_EASE }}
+      viewport={{ once: true, amount: 'some', margin: '0px 0px -8px 0px' }}
+      transition={{ duration: 0.16, delay, ease: SCROLL_REVEAL_EASE }}
     >
       {children}
     </motion.div>

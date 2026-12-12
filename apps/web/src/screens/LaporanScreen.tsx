@@ -787,16 +787,16 @@ export function LaporanScreen({
           </ScrollReveal>
 
           {/* DIVISI ANALISA UNTUNG BY MODAL (KHUSUS — TERPISAH TOTAL DARI MITRA ↔ OWNER) */}
-          <ScrollReveal yOffset={12}>
+          <ScrollReveal>
           <div className="laporan-group-slab">
             <div className="laporan-group-head">
               <h3 className="laporan-group-title">Divisi Analisa Untung by Modal (Khusus)</h3>
               <span className="laporan-group-tag">Terpisah</span>
             </div>
-            <p style={{ margin: '10px 18px 8px', fontSize: '12px', color: 'var(--muted)', lineHeight: 1.45 }}>
-              Khusus catatan modal belanja dan estimasi keuntungan pemilik. Tidak memengaruhi transaksi harian maupun target setoran mitra.
+            <p style={{ margin: '10px 16px 8px', fontSize: '12px', color: 'var(--muted)', lineHeight: 1.4 }}>
+              Terpisah · Tidak memengaruhi transaksi harian maupun target setoran mitra.
             </p>
-            <div style={{ padding: '0 18px 14px' }}>
+            <div style={{ padding: '0 16px 14px' }}>
               <button
                 type="button"
                 className="laporan-bagikan-btn"

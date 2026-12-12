@@ -94,7 +94,7 @@ export function ExportReportSheet({
           </span>
           <span className="export-option-copy">
             <strong>{busyKind === 'pdf' ? 'Menyiapkan Dokumen PDF...' : 'Unduh Dokumen PDF (.pdf)'}</strong>
-            <span>Format A4 siap cetak, rapi untuk arsip &amp; kirim WhatsApp</span>
+            <span>A4 siap cetak · cakupan periode &amp; analisa modal terpisah jelas</span>
           </span>
           <ChevronRight size={17} className="export-option-chevron" aria-hidden="true" />
         </button>
@@ -111,7 +111,7 @@ export function ExportReportSheet({
           </span>
           <span className="export-option-copy">
             <strong>{busyKind === 'xlsx' ? 'Menyiapkan Workbook Excel...' : 'Unduh Spreadsheet Excel (.xlsx)'}</strong>
-            <span>Multi-sheet lengkap dengan rumus otomatis &amp; format Rupiah</span>
+            <span>Ringkasan, Siklus Setoran, Stok &amp; Riwayat · rumus aktif &amp; siap cetak</span>
           </span>
           <ChevronRight size={17} className="export-option-chevron" aria-hidden="true" />
         </button>

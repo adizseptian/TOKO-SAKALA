@@ -733,11 +733,11 @@ export function SetoranScreen({
         {isCashCounted && (
           <button
             type="button"
-            className="setoran-tap-fallback-link"
+            className="btn-subtle-save"
             disabled={!canConfirmDeposit}
             onClick={handleSaveDeposit}
           >
-            Susah menggeser? Ketuk di sini untuk simpan
+            Simpan Setoran Langsung
           </button>
         )}
       </div>

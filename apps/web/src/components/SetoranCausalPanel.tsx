@@ -379,6 +379,19 @@ export function SetoranCausalPanel({
               </div>
             </div>
 
+            <div className="quick-nominal-row" style={{ marginTop: 0, marginBottom: '8px' }} role="group" aria-label="Pilih cepat nominal biaya">
+              {[5_000, 10_000, 20_000, 50_000].map((amt) => (
+                <button
+                  key={amt}
+                  type="button"
+                  className={`quick-nominal-chip ${parseRupiahDigits(expAmountStr) === amt ? 'active' : ''}`}
+                  onClick={() => setExpAmountStr(formatRupiahDigits(String(amt)))}
+                >
+                  {amt / 1000} rb
+                </button>
+              ))}
+            </div>
+
             <div className="setoran-source-toggle" role="group" aria-label="Sumber dana biaya">
               <button
                 type="button"
@@ -500,6 +513,19 @@ export function SetoranCausalPanel({
                   onChange={(e) => setIncQty(Math.max(1, parseInt(e.target.value, 10) || 1))}
                 />
               </div>
+            </div>
+
+            <div className="quick-nominal-row" style={{ marginTop: 0, marginBottom: '8px' }} role="group" aria-label="Pilih cepat tarif pemasukan">
+              {[2_000, 5_000, 10_000, 20_000].map((amt) => (
+                <button
+                  key={amt}
+                  type="button"
+                  className={`quick-nominal-chip ${parseRupiahDigits(incNominalStr) === amt ? 'active' : ''}`}
+                  onClick={() => setIncNominalStr(formatRupiahDigits(String(amt)))}
+                >
+                  {amt / 1000} rb
+                </button>
+              ))}
             </div>
 
             {previewAfterIncome !== null && (

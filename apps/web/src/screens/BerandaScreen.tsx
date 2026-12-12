@@ -8,7 +8,6 @@ import {
   ClipboardCheck,
   Coins,
   History,
-  Package,
   Receipt,
   ShoppingBag,
   Square,
@@ -21,8 +20,6 @@ import {
 } from '@/components/ui/animated-icons';
 import { ScrollReveal } from '@/components/ui/ScrollMotion';
 import {
-  PlatinumContactlessMark,
-  PlatinumEmvChip,
   SakalaCardMark,
   SakalaCardWaves,
 } from '@/components/ui/PlatinumCardChrome';
@@ -84,7 +81,6 @@ export interface BerandaScreenProps {
 }
 
 export function BerandaScreen({
-  docPayload,
   catalogList,
   storeSummary,
   ringkasanRange,
@@ -109,7 +105,6 @@ export function BerandaScreen({
   setStokTab,
   openCatatSheet,
   setDetailModal,
-  activeTheme = 'emerald',
   requestVoidHistoryTargets,
 }: BerandaScreenProps) {
   const recordedCount = catalogList.filter((p) => hasRecordedStock(p.id)).length;
@@ -234,15 +229,12 @@ export function BerandaScreen({
           >
             <SakalaCardWaves />
 
-            {/* Band 1: Faceted S Crest | SAKALA PLATINUM + Unified [Status | Eye] Capsule */}
+            {/* Band 1: Store Mark + Unified [Status | Eye] Capsule */}
             <div className="platinum-card-header">
               <div className="platinum-issuer-group">
-                <SakalaCardMark size={20} />
+                <SakalaCardMark size={18} />
                 <span className="platinum-crest-divider" aria-hidden="true" />
-                <div className="platinum-brand-lockup">
-                  <span className="platinum-issuer-name">SAKALA</span>
-                  <span className="platinum-issuer-tier">PLATINUM</span>
-                </div>
+                <span className="platinum-issuer-name">TOKO SAKALA</span>
               </div>
 
               <div className="platinum-status-eye-capsule">
@@ -273,13 +265,8 @@ export function BerandaScreen({
               </div>
             </div>
 
-            {/* Band 2/3: Brushed Titanium EMV Chip + NFC + Saldo Akhir Toko + Pill CTA */}
+            {/* Band 2: Saldo Akhir Toko + Primary CTA */}
             <div className="home-hero-stage platinum-card-stage">
-              <div className="platinum-chip-cluster" aria-hidden="true">
-                <PlatinumEmvChip theme={activeTheme} />
-                <PlatinumContactlessMark />
-              </div>
-
               <div className="home-hero-balance-block">
                 <div className="home-hero-label-row">
                   <span id="home-priority-title" className="home-hero-label home-priority-label">
@@ -317,7 +304,7 @@ export function BerandaScreen({
               </div>
             </div>
 
-            {/* Band 4: 2-Column Left-Aligned Footer — Zero-Shift Inline Trend + Label / Nominal */}
+            {/* Band 3: 2-Column Left-Aligned Footer — Setoran Mitra & Setoran Lebih */}
             <div className="home-hero-footer-bar">
               <button
                 type="button"
@@ -326,11 +313,11 @@ export function BerandaScreen({
               >
                 <span className="home-hero-footer-label-row">
                   {omzetTrendVariant && <KineticHeroTrendIcon variant={omzetTrendVariant} size={14} />}
-                  <span className="home-priority-meta-label">Omzet Bersih</span>
+                  <span className="home-priority-meta-label">Setoran Mitra</span>
                 </span>
                 <strong className="home-priority-meta-val tabular-nums">
                   <MoneyDisplay
-                    amount={ringkasanData.untungKotor.min}
+                    amount={storeSummary.remainingDeposit}
                     size="sm"
                     privacyHidden={privacyHidden}
                   />
@@ -367,7 +354,7 @@ export function BerandaScreen({
         <button
           type="button"
           className={
-            needsReview
+            needsReview || recordedCount < totalCount
               ? 'home-quick-pill-featured is-spotlight is-warning'
               : 'home-quick-pill-surface'
           }
@@ -378,6 +365,11 @@ export function BerandaScreen({
         >
           <ClipboardCheck size={16} strokeWidth={2.2} aria-hidden="true" />
           <span>Cek Stok</span>
+          {recordedCount < totalCount && (
+            <span className="home-quick-pill-badge" title={`${totalCount - recordedCount} barang belum diisi stok awal`}>
+              {totalCount - recordedCount}
+            </span>
+          )}
         </button>
 
         <button
@@ -402,36 +394,6 @@ export function BerandaScreen({
           <span>Biaya</span>
         </button>
       </div>
-
-      {/* Chip ringan jika belum isi stok awal */}
-      {recordedCount < totalCount && (
-        <div style={{ marginBottom: '20px' }}>
-          <button
-            type="button"
-            onClick={() => {
-              setStokTab('CEK');
-              navigateToScreen('stok');
-            }}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '8px',
-              minHeight: '44px',
-              padding: '6px 14px',
-              borderRadius: '14px',
-              background: 'var(--amber-pale)',
-              border: '1px solid rgba(180, 83, 9, 0.22)',
-              fontSize: '12px',
-              fontWeight: 600,
-              color: 'var(--amber)',
-            }}
-          >
-            <Package size={15} />
-            <span>Belum isi stok awal ({recordedCount}/{totalCount} barang)</span>
-            <ChevronRight size={14} />
-          </button>
-        </div>
-      )}
 
       {/* Section Header ("Hari ini") & 2x2 Bento Grid */}
       <ScrollReveal yOffset={12}>

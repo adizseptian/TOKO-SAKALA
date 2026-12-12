@@ -150,6 +150,30 @@ export function triggerBlobDownload(bytes: Uint8Array | ArrayBuffer, filename: s
   }, 4000);
 }
 
+const AMBER_TINT = 'FFFFFBEB';
+const AMBER_TEXT = 'FF92400E';
+
+function applySheetPageSetup(
+  sheet: ExcelJS.Worksheet,
+  orientation: 'portrait' | 'landscape'
+): void {
+  sheet.pageSetup = {
+    paperSize: 9,
+    orientation,
+    fitToPage: true,
+    fitToWidth: 1,
+    fitToHeight: 0,
+    margins: {
+      left: 0.4,
+      right: 0.4,
+      top: 0.5,
+      bottom: 0.5,
+      header: 0.25,
+      footer: 0.25,
+    },
+  };
+}
+
 function styleBannerRow(
   sheet: ExcelJS.Worksheet,
   rowIndex: number,
@@ -163,7 +187,7 @@ function styleBannerRow(
   row.height = 28;
   const cell = row.getCell(1);
   cell.value = sanitizeSpreadsheetText(title);
-  cell.font = { name: 'Calibri', size: 13, bold: true, color: { argb: 'FFFFFFFF' } };
+  cell.font = { name: 'Arial', size: 13, bold: true, color: { argb: 'FFFFFFFF' } };
   cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: EMERALD_DARK } };
   cell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
 
@@ -174,16 +198,16 @@ function styleBannerRow(
     subRow.height = 20;
     const subCell = subRow.getCell(1);
     subCell.value = sanitizeSpreadsheetText(subtitle);
-    subCell.font = { name: 'Calibri', size: 10, italic: true, color: { argb: EMERALD_DARK } };
+    subCell.font = { name: 'Arial', size: 10, italic: true, color: { argb: EMERALD_DARK } };
     subCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: EMERALD_TINT } };
     subCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
   }
 }
 
 function styleTableHeaderRow(row: ExcelJS.Row): void {
-  row.height = 22;
+  row.height = 24;
   row.eachCell((cell) => {
-    cell.font = { name: 'Calibri', size: 10.5, bold: true, color: { argb: 'FFFFFFFF' } };
+    cell.font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
     cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: EMERALD_HEADER } };
     cell.border = {
       top: { style: 'thin', color: { argb: BORDER_HEX } },
@@ -199,25 +223,32 @@ function styleSectionRow(sheet: ExcelJS.Worksheet, rowIdx: number, colCount: num
   const lastCol = sheet.getColumn(colCount).letter;
   sheet.mergeCells(`A${rowIdx}:${lastCol}${rowIdx}`);
   const row = sheet.getRow(rowIdx);
-  row.height = 21;
+  row.height = 22;
   const cell = row.getCell(1);
   cell.value = sanitizeSpreadsheetText(title);
-  cell.font = { name: 'Calibri', size: 10.5, bold: true, color: { argb: SLATE_TEXT } };
+  cell.font = { name: 'Arial', size: 10, bold: true, color: { argb: SLATE_TEXT } };
   cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: SLATE_HEAD_BG } };
   cell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
 }
 
-function applyDataRowBorder(row: ExcelJS.Row, isBold = false, isHighlight = false): void {
-  row.height = 20;
+function applyDataRowBorder(
+  row: ExcelJS.Row,
+  isBold = false,
+  isHighlight = false,
+  isInfoNote = false
+): void {
+  row.height = 21;
   row.eachCell((cell) => {
     cell.font = {
-      name: 'Calibri',
+      name: 'Arial',
       size: 10,
       bold: isBold,
-      color: { argb: isHighlight ? EMERALD_DARK : SLATE_TEXT },
+      color: { argb: isHighlight ? EMERALD_DARK : isInfoNote ? AMBER_TEXT : SLATE_TEXT },
     };
     if (isHighlight) {
       cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: EMERALD_TINT } };
+    } else if (isInfoNote) {
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: AMBER_TINT } };
     }
     cell.border = {
       top: { style: 'thin', color: { argb: BORDER_HEX } },
@@ -239,9 +270,10 @@ function appendDepositCyclesSheet(
   const sheet = workbook.addWorksheet('Siklus Setoran', {
     views: [{ state: 'frozen', ySplit: 4 }],
   });
+  applySheetPageSetup(sheet, 'landscape');
   sheet.columns = [
     { width: 22 }, // 1: Siklus
-    { width: 15 }, // 2: Status
+    { width: 24 }, // 2: Status
     { width: 28 }, // 3: Periode
     { width: 14 }, // 4: Terjual
     { width: 19 }, // 5: Penjualan Kotor
@@ -286,7 +318,7 @@ function appendDepositCyclesSheet(
     const row = sheet.getRow(r);
     const statusLabel =
       cycle.depositStatus === 'BERJALAN'
-        ? 'Berjalan'
+        ? 'Berjalan (Menunggu Setor)'
         : cycle.depositStatus === 'COCOK'
           ? 'Cocok'
           : cycle.depositStatus === 'KURANG'
@@ -309,20 +341,16 @@ function appendDepositCyclesSheet(
     row.getCell(7).numFmt = IDR_NUM_FMT;
     row.getCell(8).value = cycle.expectedDeposit;
     row.getCell(8).numFmt = IDR_NUM_FMT;
-    row.getCell(9).value = cycle.receivedAmount !== null ? cycle.receivedAmount : 'Menunggu';
-    if (cycle.receivedAmount !== null) {
-      row.getCell(9).numFmt = IDR_NUM_FMT;
-    }
+    row.getCell(9).value = cycle.receivedAmount !== null ? cycle.receivedAmount : null;
+    row.getCell(9).numFmt = IDR_NUM_FMT;
     row.getCell(10).value =
       cycle.receivedAmount !== null
         ? {
             formula: `I${r}-H${r}`,
             result: cycle.discrepancy ?? 0,
           }
-        : 'Menunggu';
-    if (cycle.receivedAmount !== null) {
-      row.getCell(10).numFmt = IDR_NUM_FMT;
-    }
+        : null;
+    row.getCell(10).numFmt = IDR_NUM_FMT;
     row.getCell(11).value = cycle.damageLossRetail;
     row.getCell(11).numFmt = IDR_NUM_FMT;
     row.getCell(12).value = cycle.endingUnits;
@@ -372,6 +400,7 @@ function appendHistorySheet(
   const sheet = workbook.addWorksheet('Riwayat Catatan', {
     views: [{ state: 'frozen', ySplit: 4 }],
   });
+  applySheetPageSetup(sheet, 'landscape');
   sheet.columns = [
     { width: 22 }, // Waktu
     { width: 16 }, // Jenis
@@ -424,11 +453,12 @@ export async function buildLaporanXlsxBuffer(input: LaporanExportInput): Promise
   const summarySheet = workbook.addWorksheet('Ringkasan Keuangan', {
     views: [{ state: 'frozen', ySplit: 4 }],
   });
+  applySheetPageSetup(summarySheet, 'portrait');
   summarySheet.columns = [
-    { width: 34 },
+    { width: 38 },
+    { width: 32 },
     { width: 22 },
-    { width: 22 },
-    { width: 44 },
+    { width: 48 },
   ];
 
   const certaintyText =
@@ -459,25 +489,26 @@ export async function buildLaporanXlsxBuffer(input: LaporanExportInput): Promise
     fmt?: string;
     bold?: boolean;
     highlight?: boolean;
+    infoNote?: boolean;
   }> = [
     {
       row: 6,
       label: 'Penjualan Kotor',
-      scope: 'Periode terpilih',
+      scope: 'Periode Terpilih',
       value: input.ringkasanData.grossSales.min,
       note: 'Selisih cek sisa stok sebelum diskon',
     },
     {
       row: 7,
       label: 'Diskon Promosi',
-      scope: 'Periode terpilih',
+      scope: 'Periode Terpilih',
       value: input.ringkasanData.discountTotal.max,
       note: 'Potongan diskon hari tertentu pada rentang',
     },
     {
       row: 8,
       label: 'Omzet Bersih',
-      scope: 'Periode terpilih',
+      scope: 'Periode Terpilih',
       value: { formula: 'MAX(0,C6-C7)', result: input.ringkasanData.untungKotor.min },
       note: '= Penjualan Kotor - Diskon Promosi',
       bold: true,
@@ -485,21 +516,21 @@ export async function buildLaporanXlsxBuffer(input: LaporanExportInput): Promise
     {
       row: 9,
       label: 'Pemasukan Lain / Jasa',
-      scope: 'Periode terpilih',
+      scope: 'Periode Terpilih',
       value: input.ringkasanData.otherIncomeTotal,
       note: 'Jasa seduh & pemasukan sampingan',
     },
     {
       row: 10,
       label: 'Biaya Operasional Toko',
-      scope: 'Periode terpilih',
+      scope: 'Periode Terpilih',
       value: input.ringkasanData.expensesTotal,
       note: `Termasuk biaya laci ${formatIdrText(input.ringkasanData.expensesLaciTotal)}`,
     },
     {
       row: 11,
       label: 'Saldo Akhir Toko',
-      scope: 'Periode terpilih',
+      scope: 'Periode Terpilih',
       value: { formula: 'C8+C9-C10', result: input.ringkasanData.untungBersih.min },
       note: '= Omzet Bersih + Pemasukan Lain - Biaya Operasional (belum potong modal opsional)',
       bold: true,
@@ -508,9 +539,10 @@ export async function buildLaporanXlsxBuffer(input: LaporanExportInput): Promise
     {
       row: 12,
       label: 'Barang Rusak (Info Harga Jual)',
-      scope: 'Periode terpilih',
+      scope: 'Info Kontrol · Tidak Potong Saldo',
       value: input.ringkasanData.damageLossRetailTotal,
-      note: `${input.ringkasanData.damageUnits} pcs x harga jual satuan`,
+      note: `${input.ringkasanData.damageUnits} pcs x harga jual satuan (tidak memotong Saldo Akhir Toko)`,
+      infoNote: true,
     },
   ];
 
@@ -521,7 +553,7 @@ export async function buildLaporanXlsxBuffer(input: LaporanExportInput): Promise
     r.getCell(3).value = item.value;
     r.getCell(3).numFmt = item.fmt ?? IDR_NUM_FMT;
     r.getCell(4).value = sanitizeSpreadsheetText(item.note);
-    applyDataRowBorder(r, Boolean(item.bold), Boolean(item.highlight));
+    applyDataRowBorder(r, Boolean(item.bold), Boolean(item.highlight), Boolean(item.infoNote));
     r.getCell(3).alignment = { vertical: 'middle', horizontal: 'right' };
   }
 
@@ -544,7 +576,7 @@ export async function buildLaporanXlsxBuffer(input: LaporanExportInput): Promise
     {
       row: 16,
       label: 'Setoran Seharusnya (Kumulatif)',
-      scope: 'Kumulatif',
+      scope: 'Kumulatif s/d Akhir',
       value: input.laporanAsOfEngine.cumulativeExpectedDeposit,
       fmt: IDR_NUM_FMT,
       note: 'Omzet Bersih + Jasa - Biaya Laci Kasir',
@@ -552,7 +584,7 @@ export async function buildLaporanXlsxBuffer(input: LaporanExportInput): Promise
     {
       row: 17,
       label: 'Setoran Mitra',
-      scope: 'Kumulatif',
+      scope: 'Kumulatif s/d Akhir',
       value: input.laporanAsOfEngine.totalDeposits,
       fmt: IDR_NUM_FMT,
       note: 'Akumulasi uang diterima pemilik dari mitra',
@@ -560,7 +592,7 @@ export async function buildLaporanXlsxBuffer(input: LaporanExportInput): Promise
     {
       row: 18,
       label: 'Selisih Setoran (Diterima - Seharusnya)',
-      scope: 'Kumulatif',
+      scope: 'Kumulatif s/d Akhir',
       value: { formula: 'C17-C16', result: input.laporanAsOfEngine.depositDiscrepancy },
       fmt: IDR_NUM_FMT,
       note: 'Negatif = kurang setor, Positif = lebih setor (kredit siklus berikutnya)',
@@ -569,7 +601,7 @@ export async function buildLaporanXlsxBuffer(input: LaporanExportInput): Promise
     {
       row: 19,
       label: 'Pengambilan Pribadi (Prive)',
-      scope: 'Kumulatif',
+      scope: 'Kumulatif s/d Akhir',
       value: input.laporanAsOfEngine.ownerWithdrawalsTotal,
       fmt: IDR_NUM_FMT,
       note: 'Penarikan pribadi pemilik dari kas toko',
@@ -577,7 +609,7 @@ export async function buildLaporanXlsxBuffer(input: LaporanExportInput): Promise
     {
       row: 20,
       label: 'Uang Kas di Tangan Pemilik (Mitra -> Owner)',
-      scope: 'Kumulatif',
+      scope: 'Kumulatif s/d Akhir',
       value: input.laporanAsOfEngine.isMitraCashInHandCalculable
         ? { formula: 'C17-C19', result: input.laporanAsOfEngine.mitraCashInHand }
         : 'Belum dihitung',
@@ -591,7 +623,7 @@ export async function buildLaporanXlsxBuffer(input: LaporanExportInput): Promise
     {
       row: 21,
       label: 'Setoran Lebih Aktif (Kredit Lintas Periode)',
-      scope: 'Saat ini',
+      scope: 'Posisi Saat Ini',
       value: input.laporanAsOfEngine.depositSurplus,
       fmt: IDR_NUM_FMT,
       note: 'Saldo lebih setoran mitra yang terbawa ke periode berikutnya',
@@ -599,7 +631,7 @@ export async function buildLaporanXlsxBuffer(input: LaporanExportInput): Promise
     {
       row: 22,
       label: 'Total Stok Tersedia (Fisik)',
-      scope: 'Saat ini',
+      scope: 'Posisi Saat Ini',
       value: input.laporanAsOfEngine.totalAvailableUnits,
       fmt: QTY_NUM_FMT,
       note: 'Akumulasi unit seluruh produk aktif',
@@ -607,7 +639,7 @@ export async function buildLaporanXlsxBuffer(input: LaporanExportInput): Promise
     {
       row: 23,
       label: 'Potensi Nilai Jual Stok',
-      scope: 'Saat ini',
+      scope: 'Posisi Saat Ini',
       value: input.laporanAsOfEngine.totalRetailInventoryValue,
       fmt: IDR_NUM_FMT,
       note: 'Total sisa stok x harga jual satuan',
@@ -653,14 +685,14 @@ export async function buildLaporanXlsxBuffer(input: LaporanExportInput): Promise
     {
       row: 27,
       label: 'Belanja / Restok dari Kas Toko',
-      scope: 'Kumulatif',
+      scope: 'Terpisah · Analisa Modal',
       value: input.laporanAsOfEngine.purchasesFromSetoran,
       note: 'Restok barang sumber kas toko · terpisah dari Uang Kas di Tangan',
     },
     {
       row: 28,
       label: 'Sisa Saldo Setelah Belanja Toko',
-      scope: 'Kumulatif',
+      scope: 'Terpisah · Analisa Modal',
       value: input.laporanAsOfEngine.sisaDanaBelanjaUntung,
       note: '= Saldo Akhir Toko Kumulatif - Belanja dari Kas Toko',
       bold: true,
@@ -668,21 +700,21 @@ export async function buildLaporanXlsxBuffer(input: LaporanExportInput): Promise
     {
       row: 29,
       label: 'Saldo Akhir Toko Kumulatif',
-      scope: 'Kumulatif s/d akhir',
+      scope: 'Terpisah · Analisa Modal',
       value: cumSaldoAkhir,
       note: 'Acuan sebelum potongan modal barang opsional',
     },
     {
       row: 30,
       label: 'Modal Barang Terjual (Opsional)',
-      scope: 'Kumulatif s/d akhir',
+      scope: 'Terpisah · Analisa Modal',
       value: hasKnownCogs ? input.laporanAsOfEngine.cogsKnown : 'Belum diisi (opsional)',
       note: 'Info pemilik saja · tidak memotong setoran mitra',
     },
     {
       row: 31,
       label: 'Estimasi Keuntungan Pemilik (Opsional)',
-      scope: 'Kumulatif s/d akhir',
+      scope: 'Terpisah · Analisa Modal',
       value:
         hasKnownCogs && input.laporanAsOfEngine.labaSetelahModal
           ? { formula: 'C29-C30', result: labaSetelahModalVal }
@@ -693,7 +725,7 @@ export async function buildLaporanXlsxBuffer(input: LaporanExportInput): Promise
     {
       row: 32,
       label: 'Nilai Modal Stok Diketahui (Opsional)',
-      scope: 'Saat ini',
+      scope: 'Posisi Saat Ini · Modal',
       value: hasKnownStockModal ? input.laporanAsOfEngine.knownInventoryValue : 'Belum diisi (opsional)',
       note: 'Stok dengan modal belum diisi tidak ditaksir nol',
     },
@@ -726,6 +758,7 @@ export async function buildLaporanXlsxBuffer(input: LaporanExportInput): Promise
   const stockSheet = workbook.addWorksheet('Stok & Nilai Barang', {
     views: [{ state: 'frozen', ySplit: 4 }],
   });
+  applySheetPageSetup(stockSheet, 'landscape');
   stockSheet.columns = [
     { width: 6 },
     { width: 32 },
@@ -939,7 +972,7 @@ export async function buildLaporanPdfBytes(input: LaporanExportInput): Promise<U
     badgeText
   );
 
-  // Executive Summary Strip (Pure Mitra ↔ Owner)
+  // Executive Summary Strip (Pure Mitra & Pemilik)
   const saldoAkhirLabel = formatIdrText(input.ringkasanData.untungBersih.min);
   const periodCashLabel = formatIdrText(input.ringkasanData.cashInHandPure);
   const mitraCashInHandLabel = input.laporanAsOfEngine.isMitraCashInHandCalculable
@@ -951,7 +984,7 @@ export async function buildLaporanPdfBytes(input: LaporanExportInput): Promise<U
     startY: cursorY,
     margin: { left: 14, right: 14 },
     theme: 'grid',
-    head: [['Saldo Akhir Toko (Periode)', 'Uang Kas di Tangan (Periode)', 'Setoran Seharusnya (Periode)']],
+    head: [['Saldo Akhir Toko (Periode)', 'Kas di Tangan Mitra & Pemilik', 'Setoran Seharusnya (Periode)']],
     body: [[saldoAkhirLabel, periodCashLabel, expectedLabel]],
     headStyles: {
       fillColor: PDF_TINT_BG,
@@ -971,11 +1004,11 @@ export async function buildLaporanPdfBytes(input: LaporanExportInput): Promise<U
 
   cursorY = (doc.lastAutoTable?.finalY ?? cursorY + 20) + 6;
 
-  // Section 1: Penjualan, Biaya & Saldo Akhir Toko
+  // Section 1: Penjualan, Biaya & Saldo Akhir Toko (PERIODE TERPILIH)
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10.5);
+  doc.setFontSize(10.2);
   doc.setTextColor(...PDF_SLATE);
-  doc.text(`1. Penjualan, Biaya & Saldo Akhir Toko (${input.periodLabel})`, 14, cursorY);
+  doc.text(`1. Penjualan, Biaya & Saldo Akhir Toko — Periode Terpilih (${input.periodLabel})`, 14, cursorY);
 
   autoTable(doc, {
     startY: cursorY + 2.5,
@@ -983,40 +1016,58 @@ export async function buildLaporanPdfBytes(input: LaporanExportInput): Promise<U
     theme: 'striped',
     head: [['Komponen', 'Cakupan', 'Nilai']],
     body: [
-      ['Penjualan Kotor (Sebelum Diskon)', 'Periode terpilih', formatIdrText(input.ringkasanData.grossSales.min)],
-      ['Diskon Promosi', 'Periode terpilih', formatIdrText(-input.ringkasanData.discountTotal.max)],
-      ['Omzet Bersih', 'Periode terpilih', formatIdrText(input.ringkasanData.untungKotor.min)],
-      ['Pemasukan Lain / Jasa', 'Periode terpilih', formatIdrText(input.ringkasanData.otherIncomeTotal)],
-      ['Biaya Operasional Toko', 'Periode terpilih', formatIdrText(-input.ringkasanData.expensesTotal)],
-      [
-        `Barang Rusak (${input.ringkasanData.damageUnits} pcs · Info Harga Jual)`,
-        'Periode terpilih',
-        formatIdrText(-input.ringkasanData.damageLossRetailTotal),
-      ],
-      ['Saldo Akhir Toko (Mitra <-> Owner)', 'Periode terpilih', saldoAkhirLabel],
+      ['Penjualan Kotor (Sebelum Diskon)', 'Periode Terpilih', formatIdrText(input.ringkasanData.grossSales.min)],
+      ['Diskon Promosi', 'Periode Terpilih', formatIdrText(-input.ringkasanData.discountTotal.max)],
+      ['Omzet Bersih', 'Periode Terpilih', formatIdrText(input.ringkasanData.untungKotor.min)],
+      ['Pemasukan Lain / Jasa', 'Periode Terpilih', formatIdrText(input.ringkasanData.otherIncomeTotal)],
+      ['Biaya Operasional Toko', 'Periode Terpilih', formatIdrText(-input.ringkasanData.expensesTotal)],
+      ['Saldo Akhir Toko (Mitra & Pemilik)', 'Periode Terpilih', saldoAkhirLabel],
     ],
     headStyles: { fillColor: PDF_EMERALD, textColor: 255, fontSize: 9 },
     bodyStyles: { fontSize: 8.8, textColor: PDF_SLATE },
     alternateRowStyles: { fillColor: PDF_ALT_BG },
     columnStyles: {
-      1: { cellWidth: 36, textColor: PDF_MUTED },
+      1: { cellWidth: 38, textColor: PDF_MUTED },
       2: { halign: 'right', fontStyle: 'bold', cellWidth: 42 },
     },
     didParseCell: (data) => {
-      if (data.section === 'body' && data.row.index === 6) {
+      if (data.section === 'body' && data.row.index === 5) {
         data.cell.styles.fillColor = PDF_TINT_BG;
         data.cell.styles.fontStyle = 'bold';
       }
     },
   });
 
-  cursorY = (doc.lastAutoTable?.finalY ?? cursorY + 40) + 6;
+  cursorY = (doc.lastAutoTable?.finalY ?? cursorY + 40) + 3.5;
 
-  // Section 2: Rekonsiliasi Setoran Mitra & Persediaan
+  // Separate non-deductive physical damage info box so it never mixes with Saldo Akhir Toko math
+  doc.setFillColor(255, 251, 235);
+  doc.setDrawColor(245, 158, 11);
+  doc.roundedRect(14, cursorY, 182, 12.5, 2, 2, 'FD');
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10.5);
+  doc.setFontSize(8.5);
+  doc.setTextColor(146, 64, 14);
+  doc.text(
+    `Info Kontrol Barang Rusak (Periode Terpilih): ${input.ringkasanData.damageUnits} pcs · Harga jual ${formatIdrText(input.ringkasanData.damageLossRetailTotal)}`,
+    17.5,
+    cursorY + 5
+  );
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
+  doc.setTextColor(120, 53, 15);
+  doc.text(
+    'Catatan kontrol fisik saja — tidak memotong Saldo Akhir Toko maupun kewajiban setoran mitra.',
+    17.5,
+    cursorY + 9.8
+  );
+
+  cursorY += 17.5;
+
+  // Section 2: Rekonsiliasi Setoran Mitra & Persediaan (KUMULATIF)
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(10.2);
   doc.setTextColor(...PDF_SLATE);
-  doc.text('2. Rekonsiliasi Setoran Mitra & Persediaan (Mitra <-> Owner)', 14, cursorY);
+  doc.text('2. Rekonsiliasi Setoran Mitra & Persediaan (Mitra & Pemilik)', 14, cursorY);
 
   const discrepancyVal = input.laporanAsOfEngine.depositDiscrepancy;
   const discrepancyText =
@@ -1030,25 +1081,26 @@ export async function buildLaporanPdfBytes(input: LaporanExportInput): Promise<U
     startY: cursorY + 2.5,
     margin: { left: 14, right: 14 },
     theme: 'striped',
-    head: [['Indikator Kas & Stok', 'Nilai']],
+    head: [['Indikator Kas & Stok', 'Cakupan', 'Nilai']],
     body: [
-      ['Setoran Seharusnya (Kumulatif)', formatIdrText(input.laporanAsOfEngine.cumulativeExpectedDeposit)],
-      ['Setoran Mitra (Kumulatif)', formatIdrText(input.laporanAsOfEngine.totalDeposits)],
-      ['Selisih Setoran Mitra', discrepancyText],
-      ['Setoran Lebih Aktif (Kredit)', formatIdrText(input.laporanAsOfEngine.depositSurplus)],
-      ['Pengambilan Pribadi (Prive)', formatIdrText(input.laporanAsOfEngine.ownerWithdrawalsTotal)],
-      ['Uang Kas di Tangan Pemilik (Kumulatif)', mitraCashInHandLabel],
-      ['Total Fisik Stok Tersedia', `${new Intl.NumberFormat('id-ID').format(input.laporanAsOfEngine.totalAvailableUnits)} pcs`],
-      ['Potensi Nilai Jual Stok', formatIdrText(input.laporanAsOfEngine.totalRetailInventoryValue)],
+      ['Setoran Seharusnya', 'Kumulatif s/d Akhir', formatIdrText(input.laporanAsOfEngine.cumulativeExpectedDeposit)],
+      ['Setoran Mitra Diterima', 'Kumulatif s/d Akhir', formatIdrText(input.laporanAsOfEngine.totalDeposits)],
+      ['Selisih Setoran Mitra', 'Kumulatif s/d Akhir', discrepancyText],
+      ['Setoran Lebih Aktif (Kredit)', 'Posisi Saat Ini', formatIdrText(input.laporanAsOfEngine.depositSurplus)],
+      ['Pengambilan Pribadi (Prive)', 'Kumulatif s/d Akhir', formatIdrText(input.laporanAsOfEngine.ownerWithdrawalsTotal)],
+      ['Uang Kas di Tangan Pemilik', 'Kumulatif s/d Akhir', mitraCashInHandLabel],
+      ['Total Fisik Stok Tersedia', 'Posisi Saat Ini', `${new Intl.NumberFormat('id-ID').format(input.laporanAsOfEngine.totalAvailableUnits)} pcs`],
+      ['Potensi Nilai Jual Stok', 'Posisi Saat Ini', formatIdrText(input.laporanAsOfEngine.totalRetailInventoryValue)],
     ],
     headStyles: { fillColor: PDF_EMERALD, textColor: 255, fontSize: 9 },
     bodyStyles: { fontSize: 8.8, textColor: PDF_SLATE },
     alternateRowStyles: { fillColor: PDF_ALT_BG },
     columnStyles: {
-      1: { halign: 'right', fontStyle: 'bold', cellWidth: 52 },
+      1: { cellWidth: 38, textColor: PDF_MUTED },
+      2: { halign: 'right', fontStyle: 'bold', cellWidth: 46 },
     },
     didParseCell: (data) => {
-      if (data.section === 'body' && data.row.index === 2 && data.column.index === 1 && discrepancyVal < 0) {
+      if (data.section === 'body' && data.row.index === 2 && data.column.index === 2 && discrepancyVal < 0) {
         data.cell.styles.textColor = PDF_RED;
       }
       if (data.section === 'body' && (data.row.index === 5 || data.row.index === 7)) {
@@ -1064,32 +1116,35 @@ export async function buildLaporanPdfBytes(input: LaporanExportInput): Promise<U
   }
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10.5);
+  doc.setFontSize(10.2);
   doc.setTextColor(...PDF_SLATE);
-  doc.text('3. Divisi Analisa Untung by Modal (Khusus · Terpisah dari Setoran)', 14, cursorY);
+  doc.text('3. Divisi Analisa Untung by Modal (Khusus · Terpisah dari Setoran Mitra)', 14, cursorY);
 
   const hasKnownCogs = input.laporanAsOfEngine.cogsKnown > 0;
   autoTable(doc, {
     startY: cursorY + 2.5,
     margin: { left: 14, right: 14 },
     theme: 'striped',
-    head: [['Komponen Divisi Modal (Khusus)', 'Nilai']],
+    head: [['Komponen Divisi Modal (Khusus)', 'Cakupan', 'Nilai']],
     body: [
-      ['Belanja / Restok dari Kas Toko (Kumulatif)', formatIdrText(input.laporanAsOfEngine.purchasesFromSetoran)],
-      ['Sisa Saldo Setelah Belanja Toko', formatIdrText(input.laporanAsOfEngine.sisaDanaBelanjaUntung)],
-      ['Saldo Akhir Toko Kumulatif', formatIdrText(input.laporanAsOfEngine.untungBersih?.min ?? 0)],
+      ['Belanja / Restok dari Kas Toko', 'Terpisah · Analisa Modal', formatIdrText(input.laporanAsOfEngine.purchasesFromSetoran)],
+      ['Sisa Saldo Setelah Belanja Toko', 'Terpisah · Analisa Modal', formatIdrText(input.laporanAsOfEngine.sisaDanaBelanjaUntung)],
+      ['Saldo Akhir Toko Kumulatif', 'Terpisah · Analisa Modal', formatIdrText(input.laporanAsOfEngine.untungBersih?.min ?? 0)],
       [
         'Modal Barang Terjual (Opsional)',
+        'Terpisah · Analisa Modal',
         hasKnownCogs ? formatIdrText(-input.laporanAsOfEngine.cogsKnown) : 'Belum diisi (opsional)',
       ],
       [
         'Estimasi Keuntungan Pemilik (Opsional)',
+        'Terpisah · Analisa Modal',
         hasKnownCogs && input.laporanAsOfEngine.labaSetelahModal
           ? formatIdrText(input.laporanAsOfEngine.labaSetelahModal.min)
           : 'Belum diisi (opsional)',
       ],
       [
         'Nilai Modal Stok Diketahui (Opsional)',
+        'Posisi Saat Ini · Modal',
         input.laporanAsOfEngine.knownInventoryValue > 0
           ? formatIdrText(input.laporanAsOfEngine.knownInventoryValue)
           : 'Belum diisi (opsional)',
@@ -1099,11 +1154,12 @@ export async function buildLaporanPdfBytes(input: LaporanExportInput): Promise<U
     bodyStyles: { fontSize: 8.8, textColor: PDF_SLATE },
     alternateRowStyles: { fillColor: PDF_ALT_BG },
     columnStyles: {
-      1: { halign: 'right', fontStyle: 'bold', cellWidth: 52 },
+      1: { cellWidth: 42, textColor: PDF_MUTED },
+      2: { halign: 'right', fontStyle: 'bold', cellWidth: 46 },
     },
   });
 
-  // Section 3: Stok Barang Saat Ini (ringkasan item aktif)
+  // Section 4: Stok Barang Saat Ini (ringkasan item aktif)
   const activeProducts = input.catalogList.filter((p) => p.active !== false);
   if (activeProducts.length > 0) {
     cursorY = (doc.lastAutoTable?.finalY ?? cursorY + 40) + 6;
@@ -1112,9 +1168,9 @@ export async function buildLaporanPdfBytes(input: LaporanExportInput): Promise<U
       cursorY = 18;
     }
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(10.5);
+    doc.setFontSize(10.2);
     doc.setTextColor(...PDF_SLATE);
-    doc.text(`4. Daftar Stok Barang Aktif (${activeProducts.length} produk)`, 14, cursorY);
+    doc.text(`4. Daftar Stok Barang Aktif — Posisi Saat Ini (${activeProducts.length} produk)`, 14, cursorY);
 
     autoTable(doc, {
       startY: cursorY + 2.5,

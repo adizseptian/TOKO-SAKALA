@@ -95,9 +95,15 @@
   --glass-blur: none;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-  --radius: 22px;
+  --radius: 20px;
   --radius-sm: 14px;
-  --radius-lg: 24px;
+  --radius-lg: 22px;
+  --radius-hero: 22px;
+  --radius-card: 20px;
+  --radius-inset: 14px;
+  --radius-control: 12px;
+  --radius-chip: 10px;
+  --radius-pill: 999px;
   --bento-shadow: 0 2px 6px rgba(15, 23, 42, 0.02), 0 14px 34px -10px rgba(15, 23, 42, 0.07);
   --shadow: 0 2px 6px rgba(15, 23, 42, 0.02), 0 10px 24px -10px rgba(15, 23, 42, 0.06);
   --shadow-lg: 0 18px 36px -12px rgba(6, 78, 59, 0.28), 0 4px 10px rgba(15, 23, 42, 0.05);
@@ -2650,9 +2656,9 @@ a {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 4px;
-  background: rgba(226, 232, 240, 0.8);
-  border: none;
-  border-radius: 12px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-control);
   padding: 4px;
   margin-bottom: 12px;
   min-height: 48px;
@@ -2671,7 +2677,7 @@ a {
   font-size: 13px;
   font-weight: 600;
   color: var(--muted);
-  border-radius: 9px;
+  border-radius: var(--radius-chip);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -5080,9 +5086,10 @@ a {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
-  background: rgba(226, 232, 240, 0.8);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-hairline);
   padding: 4px;
-  border-radius: 12px;
+  border-radius: var(--radius-control);
   margin-bottom: 12px;
 }
 
@@ -9835,7 +9842,7 @@ button:active .sakala-save-check {
 
 .leaf-tabs-segmented .leaf-tab-btn {
   width: 100%;
-  border-radius: 9px;
+  border-radius: var(--radius-chip);
   font-size: 13px;
 }
 
@@ -9847,7 +9854,7 @@ button:active .sakala-save-check {
 .leaf-tab-indicator {
   position: absolute;
   inset: 0;
-  border-radius: 9px;
+  border-radius: var(--radius-chip);
   background: var(--paper);
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
   z-index: 0;
@@ -10615,36 +10622,38 @@ body {
   transform: scale(0.95);
 }
 
-/* Hero Priority Panel — Authentic Platinum Bank ATM Card (ISO 85.6:53.98) */
+/* Hero Priority Panel — Physical ATM Card Proportions (ISO ID-1 85.6 × 53.98 mm) */
 .home-priority-panel,
 .home-priority-panel.is-review,
 .home-priority-panel.is-clear {
   position: relative;
   overflow: hidden;
   width: 100%;
-  max-width: 432px;
+  max-width: 340px;
   aspect-ratio: 85.6 / 53.98;
-  margin: 0 auto 20px !important;
+  min-height: 184px;
+  margin: 0 auto 14px !important;
   background: var(--hero-gradient) !important;
   color: var(--hero-fg) !important;
   border: 1px solid var(--hero-rim, rgba(255, 255, 255, 0.24)) !important;
-  border-radius: 22px !important;
-  padding: 20px !important;
+  border-radius: 16px !important;
+  padding: 15px 17px 13px !important;
   box-shadow:
     inset 0 1px 0 var(--hero-bevel, rgba(255, 255, 255, 0.30)),
     inset 0 -1px 0 rgba(0, 0, 0, 0.22),
-    0 18px 34px -14px rgba(15, 23, 42, 0.30) !important;
+    0 14px 28px -12px rgba(15, 23, 42, 0.28) !important;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 0 !important;
+  gap: 8px !important;
 }
 
 @media (min-width: 390px) {
   .home-priority-panel,
   .home-priority-panel.is-review,
   .home-priority-panel.is-clear {
-    padding: 22px 24px 20px !important;
+    max-width: 344px;
+    padding: 16px 18px 14px !important;
   }
 }
 
@@ -10973,7 +10982,7 @@ body {
 }
 
 .home-hero-balance-block .money-display--hero {
-  font-size: clamp(21px, 6.2vw, 27px);
+  font-size: clamp(20px, 5.6vw, 25px);
   font-weight: 800;
   line-height: 1.08;
   letter-spacing: -0.025em;
@@ -11178,11 +11187,11 @@ body {
   .home-priority-panel,
   .home-priority-panel.is-review,
   .home-priority-panel.is-clear {
-    max-width: 432px;
-    padding: 24px !important;
+    max-width: 348px;
+    padding: 17px 20px 15px !important;
   }
   .home-hero-footer-bar {
-    column-gap: 16px;
+    column-gap: 14px;
   }
 }
 
@@ -11245,8 +11254,8 @@ body {
 .home-quick-actions-row {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin: 0 0 24px;
+  gap: 8px;
+  margin: 0 0 16px;
 }
 
 .home-quick-pill-featured {
@@ -11407,9 +11416,9 @@ body {
 .pastel-bento-card {
   position: relative;
   overflow: hidden;
-  min-height: 140px;
-  border-radius: 22px;
-  padding: 16px;
+  min-height: 124px;
+  border-radius: var(--radius-card);
+  padding: 14px 15px;
   border: 1px solid var(--pastel-border, var(--rim-light));
   box-shadow:
     inset 0 1px 0 var(--specular-top),
@@ -13552,13 +13561,13 @@ body {
   .home-priority-panel,
   .home-priority-panel.is-review,
   .home-priority-panel.is-clear {
-    min-height: 186px;
-    padding: 15px 15px 14px !important;
-    border-radius: 20px !important;
+    min-height: 184px;
+    padding: 14px 14px 12px !important;
+    border-radius: 15px !important;
   }
   .platinum-issuer-name {
-    font-size: 11.5px;
-    letter-spacing: 0.16em;
+    font-size: 12px;
+    letter-spacing: 0.14em;
   }
   .platinum-issuer-tier {
     font-size: 9px;
@@ -13582,7 +13591,7 @@ body {
     font-size: 12px;
   }
   .home-hero-balance-block .money-display--hero {
-    font-size: clamp(19px, 5.8vw, 24px);
+    font-size: clamp(19px, 5.4vw, 22px);
   }
   .home-hero-stage,
   .platinum-card-stage {
@@ -17673,3 +17682,244 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 [data-theme="dark"] .period-action-hub {
   background: var(--paper);
 }
+
+/* ============================================================================
+   UNIFIED LAYOUT UTILITIES & QUICK INTERACTIVE CONTROLS
+   ============================================================================ */
+.header-action-pill {
+  min-height: 44px;
+  padding: 0 13px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.inline-notice-banner {
+  padding: 11px 13px;
+  border-radius: var(--radius-inset);
+  border: 1px solid var(--border-hairline);
+  background: var(--surface-subtle);
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.45;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.inline-notice-banner.warning {
+  background: var(--amber-pale);
+  border-color: rgba(180, 83, 9, 0.25);
+  color: var(--amber);
+}
+
+.inline-notice-banner.danger {
+  background: var(--red-pale);
+  border-color: rgba(190, 18, 60, 0.24);
+  color: var(--red);
+}
+
+.inline-notice-banner.info {
+  background: var(--brand-tint);
+  border-color: var(--soft-active-border);
+  color: var(--brand-tint-text);
+}
+
+.quick-nominal-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.quick-nominal-chip {
+  min-height: 36px;
+  padding: 6px 11px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--rim-light);
+  background: var(--surface-subtle);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 140ms var(--ease-out), background-color 140ms ease, border-color 140ms ease;
+}
+
+.quick-nominal-chip:hover {
+  background: var(--surface-inset);
+}
+
+.quick-nominal-chip:active {
+  transform: scale(0.96);
+}
+
+.quick-nominal-chip.active {
+  background: var(--brand-tint);
+  border-color: var(--soft-active-border);
+  color: var(--brand-tint-text);
+}
+
+.quick-date-chip-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-subtle-save {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 10px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--rim-light);
+  background: var(--surface-subtle);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: background-color 140ms ease, transform 140ms var(--ease-out);
+}
+
+.btn-subtle-save:hover {
+  background: var(--surface-inset);
+}
+
+.btn-subtle-save:active {
+  transform: scale(0.985);
+}
+
+.period-field-label {
+  display: grid;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.period-field-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--rim-light);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.period-target-list {
+  display: grid;
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.period-target-btn {
+  width: 100%;
+  min-height: 46px;
+  padding: 9px 12px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-hairline);
+  background: var(--paper);
+  color: var(--ink);
+  text-align: left;
+  font-size: 12.5px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.period-target-btn:hover {
+  background: var(--surface-subtle);
+}
+
+.period-target-btn.active {
+  background: var(--brand-tint);
+  border-color: var(--soft-active-border);
+  color: var(--brand-tint-text);
+  font-weight: 700;
+}
+
+.kelola-theme-shortcut {
+  width: 100%;
+  min-height: 54px;
+  padding: 12px 16px;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--rim-light);
+  background: var(--paper);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.kelola-theme-shortcut:hover {
+  background: var(--surface-subtle);
+}
+
+.home-quick-pill-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: rgba(180, 83, 9, 0.16);
+  color: var(--amber);
+  font-size: 11px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.home-quick-pill-featured.is-spotlight.is-warning .home-quick-pill-badge {
+  background: rgba(180, 83, 9, 0.18);
+  color: var(--amber);
+}
+
+.empty-state-box {
+  padding: 20px 14px;
+  border-radius: var(--radius-card);
+  border: 1px dashed var(--rim-light);
+  background: var(--paper);
+  text-align: center;
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+}
+
+.sheet-footer-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.35fr;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.form-section-stack {
+  display: grid;
+  gap: 12px;
+}
+
