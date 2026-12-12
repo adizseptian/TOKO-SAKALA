@@ -127,11 +127,15 @@ describe("TOKO MODE shared interaction contract", () => {
     expect(appSource).toContain("Catatan sumber");
   });
 
-  it("uses the selected date range for report totals and the range end for store position", () => {
+  it("uses the selected date range for report totals, pure Mitra-Owner cash, and range-scoped damage", () => {
     expect(appSource).toContain("calculatePeriodSummary(docPayload, catalogList, ringkasanRange.start, ringkasanRange.end)");
     expect(appSource).toContain("runStoreFinancialEngine(docPayload, catalogList, ringkasanRange.end)");
     expect(appSource).toContain("ringkasanData.grossSales");
-    expect(appSource).toContain("laporanAsOfEngine.cashInHand");
+    expect(appSource).toContain("ringkasanData.cashInHandPure");
+    expect(appSource).toContain("ringkasanData.damageUnits");
+    expect(appSource).toContain("Setoran Lebih");
+    expect(appSource).toContain("Divisi Analisa Untung by Modal (Khusus)");
+    expect(appSource).not.toContain("laporanAsOfEngine.cashInHand");
   });
 
   it("keeps unknown modal and blank opening stock distinct from zero", () => {

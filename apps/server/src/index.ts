@@ -10,7 +10,7 @@ import { BatchInputSchema, EventInputSchema, ReceiptOcrRequestSchema } from "./c
 import { InMemoryLedgerStore } from "./inMemoryLedger.js";
 import {
   ReceiptOcrUpstreamError,
-  analyzeReceiptWithGemini,
+  analyzeReceiptHybrid,
   checkReceiptOcrRateLimit,
 } from "./receiptOcr.js";
 import {
@@ -454,7 +454,7 @@ async function handleReceiptOcr(request: IncomingMessage, res: ServerResponse): 
   }
 
   try {
-    const result = await analyzeReceiptWithGemini(checked.data);
+    const result = await analyzeReceiptHybrid(checked.data);
     return json(res, 200, { ok: true, ...result });
   } catch (error) {
     if (error instanceof ReceiptOcrUpstreamError) {

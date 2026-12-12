@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   Camera,
   Image as ImageIcon,
   Loader2,
@@ -34,6 +35,7 @@ export function ReceiptScanTrigger({
   const streamRef = useRef<MediaStream | null>(null);
 
   const [busyStage, setBusyStage] = useState<string | null>(null);
+  const [scanError, setScanError] = useState<string | null>(null);
   const [showLiveCamera, setShowLiveCamera] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [cameraReady, setCameraReady] = useState(false);
@@ -105,12 +107,18 @@ export function ReceiptScanTrigger({
 
   const handleFileSelected = async (file: File | Blob | null) => {
     if (!file) return;
-    setBusyStage('Menyiapkan foto nota...');
+    setScanError(null);
+    setBusyStage('Membaca struk...');
     try {
       const result = await processReceiptImageSource(file, catalog, setBusyStage);
       onScanResult(result);
     } catch (error) {
-      onError(error instanceof Error ? error.message : 'Gagal membaca foto nota. Coba ulangi atau input manual.');
+      const errMsg =
+        error instanceof Error && error.message
+          ? error.message
+          : 'Gagal terbaca — coba foto lebih terang atau isi manual.';
+      setScanError(errMsg);
+      onError(errMsg);
     } finally {
       setBusyStage(null);
       if (cameraInputRef.current) cameraInputRef.current.value = '';
@@ -266,9 +274,25 @@ export function ReceiptScanTrigger({
           <div className="receipt-studio-body">
             <h3 className="receipt-studio-headline">Foto Nota atau Struk Belanja</h3>
             <p className="receipt-studio-desc">
-              Foto struk thermal, bon kontan, atau galeri dibaca otomatis ke keranjang belanja, lalu langsung dihapus dari memori.
+              Ambil foto struk thermal atau bon kontan — dibaca otomatis lalu langsung dihapus dari memori.
             </p>
+            <div className="receipt-step-strip is-hero" aria-label="Alur pembacaan nota">
+              <span className="receipt-step-pill is-active">1. Foto</span>
+              <span className="receipt-step-sep" aria-hidden="true">→</span>
+              <span className="receipt-step-pill">2. Baca</span>
+              <span className="receipt-step-sep" aria-hidden="true">→</span>
+              <span className="receipt-step-pill">3. Cek</span>
+              <span className="receipt-step-sep" aria-hidden="true">→</span>
+              <span className="receipt-step-pill">4. Simpan</span>
+            </div>
           </div>
+
+          {scanError && !busyStage && (
+            <div className="receipt-scan-error-box" role="alert">
+              <AlertTriangle size={15} aria-hidden="true" />
+              <span>Gagal terbaca — coba foto lebih terang atau isi manual.</span>
+            </div>
+          )}
 
           {busyStage ? (
             <div className="receipt-studio-busy" role="status" aria-live="polite">

@@ -1,4 +1,4 @@
-const CACHE_NAME = "toko-sakala-shell-v12";
+const CACHE_NAME = "toko-sakala-shell-v14";
 const APP_SHELL = [
   "/",
   "/favicon.ico?v=2",
@@ -67,7 +67,8 @@ self.addEventListener("fetch", (event) => {
     url.pathname === "/apple-touch-icon.png" ||
     url.pathname === "/android-chrome-192x192.png" ||
     url.pathname === "/android-chrome-512x512.png" ||
-    url.pathname === "/icon-maskable-512x512.png";
+    url.pathname === "/icon-maskable-512x512.png" ||
+    url.pathname === "/assets/aistudio/Gemini_Generated_Image_u7d4sau7d4sau7d4_b3fd4ea3.jpeg";
 
   if (isHashedBuildAsset || isStaticIcon) {
     event.respondWith(

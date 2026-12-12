@@ -34,39 +34,56 @@ function describeAiFallbackReason(error: unknown): { stageHint: string; statusHi
   if (error instanceof ApiError) {
     if (error.code === 'GEMINI_API_KEY_NOT_CONFIGURED') {
       return {
-        stageHint: 'Kunci AI server (GEMINI_API_KEY) belum disetel — memakai pembaca offline perangkat...',
-        statusHint: 'GEMINI_API_KEY belum disetel di server',
+        stageHint: 'Meninjau ulang dengan pembaca offline perangkat...',
+        statusHint: 'memakai pembaca perangkat',
       };
     }
     if (error.code === 'GEMINI_API_KEY_INVALID') {
       return {
-        stageHint: 'Kunci AI server belum aktif/ditolak — memakai pembaca offline perangkat...',
-        statusHint: 'kunci AI server ditolak',
+        stageHint: 'Meninjau ulang bagian buram di perangkat...',
+        statusHint: 'kunci cadangan tidak aktif',
       };
     }
     if (error.code === 'GEMINI_RATE_LIMIT' || error.code === 'RATE_LIMIT_EXCEEDED' || error.status === 429) {
       return {
-        stageHint: 'Kuota AI gratis sedang padat — memakai pembaca offline perangkat...',
-        statusHint: 'kuota AI sementara penuh',
+        stageHint: 'Layanan cadangan sedang padat — membaca di perangkat...',
+        statusHint: 'kuota cadangan sementara penuh',
       };
     }
     if (error.code === 'GEMINI_TIMEOUT' || error.code === 'REQUEST_TIMEOUT' || error.status === 504 || error.status === 408) {
       return {
-        stageHint: 'AI melewati batas waktu — memakai pembaca offline perangkat...',
-        statusHint: 'respon AI lambat',
+        stageHint: 'Respon melambat — melanjutkan pembacaan di perangkat...',
+        statusHint: 'respon lambat',
       };
     }
     if (error.code === 'OWNER_SESSION_REQUIRED' || error.status === 401) {
       return {
-        stageHint: 'Sesi pemilik perlu disegarkan — memakai pembaca offline perangkat...',
+        stageHint: 'Sesi perlu disegarkan — melanjutkan pembacaan lokal...',
         statusHint: 'sesi login perlu disegarkan',
       };
     }
   }
   return {
-    stageHint: 'AI sedang tidak terjangkau — memakai pembaca offline perangkat...',
-    statusHint: 'koneksi AI sedang tidak terjangkau',
+    stageHint: 'Gagal terbaca via server — mencoba pembaca perangkat atau isi manual...',
+    statusHint: 'koneksi server terganggu',
   };
+}
+
+function getProviderDisplayLabel(provider?: ReceiptOcrRawResponse['provider']): string {
+  switch (provider) {
+    case 'ppocrv5':
+      return 'PP-OCRv5';
+    case 'hybrid':
+      return 'Hybrid OCR';
+    case 'ocrspace':
+      return 'OCR.space';
+    case 'gemini':
+      return 'AI Gemini';
+    case 'groq':
+      return 'Groq AI';
+    default:
+      return 'OCR perangkat';
+  }
 }
 
 export async function processReceiptImageSource(
@@ -75,7 +92,7 @@ export async function processReceiptImageSource(
   onStageChange?: (stageText: string) => void,
   options: OptimizeReceiptOptions = {},
 ): Promise<ReceiptProcessResult> {
-  onStageChange?.('Menajamkan & mengompresi foto nota (WebP)...');
+  onStageChange?.('Merapikan foto nota (WebP)...');
   const imageDraft = await optimizeReceiptImageFile(file, options);
   const catalogNames = getCatalogContextNames(catalog);
   const tileCount = imageDraft.tiles?.length ?? 1;
@@ -83,8 +100,8 @@ export async function processReceiptImageSource(
   try {
     onStageChange?.(
       tileCount > 1
-        ? `Membaca ${tileCount} potongan struk panjang dengan AI...`
-        : 'Membaca item nota dengan AI...',
+        ? `Membaca ${tileCount} potongan struk...`
+        : 'Membaca struk...',
     );
     let raw: ReceiptOcrRawResponse | null = null;
     let fallbackReason: { stageHint: string; statusHint: string } | null = null;
@@ -104,12 +121,35 @@ export async function processReceiptImageSource(
           : {}),
         ...(catalogNames.length > 0 ? { catalogNames } : {}),
       });
+      if (serverResult?.fallbackTriggered) {
+        onStageChange?.('Meninjau ulang bagian buram...');
+      }
       if (serverResult && Array.isArray(serverResult.items) && serverResult.items.length > 0) {
         raw = serverResult;
+      } else if (serverResult?.rawText && serverResult.rawText.trim().length >= 3) {
+        const rescued = parseReceiptText(serverResult.rawText);
+        if (rescued.items.length > 0) {
+          raw = {
+            ...rescued,
+            provider: serverResult.provider ?? 'ppocrv5',
+            extractionSource: serverResult.extractionSource ?? 'ppocrv5',
+            averageConfidence: serverResult.averageConfidence,
+            fallbackTriggered: serverResult.fallbackTriggered,
+            fallbackReason: serverResult.fallbackReason,
+            parseNotice:
+              serverResult.parseNotice ??
+              'Sebagian baris perlu diperiksa manual sebelum disimpan.',
+          };
+        } else {
+          fallbackReason = {
+            stageHint: 'Meninjau ulang bagian buram di perangkat...',
+            statusHint: 'baris barang belum lengkap',
+          };
+        }
       } else {
         fallbackReason = {
-          stageHint: 'AI tidak menemukan baris barang — memakai pembaca offline perangkat...',
-          statusHint: 'AI tidak mendeteksi baris item',
+          stageHint: 'Struk belum jelas — mencoba pembaca perangkat...',
+          statusHint: 'baris barang belum terbaca',
         };
       }
     } catch (error) {
@@ -117,7 +157,7 @@ export async function processReceiptImageSource(
     }
 
     if (fallbackReason || !raw) {
-      onStageChange?.(fallbackReason?.stageHint ?? 'AI sedang tidak terjangkau — memakai pembaca offline perangkat...');
+      onStageChange?.(fallbackReason?.stageHint ?? 'Meninjau ulang di perangkat...');
       if (!imageDraft.blob) {
         throw new Error('RECEIPT_IMAGE_BUFFER_MISSING');
       }
@@ -126,17 +166,16 @@ export async function processReceiptImageSource(
 
     const draft = buildReceiptReviewDraft(raw, catalog);
     const kb = Math.max(1, Math.round(imageDraft.compressedBytes / 1024));
-    const tileBadge = tileCount > 1 ? ` · ${tileCount} potongan` : '';
-    const providerLabel =
-      raw.provider === 'gemini'
-        ? 'AI Gemini'
-        : raw.provider === 'groq'
-          ? 'Groq AI'
-          : 'OCR perangkat';
+    const tileBadge = tileCount > 1 ? ` · ${tileCount} bagian` : '';
+    const providerLabel = getProviderDisplayLabel(raw.provider);
+    const reviewCount = draft.items.filter((item) => item.needsReview).length;
+
     const statusMessage =
-      raw.provider === 'gemini' || raw.provider === 'groq'
-        ? `Nota terbaca ${providerLabel} (${kb} KB WebP sementara${tileBadge} · ${draft.items.length} baris)`
-        : `Dibaca ${providerLabel} (${kb} KB WebP sementara${tileBadge} · ${draft.items.length} baris${fallbackReason ? ` · ${fallbackReason.statusHint}` : ''}). Periksa hasil sebelum simpan.`;
+      draft.items.length === 0
+        ? 'Gagal terbaca — coba foto lebih terang atau isi manual.'
+        : reviewCount > 0
+          ? `Siap diperiksa (${providerLabel} · ${draft.items.length} baris, ${reviewCount} perlu cek · ${kb} KB${tileBadge})`
+          : `Siap diperiksa (${providerLabel} · ${draft.items.length} baris · ${kb} KB${tileBadge})`;
 
     return { draft, raw, imageDraft, statusMessage };
   } catch (error) {

@@ -109,6 +109,9 @@ export interface StoreFinancialSummary {
   cashInHand: number;
   uangDiTangan: number;
   isCashInHandCalculable: boolean;
+  /** Uang kas murni Mitra ke Owner tanpa potongan modal belanja (Setoran diterima - Pengambilan pribadi) */
+  mitraCashInHand: number;
+  isMitraCashInHandCalculable: boolean;
   /** Sisa dana belanja (Untung Bersih − belanja bersumber "Untung bersih toko") */
   remainingShoppingBudget: number;
   sisaDanaBelanjaUntung: number;
@@ -566,6 +569,9 @@ export function runStoreFinancialEngine(
   const cashInHand = totalDeposits - purchasesFromSetoran - ownerWithdrawalsTotal;
   const uangDiTangan = cashInHand;
   const isCashInHandCalculable = totalDeposits > 0;
+  // Kas murni Mitra -> Owner (tanpa potongan modal belanja barang)
+  const mitraCashInHand = totalDeposits - ownerWithdrawalsTotal;
+  const isMitraCashInHandCalculable = totalDeposits > 0 || ownerWithdrawalsTotal > 0;
 
   // Sisa dana belanja:
   // 1. Menurut modal: Modal kembali - Total belanja (negatif = diambil dari untung)
@@ -688,6 +694,8 @@ export function runStoreFinancialEngine(
     cashInHand,
     uangDiTangan,
     isCashInHandCalculable,
+    mitraCashInHand,
+    isMitraCashInHandCalculable,
     remainingShoppingBudget,
     sisaDanaBelanjaUntung,
     sisaDanaBelanja,
@@ -718,12 +726,18 @@ export function getProductAverageUnitCost(
 export interface DateRangePeriodSummary {
   untungKotor: { min: number; max: number };
   grossSales: { min: number; max: number };
+  soldUnits: number;
+  soldUnitsByProduct: Record<string, { soldUnits: number; grossSales: number; checkCount: number }>;
   discountTotal: { min: number; max: number };
   depositsCount: number;
   depositsTotal: number;
   expensesTotal: number;
   expensesLaciTotal: number;
   otherIncomeTotal: number;
+  ownerWithdrawalsTotal: number;
+  cashInHandPure: number;
+  purchasesTotal: number;
+  purchasesFromSetoran: number;
   damageUnits: number;
   damageLossRetailTotal: number;
   netAfterOpsAndDamage: number;
@@ -772,12 +786,33 @@ export function calculatePeriodSummary(
   });
   const otherIncomeTotal = incs.reduce((sum, i) => sum + i.totalAmount, 0);
 
+  // 3b. Pengambilan pribadi (prive) dalam rentang
+  const ownerWithdrawalsTotal = (payload.ownerWithdrawals || []).reduce((sum, w) => {
+    const t = Date.parse(w.occurredAt);
+    return t >= startMs && t <= endMs ? sum + w.amount : sum;
+  }, 0);
+
+  // 3c. Belanja / modal dalam rentang (terpisah untuk divisi analisa modal)
+  let purchasesTotal = 0;
+  let purchasesFromSetoran = 0;
+  (payload.purchaseRecords || []).forEach((p) => {
+    const t = Date.parse(p.occurredAt);
+    if (t >= startMs && t <= endMs) {
+      purchasesTotal += p.totalCost;
+      if (p.sourceMoney === 'SETORAN' || String(p.sourceMoney) === 'STORE') {
+        purchasesFromSetoran += p.totalCost;
+      }
+    }
+  });
+
   // 4. Penjualan, Barang Rusak (Harga Jual) & Diskon dalam rentang
   let rangeGrossSales = 0;
+  let rangeSoldUnits = 0;
   let rangeDiscountMin = 0;
   let rangeDiscountMax = 0;
   let rangeDamageUnits = 0;
   let rangeDamageLossRetail = 0;
+  const soldUnitsByProduct: Record<string, { soldUnits: number; grossSales: number; checkCount: number }> = {};
 
   const purchaseMatchPool = new Map<string, number>();
   for (const pr of payload.purchaseRecords || []) {
@@ -791,6 +826,9 @@ export function calculatePeriodSummary(
     let available = 0;
     let baselineSeen = false;
     let firstStockInTime: string | null = null;
+    let prodSoldInRange = 0;
+    let prodGrossSalesInRange = 0;
+    let prodChecksInRange = 0;
 
     type MovEv = { time: number; type: string; qty: number; discountSoldUnits?: number | null; occurredAt: string };
     const movs: MovEv[] = [];
@@ -843,6 +881,8 @@ export function calculatePeriodSummary(
           rangeDamageLossRetail += lost * prod.sellingPricePerUnit;
         }
       } else if (ev.type === 'CHECK_ADJUSTMENT') {
+        const inRange = ev.time >= startMs && ev.time <= endMs;
+        if (inRange) prodChecksInRange += 1;
         if (!baselineSeen && prodsPurchases.every((p) => Date.parse(p.occurredAt) > ev.time)) {
           baselineSeen = true;
           available = ev.qty;
@@ -852,8 +892,12 @@ export function calculatePeriodSummary(
           const sold = Math.max(0, available - ev.qty);
           available = ev.qty;
 
-          if (ev.time >= startMs && ev.time <= endMs) {
-            rangeGrossSales += sold * prod.sellingPricePerUnit;
+          if (inRange) {
+            const saleVal = sold * prod.sellingPricePerUnit;
+            rangeSoldUnits += sold;
+            rangeGrossSales += saleVal;
+            prodSoldInRange += sold;
+            prodGrossSalesInRange += saleVal;
 
             if (prod.discountDay && prod.discountPerUnit) {
               const startDateStr = prevCheckTime || firstStockInTime || ev.occurredAt;
@@ -874,15 +918,30 @@ export function calculatePeriodSummary(
         }
       }
     }
+
+    soldUnitsByProduct[prod.id] = {
+      soldUnits: prodSoldInRange,
+      grossSales: prodGrossSalesInRange,
+      checkCount: prodChecksInRange,
+    };
   });
 
-  if (rangeGrossSales === 0) {
+  if (rangeGrossSales === 0 && rangeSoldUnits === 0) {
     const salesInRange = (payload.salesRecords || []).filter((s) => {
       const t = Date.parse(s.occurredAt);
       return t >= startMs && t <= endMs;
     });
     if (salesInRange.length > 0) {
       rangeGrossSales = salesInRange.reduce((sum, s) => sum + s.totalSalesValue, 0);
+      rangeSoldUnits = salesInRange.reduce((sum, s) => sum + s.soldUnits, 0);
+      for (const s of salesInRange) {
+        const cur = soldUnitsByProduct[s.productId] ?? { soldUnits: 0, grossSales: 0, checkCount: 0 };
+        soldUnitsByProduct[s.productId] = {
+          soldUnits: cur.soldUnits + s.soldUnits,
+          grossSales: cur.grossSales + s.totalSalesValue,
+          checkCount: Math.max(cur.checkCount, 2),
+        };
+      }
     }
   }
 
@@ -900,9 +959,12 @@ export function calculatePeriodSummary(
   const expectedDeposit = Math.max(0, untungKotor.min + otherIncomeTotal - expensesLaciTotal);
   const netAfterOpsAndDamage = Math.max(0, expectedDeposit - rangeDamageLossRetail);
   const depositDiscrepancy = depositsTotal - expectedDeposit;
+  const cashInHandPure = depositsTotal - ownerWithdrawalsTotal;
 
   return {
     grossSales,
+    soldUnits: rangeSoldUnits,
+    soldUnitsByProduct,
     discountTotal,
     untungKotor,
     depositsCount,
@@ -910,6 +972,10 @@ export function calculatePeriodSummary(
     expensesTotal,
     expensesLaciTotal,
     otherIncomeTotal,
+    ownerWithdrawalsTotal,
+    cashInHandPure,
+    purchasesTotal,
+    purchasesFromSetoran,
     damageUnits: rangeDamageUnits,
     damageLossRetailTotal: rangeDamageLossRetail,
     netAfterOpsAndDamage,

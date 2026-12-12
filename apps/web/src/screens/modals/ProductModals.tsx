@@ -381,16 +381,34 @@ export function ProductModals({
                 <section className="receipt-single-meta-card" aria-label="Detail nota terdeteksi">
                   <div
                     className={`receipt-provider-banner ${
-                      receiptSingleMeta.sourceProvider === 'gemini' || receiptSingleMeta.sourceProvider === 'groq'
+                      receiptSingleMeta.sourceProvider === 'ppocrv5' ||
+                      receiptSingleMeta.sourceProvider === 'hybrid' ||
+                      receiptSingleMeta.sourceProvider === 'gemini' ||
+                      receiptSingleMeta.sourceProvider === 'groq' ||
+                      receiptSingleMeta.sourceProvider === 'ocrspace'
                         ? 'is-ai'
                         : 'is-offline'
                     }`}
                   >
                     <span className="receipt-provider-badge">
-                      {receiptSingleMeta.sourceProvider === 'gemini' || receiptSingleMeta.sourceProvider === 'groq' ? (
+                      {receiptSingleMeta.sourceProvider === 'ppocrv5' ||
+                      receiptSingleMeta.sourceProvider === 'hybrid' ||
+                      receiptSingleMeta.sourceProvider === 'gemini' ||
+                      receiptSingleMeta.sourceProvider === 'groq' ||
+                      receiptSingleMeta.sourceProvider === 'ocrspace' ? (
                         <>
                           <Sparkles size={13} aria-hidden="true" />
-                          <span>{receiptSingleMeta.sourceProvider === 'groq' ? 'Groq AI' : 'AI Gemini'}</span>
+                          <span>
+                            {receiptSingleMeta.sourceProvider === 'ppocrv5'
+                              ? 'PP-OCRv5'
+                              : receiptSingleMeta.sourceProvider === 'hybrid'
+                                ? 'Hybrid OCR'
+                                : receiptSingleMeta.sourceProvider === 'ocrspace'
+                                  ? 'OCR.space'
+                                  : receiptSingleMeta.sourceProvider === 'groq'
+                                    ? 'Groq AI'
+                                    : 'AI Gemini'}
+                          </span>
                         </>
                       ) : (
                         <>

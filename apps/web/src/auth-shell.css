@@ -163,10 +163,16 @@ body {
 }
 
 .sakala-emblem-crest,
-.sakala-brand-mascot {
+.sakala-brand-mascot,
+.sakala-logo-img {
   flex-shrink: 0;
   display: block;
-  border-radius: 999px;
+  object-fit: cover;
+  border-radius: 24%;
+}
+
+.sakala-emblem-crest,
+.sakala-brand-mascot {
   box-shadow: 0 6px 14px -4px rgba(15, 23, 42, 0.16);
 }
 
@@ -452,7 +458,7 @@ body {
 .sakala-splash-halo {
   position: absolute;
   inset: 0;
-  border-radius: 999px;
+  border-radius: 28px;
   border: 1px solid var(--border-soft);
   background: transparent;
   animation: sakala-splash-halo-breathe 2.6s ease-in-out infinite;
@@ -462,8 +468,11 @@ body {
   position: relative;
   z-index: 1;
   display: block;
-  border-radius: 999px;
-  box-shadow: none;
+  width: 98px;
+  height: 98px;
+  border-radius: 24px;
+  object-fit: cover;
+  box-shadow: 0 10px 26px -8px rgba(5, 33, 19, 0.36);
 }
 
 .sakala-splash-wordmark {
@@ -552,6 +561,11 @@ body {
     width: 102px;
     height: 102px;
     margin-bottom: 14px;
+  }
+
+  .sakala-splash-crest {
+    width: 90px;
+    height: 90px;
   }
 
   .sakala-splash-subtitle {

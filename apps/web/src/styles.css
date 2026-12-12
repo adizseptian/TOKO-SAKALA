@@ -13818,10 +13818,16 @@ body {
 }
 
 .sakala-emblem-crest,
-.sakala-brand-mascot {
+.sakala-brand-mascot,
+.sakala-logo-img {
   flex-shrink: 0;
   display: block;
-  border-radius: 999px;
+  object-fit: cover;
+  border-radius: 24%;
+}
+
+.sakala-emblem-crest,
+.sakala-brand-mascot {
   box-shadow: 0 6px 14px -4px var(--border-soft);
 }
 
@@ -15237,14 +15243,79 @@ button.setoran-readiness-pill:active {
 .receipt-sheet-stack {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding-bottom: 14px;
+  gap: 16px;
+  padding-bottom: 18px;
+}
+
+.receipt-step-strip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-hairline);
+}
+
+.receipt-step-strip.is-hero {
+  margin-top: 6px;
+  background: var(--hero-pill-bg);
+  border-color: var(--hero-pill-border);
+}
+
+.receipt-step-pill {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--muted);
+  padding: 2px 7px;
+  border-radius: 8px;
+}
+
+.receipt-step-strip.is-hero .receipt-step-pill {
+  color: var(--hero-sub);
+}
+
+.receipt-step-pill.is-done {
+  color: var(--green);
+}
+
+.receipt-step-pill.is-active {
+  background: var(--brand-tint);
+  color: var(--brand-tint-text);
+  font-weight: 800;
+}
+
+.receipt-step-strip.is-hero .receipt-step-pill.is-active {
+  background: var(--hero-cta-surface);
+  color: var(--hero-cta-fg);
+}
+
+.receipt-step-sep {
+  font-size: 11px;
+  color: var(--muted);
+  opacity: 0.7;
+}
+
+.receipt-scan-error-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--amber-pale);
+  border: 1px solid rgba(217, 119, 6, 0.35);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.35;
 }
 
 .receipt-capture-landing {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
 }
 
 .receipt-manual-start-btn,
@@ -15263,8 +15334,8 @@ button.setoran-readiness-pill:active {
 .receipt-header-card {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 14px 16px;
+  gap: 14px;
+  padding: 16px;
   border-radius: 18px;
   background: var(--paper);
   border: 1px solid var(--rim-light);
@@ -15330,6 +15401,29 @@ button.setoran-readiness-pill:active {
   white-space: nowrap;
 }
 
+.receipt-review-chip {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.receipt-review-chip.is-attention {
+  background: var(--amber-pale);
+  color: var(--amber);
+  border: 1px solid rgba(217, 119, 6, 0.3);
+}
+
+.receipt-review-chip.is-ready {
+  background: var(--green-pale);
+  color: var(--green);
+  border: 1px solid rgba(16, 185, 129, 0.25);
+}
+
 .receipt-sanity-note {
   margin: 0;
   padding: 8px 10px;
@@ -15344,19 +15438,24 @@ button.setoran-readiness-pill:active {
 .receipt-items-list {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
 }
 
 .receipt-item-card {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
   padding: 16px;
   border-radius: 18px;
   background: var(--paper);
   border: 1px solid var(--rim-light);
   box-shadow: inset 0 1px 0 var(--specular-top), var(--shadow);
   min-width: 0;
+}
+
+.receipt-item-card.is-needs-review {
+  border-color: rgba(217, 119, 6, 0.55);
+  box-shadow: inset 0 1px 0 var(--specular-top), 0 0 0 1px rgba(217, 119, 6, 0.14), var(--shadow);
 }
 
 .receipt-item-top {

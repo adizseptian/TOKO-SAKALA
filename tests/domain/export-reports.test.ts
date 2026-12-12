@@ -201,17 +201,21 @@ describe('PDF & XLSX report export engine', () => {
     const saldoAkhirTokoCell = summarySheet.getCell('C11');
     const barangRusakCell = summarySheet.getCell('C12');
     const selisihSetoranCell = summarySheet.getCell('C18');
-    const sisaSaldoBelanjaCell = summarySheet.getCell('C22');
-    const estimasiKeuntunganCell = summarySheet.getCell('C30');
+    const mitraCashInHandCell = summarySheet.getCell('C20');
+    const sisaSaldoBelanjaCell = summarySheet.getCell('C28');
+    const estimasiKeuntunganCell = summarySheet.getCell('C31');
     expect((omzetCell.value as ExcelJS.CellFormulaValue).formula).toBe('MAX(0,C6-C7)');
     expect((saldoAkhirTokoCell.value as ExcelJS.CellFormulaValue).formula).toBe('C8+C9-C10');
     expect(summarySheet.getCell('A11').value).toBe('Saldo Akhir Toko');
     expect(summarySheet.getCell('A12').value).toBe('Barang Rusak (Info Harga Jual)');
     expect(barangRusakCell.value).toBe(0);
     expect((selisihSetoranCell.value as ExcelJS.CellFormulaValue).formula).toBe('C17-C16');
-    expect(summarySheet.getCell('A22').value).toBe('Sisa Saldo Setelah Belanja Toko');
+    expect(summarySheet.getCell('A20').value).toBe('Uang Kas di Tangan Pemilik (Mitra -> Owner)');
+    expect((mitraCashInHandCell.value as ExcelJS.CellFormulaValue).formula).toBe('C17-C19');
+    expect((mitraCashInHandCell.value as ExcelJS.CellFormulaValue).result).toBe(58000);
+    expect(summarySheet.getCell('A28').value).toBe('Sisa Saldo Setelah Belanja Toko');
     expect(typeof sisaSaldoBelanjaCell.value).toBe('number');
-    expect((estimasiKeuntunganCell.value as ExcelJS.CellFormulaValue).formula).toBe('C28-C29');
+    expect((estimasiKeuntunganCell.value as ExcelJS.CellFormulaValue).formula).toBe('C29-C30');
     expect(omzetCell.numFmt).toContain('"Rp "');
 
     const stockSheet = wb.getWorksheet('Stok & Nilai Barang')!;

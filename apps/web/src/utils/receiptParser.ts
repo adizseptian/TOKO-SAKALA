@@ -9,6 +9,15 @@ import {
 } from '@/storage/types';
 import { buildNormalizedUnitString } from '@/utils/catalogUnits';
 import { toLocalDateKey } from '@/utils/localDate';
+import {
+  OcrAdapterResponseSchema,
+  ParsedReceiptDraftClientSchema,
+  ReceiptSavePayloadContractSchema,
+  type ReceiptExtractionSource,
+  type ReceiptOcrProvider,
+} from '@/utils/receiptSchemas';
+
+export type { ReceiptExtractionSource, ReceiptOcrProvider };
 
 export const RECEIPT_PACKAGING_OPTIONS = [
   { label: 'Dus', unit: 'Dus', defaultSize: 24 },
@@ -53,17 +62,26 @@ export interface ReceiptOcrRawItem {
   shorthandDecimalModal?: number | null;
   modalPerKemasan?: number | null;
   rowSubtotal?: number | null;
+  confidenceScore?: number;
   confidence?: 'HIGH' | 'MEDIUM' | 'LOW';
+  needsReview?: boolean;
+  mathMismatchReason?: string | null;
 }
 
 export interface ReceiptOcrRawResponse {
-  provider?: 'gemini' | 'groq' | 'tesseract' | 'text';
+  provider?: ReceiptOcrProvider;
+  extractionSource?: ReceiptExtractionSource;
   modelUsed?: string;
   supplierName?: string | null;
   receiptDate?: string | null;
   grandTotal?: number | null;
   discountTotal?: number | null;
   extraFeeTotal?: number | null;
+  averageConfidence?: number;
+  hasValidNumericLines?: boolean;
+  fallbackTriggered?: boolean;
+  fallbackReason?: string | null;
+  parseNotice?: string | null;
   rawText?: string | null;
   items: ReceiptOcrRawItem[];
 }
@@ -90,12 +108,19 @@ export interface ReceiptDraftItem {
   hargaJualPerPcs: number | null;
   discountDay: ReceiptWeekday | null;
   discountPerUnit: number | null;
+  confidenceScore: number;
   confidence: 'HIGH' | 'MEDIUM' | 'LOW';
+  needsReview: boolean;
   mathMismatchReason: string | null;
 }
 
 export interface ReceiptReviewDraft {
-  sourceProvider: 'gemini' | 'groq' | 'tesseract' | 'text';
+  sourceProvider: ReceiptOcrProvider;
+  extractionSource: ReceiptExtractionSource;
+  averageConfidence: number;
+  fallbackTriggered: boolean;
+  fallbackReason: string | null;
+  parseNotice: string | null;
   supplierName: string;
   receiptDateKey: string;
   sourceMoney: ReceiptSourceMoney | null;
@@ -155,6 +180,7 @@ const WHOLESALE_ABBR_REWRITES: ReadonlyArray<[RegExp, string]> = [
   [/\brfl\b/gi, 'Refill'],
   [/\bpch\b/gi, 'Pouch'],
   [/\bbtl\b/gi, 'Botol'],
+  [/\bsach\b/gi, 'Sachet'],
   [/\bkcl\b/gi, 'Kecil'],
   [/\bsdg\b/gi, 'Sedang'],
   [/\bbsr\b/gi, 'Besar'],
@@ -261,7 +287,7 @@ const PACKAGING_LOOKUP: ReadonlyArray<{
   { aliases: /^(?:rcg|renceng|rtg|renc)$/i, preset: 'Renceng', unitLabel: 'Renceng', defaultSize: 10 },
   { aliases: /^(?:bal|ball|bl|sak|zak|krg)$/i, preset: 'Ball', unitLabel: 'Ball', defaultSize: 10 },
   {
-    aliases: /^(?:pcs|btr|bks|btl|bh|sch|klg|pch|tb|gls|lbr|jrg|gln|ecer|eceran|biji|buah|satuan|pc)$/i,
+    aliases: /^(?:pcs|btr|bks|btl|bh|sch|sach|sachet|klg|pch|tb|gls|lbr|jrg|gln|ecer|eceran|biji|buah|satuan|pc|kg|gr|g|ml|l|ltr)$/i,
     preset: 'Eceran (1 pcs)',
     unitLabel: 'Pcs',
     defaultSize: 1,
@@ -384,11 +410,13 @@ export function recoverOcrNumericToken(rawToken: string): string {
 }
 
 export function recoverOcrDigitsInLine(rawLine: string): string {
-  // Normalize table cell pipes and damaged currency prefixes before token scan
+  // Normalize table cell pipes, glued qty+unit ("3PCS" -> "3 PCS"), and damaged currency prefixes
   let line = rawLine
     .replace(/\|(?=\s*[\dODQCIl!\]B&SsZzGb])/g, ' ')
     .replace(/\s*\|\s*/g, ' ')
-    .replace(/\b(?:kp|8p|bp)\b\.?\s*(?=\d|[ODQCIl!\]B&Ss])/gi, 'Rp ');
+    .replace(/\b(?:kp|8p|bp)\b\.?\s*(?=\d|[ODQCIl!\]B&Ss])/gi, 'Rp ')
+    .replace(new RegExp(`\\b(\\d{1,4})(${UNIT_PATTERN_STR})\\b`, 'gi'), '$1 $2')
+    .replace(/\b(\d{1,4})(kg|gr|g|ml|l|ltr)(?=\s*(?:@|x|×|=))/gi, '$1 $2');
 
   // Fix confused numeric tokens while guarding weights/volumes (85G, 20gr, 220ml, 1L, 1kg) and alphanumeric SKUs
   line = line
@@ -427,8 +455,8 @@ export function cleanReceiptProductName(raw: string): string {
     .replace(/\bdisc(?:ount|k|on)?\s*\d+(?:[.,]\d+)?\s*%?(?:\s*\+\s*\d+(?:[.,]\d+)?\s*%?)*\b/gi, ' ')
     .replace(/\s+/g, ' ')
     .replace(/(?:@|isi)\s*\d+\s*(?:pcs|bks|btl|btr)?/gi, ' ')
-    .replace(/\b\d+\s*(?:dsn|dus|ds|gros|grs|krtn|karton|krt|ctn|box|bx|lsn|lusin|dz|kdi|kodi|slp|pak|pack|pck|slop|pk|tpl|toples|top|rcg|renceng|rtg|renc|bal|ball|bl|sak|zak|krg|pcs|btr|bks|btl|bh|sch|klg|tb|gls|lbr|jrg|gln|ecer)\b/gi, ' ')
-    .replace(/\b(?:dsn|dus|ds|gros|grs|krtn|karton|krt|ctn|box|bx|lsn|lusin|dz|kdi|kodi|slp|pak|pack|pck|slop|pk|tpl|toples|top|rcg|renceng|rtg|renc|bal|ball|bl|sak|zak|krg|pcs|btr|bks|btl|bh|sch|klg|tb|gls|lbr|jrg|gln|ecer)\b/gi, ' ')
+    .replace(/\b\d+\s*(?:dsn|dus|ds|gros|grs|krtn|karton|krt|ctn|box|bx|lsn|lusin|dz|kdi|kodi|slp|pak|pack|pck|slop|pk|tpl|toples|top|rcg|renceng|rtg|renc|bal|ball|bl|sak|zak|krg|pcs|pc|btr|bks|btl|bh|sch|sach|sachet|klg|pch|tb|gls|lbr|jrg|gln|ecer|eceran)\b/gi, ' ')
+    .replace(/\b(?:dsn|dus|ds|gros|grs|krtn|karton|krt|ctn|box|bx|lsn|lusin|dz|kdi|kodi|slp|pak|pack|pck|slop|pk|tpl|toples|top|rcg|renceng|rtg|renc|bal|ball|bl|sak|zak|krg|pcs|pc|btr|bks|btl|bh|sch|sach|sachet|klg|pch|tb|gls|lbr|jrg|gln|ecer|eceran)\b/gi, ' ')
     .trim();
 
   for (const [pattern, replacement] of WHOLESALE_ABBR_REWRITES) {
@@ -563,7 +591,8 @@ const ITEM_DISCOUNT_LINE_RE =
   /^(?:diskon\s*item|disc(?:ount)?\s*(?:item)?|potongan(?:\s*item)?|hemat)\s*[:=]?\s*\(?\s*-?\s*(?:rp\.?\s*)?([\d.,]+(?:\s*(?:rb|ribu|k))?)\s*\)?$/i;
 
 const UNIT_PATTERN_STR =
-  'dsn|dus|ds|gros|grs|krtn|karton|krt|ctn|box|bx|lsn|lusin|dz|kdi|kodi|slp|pak|pack|pck|slop|pk|tpl|toples|top|rcg|renceng|rtg|renc|bal|ball|bl|sak|zak|krg|pcs|btr|bks|btl|bh|sch|klg|pch|tb|gls|lbr|jrg|gln|ecer|eceran';
+  'dsn|dus|ds|gros|grs|krtn|karton|krt|ctn|box|bx|lsn|lusin|dz|kdi|kodi|slp|pak|pack|pck|slop|pk|tpl|toples|top|rcg|renceng|rtg|renc|bal|ball|bl|sak|zak|krg|pcs|pc|btr|bks|btl|bh|sch|sach|sachet|klg|pch|tb|gls|lbr|jrg|gln|ecer|eceran';
+const WEIGHT_QTY_UNIT_STR = 'kg|gr|g|ml|l|ltr';
 
 /**
  * 4.4 Deterministic Indonesian Receipt & WA Text Parser:
@@ -653,7 +682,7 @@ export function parseReceiptText(rawText: string): ReceiptOcrRawResponse {
       .replace(/^\s*(?:\d{6,14}|[A-Z]{1,4}-?\d{5,})\s+/i, '')
       .trim();
 
-    // Pola B: Merge two-line Thermal POS 58mm rows (Line A = product name, Line B = "2 DUS x 112.000 = 224.000")
+    // Pola B: Merge two-line Thermal POS 58mm rows (Line A = product name or "3 PCS", Line B = "2 DUS x 112.000 = 224.000" or "@5.000")
     let combinedLine = line;
     const nextLine = lines[i + 1];
     const hasPriceOnLine =
@@ -661,11 +690,15 @@ export function parseReceiptText(rawText: string): ReceiptOcrRawResponse {
         line,
       );
     if (
-      !hasPriceOnLine &&
       nextLine &&
       !ADMIN_FOOTER_RE.test(nextLine) &&
       !ITEM_DISCOUNT_LINE_RE.test(nextLine) &&
-      /^\d+(?:\s*\/\s*\d+)?\s*(?:[a-z]+\s*)?(?:x|×|@)/i.test(nextLine)
+      (
+        (!hasPriceOnLine && /^\d+(?:\s*\/\s*\d+)?\s*(?:[a-z]+\s*)?(?:x|×|@)/i.test(nextLine)) ||
+        (!hasPriceOnLine && /^(?:@|rp\.?)\s*[\d.,]+/i.test(nextLine)) ||
+        (new RegExp(`^\\d{1,4}\\s*(?:${UNIT_PATTERN_STR}|${WEIGHT_QTY_UNIT_STR})$`, 'i').test(line) &&
+          /(?:@|x|×|=|rp\.?)\s*[\d.,]+/i.test(nextLine))
+      )
     ) {
       combinedLine = `${line} ${nextLine}`;
       i += 1;
@@ -707,10 +740,9 @@ export function parseReceiptText(rawText: string): ReceiptOcrRawResponse {
       ? workingLine.replace(sizeMatch[0], ' ')
       : workingLine;
 
-    const qtyUnitMatch = new RegExp(
-      `(?:^|\\s)(\\d{1,4})\\s*(${UNIT_PATTERN_STR})\\b`,
-      'i',
-    ).exec(lineWithoutExplicitSize);
+    const qtyUnitMatch =
+      new RegExp(`(?:^|\\s)(\\d{1,4})\\s*(${UNIT_PATTERN_STR})\\b`, 'i').exec(lineWithoutExplicitSize) ??
+      new RegExp(`(?:^|\\s)(\\d{1,4})\\s*(${WEIGHT_QTY_UNIT_STR})(?=\\s*(?:@|x|×|=))`, 'i').exec(lineWithoutExplicitSize);
 
     const rawQtyTimesPriceMatch =
       /(?:^|\s)(\d{1,4})\s*[x×]\s*(?:@\s*)?(?:rp\.?\s*)?(\d+(?:[.,]\d{1,3})*(?:\s*(?:rb|ribu|k))?)/i.exec(
@@ -746,7 +778,7 @@ export function parseReceiptText(rawText: string): ReceiptOcrRawResponse {
     let strippedForMoney = lineWithoutExplicitSize
       .replace(/\bdisc(?:ount|k|on)?\s*[:=]?\s*\d+(?:[.,]\d+)?\s*%?(?:\s*\+\s*\d+(?:[.,]\d+)?\s*%?)*\b/gi, ' ')
       .replace(/\b\d+\s*\+\s*\d+\b/g, ' ')
-      .replace(/\b\d+\s*(?:gr|g|ml|kg|l)\b/gi, ' ')
+      .replace(/\b\d+\s*(?:gr|g|ml|kg|l|ltr)\b(?!\s*(?:@|x|×|=))/gi, ' ')
       .replace(qtyUnitMatch?.[0] ?? '__none__', ' ');
     if (qtyTimesPriceMatch && !qtyUnitMatch) {
       strippedForMoney = strippedForMoney.replace(qtyTimesPriceMatch[0], ` x${qtyTimesPriceMatch[2]} `);
@@ -1078,6 +1110,30 @@ export function createDraftItemFromRaw(
       (modalPerKemasan !== null && modalPerKemasan > 0 && modalPerKemasan < 500 && isBulk)),
   );
 
+  const confidenceScore =
+    typeof raw.confidenceScore === 'number' && Number.isFinite(raw.confidenceScore)
+      ? Math.min(1, Math.max(0, raw.confidenceScore))
+      : raw.confidence === 'HIGH'
+        ? 0.9
+        : raw.confidence === 'LOW'
+          ? 0.55
+          : modalPerKemasan !== null
+            ? 0.78
+            : 0.52;
+  const mathMismatchReason = computeRowMathMismatch(
+    jumlahKemasanDibeli,
+    modalPerKemasan,
+    subtotalDariNota,
+    isFreeBonus,
+  );
+  const needsReview = Boolean(
+    raw.needsReview ||
+    confidenceScore < 0.65 ||
+    mathMismatchReason !== null ||
+    needsThousandsSuggestion ||
+    (!isFreeBonus && modalPerKemasan === null),
+  );
+
   return {
     id: `rcpt-row-${Date.now().toString(36)}-${index}-${Math.random().toString(36).slice(2, 5)}`,
     rawLine: raw.rawName,
@@ -1100,8 +1156,10 @@ export function createDraftItemFromRaw(
     hargaJualPerPcs: matchedProduct?.sellingPricePerUnit ?? null,
     discountDay: matchedProduct?.discountDay ?? null,
     discountPerUnit: matchedProduct?.discountPerUnit ?? null,
+    confidenceScore,
     confidence: raw.confidence ?? (modalPerKemasan !== null ? 'MEDIUM' : 'LOW'),
-    mathMismatchReason: computeRowMathMismatch(jumlahKemasanDibeli, modalPerKemasan, subtotalDariNota, isFreeBonus),
+    needsReview,
+    mathMismatchReason,
   };
 }
 
@@ -1109,19 +1167,49 @@ export function buildReceiptReviewDraft(
   ocrResponse: ReceiptOcrRawResponse,
   catalog: readonly ReceiptCatalogProduct[],
 ): ReceiptReviewDraft {
-  const parsedItems = ocrResponse.items.map((item, idx) =>
+  const checkedAdapter = OcrAdapterResponseSchema.safeParse(ocrResponse);
+  const safeResponse = checkedAdapter.success ? checkedAdapter.data : ocrResponse;
+
+  const parsedItems = safeResponse.items.map((item, idx) =>
     createDraftItemFromRaw(item, catalog, idx),
   );
-  return {
-    sourceProvider: ocrResponse.provider ?? 'text',
-    supplierName: (ocrResponse.supplierName || '').trim(),
-    receiptDateKey: parseReceiptDateToKey(ocrResponse.receiptDate),
+  const sourceProvider: ReceiptOcrProvider = safeResponse.provider ?? 'text';
+  const extractionSource: ReceiptExtractionSource =
+    safeResponse.extractionSource ??
+    (sourceProvider === 'ppocrv5'
+      ? 'ppocrv5'
+      : sourceProvider === 'hybrid'
+        ? 'hybrid'
+        : sourceProvider === 'tesseract' || sourceProvider === 'text'
+          ? 'local-offline'
+          : 'free-tier-fallback');
+  const averageConfidence =
+    typeof safeResponse.averageConfidence === 'number'
+      ? safeResponse.averageConfidence
+      : parsedItems.length > 0
+        ? Number(
+            (
+              parsedItems.reduce((sum, item) => sum + item.confidenceScore, 0) /
+              parsedItems.length
+            ).toFixed(3),
+          )
+        : 0;
+
+  return ParsedReceiptDraftClientSchema.parse({
+    sourceProvider,
+    extractionSource,
+    averageConfidence,
+    fallbackTriggered: Boolean(safeResponse.fallbackTriggered),
+    fallbackReason: safeResponse.fallbackReason ?? null,
+    parseNotice: safeResponse.parseNotice ?? null,
+    supplierName: (safeResponse.supplierName || '').trim(),
+    receiptDateKey: parseReceiptDateToKey(safeResponse.receiptDate),
     sourceMoney: null,
-    grandTotalNota: ocrResponse.grandTotal && ocrResponse.grandTotal > 0 ? Math.round(ocrResponse.grandTotal) : null,
-    discountNota: ocrResponse.discountTotal && ocrResponse.discountTotal > 0 ? Math.round(ocrResponse.discountTotal) : null,
-    extraFeeNota: ocrResponse.extraFeeTotal && ocrResponse.extraFeeTotal > 0 ? Math.round(ocrResponse.extraFeeTotal) : null,
+    grandTotalNota: safeResponse.grandTotal && safeResponse.grandTotal > 0 ? Math.round(safeResponse.grandTotal) : null,
+    discountNota: safeResponse.discountTotal && safeResponse.discountTotal > 0 ? Math.round(safeResponse.discountTotal) : null,
+    extraFeeNota: safeResponse.extraFeeTotal && safeResponse.extraFeeTotal > 0 ? Math.round(safeResponse.extraFeeTotal) : null,
     items: parsedItems,
-  };
+  });
 }
 
 export function createBlankReceiptDraftItem(index = 0): ReceiptDraftItem {
@@ -1147,7 +1235,9 @@ export function createBlankReceiptDraftItem(index = 0): ReceiptDraftItem {
     hargaJualPerPcs: null,
     discountDay: null,
     discountPerUnit: null,
+    confidenceScore: 1,
     confidence: 'HIGH',
+    needsReview: false,
     mathMismatchReason: null,
   };
 }
@@ -1190,6 +1280,14 @@ export function buildReceiptSavePayload(params: {
   const confirmedSourceMoney: ReceiptSourceMoney = draft.sourceMoney;
   if (draft.items.length === 0) {
     throw new Error('RECEIPT_ITEMS_EMPTY');
+  }
+  const checkedSaveContract = ReceiptSavePayloadContractSchema.safeParse({
+    sourceMoney: confirmedSourceMoney,
+    receiptDateKey: draft.receiptDateKey,
+    items: draft.items,
+  });
+  if (!checkedSaveContract.success) {
+    throw new Error('RECEIPT_SAVE_CONTRACT_INVALID');
   }
 
   const newProducts: StorageProduct[] = [];

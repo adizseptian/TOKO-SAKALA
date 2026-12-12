@@ -174,6 +174,10 @@ export function ReceiptReviewSheet({
     if (imageDraft && imageDraft.id !== result.imageDraft?.id) {
       cleanupReceiptDraft(imageDraft);
     }
+    const existingManualItems =
+      isManualDraft && draft
+        ? draft.items.filter((row) => row.namaProduk.trim().length > 0 || (row.modalPerKemasan ?? 0) > 0)
+        : [];
     setIsManualDraft(false);
     setImageDraft(result.imageDraft);
     setShowNotaAdjustments(Boolean(result.draft.discountNota || result.draft.extraFeeNota));
@@ -181,7 +185,12 @@ export function ReceiptReviewSheet({
     if (result.draft.items.length === 0) {
       setDraft({
         ...result.draft,
-        items: [createBlankReceiptDraftItem(0)],
+        items: existingManualItems.length > 0 ? existingManualItems : [createBlankReceiptDraftItem(0)],
+      });
+    } else if (existingManualItems.length > 0) {
+      setDraft({
+        ...result.draft,
+        items: [...result.draft.items, ...existingManualItems],
       });
     } else {
       setDraft(result.draft);
@@ -209,7 +218,7 @@ export function ReceiptReviewSheet({
       }));
       onToast(result.statusMessage);
     } catch (error) {
-      onToast(error instanceof Error ? error.message : 'Gagal memproses ulang foto nota.');
+      onToast(error instanceof Error ? error.message : 'Gagal terbaca — coba foto lebih terang atau isi manual.');
     } finally {
       setReprocessStage(null);
     }
@@ -223,13 +232,19 @@ export function ReceiptReviewSheet({
         items: prev.items.map((item) => {
           if (item.id !== itemId) return item;
           const updated = updater(item);
+          const mismatch = computeRowMathMismatch(
+            updated.jumlahKemasanDibeli,
+            updated.modalPerKemasan,
+            updated.subtotalDariNota,
+            updated.isFreeBonus,
+          );
           return {
             ...updated,
-            mathMismatchReason: computeRowMathMismatch(
-              updated.jumlahKemasanDibeli,
-              updated.modalPerKemasan,
-              updated.subtotalDariNota,
-              updated.isFreeBonus,
+            mathMismatchReason: mismatch,
+            needsReview: Boolean(
+              mismatch !== null ||
+              updated.needsThousandsSuggestion ||
+              (!updated.isFreeBonus && !updated.isCostUnknown && updated.modalPerKemasan === null),
             ),
           };
         }),
@@ -239,11 +254,12 @@ export function ReceiptReviewSheet({
 
   const summary = useMemo(() => {
     if (!draft) {
-      return { totalItems: 0, totalPieces: 0, totalCost: 0, newProductsCount: 0, grandMismatch: false };
+      return { totalItems: 0, totalPieces: 0, totalCost: 0, newProductsCount: 0, reviewCount: 0, grandMismatch: false };
     }
     let totalPieces = 0;
     let itemsCost = 0;
     let newProductsCount = 0;
+    let reviewCount = 0;
     for (const item of draft.items) {
       const isi = item.kemasanPreset === 'Eceran (1 pcs)' ? 1 : Math.max(1, item.isiPerKemasanPcs);
       const extraPcs = item.kemasanPreset === 'Eceran (1 pcs)' ? 0 : Math.max(0, item.extraLoosePcs || 0);
@@ -255,6 +271,7 @@ export function ReceiptReviewSheet({
         itemsCost += bulkCost + looseCost;
       }
       if (item.mode === 'NEW_PRODUCT') newProductsCount += 1;
+      if (item.needsReview || item.mathMismatchReason) reviewCount += 1;
     }
     const totalCost = Math.max(0, itemsCost - (draft.discountNota ?? 0) + (draft.extraFeeNota ?? 0));
     return {
@@ -262,6 +279,7 @@ export function ReceiptReviewSheet({
       totalPieces,
       totalCost,
       newProductsCount,
+      reviewCount,
       grandMismatch: computeDraftGrandTotalMismatch(
         draft.items,
         draft.grandTotalNota,
@@ -396,6 +414,11 @@ export function ReceiptReviewSheet({
                 setShowNotaAdjustments(false);
                 setDraft({
                   sourceProvider: 'text',
+                  extractionSource: 'local-offline',
+                  averageConfidence: 1,
+                  fallbackTriggered: false,
+                  fallbackReason: null,
+                  parseNotice: null,
                   supplierName: '',
                   receiptDateKey: toLocalDateKey(),
                   sourceMoney: null,
@@ -514,11 +537,26 @@ export function ReceiptReviewSheet({
               onError={onToast}
             />
 
+            {/* 4-Step Compact Flow Indicator */}
+            <div className="receipt-step-strip" aria-label="Tahapan baca struk">
+              <span className="receipt-step-pill is-done">1. Foto</span>
+              <span className="receipt-step-sep" aria-hidden="true">→</span>
+              <span className="receipt-step-pill is-done">2. Baca</span>
+              <span className="receipt-step-sep" aria-hidden="true">→</span>
+              <span className="receipt-step-pill is-active">3. Cek</span>
+              <span className="receipt-step-sep" aria-hidden="true">→</span>
+              <span className="receipt-step-pill">4. Simpan</span>
+            </div>
+
             {/* Nota Header: Supplier, Tanggal, Total & Sumber Dana */}
             <section className="receipt-header-card" aria-label="Detail nota belanja">
               <div
                 className={`receipt-provider-banner ${
-                  draft.sourceProvider === 'gemini' || draft.sourceProvider === 'groq'
+                  draft.sourceProvider === 'ppocrv5' ||
+                  draft.sourceProvider === 'hybrid' ||
+                  draft.sourceProvider === 'gemini' ||
+                  draft.sourceProvider === 'groq' ||
+                  draft.sourceProvider === 'ocrspace'
                     ? 'is-ai'
                     : isManualDraft
                       ? 'is-manual'
@@ -527,7 +565,22 @@ export function ReceiptReviewSheet({
                 role="status"
               >
                 <span className="receipt-provider-badge">
-                  {draft.sourceProvider === 'gemini' ? (
+                  {draft.sourceProvider === 'ppocrv5' ? (
+                    <>
+                      <Sparkles size={13} aria-hidden="true" />
+                      <span>PP-OCRv5</span>
+                    </>
+                  ) : draft.sourceProvider === 'hybrid' ? (
+                    <>
+                      <Sparkles size={13} aria-hidden="true" />
+                      <span>Hybrid OCR</span>
+                    </>
+                  ) : draft.sourceProvider === 'ocrspace' ? (
+                    <>
+                      <Sparkles size={13} aria-hidden="true" />
+                      <span>OCR.space</span>
+                    </>
+                  ) : draft.sourceProvider === 'gemini' ? (
                     <>
                       <Sparkles size={13} aria-hidden="true" />
                       <span>AI Gemini</span>
@@ -550,16 +603,28 @@ export function ReceiptReviewSheet({
                   )}
                 </span>
                 <span className="receipt-provider-desc">
-                  {draft.sourceProvider === 'gemini'
-                    ? 'Hasil pembacaan AI Gemini · cek kembali sebelum simpan'
-                    : draft.sourceProvider === 'groq'
-                      ? 'Hasil pembacaan Groq AI (cadangan cloud) · cek kembali sebelum simpan'
-                      : isManualDraft
-                        ? 'Nota diisi manual oleh kasir'
-                        : draft.sourceProvider === 'tesseract'
-                          ? 'OCR kamera perangkat · cek nama & angka'
-                          : 'Parser teks / dokumen lokal · cek nama & angka'}
+                  {isManualDraft
+                    ? 'Nota diisi manual oleh kasir'
+                    : draft.parseNotice ||
+                      (draft.sourceProvider === 'ppocrv5'
+                        ? 'Struk dibaca cepat · cek baris bertanda sebelum simpan'
+                        : draft.sourceProvider === 'hybrid'
+                          ? 'Gabungan PP-OCRv5 & cadangan gratis · cek baris bertanda'
+                          : draft.sourceProvider === 'gemini' || draft.sourceProvider === 'groq' || draft.sourceProvider === 'ocrspace'
+                            ? 'Hasil pembacaan cadangan · cek kembali sebelum simpan'
+                            : 'Pembaca perangkat · cek nama & angka')}
                 </span>
+                {!isManualDraft && (
+                  <span
+                    className={`receipt-review-chip tabular-nums ${
+                      summary.reviewCount > 0 ? 'is-attention' : 'is-ready'
+                    }`}
+                  >
+                    {summary.reviewCount > 0
+                      ? `${summary.reviewCount} baris perlu cek`
+                      : 'Siap diperiksa'}
+                  </span>
+                )}
               </div>
               <div className="form-row-pair receipt-header-pair">
                 <div className="field-group">
@@ -740,20 +805,30 @@ export function ReceiptReviewSheet({
                     : -1;
                 const hasDuplicateName = Boolean(duplicateCatalogProd || duplicateRowIdx !== -1);
 
+                const rowFlagged = Boolean(item.needsReview || item.mathMismatchReason);
+
                 return (
-                  <article key={item.id} className="receipt-item-card">
+                  <article
+                    key={item.id}
+                    className={`receipt-item-card ${rowFlagged ? 'is-needs-review' : ''}`}
+                  >
                     <div className="receipt-item-top">
                       <div className="receipt-item-top-left">
                         <span className="receipt-item-index tabular-nums">#{idx + 1}</span>
                         {item.isFreeBonus && (
                           <span className="receipt-bonus-badge">Barang Bonus / Gratis (Rp 0)</span>
                         )}
-                        {item.mathMismatchReason && (
+                        {item.mathMismatchReason ? (
                           <span className="receipt-sanity-badge" title={item.mathMismatchReason}>
                             <AlertTriangle size={13} aria-hidden="true" />
                             <span>Periksa angka</span>
                           </span>
-                        )}
+                        ) : item.needsReview ? (
+                          <span className="receipt-sanity-badge">
+                            <AlertTriangle size={13} aria-hidden="true" />
+                            <span>Perlu cek</span>
+                          </span>
+                        ) : null}
                       </div>
                       <button
                         type="button"
@@ -1088,7 +1163,15 @@ export function ReceiptReviewSheet({
 
                     {/* Modal Kemasan & Harga Jual */}
                     <div className="form-row-pair">
-                      <div className="field-group">
+                      <div
+                        className={`field-group ${
+                          (item.needsReview || Boolean(item.mathMismatchReason)) &&
+                          !item.isCostUnknown &&
+                          !item.isFreeBonus
+                            ? 'receipt-field-attention'
+                            : ''
+                        }`}
+                      >
                         <label htmlFor={`rcpt-cost-${item.id}`} className="field-label" style={{ fontSize: '12px' }}>
                           Modal/{packLabel} (Rp)
                         </label>

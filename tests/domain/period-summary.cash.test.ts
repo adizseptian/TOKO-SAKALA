@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { TokoSakalaPayloadSchema } from "@/storage/types";
-import { calculatePeriodSummary } from "@/engine/v1/engineBridge";
+import { calculatePeriodSummary, runStoreFinancialEngine } from "@/engine/v1/engineBridge";
 
 describe("cash-only period reconciliation", () => {
   it("reconciles sales after discount, other income, drawer expenses, and received cash", () => {
@@ -39,5 +39,70 @@ describe("cash-only period reconciliation", () => {
     expect(summary.expectedDeposit).toBe(133000);
     expect(summary.depositsTotal).toBe(10000);
     expect(summary.depositDiscrepancy).toBe(-123000);
+    expect(summary.soldUnits).toBe(20);
+    expect(summary.cashInHandPure).toBe(10000);
+  });
+
+  it("keeps inactive day after prior period close at zero cashInHandPure and zero damageUnits while preserving surplus and pure mitraCashInHand", () => {
+    const payload = TokoSakalaPayloadSchema.parse({
+      purchaseRecords: [
+        {
+          id: "pur-1",
+          productId: "snack",
+          occurredAt: "2026-12-10T08:00:00.000Z",
+          packs: 10,
+          unitsPerPack: 24,
+          totalCost: 637600,
+          sourceMoney: "SETORAN",
+        },
+      ],
+      stockMovements: [
+        { id: "dmg-1", occurredAt: "2026-12-11T10:00:00.000Z", productId: "snack", type: "LOSS_DAMAGE", quantity: 4, unit: "pcs" },
+        { id: "chk-1", occurredAt: "2026-12-11T18:00:00.000Z", productId: "snack", type: "CHECK_ADJUSTMENT", quantity: 36, unit: "pcs" },
+      ],
+      deposits: [
+        {
+          id: "dep-1",
+          occurredAt: "2026-12-11T20:00:00.000Z",
+          expectedAmount: 801000,
+          receivedAmount: 880000,
+          discrepancy: 79000,
+        },
+      ],
+    });
+    const catalog = [{
+      id: "snack", name: "Snack", category: "Makanan" as const, unit: "Dus (24 pcs)",
+      packSize: 24, costPerPack: 63760, sellingPricePerUnit: 4005, icon: "🍪",
+    }];
+
+    // Inactive day: 12 Dec
+    const daySummary = calculatePeriodSummary(
+      payload, catalog, "2026-12-12T00:00:00.000Z", "2026-12-12T23:59:59.999Z",
+    );
+    expect(daySummary.soldUnits).toBe(0);
+    expect(daySummary.grossSales.min).toBe(0);
+    expect(daySummary.damageUnits).toBe(0);
+    expect(daySummary.damageLossRetailTotal).toBe(0);
+    expect(daySummary.depositsTotal).toBe(0);
+    expect(daySummary.cashInHandPure).toBe(0);
+    expect(daySummary.depositDiscrepancy).toBe(0);
+
+    // Week view including 10-12 Dec: accurately captures range totals
+    const weekSummary = calculatePeriodSummary(
+      payload, catalog, "2026-12-07T00:00:00.000Z", "2026-12-13T23:59:59.999Z",
+    );
+    expect(weekSummary.soldUnits).toBe(200);
+    expect(weekSummary.grossSales.min).toBe(801000);
+    expect(weekSummary.damageUnits).toBe(4);
+    expect(weekSummary.damageLossRetailTotal).toBe(16020);
+    expect(weekSummary.depositsTotal).toBe(880000);
+    expect(weekSummary.cashInHandPure).toBe(880000);
+    expect(weekSummary.purchasesTotal).toBe(637600);
+
+    // Store engine separates pure mitraCashInHand (880.000) and depositSurplus (79.000) from purchase modal
+    const engine = runStoreFinancialEngine(payload, catalog, "2026-12-12T23:59:59.999Z");
+    expect(engine.mitraCashInHand).toBe(880000);
+    expect(engine.depositSurplus).toBe(79000);
+    expect(engine.cashInHand).toBe(242400); // Legacy field preserved for backwards compatibility
   });
 });

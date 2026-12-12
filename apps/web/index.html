@@ -54,6 +54,13 @@
         gap: 14px;
         text-align: center;
       }
+      #sakala-boot-splash-logo {
+        width: 96px;
+        height: 96px;
+        border-radius: 22px;
+        object-fit: cover;
+        display: block;
+      }
       #sakala-boot-splash-wordmark {
         font-size: 26px;
         font-weight: 800;
@@ -65,24 +72,14 @@
   <body>
     <div id="sakala-boot-splash" aria-hidden="true">
       <div id="sakala-boot-splash-inner">
-        <svg width="88" height="88" viewBox="0 0 88 88" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <linearGradient id="boot-bg" x1="10" y1="8" x2="78" y2="80" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#064E3B" />
-              <stop offset="55%" stop-color="#047857" />
-              <stop offset="100%" stop-color="#022C22" />
-            </linearGradient>
-            <linearGradient id="boot-gold" x1="20" y1="18" x2="68" y2="70" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#FDE68A" />
-              <stop offset="50%" stop-color="#F59E0B" />
-              <stop offset="100%" stop-color="#D97706" />
-            </linearGradient>
-          </defs>
-          <circle cx="44" cy="44" r="41" fill="url(#boot-bg)" />
-          <circle cx="44" cy="44" r="39.5" stroke="url(#boot-gold)" stroke-width="1.25" stroke-opacity="0.72" />
-          <path d="M23 30 H48 M35.5 30 V58" stroke="#FFFFFF" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round" />
-          <path d="M62 35.5 C62 30.8 57.4 28.2 51.6 28.2 C45.8 28.2 42 31.2 42 35.6 C42 40.3 46.5 41.9 52.6 43.3 C58.8 44.7 63 46.5 63 51.8 C63 57 58.1 60.2 51.5 60.2 C45.6 60.2 41.4 57.6 39.8 53.6" stroke="url(#boot-gold)" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
+        <img
+          id="sakala-boot-splash-logo"
+          src="/assets/aistudio/Gemini_Generated_Image_u7d4sau7d4sau7d4_b3fd4ea3.jpeg"
+          alt=""
+          width="96"
+          height="96"
+          decoding="async"
+        />
         <div id="sakala-boot-splash-wordmark">SAKALA</div>
       </div>
     </div>

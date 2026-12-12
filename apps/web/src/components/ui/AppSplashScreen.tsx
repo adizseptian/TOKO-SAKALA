@@ -227,7 +227,7 @@ export function AppSplashScreen({ theme, sessionReady, onFinished }: AppSplashSc
       <div className="sakala-splash-center">
         <div className="sakala-splash-emblem-stage">
           <span className="sakala-splash-halo" aria-hidden="true" />
-          <SakalaMonogramMark size={88} className="sakala-splash-crest" />
+          <SakalaMonogramMark size={98} className="sakala-splash-crest" priority />
         </div>
 
         <div className="sakala-splash-wordmark">

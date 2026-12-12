@@ -1,5 +1,7 @@
 import { GoogleGenAI, ThinkingLevel, Type } from "@google/genai";
 import type { ReceiptOcrRequestInput } from "./contracts.js";
+import { runHybridReceiptOcr } from "./ocr/hybridOrchestrator.js";
+import type { ParsedReceiptDraft } from "./ocr/receiptLineParser.js";
 
 const DEFAULT_RECEIPT_MODELS = ["gemini-4-hydrogen", "gemini-3.1-flash-lite"] as const;
 const DEFAULT_GROQ_VISION_MODEL = "meta-llama/llama-4-scout-17b-16e-instruct";
@@ -33,19 +35,31 @@ export interface ServerReceiptOcrItem {
   isPackSizeExplicit: boolean;
   extraLoosePcs?: number;
   isFreeBonus?: boolean;
+  needsThousandsSuggestion?: boolean;
+  shorthandDecimalModal?: number | null;
   modalPerKemasan: number | null;
   rowSubtotal: number | null;
+  confidenceScore?: number;
   confidence: "HIGH" | "MEDIUM" | "LOW";
+  needsReview?: boolean;
+  mathMismatchReason?: string | null;
 }
 
 export interface ServerReceiptOcrResponse {
-  provider: "gemini" | "groq";
+  provider: "ppocrv5" | "gemini" | "groq" | "ocrspace" | "hybrid";
+  extractionSource?: "ppocrv5" | "free-tier-fallback" | "hybrid";
   modelUsed?: string;
   supplierName: string | null;
   receiptDate: string | null;
   grandTotal: number | null;
   discountTotal?: number | null;
   extraFeeTotal?: number | null;
+  averageConfidence?: number;
+  hasValidNumericLines?: boolean;
+  fallbackTriggered?: boolean;
+  fallbackReason?: string | null;
+  parseNotice?: string | null;
+  rawText?: string | null;
   items: ServerReceiptOcrItem[];
 }
 
@@ -444,4 +458,24 @@ export async function analyzeReceiptWithGemini(
     throw new ReceiptOcrUpstreamError(504, "GEMINI_TIMEOUT", "Pembacaan AI melebihi batas waktu. Memakai pembaca lokal.");
   }
   throw new ReceiptOcrUpstreamError(502, "GEMINI_UPSTREAM_FAILED", "Gagal membaca nota dengan AI.");
+}
+
+export async function analyzeReceiptHybrid(
+  input: ReceiptOcrRequestInput,
+): Promise<ParsedReceiptDraft> {
+  return runHybridReceiptOcr(input, {
+    analyzeFreeTierVision: async (req) => {
+      const res = await analyzeReceiptWithGemini(req);
+      return {
+        provider: res.provider === "groq" ? "groq" : "gemini",
+        modelUsed: res.modelUsed,
+        supplierName: res.supplierName,
+        receiptDate: res.receiptDate,
+        grandTotal: res.grandTotal,
+        discountTotal: res.discountTotal,
+        extraFeeTotal: res.extraFeeTotal,
+        items: res.items,
+      };
+    },
+  });
 }

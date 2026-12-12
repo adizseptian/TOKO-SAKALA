@@ -124,15 +124,7 @@ export function BerandaScreen({
 
   const rangeStartMs = Date.parse(ringkasanRange.start);
   const rangeEndMs = Date.parse(ringkasanRange.end);
-  const rangePurchasesTotal = (docPayload.purchaseRecords || []).reduce((acc, p) => {
-    const t = Date.parse(p.occurredAt);
-    return t >= rangeStartMs && t <= rangeEndMs ? acc + p.totalCost : acc;
-  }, 0);
-  const rangeSoldUnits = (docPayload.salesRecords || []).reduce((acc, s) => {
-    const t = Date.parse(s.occurredAt);
-    return t >= rangeStartMs && t <= rangeEndMs ? acc + s.soldUnits : acc;
-  }, 0);
-  const totalExpenseAndPurchase = ringkasanData.expensesTotal + rangePurchasesTotal;
+  const rangeSoldUnits = ringkasanData.soldUnits;
   const anchorDateObj = parseLocalDateKey(ringkasanAnchorDate) ?? new Date();
 
   const formatRelativeTime = (isoTime: string) => {
@@ -213,17 +205,15 @@ export function BerandaScreen({
             : ringkasanData.untungKotor.min < 0
             ? 'down'
             : null;
-        const setoranTrendVariant: 'up' | 'down' | 'pending' | null =
-          storeSummary.totalDeposits < 0
-            ? 'down'
+        const surplusTrendVariant: 'up' | 'down' | 'pending' | null =
+          surplusAmount > 0
+            ? 'up'
             : storeSummary.remainingDeposit > 0
             ? 'pending'
-            : storeSummary.totalDeposits > 0
-            ? 'up'
             : null;
 
         const openOmzetModal = () => setDetailModal({
-          title: 'Omzet Bersih & Sisa Setor',
+          title: 'Saldo Akhir Toko & Setoran Lebih',
           formula: 'Omzet bersih = Penjualan − Diskon; Saldo Akhir = Omzet + Jasa − Biaya',
           rows: [
             { label: 'Penjualan kotor', value: `+Rp ${fmt(ringkasanData.grossSales.min)}` },
@@ -232,11 +222,9 @@ export function BerandaScreen({
               : []),
             { label: 'Omzet bersih', value: `Rp ${fmt(ringkasanData.untungKotor.min)}`, isHighlight: true },
             { label: 'Sisa setor perlu diterima', value: `Rp ${fmt(storeSummary.remainingDeposit)}` },
-            ...(surplusAmount > 0
-              ? [{ label: 'Kelebihan setoran tersimpan', value: `+Rp ${fmt(surplusAmount)}` }]
-              : []),
+            { label: 'Setoran lebih tersimpan', value: surplusAmount > 0 ? `+Rp ${fmt(surplusAmount)}` : 'Rp 0' },
           ],
-          note: 'Belum dipotong modal beli barang. Modal barang bersifat opsional di menu Laporan.',
+          note: 'Hitungan murni Mitra ↔ Owner (di luar modal belanja barang). Analisa modal terpisah di menu Laporan.',
         });
 
         return (
@@ -357,13 +345,14 @@ export function BerandaScreen({
                 onClick={() => navigateToScreen('setoran')}
               >
                 <span className="home-hero-footer-label-row">
-                  {setoranTrendVariant && <KineticHeroTrendIcon variant={setoranTrendVariant} size={14} />}
-                  <span className="home-priority-meta-label">Setoran Mitra</span>
+                  {surplusTrendVariant && <KineticHeroTrendIcon variant={surplusTrendVariant} size={14} />}
+                  <span className="home-priority-meta-label">Setoran Lebih</span>
                 </span>
                 <strong className="home-priority-meta-val tabular-nums">
                   <MoneyDisplay
-                    amount={storeSummary.totalDeposits}
+                    amount={surplusAmount}
                     size="sm"
+                    showPlus={surplusAmount > 0}
                     privacyHidden={privacyHidden}
                   />
                 </strong>
@@ -512,24 +501,24 @@ export function BerandaScreen({
           type="button"
           className="pastel-bento-card tone-2"
           onClick={() => setDetailModal({
-            title: 'Belanja & Biaya',
-            formula: 'Total belanja stok + pengeluaran operasional periode ini',
+            title: 'Biaya Operasional',
+            formula: 'Pengeluaran operasional toko (uang laci + luar laci)',
             rows: [
-              { label: 'Belanja barang', value: `Rp ${new Intl.NumberFormat('id-ID').format(rangePurchasesTotal)}` },
-              { label: 'Biaya operasional', value: `Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.expensesTotal)}` },
-              { label: 'Total belanja & biaya', value: `Rp ${new Intl.NumberFormat('id-ID').format(totalExpenseAndPurchase)}`, isHighlight: true },
+              { label: 'Biaya dari uang laci', value: `Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.expensesLaciTotal)}` },
+              { label: 'Biaya luar laci / pribadi', value: `Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.expensesTotal - ringkasanData.expensesLaciTotal)}` },
+              { label: 'Total biaya operasional', value: `Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.expensesTotal)}`, isHighlight: true },
             ],
-            note: 'Akumulasi catatan pembelian restok dan biaya operasional toko.',
+            note: 'Khusus biaya operasional toko. Modal pembelian barang dipisahkan di divisi analisa modal pada menu Laporan.',
           })}
         >
           <span className="pastel-bento-icon-pill is-rose">
-            <KPIStateIcon kind="expense" active={totalExpenseAndPurchase > 0} />
+            <KPIStateIcon kind="expense" active={ringkasanData.expensesTotal > 0} />
           </span>
-          <span className="pastel-bento-label">Belanja &amp; Biaya</span>
+          <span className="pastel-bento-label">Biaya Operasional</span>
           <div className="pastel-bento-value">
-            <MoneyDisplay amount={totalExpenseAndPurchase} size="lg" privacyHidden={privacyHidden} />
+            <MoneyDisplay amount={ringkasanData.expensesTotal} size="lg" privacyHidden={privacyHidden} />
           </div>
-          <span className="pastel-bento-sub">Stok &amp; operasional</span>
+          <span className="pastel-bento-sub">Operasional toko</span>
         </button>
 
         <button
@@ -540,10 +529,9 @@ export function BerandaScreen({
             formula: 'Σ (sisa stok per barang × harga jual satuan)',
             rows: [
               { label: 'Total fisik tersedia', value: `${new Intl.NumberFormat('id-ID').format(storeSummary.totalAvailableUnits)} pcs` },
-              { label: 'Nilai modal diketahui', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.knownInventoryValue)}` },
               { label: 'Potensi jual jika habis terjual', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.totalRetailInventoryValue)}`, isHighlight: true },
             ],
-            note: 'Otomatis diperbarui setiap kali Anda belanja restok, tambah barang baru, atau cek sisa stok.',
+            note: 'Nilai jual fisik stok di toko. Analisa modal persediaan terpisah di divisi modal pada menu Laporan.',
           })}
         >
           <span className={`pastel-bento-icon-pill is-amber${needsReview ? ' is-attention' : ''}`}>
