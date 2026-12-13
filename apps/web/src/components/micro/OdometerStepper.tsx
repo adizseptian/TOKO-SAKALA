@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import {
+  SAKALA_DURATIONS,
+  SAKALA_EASE_EXIT,
+  SAKALA_EASE_OUT,
+} from '@/utils/motion';
 
 export interface OdometerCounterProps {
   value: number;
@@ -11,7 +16,8 @@ export interface OdometerCounterProps {
 
 /**
  * Tabular vertical-rolling numeric counter inspired by UI Moments / fintech balance displays.
- * Tracks direction via React state comparison (StrictMode-safe) so rapid consecutive clicks always roll accurately.
+ * Display-only (never alters underlying value precision), exits faster than enters,
+ * and falls back to opacity fade under prefers-reduced-motion.
  */
 export function OdometerCounter({
   value,
@@ -20,6 +26,7 @@ export function OdometerCounter({
   format = (v) => new Intl.NumberFormat('id-ID').format(v),
   className = '',
 }: OdometerCounterProps) {
+  const prefersReduced = Boolean(useReducedMotion());
   const [track, setTrack] = useState<{ current: number; dir: 1 | -1 }>({
     current: value,
     dir: 1,
@@ -39,10 +46,19 @@ export function OdometerCounter({
       <AnimatePresence mode="popLayout" initial={false}>
         <motion.span
           key={formatted}
-          initial={{ y: track.dir * 8, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          exit={{ y: track.dir * -8, opacity: 0 }}
-          transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+          initial={prefersReduced ? { opacity: 0 } : { y: track.dir * 8, opacity: 0 }}
+          animate={{
+            y: 0,
+            opacity: 1,
+            transition: prefersReduced
+              ? { duration: SAKALA_DURATIONS.fade, ease: 'easeOut' }
+              : { duration: 0.18, ease: SAKALA_EASE_OUT },
+          }}
+          exit={
+            prefersReduced
+              ? { opacity: 0, transition: { duration: 0.08, ease: 'easeIn' } }
+              : { y: track.dir * -8, opacity: 0, transition: { duration: 0.11, ease: SAKALA_EASE_EXIT } }
+          }
           style={{ display: 'inline-block' }}
         >
           {formatted}
@@ -93,6 +109,7 @@ export function OdometerStepper({
   pasValue,
   enableQuickPopover = false,
 }: OdometerStepperProps) {
+  const prefersReduced = Boolean(useReducedMotion());
   const [isEditing, setIsEditing] = useState(false);
   const [popoverOpen, setPopoverOpen] = useState(false);
   const numericTrackVal = value ?? 0;
@@ -152,10 +169,19 @@ export function OdometerStepper({
               <AnimatePresence mode="popLayout" initial={false}>
                 <motion.span
                   key={value}
-                  initial={{ y: track.dir * 9, opacity: 0 }}
-                  animate={{ y: 0, opacity: 1 }}
-                  exit={{ y: track.dir * -9, opacity: 0 }}
-                  transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
+                  initial={prefersReduced ? { opacity: 0 } : { y: track.dir * 9, opacity: 0 }}
+                  animate={{
+                    y: 0,
+                    opacity: 1,
+                    transition: prefersReduced
+                      ? { duration: SAKALA_DURATIONS.fade, ease: 'easeOut' }
+                      : { duration: 0.16, ease: SAKALA_EASE_OUT },
+                  }}
+                  exit={
+                    prefersReduced
+                      ? { opacity: 0, transition: { duration: 0.08, ease: 'easeIn' } }
+                      : { y: track.dir * -9, opacity: 0, transition: { duration: 0.1, ease: SAKALA_EASE_EXIT } }
+                  }
                   style={{ display: 'inline-block' }}
                 >
                   {value}
@@ -206,10 +232,20 @@ export function OdometerStepper({
             data-lenis-prevent
             role="group"
             aria-label={`Ubah cepat ${ariaLabel}`}
-            initial={{ opacity: 0, scale: 0.94, y: -4 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: -4 }}
-            transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
+            initial={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.94, y: -4 }}
+            animate={{
+              opacity: 1,
+              scale: 1,
+              y: 0,
+              transition: prefersReduced
+                ? { duration: SAKALA_DURATIONS.fade, ease: 'easeOut' }
+                : { duration: 0.18, ease: SAKALA_EASE_OUT },
+            }}
+            exit={
+              prefersReduced
+                ? { opacity: 0, transition: { duration: 0.08, ease: 'easeIn' } }
+                : { opacity: 0, scale: 0.96, y: -3, transition: { duration: 0.11, ease: SAKALA_EASE_EXIT } }
+            }
             style={{ transformOrigin: 'top right' }}
           >
             <button type="button" className="odometer-pop-btn" onClick={() => stepBy(-5)}>

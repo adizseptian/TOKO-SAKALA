@@ -6,6 +6,7 @@
       "name": "toko-sakala",
       "dependencies": {
         "@fontsource/instrument-serif": "^5.3.1",
+        "@fontsource/onest": "^5.3.2",
         "@fontsource/plus-jakarta-sans": "^5.3.1",
         "@google/genai": "^3.8.0",
         "@neondatabase/serverless": "^1.2.2",
@@ -126,6 +127,8 @@
     "@fast-csv/parse": ["@fast-csv/parse@4.3.6", "", { "dependencies": { "@types/node": "^14.0.1", "lodash.escaperegexp": "^4.1.2", "lodash.groupby": "^4.6.0", "lodash.isfunction": "^3.0.9", "lodash.isnil": "^4.0.0", "lodash.isundefined": "^3.0.1", "lodash.uniq": "^4.5.0" } }, "sha512-uRsLYksqpbDmWaSmzvJcuApSEe38+6NQZBUsuAyMZKqHxH0g1wcJgsKUvN3WC8tewaqFjBMMGrkHmC+T7k8LvA=="],
 
     "@fontsource/instrument-serif": ["@fontsource/instrument-serif@5.3.1", "", {}, "sha512-Z1xRLMeqGfl774ebhwMG7LeOjheQVb/y8vonL7stYirkT/tKA506JJr2Pa0gwHBaiYMMf6CN+cw9bpPhBKdhHQ=="],
+
+    "@fontsource/onest": ["@fontsource/onest@5.3.2", "", {}, "sha512-71KtKtNMC+9uKX7A6y4pOnfO9SKfiIb7zpOpTFme1ZnTo3V2kxgMrsw990kAogutUBUqW0kntA59ruDl/0z2pw=="],
 
     "@fontsource/plus-jakarta-sans": ["@fontsource/plus-jakarta-sans@5.3.1", "", {}, "sha512-69CJHuzGRXTqjLASkPMomwWcv/DBC34jMnQulLyag+2hjfFtcCg8MwRcCgquIVRPx99AZq3rqvKBDOu8a/WCaQ=="],
 

@@ -1,5 +1,10 @@
-import { motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import { BadgeCheck } from 'lucide-react';
+import {
+  SAKALA_DURATIONS,
+  SAKALA_EASE_OUT,
+  SAKALA_SPRING,
+} from '@/utils/motion';
 
 export interface StrokeChecklistProps {
   checked: boolean;
@@ -21,6 +26,8 @@ export function StrokeChecklist({
   disabled = false,
   className = '',
 }: StrokeChecklistProps) {
+  const prefersReduced = Boolean(useReducedMotion());
+
   return (
     <motion.button
       type="button"
@@ -28,16 +35,20 @@ export function StrokeChecklist({
       className={`dicek-toggle-btn ${checked ? 'checked' : ''} ${className}`.trim()}
       aria-pressed={checked}
       onClick={onClick}
-      whileTap={{ scale: 0.96 }}
-      transition={{ duration: 0.14 }}
+      whileTap={prefersReduced ? undefined : { scale: 0.96 }}
+      transition={{ duration: SAKALA_DURATIONS.tap }}
     >
       {checked ? (
         <motion.span
           className="stroke-checklist-badge"
           aria-hidden="true"
-          initial={{ scale: 0.84, opacity: 0.5 }}
+          initial={prefersReduced ? { opacity: 0 } : { scale: 0.84, opacity: 0.5 }}
           animate={{ scale: 1, opacity: 1 }}
-          transition={{ type: 'spring', stiffness: 460, damping: 24 }}
+          transition={
+            prefersReduced
+              ? { duration: SAKALA_DURATIONS.fade, ease: 'easeOut' }
+              : SAKALA_SPRING.micro
+          }
         >
           <BadgeCheck size={16} strokeWidth={2.3} color="currentColor" aria-hidden />
         </motion.span>
@@ -65,6 +76,7 @@ export function TideProgress({
   ariaLabel = 'Progres pemeriksaan sisa barang',
   className = '',
 }: TideProgressProps) {
+  const prefersReduced = Boolean(useReducedMotion());
   const ratio = max > 0 ? Math.min(1, Math.max(0, value / max)) : 0;
 
   return (
@@ -81,8 +93,13 @@ export function TideProgress({
         initial={false}
         animate={{ scaleX: ratio }}
         style={{ transformOrigin: 'left center', width: '100%' }}
-        transition={{ type: 'spring', stiffness: 320, damping: 30 }}
+        transition={
+          prefersReduced
+            ? { duration: SAKALA_DURATIONS.fade, ease: SAKALA_EASE_OUT }
+            : SAKALA_SPRING.sheet
+        }
       />
     </div>
   );
 }
+

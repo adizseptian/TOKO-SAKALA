@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   ArrowUpRight,
   ChevronDown,
@@ -18,6 +18,7 @@ import {
 import { findClosedPeriodForDate } from '@/domain/correction-helpers';
 import type { DepositCycleSummary } from '@/domain/deposit-cycles';
 import type { TokoSakalaPayload } from '@/storage/types';
+import { getEnterTransition, getExitTransition } from '@/utils/motion';
 import { MoneyDisplay } from './ui/MoneyDisplay';
 
 export interface SetoranCausalPanelProps {
@@ -72,6 +73,7 @@ export function SetoranCausalPanel({
   onQuickSaveIncome,
   onRequestCancelRecord,
 }: SetoranCausalPanelProps) {
+  const prefersReduced = Boolean(useReducedMotion());
   const [activeDrawer, setActiveDrawer] = useState<'NONE' | 'BIAYA' | 'JASA'>('NONE');
   const [showCycleItems, setShowCycleItems] = useState(false);
 
@@ -322,10 +324,10 @@ export function SetoranCausalPanel({
           <motion.div
             key="drawer-biaya"
             className="setoran-causal-inline-form"
-            initial={{ opacity: 0, y: -6 }}
+            initial={{ opacity: 0, y: prefersReduced ? 0 : -6 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -4 }}
-            transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+            exit={{ opacity: 0, y: prefersReduced ? 0 : -4, transition: getExitTransition(prefersReduced) }}
+            transition={getEnterTransition(prefersReduced)}
           >
             <div className="slip-drawer-header">
               <div className="drawer-header-left">
@@ -420,7 +422,9 @@ export function SetoranCausalPanel({
                     ? 'Kewajiban baru Rp 0 (acuan terakhir):'
                     : 'Target setoran akan menjadi:'}
                 </span>
-                <strong className="tabular-nums">Rp {fmt(previewAfterExpense.expectedDeposit)}</strong>
+                <strong className="tabular-nums">
+                  <MoneyDisplay amount={previewAfterExpense.expectedDeposit} size="inline" animate />
+                </strong>
               </div>
             )}
 
@@ -444,10 +448,10 @@ export function SetoranCausalPanel({
           <motion.div
             key="drawer-jasa"
             className="setoran-causal-inline-form"
-            initial={{ opacity: 0, y: -6 }}
+            initial={{ opacity: 0, y: prefersReduced ? 0 : -6 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -4 }}
-            transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+            exit={{ opacity: 0, y: prefersReduced ? 0 : -4, transition: getExitTransition(prefersReduced) }}
+            transition={getEnterTransition(prefersReduced)}
           >
             <div className="slip-drawer-header">
               <div className="drawer-header-left">
@@ -531,7 +535,9 @@ export function SetoranCausalPanel({
             {previewAfterIncome !== null && (
               <div className="setoran-preview-banner positive">
                 <span>Target setoran akan menjadi:</span>
-                <strong className="tabular-nums">Rp {fmt(previewAfterIncome.expectedDeposit)}</strong>
+                <strong className="tabular-nums">
+                  <MoneyDisplay amount={previewAfterIncome.expectedDeposit} size="inline" animate />
+                </strong>
               </div>
             )}
 
@@ -555,10 +561,10 @@ export function SetoranCausalPanel({
           <motion.div
             key="causal-entry-list"
             className="setoran-causal-entry-list"
-            initial={{ opacity: 0, y: -6 }}
+            initial={{ opacity: 0, y: prefersReduced ? 0 : -6 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -4 }}
-            transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+            exit={{ opacity: 0, y: prefersReduced ? 0 : -4, transition: getExitTransition(prefersReduced) }}
+            transition={getEnterTransition(prefersReduced)}
           >
             {cycleIncomes.map((inc) => {
               const isClosed = Boolean(findClosedPeriodForDate(docPayload.closedPeriods, inc.occurredAt));

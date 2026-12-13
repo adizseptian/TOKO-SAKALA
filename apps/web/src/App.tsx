@@ -2,11 +2,6 @@ import { lazy, Suspense, useDeferredValue, useState, useMemo, useEffect, useRef,
 import { QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { MotionConfig } from 'motion/react';
 import { SakalaToaster, showSakalaToast } from '@/components/ui/SakalaToast';
-import '@fontsource/plus-jakarta-sans/latin-400.css';
-import '@fontsource/plus-jakarta-sans/latin-500.css';
-import '@fontsource/plus-jakarta-sans/latin-600.css';
-import '@fontsource/plus-jakarta-sans/latin-700.css';
-import '@fontsource/plus-jakarta-sans/latin-800.css';
 import './styles.css';
 import { useNativeGestures } from '@/hooks/useNativeGestures';
 import { useLenisSmoothScroll } from '@/hooks/useLenisSmoothScroll';

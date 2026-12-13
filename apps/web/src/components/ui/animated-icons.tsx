@@ -1,5 +1,6 @@
 import React from 'react';
 import { motion, useReducedMotion } from 'motion/react';
+import { SAKALA_DURATIONS, SAKALA_EASE_OUT, SAKALA_SPRING } from '@/utils/motion';
 import {
   AlertTriangle,
   Archive,
@@ -54,12 +55,7 @@ import {
   Zap,
 } from 'lucide-react';
 
-export const BENTO_ICON_SPRING = {
-  type: 'spring' as const,
-  stiffness: 440,
-  damping: 32,
-  mass: 0.75,
-};
+export const BENTO_ICON_SPRING = SAKALA_SPRING.micro;
 
 export function AnimatedBell({
   hasAlert = false,
@@ -79,7 +75,7 @@ export function AnimatedBell({
       className={`animated-icon-wrap ${className}`.trim()}
       initial={prefersReducedMotion ? false : hasAlert || ringKey > 0 ? { rotate: 0 } : false}
       animate={prefersReducedMotion ? { rotate: 0 } : hasAlert || ringKey > 0 ? { rotate: [0, -12, 10, -6, 3, 0] } : { rotate: 0 }}
-      transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+      transition={prefersReducedMotion ? { duration: SAKALA_DURATIONS.fade, ease: 'easeOut' } : { duration: 0.45, ease: SAKALA_EASE_OUT }}
       whileTap={prefersReducedMotion ? undefined : { rotate: -10, scale: 0.94 }}
       style={{ display: 'inline-flex', position: 'relative', alignItems: 'center', justifyContent: 'center' }}
     >
@@ -102,8 +98,8 @@ export function AnimatedEye({
 }) {
   const prefersReducedMotion = useReducedMotion();
   const transition = prefersReducedMotion
-    ? { duration: 0 }
-    : { duration: 0.14, ease: [0.22, 1, 0.36, 1] as const };
+    ? { duration: SAKALA_DURATIONS.fade, ease: 'easeOut' as const }
+    : { duration: 0.14, ease: SAKALA_EASE_OUT };
 
   return (
     <span
@@ -121,11 +117,11 @@ export function AnimatedEye({
     >
       <motion.span
         initial={false}
-        animate={{
-          opacity: hidden ? 0 : 1,
-          scale: hidden ? 0.86 : 1,
-          scaleY: hidden ? 0.45 : 1,
-        }}
+        animate={
+          prefersReducedMotion
+            ? { opacity: hidden ? 0 : 1, scale: 1, scaleY: 1 }
+            : { opacity: hidden ? 0 : 1, scale: hidden ? 0.86 : 1, scaleY: hidden ? 0.45 : 1 }
+        }
         transition={transition}
         style={{
           position: 'absolute',
@@ -140,11 +136,11 @@ export function AnimatedEye({
       </motion.span>
       <motion.span
         initial={false}
-        animate={{
-          opacity: hidden ? 1 : 0,
-          scale: hidden ? 1 : 0.86,
-          scaleY: hidden ? 1 : 0.45,
-        }}
+        animate={
+          prefersReducedMotion
+            ? { opacity: hidden ? 1 : 0, scale: 1, scaleY: 1 }
+            : { opacity: hidden ? 1 : 0, scale: hidden ? 1 : 0.86, scaleY: hidden ? 1 : 0.45 }
+        }
         transition={transition}
         style={{
           position: 'absolute',
@@ -176,9 +172,15 @@ export function AnimatedCheck({
   return (
     <motion.span
       className={`animated-icon-wrap ${className}`.trim()}
-      initial={prefersReducedMotion ? false : checked ? { scale: 0.78, opacity: 0.5 } : false}
-      animate={checked ? { scale: 1, opacity: 1 } : { scale: 0.78, opacity: 0 }}
-      transition={prefersReducedMotion ? { duration: 0 } : BENTO_ICON_SPRING}
+      initial={prefersReducedMotion ? (checked ? { opacity: 0.6 } : false) : checked ? { scale: 0.78, opacity: 0.5 } : false}
+      animate={
+        prefersReducedMotion
+          ? { scale: 1, opacity: checked ? 1 : 0 }
+          : checked
+          ? { scale: 1, opacity: 1 }
+          : { scale: 0.78, opacity: 0 }
+      }
+      transition={prefersReducedMotion ? { duration: SAKALA_DURATIONS.fade, ease: 'easeOut' } : BENTO_ICON_SPRING}
       style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
       aria-hidden="true"
     >
@@ -201,7 +203,7 @@ export function AnimatedTrash({
     <motion.span
       className={`animated-icon-wrap ${className}`.trim()}
       animate={prefersReducedMotion ? { rotate: 0, y: 0, scale: 1 } : isOpen ? { rotate: -12, y: -1.5, scale: 1.05 } : { rotate: 0, y: 0, scale: 1 }}
-      transition={prefersReducedMotion ? { duration: 0 } : BENTO_ICON_SPRING}
+      transition={prefersReducedMotion ? { duration: SAKALA_DURATIONS.fade, ease: 'easeOut' } : BENTO_ICON_SPRING}
       style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
       aria-hidden="true"
     >
@@ -224,7 +226,7 @@ export function AnimatedPlus({
     <motion.span
       className={`animated-icon-wrap ${className}`.trim()}
       animate={{ rotate: isOpen ? 45 : 0 }}
-      transition={prefersReducedMotion ? { duration: 0 } : BENTO_ICON_SPRING}
+      transition={prefersReducedMotion ? { duration: SAKALA_DURATIONS.fade, ease: 'easeOut' } : BENTO_ICON_SPRING}
       style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
     >
       <Plus size={size} strokeWidth={2.4} aria-hidden="true" />
@@ -564,7 +566,7 @@ export function KineticStatusClockIcon({
       className={`kinetic-icon kinetic-clock-cue ${className}`.trim()}
       initial={prefersReducedMotion ? false : { rotate: -8 }}
       animate={prefersReducedMotion ? { rotate: 0 } : { rotate: [0, -8, 6, 0] }}
-      transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
+      transition={prefersReducedMotion ? { duration: SAKALA_DURATIONS.fade, ease: 'easeOut' } : { duration: 0.48, ease: SAKALA_EASE_OUT }}
       style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
       aria-hidden="true"
     >
@@ -601,9 +603,9 @@ export function KPIStateIcon({
       <motion.span
         key={stateKey}
         className={`kpi-state-icon is-attention ${className}`.trim()}
-        initial={prefersReducedMotion ? false : { scale: 0.88, opacity: 0.7 }}
+        initial={prefersReducedMotion ? { opacity: 0.7 } : { scale: 0.88, opacity: 0.7 }}
         animate={{ scale: 1, opacity: 1 }}
-        transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+        transition={prefersReducedMotion ? { duration: SAKALA_DURATIONS.fade, ease: 'easeOut' } : { duration: SAKALA_DURATIONS.enter, ease: SAKALA_EASE_OUT }}
         style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
         aria-hidden="true"
       >
@@ -616,9 +618,9 @@ export function KPIStateIcon({
     <motion.span
       key={stateKey}
       className={`kpi-state-icon ${active ? 'is-active' : 'is-calm'} ${className}`.trim()}
-      initial={prefersReducedMotion ? false : active ? { y: kind === 'revenue' ? 3 : -2, opacity: 0.65 } : false}
+      initial={prefersReducedMotion ? (active ? { opacity: 0.65 } : false) : active ? { y: kind === 'revenue' ? 3 : -2, opacity: 0.65 } : false}
       animate={{ y: 0, opacity: 1 }}
-      transition={prefersReducedMotion ? { duration: 0 } : BENTO_ICON_SPRING}
+      transition={prefersReducedMotion ? { duration: SAKALA_DURATIONS.fade, ease: 'easeOut' } : BENTO_ICON_SPRING}
       style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
       aria-hidden="true"
     >
@@ -656,12 +658,12 @@ export function KineticHeroTrendIcon({
   return (
     <motion.span
       className={`kinetic-hero-trend is-${variant} ${className}`.trim()}
-      initial={prefersReducedMotion ? false : { opacity: 0, y: isDown ? -3 : 3, scale: 0.92 }}
+      initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: isDown ? -3 : 3, scale: 0.92 }}
       animate={{ x: 0, y: 0, scale: 1, opacity: 1 }}
       transition={
         prefersReducedMotion
-          ? { duration: 0 }
-          : { duration: 0.2, ease: [0.22, 1, 0.36, 1] }
+          ? { duration: SAKALA_DURATIONS.fade, ease: 'easeOut' }
+          : { duration: SAKALA_DURATIONS.enter, ease: SAKALA_EASE_OUT }
       }
       style={{
         display: 'inline-flex',

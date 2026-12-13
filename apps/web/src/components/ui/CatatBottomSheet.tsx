@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { LayoutGroup, motion } from 'motion/react';
+import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'motion/react';
 import {
   AlertCircle,
   ArrowRight,
@@ -21,11 +21,17 @@ import { assertTransactionDateAllowed } from '@/domain/period-close';
 import { calculatePurchasePreview } from '@/engine/v1/purchase-preview';
 import { extractPackUnitLabel } from '@/utils/catalogUnits';
 import { toLocalDateKey } from '@/utils/localDate';
+import {
+  getEnterTransition,
+  getExitTransition,
+  getSharedLayoutTransition,
+  SAKALA_DURATIONS,
+} from '@/utils/motion';
 import { ResponsiveSheet } from '../ResponsiveSheet';
+import { OdometerCounter } from '../micro/OdometerStepper';
 import { SearchableCombobox } from '../micro/SearchableCombobox';
 import { InteractiveSaveIcon } from '../icons/SolarIcons';
 import {
-  BENTO_ICON_SPRING,
   CategorySemanticIcon,
   ExpenseSemanticIcon,
   IncomeSemanticIcon,
@@ -148,6 +154,7 @@ export function CatatBottomSheet({
   onOpenAddProduct,
   onOpenReceiptScanner,
 }: CatatBottomSheetProps) {
+  const prefersReduced = Boolean(useReducedMotion());
   const [mode, setMode] = useState<CatatSheetMode>(initialMode);
   const [amountStr, setAmountStr] = useState('');
   const [dateKey, setDateKey] = useState(() => toLocalDateKey());
@@ -457,12 +464,14 @@ export function CatatBottomSheet({
           {submitReadinessHint}
         </p>
       )}
-      <button
+      <motion.button
         type="button"
         className="catat-submit-cta"
         aria-busy={isSyncing}
         disabled={!canSubmit}
         onClick={handleSubmit}
+        whileTap={!prefersReduced && canSubmit ? { scale: 0.985 } : undefined}
+        transition={{ duration: SAKALA_DURATIONS.tap, ease: 'easeOut' }}
       >
         <InteractiveSaveIcon size={17} active={isSyncing} />
         <span>
@@ -472,7 +481,7 @@ export function CatatBottomSheet({
             ? 'Simpan Barang Rusak'
             : 'Simpan'}
         </span>
-      </button>
+      </motion.button>
     </div>
   );
 
@@ -501,9 +510,11 @@ export function CatatBottomSheet({
                 >
                   {active && (
                     <motion.span
-                      layoutId="catat-mode-pill"
+                      layoutId={prefersReduced ? undefined : 'catat-mode-pill'}
                       className="catat-mode-pill"
-                      transition={BENTO_ICON_SPRING}
+                      initial={prefersReduced ? { opacity: 0 } : false}
+                      animate={{ opacity: 1 }}
+                      transition={getSharedLayoutTransition(prefersReduced)}
                       aria-hidden="true"
                     />
                   )}
@@ -517,13 +528,15 @@ export function CatatBottomSheet({
           </div>
         </LayoutGroup>
 
-        <motion.div
-          key={mode}
-          className="catat-mode-panel"
-          initial={{ opacity: 0, y: 4 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.13, ease: [0.22, 1, 0.36, 1] }}
-        >
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={mode}
+            className="catat-mode-panel"
+            initial={{ opacity: 0, y: prefersReduced ? 0 : 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: prefersReduced ? 0 : -4, transition: getExitTransition(prefersReduced) }}
+            transition={getEnterTransition(prefersReduced)}
+          >
             {/* Giant Nominal Input Card (Belanja, Biaya, Pemasukan, Prive) */}
             {mode !== 'RUSAK' ? (
               <>
@@ -591,7 +604,13 @@ export function CatatBottomSheet({
                         className="catat-damage-loss-val tabular-nums"
                         style={{ color: estDamageLoss !== null ? 'var(--red)' : 'var(--muted)' }}
                       >
-                        {estDamageLoss !== null ? `-Rp ${fmtId(estDamageLoss)}` : '—'}
+                        {estDamageLoss !== null ? (
+                          <>
+                            -<OdometerCounter prefix="Rp " value={estDamageLoss} />
+                          </>
+                        ) : (
+                          '—'
+                        )}
                       </strong>
                     </div>
                   </div>
@@ -893,7 +912,7 @@ export function CatatBottomSheet({
                         </span>
                         {numericAmount > 0 ? (
                           <strong className="tabular-nums" style={{ color: 'var(--ink)' }}>
-                            Modal ± Rp {fmtId(purchasePreview.unitCostRounded)}/pcs
+                            Modal ± <OdometerCounter prefix="Rp " value={purchasePreview.unitCostRounded} />/pcs
                           </strong>
                         ) : selectedProduct.sellingPricePerUnit > 0 ? (
                           <span className="tabular-nums">
@@ -1091,7 +1110,7 @@ export function CatatBottomSheet({
                         {incomeQty} × Rp {fmtId(numericAmount)}
                       </span>
                       <strong className="tabular-nums" style={{ color: 'var(--green)' }}>
-                        +Rp {fmtId(totalOtherIncomePreview)} masuk kas &amp; setoran
+                        +<OdometerCounter prefix="Rp " value={totalOtherIncomePreview} /> masuk kas &amp; setoran
                       </strong>
                     </div>
                   )}
@@ -1100,6 +1119,7 @@ export function CatatBottomSheet({
             )}
 
           </motion.div>
+        </AnimatePresence>
 
         {/* 2-Column Tanggal & Catatan */}
         <div className="catat-meta-pair">

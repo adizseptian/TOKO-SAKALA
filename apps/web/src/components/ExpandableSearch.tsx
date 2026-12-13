@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { getEnterTransition, getExitTransition } from '@/utils/motion';
 import { SolarSearchIcon } from './icons/SolarIcons';
 
 export interface ExpandableSearchProps {
@@ -24,6 +25,7 @@ export function ExpandableSearch({
   ariaLabel = 'Cari barang',
   debounceMs = 220,
 }: ExpandableSearchProps) {
+  const prefersReduced = Boolean(useReducedMotion());
   const [expanded, setExpanded] = useState(Boolean(value));
   const [localValue, setLocalValue] = useState(value);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -89,10 +91,10 @@ export function ExpandableSearch({
           onClick={handleExpand}
           aria-label={ariaLabel}
           title={ariaLabel}
-          initial={{ opacity: 0, scale: 0.92 }}
+          initial={{ opacity: 0, scale: prefersReduced ? 1 : 0.92 }}
           animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 0.92 }}
-          transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
+          exit={{ opacity: 0, scale: prefersReduced ? 1 : 0.92, transition: getExitTransition(prefersReduced) }}
+          transition={getEnterTransition(prefersReduced)}
         >
           <SolarSearchIcon size={18} />
         </motion.button>
@@ -101,10 +103,10 @@ export function ExpandableSearch({
           key="search-bar"
           className="expandable-search-bar is-full"
           role="search"
-          initial={{ opacity: 0, scale: 0.96, x: 6 }}
+          initial={{ opacity: 0, scale: prefersReduced ? 1 : 0.96, x: prefersReduced ? 0 : 6 }}
           animate={{ opacity: 1, scale: 1, x: 0 }}
-          exit={{ opacity: 0, scale: 0.96, x: 6 }}
-          transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+          exit={{ opacity: 0, scale: prefersReduced ? 1 : 0.96, x: prefersReduced ? 0 : 6, transition: getExitTransition(prefersReduced) }}
+          transition={getEnterTransition(prefersReduced)}
           style={{ transformOrigin: 'right center' }}
         >
           <span className="expandable-search-icon" aria-hidden="true">

@@ -26,6 +26,7 @@
   },
   "dependencies": {
     "@fontsource/instrument-serif": "^5.3.1",
+    "@fontsource/onest": "^5.3.2",
     "@fontsource/plus-jakarta-sans": "^5.3.1",
     "@google/genai": "^3.8.0",
     "@neondatabase/serverless": "^1.2.2",

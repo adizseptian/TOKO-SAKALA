@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
+import { getSharedLayoutTransition, SAKALA_DURATIONS } from '@/utils/motion';
 
 export interface LeafTabOption<T extends string> {
   id: T;
@@ -22,6 +23,8 @@ export interface LeafTabsProps<T extends string> {
  * LeafTabs: Organic shared-layout animated switcher for:
  * - Beranda period filter (Hari | Minggu | Bulan | Tahun)
  * - Stok hub tabs (Katalog | Cek Sisa Stok)
+ * - Laporan sub-tabs & period filters
+ * Uses spring shared-element indicator and switches to opacity fade under prefers-reduced-motion.
  */
 export function LeafTabs<T extends string>({
   options,
@@ -32,6 +35,7 @@ export function LeafTabs<T extends string>({
   variant = 'segmented',
   className = '',
 }: LeafTabsProps<T>) {
+  const prefersReduced = Boolean(useReducedMotion());
   const isTime = variant === 'time-filter';
 
   return (
@@ -44,7 +48,7 @@ export function LeafTabs<T extends string>({
       {options.map((opt) => {
         const isActive = value === opt.id;
         return (
-          <button
+          <motion.button
             key={opt.id}
             type="button"
             role="tab"
@@ -52,14 +56,18 @@ export function LeafTabs<T extends string>({
             aria-pressed={isActive}
             className={`${isTime ? 'time-filter-btn' : 'segmented-tab-btn'} leaf-tab-btn ${isActive ? 'active' : ''}`}
             onClick={() => onChange(opt.id)}
+            whileTap={prefersReduced ? undefined : { scale: 0.97 }}
+            transition={{ duration: SAKALA_DURATIONS.tap }}
           >
             {isActive && (
-                <motion.span
-                  layoutId={layoutId}
-                  className={`leaf-tab-indicator ${isTime ? 'is-time' : 'is-segmented'}`}
-                  transition={{ type: 'spring', stiffness: 460, damping: 34, mass: 0.75 }}
-                  aria-hidden="true"
-                />
+              <motion.span
+                layoutId={prefersReduced ? undefined : layoutId}
+                className={`leaf-tab-indicator ${isTime ? 'is-time' : 'is-segmented'}`}
+                initial={prefersReduced ? { opacity: 0 } : false}
+                animate={{ opacity: 1 }}
+                transition={getSharedLayoutTransition(prefersReduced)}
+                aria-hidden="true"
+              />
             )}
             <span className="leaf-tab-content">
               {opt.icon}
@@ -68,9 +76,10 @@ export function LeafTabs<T extends string>({
                 <span className="tab-count-badge tabular-nums">{opt.badge}</span>
               )}
             </span>
-          </button>
+          </motion.button>
         );
       })}
     </div>
   );
 }
+

@@ -1,4 +1,5 @@
 import React from 'react';
+import { OdometerCounter } from '../micro/OdometerStepper';
 
 export interface MoneyDisplayProps {
   amount: number | null | undefined;
@@ -7,6 +8,7 @@ export interface MoneyDisplayProps {
   className?: string;
   showPlus?: boolean;
   fallbackText?: string;
+  animate?: boolean;
 }
 
 const idFormatter = new Intl.NumberFormat('id-ID');
@@ -28,6 +30,7 @@ export function MoneyDisplay({
   className = '',
   showPlus = false,
   fallbackText = 'Belum diisi',
+  animate = false,
 }: MoneyDisplayProps) {
   if (amount === null || amount === undefined || Number.isNaN(amount)) {
     return (
@@ -51,13 +54,19 @@ export function MoneyDisplay({
     );
   }
 
+  const abs = Math.round(Math.abs(amount));
   const { sign, digits } = formatRupiahParts(amount, showPlus);
 
   return (
     <span className={`money-display money-display--${size} ${className}`.trim()}>
       {sign ? <span className="money-sign">{sign}</span> : null}
       <span className="money-rp">Rp</span>
-      <span className="money-digits">{digits}</span>
+      {animate ? (
+        <OdometerCounter value={abs} className="money-digits" />
+      ) : (
+        <span className="money-digits">{digits}</span>
+      )}
     </span>
   );
 }
+

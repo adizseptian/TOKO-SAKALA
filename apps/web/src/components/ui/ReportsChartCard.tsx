@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
-import { motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import { calculatePeriodSummary, type CatalogProduct } from '@/engine/v1/engineBridge';
 import type { TokoSakalaPayload } from '@/storage/types';
+import { SAKALA_DURATIONS, SAKALA_SPRING } from '@/utils/motion';
 import { MoneyDisplay } from './MoneyDisplay';
 
 export interface ReportsChartCardProps {
@@ -27,6 +28,10 @@ export function ReportsChartCard({
   anchorDateKey,
   privacyHidden = false,
 }: ReportsChartCardProps) {
+  const prefersReduced = Boolean(useReducedMotion());
+  const barTransition = prefersReduced
+    ? { duration: SAKALA_DURATIONS.fade, ease: 'easeOut' as const }
+    : SAKALA_SPRING.micro;
   const monthsData = useMemo<MonthChartDatum[]>(() => {
     const parts = anchorDateKey.split('-');
     const baseYear = Number(parts[0]) || new Date().getFullYear();
@@ -68,9 +73,9 @@ export function ReportsChartCard({
           <div className="reports-chart-readout-pill tabular-nums" aria-label={`${activeDatum.fullLabel}`}>
             <span className="reports-chart-readout-month">{activeDatum.shortLabel}</span>
             <span aria-hidden="true">·</span>
-            <MoneyDisplay amount={activeDatum.netRevenue} size="sm" privacyHidden={privacyHidden} />
+            <MoneyDisplay amount={activeDatum.netRevenue} size="sm" privacyHidden={privacyHidden} animate />
             <span className="reports-chart-profit-sub" aria-label="Saldo Akhir Toko">
-              (Saldo <MoneyDisplay amount={activeDatum.netCashProfit} size="inline" privacyHidden={privacyHidden} />)
+              (Saldo <MoneyDisplay amount={activeDatum.netCashProfit} size="inline" privacyHidden={privacyHidden} animate />)
             </span>
           </div>
         )}
@@ -105,14 +110,14 @@ export function ReportsChartCard({
                     className="reports-bar reports-bar-revenue"
                     initial={false}
                     animate={{ scaleY: revScale }}
-                    transition={{ type: 'spring', stiffness: 380, damping: 34, mass: 0.75 }}
+                    transition={barTransition}
                     style={{ transformOrigin: 'bottom center' }}
                   />
                   <motion.span
                     className="reports-bar reports-bar-profit"
                     initial={false}
                     animate={{ scaleY: profitScale }}
-                    transition={{ type: 'spring', stiffness: 380, damping: 34, mass: 0.75 }}
+                    transition={barTransition}
                     style={{ transformOrigin: 'bottom center' }}
                   />
                 </div>

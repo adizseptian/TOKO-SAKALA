@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   AlertTriangle,
   Check,
@@ -16,7 +17,7 @@ import {
 import { ResponsiveSheet } from '@/components/ResponsiveSheet';
 import { InteractiveDeleteIcon, InteractiveSaveIcon } from '@/components/icons/SolarIcons';
 import { CurrencyInput } from '@/components/micro/CurrencyInput';
-import { OdometerStepper } from '@/components/micro/OdometerStepper';
+import { OdometerCounter, OdometerStepper } from '@/components/micro/OdometerStepper';
 import { SearchableCombobox, type ComboboxOption } from '@/components/micro/SearchableCombobox';
 import { CategoryBadge25D, DuotonePackIcon } from '@/components/DuotoneIcons';
 import { ProductSemanticIcon } from '@/components/ui/animated-icons';
@@ -24,7 +25,14 @@ import { ReceiptScanTrigger } from '@/components/ui/ReceiptScanTrigger';
 import { PRODUCT_CATEGORIES, type ProductCategory, type TokoSakalaPayload } from '@/storage/types';
 import { extractPackUnitLabel } from '@/utils/catalogUnits';
 import { toLocalDateKey } from '@/utils/localDate';
-import { prefersReducedMotion } from '@/utils/motion';
+import {
+  getEnterTransition,
+  getExitTransition,
+  getStaggerDelay,
+  prefersReducedMotion,
+  SAKALA_DURATIONS,
+  SAKALA_EASE_OUT,
+} from '@/utils/motion';
 import {
   cleanupReceiptDraft,
   type ReceiptImageDraft,
@@ -83,6 +91,7 @@ export function ReceiptReviewSheet({
   onSaveReceipt,
   onToast,
 }: ReceiptReviewSheetProps) {
+  const prefersReduced = Boolean(useReducedMotion());
   const [draft, setDraft] = useState<ReceiptReviewDraft | null>(initialDraft);
   const [imageDraft, setImageDraft] = useState<ReceiptImageDraft | null>(initialImageDraft);
   const [showImagePreview, setShowImagePreview] = useState(false);
@@ -375,7 +384,9 @@ export function ReceiptReviewSheet({
           {summary.totalItems} item · +{fmtId(summary.totalPieces)} pcs
           {summary.newProductsCount > 0 ? ` · ${summary.newProductsCount} produk baru` : ''}
         </span>
-        <strong>Total Rp {fmtId(summary.totalCost)}</strong>
+        <strong>
+          Total <OdometerCounter prefix="Rp " value={summary.totalCost} />
+        </strong>
       </div>
       {!draft.sourceMoney && !isSyncing && (
         <p className="ux-readiness-hint" role="status">
@@ -594,9 +605,16 @@ export function ReceiptReviewSheet({
                       </span>
                     </div>
                     <div className="ux-progress-track" aria-hidden="true">
-                      <div
+                      <motion.div
                         className={`ux-progress-fill ${allChecksReady ? 'is-ready' : ''}`}
-                        style={{ width: `${Math.max(18, readinessPct)}%` }}
+                        initial={false}
+                        animate={{ scaleX: Math.max(0.18, readinessPct / 100) }}
+                        transition={
+                          prefersReduced
+                            ? { duration: SAKALA_DURATIONS.fade, ease: 'easeOut' }
+                            : { duration: 0.24, ease: SAKALA_EASE_OUT }
+                        }
+                        style={{ width: '100%', transformOrigin: 'left center' }}
                       />
                     </div>
                   </div>
@@ -865,6 +883,7 @@ export function ReceiptReviewSheet({
 
             {/* Item Rows */}
             <div className="receipt-items-list">
+              <AnimatePresence initial={false}>
               {(() => {
                 const effectiveFilter = itemViewFilter === 'REVIEW' && summary.reviewCount > 0 ? 'REVIEW' : 'ALL';
                 return draft.items
@@ -874,7 +893,7 @@ export function ReceiptReviewSheet({
                       ? Boolean(item.needsReview || item.mathMismatchReason)
                       : true,
                   );
-              })().map(({ item, idx }) => {
+              })().map(({ item, idx }, visualIdx) => {
                 const matchedProd = item.matchedProductId
                   ? catalog.find((p) => p.id === item.matchedProductId) ?? null
                   : null;
@@ -922,9 +941,14 @@ export function ReceiptReviewSheet({
                 const rowFlagged = Boolean(item.needsReview || item.mathMismatchReason);
 
                 return (
-                  <article
+                  <motion.article
                     key={item.id}
                     data-receipt-item-id={item.id}
+                    layout={prefersReduced ? false : 'position'}
+                    initial={{ opacity: 0, y: prefersReduced ? 0 : 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: prefersReduced ? 0 : -6, transition: getExitTransition(prefersReduced) }}
+                    transition={getEnterTransition(prefersReduced, getStaggerDelay(visualIdx, 4))}
                     className={`receipt-item-card ${rowFlagged ? 'is-needs-review' : ''}`}
                   >
                     <div className="receipt-item-top">
@@ -1480,9 +1504,10 @@ export function ReceiptReviewSheet({
                         </div>
                       </div>
                     )}
-                  </article>
+                  </motion.article>
                 );
               })}
+              </AnimatePresence>
 
               <button
                 type="button"

@@ -27,7 +27,7 @@ colors:
   danger-surface: "#FFF1F2"
 typography:
   sans:
-    fontFamily: '"Plus Jakarta Sans", Inter, system-ui, sans-serif'
+    fontFamily: '"Onest", Inter, system-ui, sans-serif'
     fontSize: "14px"
     lineHeight: "1.45"
     fontWeight: "500"
@@ -35,18 +35,18 @@ typography:
     fontFamily: '"Instrument Serif", Georgia, serif'
     letterSpacing: "-0.015em"
   hero-money:
-    fontFamily: '"Plus Jakarta Sans", Inter, system-ui, sans-serif'
+    fontFamily: '"Onest", Inter, system-ui, sans-serif'
     fontSize: "36px"
     lineHeight: "1.05"
     fontWeight: "800"
     letterSpacing: "-0.025em"
   title:
-    fontFamily: '"Plus Jakarta Sans", Inter, system-ui, sans-serif'
+    fontFamily: '"Onest", Inter, system-ui, sans-serif'
     fontSize: "18px"
     lineHeight: "1.2"
     fontWeight: "800"
   meta:
-    fontFamily: '"Plus Jakarta Sans", Inter, system-ui, sans-serif'
+    fontFamily: '"Onest", Inter, system-ui, sans-serif'
     fontSize: "12px"
     lineHeight: "1.35"
     fontWeight: "600"
@@ -91,7 +91,7 @@ Users switch live between 4 curated Luxury Bento themes (`[data-theme]` on `.app
 
 ## Typography
 
-- Primary UI family: `"Plus Jakarta Sans", Inter, system-ui, sans-serif` with global `font-variant-numeric: tabular-nums`.
+- Primary UI family: `"Onest", Inter, system-ui, sans-serif` with global `font-variant-numeric: tabular-nums`.
 - Optical Rupiah (`<MoneyDisplay />`): `Rp` renders at `0.62em` (`font-weight: 600`, `opacity: 0.75`) aligned to cap-height top; negative values use true typographical minus `\u2212`; privacy mode renders `Rp ••••••`.
 - Minimum operational text size is strictly `12px` (`var(--type-meta-size)`). Never shrink body or table controls below `12px`.
 

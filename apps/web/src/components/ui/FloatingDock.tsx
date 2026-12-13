@@ -1,7 +1,12 @@
 import type { ReactNode } from 'react';
-import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
+import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'motion/react';
 import { BarChart3, Boxes, Check, Home, LayoutGrid } from 'lucide-react';
-import { AnimatedTrash, BENTO_ICON_SPRING } from './animated-icons';
+import {
+  getEnterTransition,
+  getExitTransition,
+  getSharedLayoutTransition,
+} from '@/utils/motion';
+import { AnimatedTrash } from './animated-icons';
 
 export type PrimaryDockTab = 'beranda' | 'stok' | 'laporan' | 'lainnya';
 
@@ -47,14 +52,18 @@ export function FloatingDock({
   onBulkDelete,
   onCancelMultiSelect,
 }: FloatingDockProps) {
+  const prefersReduced = Boolean(useReducedMotion());
+  const sharedTransition = getSharedLayoutTransition(prefersReduced);
+
   const renderTab = ({ id, label, Icon }: { id: PrimaryDockTab; label: string; Icon: typeof Home }) => {
     const isActive = activeTab === id;
     return (
       <motion.button
         key={id}
         type="button"
-        layout="position"
-        transition={BENTO_ICON_SPRING}
+        layout={prefersReduced ? false : 'position'}
+        transition={sharedTransition}
+        whileTap={prefersReduced ? undefined : { scale: 0.96 }}
         className={`dock-item ${isActive ? 'active' : ''}`}
         onClick={() => onNavigate(id)}
         aria-label={label}
@@ -62,9 +71,11 @@ export function FloatingDock({
       >
         {isActive && (
           <motion.span
-            layoutId="bento-dock-active-pill"
+            layoutId={prefersReduced ? undefined : 'bento-dock-active-pill'}
             className="dock-active-pill"
-            transition={BENTO_ICON_SPRING}
+            initial={prefersReduced ? { opacity: 0 } : false}
+            animate={{ opacity: 1 }}
+            transition={sharedTransition}
             aria-hidden="true"
           />
         )}
@@ -99,10 +110,18 @@ export function FloatingDock({
             className="contextual-bulk-dock"
             role="region"
             aria-label="Aksi pilihan massal"
-            initial={{ opacity: 0, y: 20, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 16, scale: 0.98 }}
-            transition={{ duration: 0.18, ease: [0.32, 0.72, 0, 1] }}
+            initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 18, scale: 0.98 }}
+            animate={{
+              opacity: 1,
+              y: 0,
+              scale: 1,
+              transition: getEnterTransition(prefersReduced),
+            }}
+            exit={
+              prefersReduced
+                ? { opacity: 0, transition: getExitTransition(true) }
+                : { opacity: 0, y: 12, scale: 0.985, transition: getExitTransition(false) }
+            }
           >
             <div className="contextual-bulk-left">
               {onToggleSelectAll && (

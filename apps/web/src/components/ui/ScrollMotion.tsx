@@ -6,15 +6,18 @@ import {
   useSpring,
   useTransform,
 } from 'motion/react';
-
-const SCROLL_REVEAL_EASE = [0.22, 1, 0.36, 1] as const;
+import {
+  getEnterTransition,
+  getStaggerDelay,
+  SAKALA_DURATIONS,
+} from '@/utils/motion';
 
 export interface ScrollRevealProps {
   children: ReactNode;
   className?: string;
-  /** Slight vertical entrance distance in px (default 12px) */
+  /** Slight vertical entrance distance in px (default 6px) */
   yOffset?: number;
-  /** Optional stagger slot (capped cleanly to prevent lag) */
+  /** Optional stagger slot (35ms per slot, capped cleanly to prevent lag) */
   staggerIndex?: number;
   /** Force immediate reveal without waiting on intersection (for above-the-fold blocks) */
   immediate?: boolean;
@@ -26,8 +29,8 @@ export interface ScrollRevealProps {
  * ScrollReveal:
  * - Zero scrollY polling — uses IntersectionObserver via Motion's whileInView
  * - Strictly compositor-only properties (opacity + transform translate3d)
- * - Viewport amount 'some' prevents tall slabs from ever remaining hidden on 320px/390px viewports
- * - Respects prefers-reduced-motion automatically
+ * - 35ms stagger cadence (capped at 4 slots) with ease-out entrance
+ * - Reduced motion falls back to a clean 130ms opacity fade with zero spatial shift
  */
 export function ScrollReveal({
   children,
@@ -37,27 +40,21 @@ export function ScrollReveal({
   immediate = false,
   'data-lenis-prevent': dataLenisPrevent,
 }: ScrollRevealProps) {
-  const prefersReduced = useReducedMotion();
+  const prefersReduced = Boolean(useReducedMotion());
   const lenisAttr = dataLenisPrevent ? true : undefined;
-
-  if (prefersReduced) {
-    return (
-      <div className={className} data-lenis-prevent={lenisAttr}>
-        {children}
-      </div>
-    );
-  }
-
-  const delay = Math.min(Math.max(0, staggerIndex), 3) * 0.02;
+  const delay = getStaggerDelay(staggerIndex, 4);
+  const transition = getEnterTransition(prefersReduced, delay);
+  const initialState = prefersReduced ? { opacity: 0 } : { opacity: 0, y: yOffset };
+  const activeState = prefersReduced ? { opacity: 1 } : { opacity: 1, y: 0 };
 
   if (immediate) {
     return (
       <motion.div
         className={className}
         data-lenis-prevent={lenisAttr}
-        initial={{ opacity: 0, y: yOffset }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.15, delay, ease: SCROLL_REVEAL_EASE }}
+        initial={initialState}
+        animate={activeState}
+        transition={transition}
       >
         {children}
       </motion.div>
@@ -68,10 +65,10 @@ export function ScrollReveal({
     <motion.div
       className={className}
       data-lenis-prevent={lenisAttr}
-      initial={{ opacity: 0, y: yOffset }}
-      whileInView={{ opacity: 1, y: 0 }}
+      initial={initialState}
+      whileInView={activeState}
       viewport={{ once: true, amount: 'some', margin: '0px 0px -8px 0px' }}
-      transition={{ duration: 0.16, delay, ease: SCROLL_REVEAL_EASE }}
+      transition={transition}
     >
       {children}
     </motion.div>
@@ -104,7 +101,9 @@ export function ScrollProgressHairline() {
       style={{
         scaleX,
         opacity,
+        transition: `opacity ${SAKALA_DURATIONS.fade}s ease-out`,
       }}
     />
   );
 }
+
