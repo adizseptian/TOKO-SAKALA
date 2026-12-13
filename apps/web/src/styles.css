@@ -667,13 +667,13 @@ a {
   width: 100%;
   max-width: 480px;
   margin: 0 auto;
-  padding: 0 16px calc(128px + env(safe-area-inset-bottom));
+  padding: 0 16px calc(96px + env(safe-area-inset-bottom, 0px));
   flex: 1;
 }
 
 @media (min-width: 390px) and (max-width: 759px) {
   .main-content {
-    padding: 0 20px calc(128px + env(safe-area-inset-bottom));
+    padding: 0 20px calc(96px + env(safe-area-inset-bottom, 0px));
   }
 }
 
@@ -1429,7 +1429,11 @@ a {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  margin-bottom: calc(144px + env(safe-area-inset-bottom, 0px));
+  margin-bottom: 12px;
+}
+
+.stock-check-list:last-child {
+  margin-bottom: 52px;
 }
 
 /* 2-Row Stock Check Card */
@@ -4940,7 +4944,7 @@ a {
 }
 
 .riwayat-table-wrap {
-  overflow-x: auto;
+  overflow: auto;
   max-height: 480px;
   border: 1px solid var(--border-hairline);
   border-radius: 14px;
@@ -5779,7 +5783,7 @@ a {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  margin-bottom: 24px;
+  margin-bottom: 12px;
 }
 
 /* Ultra-Compact Figma Katalog Row */
@@ -6077,9 +6081,6 @@ a {
   .stock-sticky-submit {
     width: 100%;
     justify-content: center;
-  }
-  .stock-check-list {
-    margin-bottom: calc(184px + env(safe-area-inset-bottom, 0px));
   }
 }
 
@@ -6937,7 +6938,7 @@ a,
   justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
-  margin: 12px 0 88px;
+  margin: 12px 0 0;
   padding: 10px 12px;
   border-radius: 16px;
   border: 1px solid var(--border-hairline);
@@ -10628,15 +10629,17 @@ body {
 .home-priority-panel.is-clear {
   position: relative;
   overflow: hidden;
+  isolation: isolate;
   width: 100%;
   max-width: 340px;
   aspect-ratio: 85.6 / 53.98;
   min-height: 184px;
   margin: 0 auto 14px !important;
   background: var(--hero-gradient) !important;
+  background-clip: padding-box !important;
   color: var(--hero-fg) !important;
   border: 1px solid var(--hero-rim, rgba(255, 255, 255, 0.24)) !important;
-  border-radius: 16px !important;
+  border-radius: var(--radius-hero) !important;
   padding: 15px 17px 13px !important;
   box-shadow:
     inset 0 1px 0 var(--hero-bevel, rgba(255, 255, 255, 0.30)),
@@ -10657,25 +10660,17 @@ body {
   }
 }
 
-/* Brushed platinum metallic rim highlight */
+/* Soft bottom-left corner glow without mask-composite border seam */
 .home-priority-panel::before {
   content: "";
   position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1px;
-  background: linear-gradient(
-    132deg,
-    var(--hero-bevel, rgba(255, 255, 255, 0.36)) 0%,
-    transparent 26%,
-    transparent 74%,
-    var(--hero-rim, rgba(255, 255, 255, 0.20)) 100%
-  );
-  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
+  bottom: -36%;
+  left: -14%;
+  width: 56%;
+  height: 68%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.08) 0%, transparent 68%);
   pointer-events: none;
-  z-index: 2;
+  z-index: 0;
 }
 
 /* Subtle diagonal brushed-metal sheen */
@@ -10697,6 +10692,7 @@ body {
   right: 0;
   width: 78%;
   height: 76%;
+  border-top-right-radius: inherit;
   color: var(--hero-contour, #d9be82);
   opacity: 0.14;
   pointer-events: none;
@@ -13563,7 +13559,7 @@ body {
   .home-priority-panel.is-clear {
     min-height: 184px;
     padding: 14px 14px 12px !important;
-    border-radius: 15px !important;
+    border-radius: var(--radius-card) !important;
   }
   .platinum-issuer-name {
     font-size: 12px;
@@ -17922,4 +17918,298 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   display: grid;
   gap: 12px;
 }
+
+/* ============================================================================
+   LENIS SMOOTH SCROLL & INTERNAL SCROLL ISOLATION
+   ============================================================================ */
+html.lenis,
+html.lenis body {
+  height: auto;
+  scroll-behavior: auto;
+}
+
+.lenis:not(.lenis-autoToggle).lenis-stopped {
+  overflow: clip;
+}
+
+.lenis [data-lenis-prevent],
+.lenis [data-lenis-prevent-horizontal],
+.lenis [data-lenis-prevent-wheel],
+.lenis [data-lenis-prevent-touch] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-smooth iframe {
+  pointer-events: none;
+}
+
+/* ============================================================================
+   NINE UX LAWS: GOAL-GRADIENT, VON RESTORFF, DOHERTY & PEAK-END
+   ============================================================================ */
+.ux-progress-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-hairline);
+}
+
+.ux-progress-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.ux-progress-sub {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.ux-progress-sub.is-ready {
+  color: var(--green);
+}
+
+.ux-progress-sub.is-attention {
+  color: var(--amber);
+}
+
+.ux-progress-track {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--surface-inset);
+  overflow: hidden;
+}
+
+.ux-progress-fill {
+  height: 100%;
+  min-width: 12%;
+  border-radius: 999px;
+  background: var(--cta-accent);
+  transition: width 260ms var(--ease-out), background-color 200ms ease;
+}
+
+.ux-progress-fill.is-ready {
+  background: var(--green);
+}
+
+.ux-readiness-hint {
+  margin: 0;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: var(--amber-pale);
+  border: 1px solid rgba(180, 83, 9, 0.24);
+  color: var(--amber);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.receipt-filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.receipt-filter-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.receipt-filter-chip {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-hairline);
+  background: var(--surface-subtle);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: transform 140ms var(--ease-out), background-color 140ms ease, border-color 140ms ease;
+}
+
+.receipt-filter-chip:active {
+  transform: scale(0.97);
+}
+
+.receipt-filter-chip.active {
+  background: var(--brand-tint);
+  border-color: var(--soft-active-border);
+  color: var(--brand-tint-text);
+}
+
+.receipt-filter-chip.is-attention.active {
+  background: var(--amber-pale);
+  border-color: rgba(180, 83, 9, 0.35);
+  color: var(--amber);
+}
+
+.receipt-jump-btn {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(180, 83, 9, 0.32);
+  background: var(--amber-pale);
+  color: var(--amber);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.receipt-jump-btn:active {
+  transform: scale(0.97);
+}
+
+.period-step-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.period-step-pill {
+  min-height: 34px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-hairline);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.period-step-pill.is-done {
+  background: var(--green-pale);
+  border-color: rgba(4, 120, 87, 0.25);
+  color: var(--green);
+}
+
+.period-step-pill.is-active {
+  background: var(--brand-tint);
+  border-color: var(--soft-active-border);
+  color: var(--brand-tint-text);
+}
+
+.period-step-pill.is-attention {
+  background: var(--amber-pale);
+  border-color: rgba(180, 83, 9, 0.28);
+  color: var(--amber);
+}
+
+.period-peak-summary {
+  margin-top: 12px;
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--green-pale);
+  border: 1px solid rgba(4, 120, 87, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.period-peak-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.period-peak-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--green);
+}
+
+.period-peak-dismiss {
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(4, 120, 87, 0.25);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.period-peak-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--paper);
+  border: 1px solid var(--border-hairline);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.period-peak-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.period-peak-actions .btn {
+  flex: 1;
+  min-height: 44px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.stock-check-card.is-attention {
+  border-color: rgba(180, 83, 9, 0.34);
+}
+
+.stock-attention-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--amber-pale);
+  color: var(--amber);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ux-progress-fill,
+  .receipt-filter-chip,
+  .receipt-jump-btn {
+    transition: none !important;
+  }
+}
+
 

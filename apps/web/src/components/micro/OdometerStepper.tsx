@@ -203,6 +203,7 @@ export function OdometerStepper({
           <motion.div
             key="odometer-popover"
             className="odometer-quick-popover"
+            data-lenis-prevent
             role="group"
             aria-label={`Ubah cepat ${ariaLabel}`}
             initial={{ opacity: 0, scale: 0.94, y: -4 }}

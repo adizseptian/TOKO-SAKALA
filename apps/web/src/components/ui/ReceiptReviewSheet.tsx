@@ -24,6 +24,7 @@ import { ReceiptScanTrigger } from '@/components/ui/ReceiptScanTrigger';
 import { PRODUCT_CATEGORIES, type ProductCategory, type TokoSakalaPayload } from '@/storage/types';
 import { extractPackUnitLabel } from '@/utils/catalogUnits';
 import { toLocalDateKey } from '@/utils/localDate';
+import { prefersReducedMotion } from '@/utils/motion';
 import {
   cleanupReceiptDraft,
   type ReceiptImageDraft,
@@ -89,6 +90,7 @@ export function ReceiptReviewSheet({
   const [isManualDraft, setIsManualDraft] = useState(false);
   const [showNotaAdjustments, setShowNotaAdjustments] = useState(false);
   const [expandedExtraPcsIds, setExpandedExtraPcsIds] = useState<Record<string, boolean>>({});
+  const [itemViewFilter, setItemViewFilter] = useState<'ALL' | 'REVIEW'>('ALL');
   const latestImageDraftRef = useRef<ReceiptImageDraft | null>(initialImageDraft);
   latestImageDraftRef.current = imageDraft;
 
@@ -141,6 +143,7 @@ export function ReceiptReviewSheet({
       setIsManualDraft(false);
       setShowNotaAdjustments(Boolean(initialDraft?.discountNota || initialDraft?.extraFeeNota));
       setExpandedExtraPcsIds({});
+      setItemViewFilter('ALL');
     }
   }, [open, initialDraft, initialImageDraft]);
 
@@ -182,6 +185,7 @@ export function ReceiptReviewSheet({
     setImageDraft(result.imageDraft);
     setShowNotaAdjustments(Boolean(result.draft.discountNota || result.draft.extraFeeNota));
     setExpandedExtraPcsIds({});
+    setItemViewFilter('ALL');
     if (result.draft.items.length === 0) {
       setDraft({
         ...result.draft,
@@ -254,12 +258,21 @@ export function ReceiptReviewSheet({
 
   const summary = useMemo(() => {
     if (!draft) {
-      return { totalItems: 0, totalPieces: 0, totalCost: 0, newProductsCount: 0, reviewCount: 0, grandMismatch: false };
+      return {
+        totalItems: 0,
+        totalPieces: 0,
+        totalCost: 0,
+        newProductsCount: 0,
+        reviewCount: 0,
+        readyItemsCount: 0,
+        grandMismatch: false,
+      };
     }
     let totalPieces = 0;
     let itemsCost = 0;
     let newProductsCount = 0;
     let reviewCount = 0;
+    let readyItemsCount = 0;
     for (const item of draft.items) {
       const isi = item.kemasanPreset === 'Eceran (1 pcs)' ? 1 : Math.max(1, item.isiPerKemasanPcs);
       const extraPcs = item.kemasanPreset === 'Eceran (1 pcs)' ? 0 : Math.max(0, item.extraLoosePcs || 0);
@@ -271,7 +284,15 @@ export function ReceiptReviewSheet({
         itemsCost += bulkCost + looseCost;
       }
       if (item.mode === 'NEW_PRODUCT') newProductsCount += 1;
-      if (item.needsReview || item.mathMismatchReason) reviewCount += 1;
+      const flagged = Boolean(item.needsReview || item.mathMismatchReason);
+      if (flagged) {
+        reviewCount += 1;
+      } else if (
+        item.namaProduk.trim().length > 0 &&
+        !(item.mode === 'NEW_PRODUCT' && (!item.hargaJualPerPcs || item.hargaJualPerPcs <= 0))
+      ) {
+        readyItemsCount += 1;
+      }
     }
     const totalCost = Math.max(0, itemsCost - (draft.discountNota ?? 0) + (draft.extraFeeNota ?? 0));
     return {
@@ -280,6 +301,7 @@ export function ReceiptReviewSheet({
       totalCost,
       newProductsCount,
       reviewCount,
+      readyItemsCount,
       grandMismatch: computeDraftGrandTotalMismatch(
         draft.items,
         draft.grandTotalNota,
@@ -355,6 +377,11 @@ export function ReceiptReviewSheet({
         </span>
         <strong>Total Rp {fmtId(summary.totalCost)}</strong>
       </div>
+      {!draft.sourceMoney && !isSyncing && (
+        <p className="ux-readiness-hint" role="status">
+          Pilih Sumber Dana Belanja di atas agar tombol Simpan aktif
+        </p>
+      )}
       <div className="receipt-review-footer-actions">
         <button
           type="button"
@@ -366,6 +393,7 @@ export function ReceiptReviewSheet({
         <button
           type="button"
           className="btn btn-primary receipt-footer-save"
+          aria-busy={isSyncing}
           disabled={!canMutate || isSyncing || draft.items.length === 0}
           onClick={() => void handleSave()}
         >
@@ -537,16 +565,44 @@ export function ReceiptReviewSheet({
               onError={onToast}
             />
 
-            {/* 4-Step Compact Flow Indicator */}
-            <div className="receipt-step-strip" aria-label="Tahapan baca struk">
-              <span className="receipt-step-pill is-done">1. Foto</span>
-              <span className="receipt-step-sep" aria-hidden="true">→</span>
-              <span className="receipt-step-pill is-done">2. Baca</span>
-              <span className="receipt-step-sep" aria-hidden="true">→</span>
-              <span className="receipt-step-pill is-active">3. Cek</span>
-              <span className="receipt-step-sep" aria-hidden="true">→</span>
-              <span className="receipt-step-pill">4. Simpan</span>
-            </div>
+            {/* 4-Step Compact Flow Indicator + Goal-Gradient Readiness */}
+            {(() => {
+              const allChecksReady = summary.reviewCount === 0 && Boolean(draft.sourceMoney) && draft.items.length > 0;
+              const totalChecklist = Math.max(1, summary.totalItems + 1);
+              const readyCount = summary.readyItemsCount + (draft.sourceMoney ? 1 : 0);
+              const readinessPct = Math.round((readyCount / totalChecklist) * 100);
+              return (
+                <>
+                  <div className="receipt-step-strip" aria-label="Tahapan baca struk">
+                    <span className="receipt-step-pill is-done">1. Foto</span>
+                    <span className="receipt-step-sep" aria-hidden="true">→</span>
+                    <span className="receipt-step-pill is-done">2. Baca</span>
+                    <span className="receipt-step-sep" aria-hidden="true">→</span>
+                    <span className={`receipt-step-pill ${allChecksReady ? 'is-done' : 'is-active'}`}>3. Cek</span>
+                    <span className="receipt-step-sep" aria-hidden="true">→</span>
+                    <span className={`receipt-step-pill ${allChecksReady ? 'is-active' : ''}`}>4. Simpan</span>
+                  </div>
+                  <div className="ux-progress-strip" aria-label="Kemajuan pengecekan nota">
+                    <div className="ux-progress-head">
+                      <span>Kesiapan simpan ({readyCount}/{totalChecklist})</span>
+                      <span className={`ux-progress-sub ${allChecksReady ? 'is-ready' : summary.reviewCount > 0 ? 'is-attention' : ''}`}>
+                        {allChecksReady
+                          ? '100% siap simpan'
+                          : summary.reviewCount > 0
+                            ? `${summary.reviewCount} baris perlu cek`
+                            : `${readinessPct}%`}
+                      </span>
+                    </div>
+                    <div className="ux-progress-track" aria-hidden="true">
+                      <div
+                        className={`ux-progress-fill ${allChecksReady ? 'is-ready' : ''}`}
+                        style={{ width: `${Math.max(18, readinessPct)}%` }}
+                      />
+                    </div>
+                  </div>
+                </>
+              );
+            })()}
 
             {/* Nota Header: Supplier, Tanggal, Total & Sumber Dana */}
             <section className="receipt-header-card" aria-label="Detail nota belanja">
@@ -758,9 +814,67 @@ export function ReceiptReviewSheet({
               )}
             </section>
 
+            {/* Von Restorff Attention Filter & Quick Jump */}
+            {summary.reviewCount > 0 && (() => {
+              const firstFlaggedIndex = draft.items.findIndex(
+                (it) => Boolean(it.needsReview || it.mathMismatchReason),
+              );
+              const firstFlagged = firstFlaggedIndex >= 0 ? draft.items[firstFlaggedIndex] : null;
+              return (
+                <div className="receipt-filter-bar" role="region" aria-label="Filter baris nota">
+                  <div className="receipt-filter-pills" data-lenis-prevent-horizontal>
+                    <button
+                      type="button"
+                      className={`receipt-filter-chip ${itemViewFilter === 'ALL' ? 'active' : ''}`}
+                      aria-pressed={itemViewFilter === 'ALL'}
+                      onClick={() => setItemViewFilter('ALL')}
+                    >
+                      Semua ({draft.items.length})
+                    </button>
+                    <button
+                      type="button"
+                      className={`receipt-filter-chip is-attention ${itemViewFilter === 'REVIEW' ? 'active' : ''}`}
+                      aria-pressed={itemViewFilter === 'REVIEW'}
+                      onClick={() => setItemViewFilter('REVIEW')}
+                    >
+                      <AlertTriangle size={13} aria-hidden="true" />
+                      <span>Perlu Cek ({summary.reviewCount})</span>
+                    </button>
+                  </div>
+                  {firstFlagged && (
+                    <button
+                      type="button"
+                      className="receipt-jump-btn"
+                      onClick={() => {
+                        setItemViewFilter('ALL');
+                        setTimeout(() => {
+                          const targetEl = document.querySelector(`[data-receipt-item-id="${firstFlagged.id}"]`);
+                          targetEl?.scrollIntoView({
+                            behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+                            block: 'center',
+                          });
+                        }, 30);
+                      }}
+                    >
+                      <span>Cek baris #{firstFlaggedIndex + 1}</span>
+                    </button>
+                  )}
+                </div>
+              );
+            })()}
+
             {/* Item Rows */}
             <div className="receipt-items-list">
-              {draft.items.map((item, idx) => {
+              {(() => {
+                const effectiveFilter = itemViewFilter === 'REVIEW' && summary.reviewCount > 0 ? 'REVIEW' : 'ALL';
+                return draft.items
+                  .map((item, idx) => ({ item, idx }))
+                  .filter(({ item }) =>
+                    effectiveFilter === 'REVIEW'
+                      ? Boolean(item.needsReview || item.mathMismatchReason)
+                      : true,
+                  );
+              })().map(({ item, idx }) => {
                 const matchedProd = item.matchedProductId
                   ? catalog.find((p) => p.id === item.matchedProductId) ?? null
                   : null;
@@ -810,6 +924,7 @@ export function ReceiptReviewSheet({
                 return (
                   <article
                     key={item.id}
+                    data-receipt-item-id={item.id}
                     className={`receipt-item-card ${rowFlagged ? 'is-needs-review' : ''}`}
                   >
                     <div className="receipt-item-top">
@@ -1004,7 +1119,7 @@ export function ReceiptReviewSheet({
                           <span className="field-label" style={{ fontSize: '12px', display: 'block', marginBottom: '6px' }}>
                             Kategori (6 Opsi Baku)
                           </span>
-                          <div className="receipt-mini-chip-row">
+                          <div className="receipt-mini-chip-row" data-lenis-prevent-horizontal>
                             {PRODUCT_CATEGORIES.map((cat: ProductCategory) => {
                               const active = item.kategori === cat;
                               return (
@@ -1036,7 +1151,7 @@ export function ReceiptReviewSheet({
                       <span className="field-label" style={{ fontSize: '12px', display: 'block', marginBottom: '6px' }}>
                         Klasifikasi Kemasan (7 Opsi Baku)
                       </span>
-                      <div className="receipt-mini-chip-row">
+                      <div className="receipt-mini-chip-row" data-lenis-prevent-horizontal>
                         {RECEIPT_PACKAGING_OPTIONS.map((opt) => {
                           const active = item.kemasanPreset === opt.label;
                           return (

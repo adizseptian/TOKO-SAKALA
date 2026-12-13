@@ -9,6 +9,7 @@ import '@fontsource/plus-jakarta-sans/latin-700.css';
 import '@fontsource/plus-jakarta-sans/latin-800.css';
 import './styles.css';
 import { useNativeGestures } from '@/hooks/useNativeGestures';
+import { useLenisSmoothScroll } from '@/hooks/useLenisSmoothScroll';
 import { appQueryClient, TOKO_LEDGER_QUERY_KEY } from '@/lib/queryClient';
 import {
   ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Calendar,
@@ -1397,7 +1398,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
       setTimeout(() => {
         const el = document.getElementById(`prod-card-${prod.id}`);
         if (el) {
-          el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+          el.scrollIntoView({ block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
         }
       }, 50);
     }
@@ -3262,6 +3263,23 @@ function correctionHistoryValue(json: string, targetType: string): string {
     showDepositNoteInput ||
     showTimelineSheet
   );
+
+  const isAnyOverlayOpen = Boolean(
+    anyAppModalFlagOpen ||
+    showCatatSheet ||
+    showReceiptSheet ||
+    showNotificationsSheet ||
+    showReviewChecklistSheet ||
+    exportSheetMode !== null ||
+    showReceiptReviewSheet ||
+    selectedCatalogProductDetail ||
+    quickPriceTarget
+  );
+
+  useLenisSmoothScroll({
+    enabled: ownerSessionChecked && ownerAuthenticated,
+    paused: isAnyOverlayOpen,
+  });
 
   useEffect(() => {
     setMountedLazySheets((prev) => {
@@ -6357,6 +6375,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
                 const packLabel = extractPackUnitLabel(item.unit);
                 const isRestockedItem = stockIntelligence.restockedProductIds.has(item.id);
                 const isSelected = selectedStokIds.has(item.id);
+                const needsAttentionCheck = !isStokAwal && currentAvailable > 0 && !isFilled && !isCheckedToday;
 
                 return (
                   <SwipeableItemCard
@@ -6372,7 +6391,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
                       showToast(`Mode pilih aktif (${item.name})`);
                     }}
                   >
-                    <div className={`stock-check-card ${extraUnits > 0 ? 'has-excess' : isExactMatch ? 'is-pas' : previewSold > 0 ? 'has-sold' : ''}`}>
+                    <div className={`stock-check-card ${extraUnits > 0 ? 'has-excess' : isExactMatch ? 'is-pas' : previewSold > 0 ? 'has-sold' : ''} ${needsAttentionCheck ? 'is-attention' : ''}`.trim()}>
                       {/* ROW 1: Icon + Product Name + Inline Sisa & Harga + Single Smart Status Chip */}
                       <div className="stock-card-row1">
                         {stokMultiSelect && (
@@ -6400,6 +6419,9 @@ function correctionHistoryValue(json: string, targetType: string): string {
                           <div className="stock-card-meta">
                             <div className="stock-card-title-row">
                               <span className="stock-product-name">{item.name}</span>
+                              {needsAttentionCheck && (
+                                <span className="stock-attention-badge">Perlu cek</span>
+                              )}
                               {isRestockedItem && (
                                 <span className="intel-restok-badge">+Restok</span>
                               )}

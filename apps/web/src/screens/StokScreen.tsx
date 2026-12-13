@@ -865,6 +865,7 @@ export function StokScreen(props: StokScreenProps) {
     const packLabel = extractPackUnitLabel(item.unit);
     const isRestockedItem = stockIntelligence.restockedProductIds.has(item.id);
     const isSelected = selectedStokIds.has(item.id);
+    const needsAttentionCheck = !isStokAwal && currentAvailable > 0 && !isFilled && !isCheckedToday;
 
     return (
       <SwipeableItemCard
@@ -880,7 +881,7 @@ export function StokScreen(props: StokScreenProps) {
           showToast(`Mode pilih aktif (${item.name})`);
         }}
       >
-        <div className={`stock-check-card ${extraUnits > 0 ? 'has-excess' : isExactMatch ? 'is-pas' : ''}`}>
+        <div className={`stock-check-card ${extraUnits > 0 ? 'has-excess' : isExactMatch ? 'is-pas' : ''} ${needsAttentionCheck ? 'is-attention' : ''}`.trim()}>
           <div className="stock-card-row1">
             {stokMultiSelect && (
               <TriStateCheckbox
@@ -907,6 +908,9 @@ export function StokScreen(props: StokScreenProps) {
               <div className="stock-card-meta">
                 <div className="stock-card-title-row">
                   <span className="stock-product-name">{item.name}</span>
+                  {needsAttentionCheck && (
+                    <span className="stock-attention-badge">Perlu cek</span>
+                  )}
                   {isRestockedItem && (
                     <span className="intel-restok-badge">+Restok</span>
                   )}

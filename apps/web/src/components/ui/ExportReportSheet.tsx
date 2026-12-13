@@ -77,7 +77,7 @@ export function ExportReportSheet({
       description={contextSubtitle}
       snapPoints={[0.64, 0.92]}
     >
-      <div className="export-sheet-list">
+      <div className="export-sheet-list" data-lenis-prevent>
         <div className="sr-only" aria-live="polite">
           {liveStatus}
         </div>

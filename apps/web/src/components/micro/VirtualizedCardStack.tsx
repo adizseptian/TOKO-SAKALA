@@ -9,6 +9,7 @@ export interface VirtualizedCardStackProps<T> {
   overscan?: number;
   gap?: number;
   className?: string;
+  'data-lenis-prevent'?: boolean;
 }
 
 /**
@@ -24,6 +25,7 @@ export function VirtualizedCardStack<T>({
   overscan = 8,
   gap = 10,
   className = '',
+  'data-lenis-prevent': dataLenisPrevent,
 }: VirtualizedCardStackProps<T>) {
   const listRef = useRef<HTMLDivElement | null>(null);
   const [scrollMargin, setScrollMargin] = useState(0);
@@ -54,7 +56,7 @@ export function VirtualizedCardStack<T>({
   const virtualRows = virtualizer.getVirtualItems();
 
   return (
-    <div ref={listRef} className={className}>
+    <div ref={listRef} className={className} data-lenis-prevent={dataLenisPrevent ? true : undefined}>
       <div
         style={{
           height: `${virtualizer.getTotalSize()}px`,

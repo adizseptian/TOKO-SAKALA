@@ -18,6 +18,8 @@ export interface ScrollRevealProps {
   staggerIndex?: number;
   /** Force immediate reveal without waiting on intersection (for above-the-fold blocks) */
   immediate?: boolean;
+  /** Prevent Lenis smooth scroll hijacking inside internal scroll containers */
+  'data-lenis-prevent'?: boolean;
 }
 
 /**
@@ -33,11 +35,17 @@ export function ScrollReveal({
   yOffset = 6,
   staggerIndex = 0,
   immediate = false,
+  'data-lenis-prevent': dataLenisPrevent,
 }: ScrollRevealProps) {
   const prefersReduced = useReducedMotion();
+  const lenisAttr = dataLenisPrevent ? true : undefined;
 
   if (prefersReduced) {
-    return <div className={className}>{children}</div>;
+    return (
+      <div className={className} data-lenis-prevent={lenisAttr}>
+        {children}
+      </div>
+    );
   }
 
   const delay = Math.min(Math.max(0, staggerIndex), 3) * 0.02;
@@ -46,6 +54,7 @@ export function ScrollReveal({
     return (
       <motion.div
         className={className}
+        data-lenis-prevent={lenisAttr}
         initial={{ opacity: 0, y: yOffset }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.15, delay, ease: SCROLL_REVEAL_EASE }}
@@ -58,6 +67,7 @@ export function ScrollReveal({
   return (
     <motion.div
       className={className}
+      data-lenis-prevent={lenisAttr}
       initial={{ opacity: 0, y: yOffset }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 'some', margin: '0px 0px -8px 0px' }}

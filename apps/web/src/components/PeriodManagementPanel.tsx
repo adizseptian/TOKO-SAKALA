@@ -144,6 +144,7 @@ export function PeriodManagementPanel({
   const [busy, setBusy] = useState(false);
   const [showCloseConfirm, setShowCloseConfirm] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [lastClosedSnapshot, setLastClosedSnapshot] = useState<ClosedPeriodRecord | null>(null);
 
   // Action Hub Drawers
   const [showArchiveDrawer, setShowArchiveDrawer] = useState(false);
@@ -455,6 +456,7 @@ export function PeriodManagementPanel({
       );
       if (saved) {
         setShowCloseConfirm(false);
+        setLastClosedSnapshot(freshPreview.snapshot);
         setPeriodLabel("");
         setPeriodNotes("");
         setVarianceNote("");
@@ -714,6 +716,34 @@ export function PeriodManagementPanel({
             <span>{statusPill.text}</span>
           </span>
         </div>
+
+        {/* Miller's Law + Goal-Gradient 3-Step Progress */}
+        {(() => {
+          const step1Done = rangeValid && periodComplete && !overlap;
+          const step2Done = step1Done && depositReadyToLock;
+          const closeProgressPct = step2Done ? 100 : step1Done ? 66 : 33;
+          return (
+            <div style={{ marginBottom: "12px" }}>
+              <div className="period-step-strip" aria-label="Tahapan tutup periode">
+                <span className={`period-step-pill ${step1Done ? "is-done" : "is-attention"}`}>
+                  1. Rentang
+                </span>
+                <span className={`period-step-pill ${step2Done ? "is-done" : step1Done ? "is-attention" : ""}`}>
+                  2. Cek Stok
+                </span>
+                <span className={`period-step-pill ${step2Done ? "is-active" : ""}`}>
+                  3. Kunci
+                </span>
+              </div>
+              <div className="ux-progress-track" aria-hidden="true">
+                <div
+                  className={`ux-progress-fill ${step2Done ? "is-ready" : ""}`}
+                  style={{ width: `${closeProgressPct}%` }}
+                />
+              </div>
+            </div>
+          );
+        })()}
 
         {/* Date-Time Picker */}
         <div className="period-date-grid">
@@ -996,12 +1026,61 @@ export function PeriodManagementPanel({
         <button
           type="button"
           className="btn btn-primary"
+          aria-busy={busy}
           disabled={!serverDataLoaded || busy || !preview || !rangeValid || !periodComplete || overlap || !depositReadyToLock}
           onClick={() => setShowCloseConfirm(true)}
           style={{ width: "100%", minHeight: "48px", marginTop: "14px" }}
         >
           {busy ? "Memproses..." : "Tutup dan kunci periode"}
         </button>
+
+        {/* Peak-End Rule: Clear post-close confirmation summary + safe next steps */}
+        {lastClosedSnapshot && (
+          <div className="period-peak-summary" role="status" aria-live="polite">
+            <div className="period-peak-head">
+              <span className="period-peak-title">
+                <ShieldCheck size={16} strokeWidth={2} aria-hidden="true" />
+                <span>Periode Berhasil Dikunci</span>
+              </span>
+              <button
+                type="button"
+                className="period-peak-dismiss"
+                onClick={() => setLastClosedSnapshot(null)}
+              >
+                Tutup
+              </button>
+            </div>
+            <div style={{ fontSize: "12px", color: "var(--ink)", fontWeight: 600 }}>
+              {lastClosedSnapshot.label || `${formatDateTimeShort(lastClosedSnapshot.periodStart)} – ${formatDateTimeShort(lastClosedSnapshot.periodEnd)}`}
+            </div>
+            <div className="period-peak-grid">
+              <div>
+                <span style={labelStyle}>Saldo kas laci</span>
+                <strong>{money(lastClosedSnapshot.finalCashBalance)}</strong>
+              </div>
+              <div>
+                <span style={labelStyle}>Stok lanjut</span>
+                <strong>{lastClosedSnapshot.carryoverStockUnits !== undefined ? `${lastClosedSnapshot.carryoverStockUnits} pcs` : "Utuh tercatat"}</strong>
+              </div>
+            </div>
+            <div className="period-peak-actions">
+              <button
+                type="button"
+                className="btn btn-paper"
+                onClick={() => setShowArchiveDrawer(true)}
+              >
+                Arsip Terhapus
+              </button>
+              <button
+                type="button"
+                className="btn btn-paper"
+                onClick={() => setShowCorrectionDrawer(true)}
+              >
+                Koreksi Catatan
+              </button>
+            </div>
+          </div>
+        )}
 
         <ResponsiveSheet
           open={showCloseConfirm}
@@ -1639,7 +1718,7 @@ export function PeriodManagementPanel({
                 Belum ada catatan jenis ini pada rentang waktu terpilih.
               </div>
             ) : (
-              <div className="period-target-list" role="listbox" aria-label="Pilih catatan yang dikoreksi">
+              <div className="period-target-list" data-lenis-prevent role="listbox" aria-label="Pilih catatan yang dikoreksi">
                 {availableTargets.map((item) => {
                   const selected = targetId === item.id;
                   return (

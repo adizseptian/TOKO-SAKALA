@@ -156,7 +156,7 @@ export function SearchableCombobox({
             )}
           </div>
 
-          <div className="searchable-combobox-list" role="listbox" aria-label={sheetTitle}>
+          <div className="searchable-combobox-list" data-lenis-prevent role="listbox" aria-label={sheetTitle}>
             {filteredOptions.length === 0 ? (
               <div className="searchable-combobox-empty">
                 <Search size={18} strokeWidth={2} aria-hidden="true" />

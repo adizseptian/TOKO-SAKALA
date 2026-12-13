@@ -383,7 +383,7 @@ export function AppModals(props: AppModalsProps) {
               ) : undefined
             }
           >
-            <div className="bento-peek-list">
+            <div className="bento-peek-list" data-lenis-prevent>
               {peekRows.length === 0 ? (
                 <p style={{ margin: 0, fontSize: '13px', color: 'var(--muted)', padding: '12px 0' }}>
                   Belum ada barang dalam kategori ini pada waktu terpilih.

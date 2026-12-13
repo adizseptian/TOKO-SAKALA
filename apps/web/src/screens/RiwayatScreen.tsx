@@ -343,7 +343,7 @@ export function RiwayatScreen({
             </ScrollReveal>
           ) : (
             <ScrollReveal yOffset={10}>
-              <div className="riwayat-table-wrap">
+              <div className="riwayat-table-wrap" data-lenis-prevent>
                 <table className="riwayat-table">
                   <colgroup>
                     <col className="riwayat-table-col-time" />

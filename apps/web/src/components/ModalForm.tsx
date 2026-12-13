@@ -66,6 +66,7 @@ export function ModalForm({
   return (
     <div
       className="modal-backdrop"
+      data-lenis-prevent
       role="dialog"
       aria-modal="true"
       aria-labelledby={ariaLabelledBy}
@@ -78,6 +79,7 @@ export function ModalForm({
       <div
         ref={modalRef}
         className="form-card modal-sheet-card"
+        data-lenis-prevent
         style={{ maxWidth }}
       >
         <div className="sheet-handle modal-mobile-handle" aria-hidden="true" />

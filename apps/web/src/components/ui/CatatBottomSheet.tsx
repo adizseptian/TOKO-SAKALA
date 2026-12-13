@@ -405,6 +405,46 @@ export function CatatBottomSheet({
       ? 'Pengurangan stok rusak di rak'
       : 'Catat belanja restok, biaya operasional, pemasukan lain, barang rusak, atau prive.';
 
+  const submitReadinessHint = useMemo(() => {
+    if (canSubmit || isSyncing) return null;
+    if (!canMutate) return 'Menunggu data toko siap...';
+    if (!closedDateCheck.ok) return null;
+    if (mode === 'BELANJA') {
+      if (!selectedProduct) return 'Pilih barang belanja terlebih dahulu';
+      if (numericAmount <= 0) return 'Isi total nota belanja (> Rp 0)';
+      return null;
+    }
+    if (mode === 'BIAYA') {
+      if (!expenseTitle.trim()) return 'Isi nama biaya terlebih dahulu';
+      if (numericAmount <= 0) return 'Isi nominal biaya (> Rp 0)';
+      return null;
+    }
+    if (mode === 'PEMASUKAN') {
+      if (!incomeTitle.trim()) return 'Isi nama pemasukan terlebih dahulu';
+      if (numericAmount <= 0) return 'Isi nominal pemasukan (> Rp 0)';
+      return null;
+    }
+    if (mode === 'RUSAK') {
+      if (!selectedProduct) return 'Pilih barang rusak terlebih dahulu';
+      if (hasKnownStockMap && damageAvail <= 0) return 'Stok barang ini sedang kosong (0 pcs)';
+      return null;
+    }
+    if (numericAmount <= 0) return 'Isi nominal prive (> Rp 0)';
+    return null;
+  }, [
+    canSubmit,
+    isSyncing,
+    canMutate,
+    closedDateCheck.ok,
+    mode,
+    selectedProduct,
+    numericAmount,
+    expenseTitle,
+    incomeTitle,
+    hasKnownStockMap,
+    damageAvail,
+  ]);
+
   const stickyFooter = (
     <div className="catat-sticky-footer">
       {mode === 'RUSAK' && (
@@ -412,9 +452,15 @@ export function CatatBottomSheet({
           Mengurangi stok fisik &amp; dicatat sebagai rugi modal di Laporan (tidak memotong tagihan setoran kasir).
         </p>
       )}
+      {submitReadinessHint && (
+        <p className="ux-readiness-hint" role="status">
+          {submitReadinessHint}
+        </p>
+      )}
       <button
         type="button"
         className="catat-submit-cta"
+        aria-busy={isSyncing}
         disabled={!canSubmit}
         onClick={handleSubmit}
       >
@@ -441,7 +487,7 @@ export function CatatBottomSheet({
       <div className="catat-sheet-stack">
         {/* 5 Segmented Mode Tabs with shared-layout sliding pill */}
         <LayoutGroup id="catat-mode-tabs">
-          <div className="catat-mode-tabs" role="tablist" aria-label="Jenis pencatatan transaksi">
+          <div className="catat-mode-tabs" data-lenis-prevent-horizontal role="tablist" aria-label="Jenis pencatatan transaksi">
             {tabs.map(({ id, label, Icon }) => {
               const active = mode === id;
               return (
@@ -1103,7 +1149,7 @@ export function CatatBottomSheet({
         </div>
 
         {/* Clickable Note Templates per active mode */}
-        <div className="template-chip-row" style={{ marginBottom: 0 }}>
+        <div className="template-chip-row" data-lenis-prevent-horizontal style={{ marginBottom: 0 }}>
           {(mode === 'BELANJA'
             ? ['Nota supplier', 'Belanja rutin', 'Bayar tunai']
             : mode === 'BIAYA'
