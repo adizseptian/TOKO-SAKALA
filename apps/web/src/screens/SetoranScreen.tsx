@@ -104,6 +104,8 @@ export interface SetoranScreenProps {
     amount: number;
     sourceMoney: 'LACI' | 'PRIBADI';
     occurredAt?: string;
+    expenseCategory?: 'OPERASIONAL' | 'DISKON';
+    discountDay?: 'Senin' | 'Selasa' | 'Rabu' | 'Kamis' | 'Jumat' | 'Sabtu' | 'Minggu' | null;
   }) => Promise<boolean>;
   saveOtherIncomeRecord: (params: {
     name: string;

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { calculatePeriodSummary, type CatalogProduct } from '@/engine/v1/engineBridge';
 import type { TokoSakalaPayload } from '@/storage/types';
@@ -159,6 +159,17 @@ export function ReportsChartCard({
   }, [docPayload, catalog, anchorDateKey, period, range]);
 
   const [selectedIndex, setSelectedIndex] = useState<number>(Math.max(0, chartData.length - 1));
+  useEffect(() => {
+    let lastActiveIdx = -1;
+    for (let i = chartData.length - 1; i >= 0; i -= 1) {
+      if (chartData[i].netRevenue !== 0 || chartData[i].netCashProfit !== 0) {
+        lastActiveIdx = i;
+        break;
+      }
+    }
+    setSelectedIndex(lastActiveIdx >= 0 ? lastActiveIdx : Math.max(0, chartData.length - 1));
+  }, [period, anchorDateKey, chartData]);
+
   const safeIndex = Math.min(Math.max(0, selectedIndex), Math.max(0, chartData.length - 1));
   const activeDatum = chartData[safeIndex] ?? chartData[chartData.length - 1];
   const maxAbsVal = Math.max(

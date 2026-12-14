@@ -70,6 +70,8 @@ export interface CatatBottomSheetProps {
     amount: number;
     sourceMoney: 'LACI' | 'PRIBADI';
     occurredAt?: string;
+    expenseCategory?: 'OPERASIONAL' | 'DISKON';
+    discountDay?: 'Senin' | 'Selasa' | 'Rabu' | 'Kamis' | 'Jumat' | 'Sabtu' | 'Minggu' | null;
   }) => Promise<boolean>;
   onSaveOtherIncome: (params: {
     name: string;
@@ -105,6 +107,16 @@ const EXPENSE_PRESETS = [
   'Servis / Alat',
 ];
 
+const DISCOUNT_PRESETS = [
+  'Diskon Pelanggan',
+  'Promo Harian',
+  'Potongan Nota',
+  'Diskon Belanja',
+];
+
+const DISCOUNT_WEEKDAYS = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'] as const;
+type DiscountWeekday = (typeof DISCOUNT_WEEKDAYS)[number];
+
 const INCOME_PRESETS = [
   'Jasa seduh mie',
   'Titip jual',
@@ -126,6 +138,7 @@ const DAMAGE_REASONS = [
 const PRIVE_PRESETS = [50_000, 100_000, 200_000, 500_000];
 const BELANJA_NOMINAL_PRESETS = [20_000, 50_000, 100_000, 200_000];
 const OPS_NOMINAL_PRESETS = [5_000, 10_000, 20_000, 50_000];
+const DISCOUNT_NOMINAL_PRESETS = [1_000, 2_000, 5_000, 10_000];
 
 const fmtId = (n: number) => new Intl.NumberFormat('id-ID').format(Math.max(0, Math.round(n)));
 
@@ -167,6 +180,8 @@ export function CatatBottomSheet({
 
   const [expenseTitle, setExpenseTitle] = useState('');
   const [expenseSource, setExpenseSource] = useState<'LACI' | 'PRIBADI'>('LACI');
+  const [expenseCategory, setExpenseCategory] = useState<'OPERASIONAL' | 'DISKON'>('OPERASIONAL');
+  const [expenseDiscountDay, setExpenseDiscountDay] = useState<DiscountWeekday | null>(null);
 
   const [incomeTitle, setIncomeTitle] = useState('');
   const [incomeQty, setIncomeQty] = useState(1);

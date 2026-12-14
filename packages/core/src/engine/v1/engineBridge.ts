@@ -198,109 +198,106 @@ function slicePayloadWindow(
 
 export function computeDiscountInWindow(
   sanitized: TokoSakalaPayload,
-  catalog: readonly CatalogProduct[],
+  _catalog: readonly CatalogProduct[],
   minExclusiveMs: number,
   maxInclusiveMs: number
 ): { min: number; max: number; hasDiscountReview: boolean } {
-  let discountMin = 0;
-  let discountMax = 0;
-  let hasDiscountReview = false;
+  let manualDiscountTotal = 0;
 
-  const purchaseMatchPool = new Map<string, number>();
-  for (const pr of sanitized.purchaseRecords || []) {
-    if (Date.parse(pr.occurredAt) > maxInclusiveMs) continue;
-    const key = `${pr.productId}|${Date.parse(pr.occurredAt)}|${pr.packs * pr.unitsPerPack}`;
-    purchaseMatchPool.set(key, (purchaseMatchPool.get(key) || 0) + 1);
-  }
-
-  catalog.forEach((prod) => {
-    if (!prod.discountDay || !prod.discountPerUnit || prod.discountPerUnit <= 0) return;
-
-    const checks = (sanitized.stockMovements || [])
-      .filter((m) => m.productId === prod.id && m.type === 'CHECK_ADJUSTMENT' && Date.parse(m.occurredAt) <= maxInclusiveMs)
-      .sort((a, b) => Date.parse(a.occurredAt) - Date.parse(b.occurredAt));
-
-    const prodPurchases = (sanitized.purchaseRecords || [])
-      .filter((p) => p.productId === prod.id && Date.parse(p.occurredAt) <= maxInclusiveMs)
-      .map((p) => ({
-        ms: Date.parse(p.occurredAt),
-        iso: p.occurredAt,
-        qty: p.packs * p.unitsPerPack,
-      }));
-
-    const prodUnmatchedStockIns: Array<{ ms: number; iso: string; qty: number }> = [];
-    for (const m of sanitized.stockMovements || []) {
-      if (m.productId !== prod.id || m.type !== 'IN_PURCHASE' || Date.parse(m.occurredAt) > maxInclusiveMs) continue;
-      const key = `${m.productId}|${Date.parse(m.occurredAt)}|${m.quantity}`;
-      const matchCount = purchaseMatchPool.get(key) || 0;
-      if (matchCount > 0) {
-        purchaseMatchPool.set(key, matchCount - 1);
-      } else if (m.quantity > 0) {
-        prodUnmatchedStockIns.push({ ms: Date.parse(m.occurredAt), iso: m.occurredAt, qty: m.quantity });
-      }
-    }
-
-    const prodLosses = (sanitized.stockMovements || [])
-      .filter(
-        (m) =>
-          m.productId === prod.id &&
-          (m.type === 'LOSS_DAMAGE' || m.type === 'LOSS_UNKNOWN') &&
-          Date.parse(m.occurredAt) <= maxInclusiveMs
-      )
-      .map((m) => ({ ms: Date.parse(m.occurredAt), qty: Math.max(1, m.quantity) }));
-
-    for (let i = 0; i < checks.length; i++) {
-      const curCheck = checks[i];
-      const curMs = Date.parse(curCheck.occurredAt);
-      if (curMs <= minExclusiveMs || curMs > maxInclusiveMs) continue;
-
-      const prevCheck = i > 0 ? checks[i - 1] : null;
-      const prevMs = prevCheck ? Date.parse(prevCheck.occurredAt) : -Infinity;
-
-      let startDate = prevCheck ? prevCheck.occurredAt : curCheck.occurredAt;
-      let soldInInterval = 0;
-
-      if (prevCheck) {
-        const addedBetween =
-          prodPurchases.filter((p) => p.ms > prevMs && p.ms <= curMs).reduce((s, p) => s + p.qty, 0) +
-          prodUnmatchedStockIns.filter((m) => m.ms > prevMs && m.ms <= curMs).reduce((s, m) => s + m.qty, 0);
-        const lostBetween = prodLosses
-          .filter((l) => l.ms > prevMs && l.ms <= curMs)
-          .reduce((s, l) => s + l.qty, 0);
-        soldInInterval = Math.max(0, prevCheck.quantity + addedBetween - lostBetween - curCheck.quantity);
-      } else {
-        const initialEntries = [
-          ...prodPurchases.filter((p) => p.ms <= curMs),
-          ...prodUnmatchedStockIns.filter((m) => m.ms <= curMs),
-        ].sort((a, b) => a.ms - b.ms);
-
-        if (initialEntries.length > 0) {
-          startDate = initialEntries[0].iso;
-          const totalInBeforeCur = initialEntries.reduce((s, e) => s + e.qty, 0);
-          const totalLossBeforeCur = prodLosses
-            .filter((l) => l.ms <= curMs)
-            .reduce((s, l) => s + l.qty, 0);
-          soldInInterval = Math.max(0, totalInBeforeCur - totalLossBeforeCur - curCheck.quantity);
-        }
-      }
-
-      const crossed = hasDayInInterval(startDate, curCheck.occurredAt, prod.discountDay);
-
-      if (crossed) {
-        if (curCheck.discountSoldUnits !== null && curCheck.discountSoldUnits !== undefined) {
-          const pot = curCheck.discountSoldUnits * prod.discountPerUnit;
-          discountMin += pot;
-          discountMax += pot;
-        } else if (soldInInterval > 0) {
-          discountMin += 0;
-          discountMax += soldInInterval * prod.discountPerUnit;
-          hasDiscountReview = true;
-        }
-      }
+  (sanitized.expenses || []).forEach((exp) => {
+    if (exp.expenseCategory !== 'DISKON') return;
+    const ms = Date.parse(exp.occurredAt);
+    if (!Number.isFinite(ms)) return;
+    if (ms > minExclusiveMs && ms <= maxInclusiveMs) {
+      manualDiscountTotal += Math.max(0, Math.trunc(exp.amount || 0));
     }
   });
 
-  return { min: discountMin, max: discountMax, hasDiscountReview };
+  // Diskon terkonsolidasi ke Biaya/Pengeluaran dan berlaku kapan saja tanpa kunci hari tertentu
+  return { min: manualDiscountTotal, max: manualDiscountTotal, hasDiscountReview: false };
+}
+
+export interface StockDeductionRequest {
+  productId: string;
+  quantity: number;
+  occurredAt?: string;
+  label?: string;
+}
+
+export type StockValidationResult =
+  | { ok: true }
+  | {
+      ok: false;
+      productId: string;
+      productName: string;
+      availableUnits: number;
+      requestedUnits: number;
+      message: string;
+    };
+
+/**
+ * Validasi keras (hard constraint): menolak transaksi keluar/rusak/penjualan apabila melebihi stok tersedia yang valid.
+ */
+export function validateStockDeductionsAllowed(
+  payload: TokoSakalaPayload,
+  catalog: CatalogProduct[],
+  deductions: readonly StockDeductionRequest[],
+): StockValidationResult {
+  if (deductions.length === 0) return { ok: true };
+  const catalogById = new Map(catalog.map((c) => [c.id, c]));
+  const aggregated = new Map<string, { requested: number; asOfIso?: string; label?: string }>();
+
+  for (const req of deductions) {
+    const qty = Math.trunc(req.quantity);
+    if (!Number.isFinite(qty) || qty <= 0) {
+      const name = catalogById.get(req.productId)?.name || 'Produk';
+      return {
+        ok: false,
+        productId: req.productId,
+        productName: name,
+        availableUnits: 0,
+        requestedUnits: qty,
+        message: `Jumlah keluar untuk ${name} harus lebih dari 0 pcs.`,
+      };
+    }
+    const prev = aggregated.get(req.productId);
+    aggregated.set(req.productId, {
+      requested: (prev?.requested ?? 0) + qty,
+      asOfIso: req.occurredAt ?? prev?.asOfIso,
+      label: req.label ?? prev?.label,
+    });
+  }
+
+  for (const [productId, req] of aggregated.entries()) {
+    const product = catalogById.get(productId);
+    const productName = product?.name || productId;
+    const summary = runStoreFinancialEngine(payload, catalog, req.asOfIso);
+    const availableUnits = summary.stockByProduct.get(productId)?.availableUnits ?? 0;
+
+    if (availableUnits <= 0) {
+      return {
+        ok: false,
+        productId,
+        productName,
+        availableUnits: 0,
+        requestedUnits: req.requested,
+        message: `Stok ${productName} saat ini 0 pcs. ${req.label || 'Pengurangan stok'} ditolak karena stok kosong.`,
+      };
+    }
+
+    if (req.requested > availableUnits) {
+      return {
+        ok: false,
+        productId,
+        productName,
+        availableUnits,
+        requestedUnits: req.requested,
+        message: `Stok ${productName} tidak mencukupi: tersedia ${availableUnits} pcs, sedangkan tercatat ${req.requested} pcs keluar.`,
+      };
+    }
+  }
+
+  return { ok: true };
 }
 
 /**
@@ -552,17 +549,18 @@ export function runStoreFinancialEngine(
   const grossSales = engineOutput.totals.salesRevenue;
   const cogsKnown = engineOutput.totals.costOfGoodsSoldKnown;
   const modalKembali = cogsKnown;
-  const expensesOperational = engineOutput.totals.expenses;
+  const rawAllExpensesTotal = engineOutput.totals.expenses;
   const otherIncomeTotal = engineOutput.totals.otherIncome;
   const damageLossTotal = engineOutput.totals.damageLossKnown;
   const damageUnits = engineOutput.totals.damageUnits;
   const damageLossRetailTotal = engineOutput.totals.damageLossRetail;
 
-  // Hitung Diskon hari tertentu strictly untuk cek sisa di dalam jendela aktif
+  // Hitung Diskon dari Biaya / Pengeluaran (kategori DISKON, berlaku kapan saja tanpa tergantung hari)
   const discRes = computeDiscountInWindow(sanitized, catalog, cutoffMs, asOfMs);
   const discountTotal = { min: discRes.min, max: discRes.max };
   const manualDiscountTotal = discountTotal.min;
-  const hasDiscountReview = discRes.hasDiscountReview;
+  const hasDiscountReview = false;
+  const expensesOperational = Math.max(0, rawAllExpensesTotal - manualDiscountTotal);
 
   // Penjualan setelah diskon
   const untungKotor = {
@@ -570,7 +568,7 @@ export function runStoreFinancialEngine(
     max: Math.max(0, grossSales.max - discountTotal.min),
   };
 
-  // Biaya laci & luar laci dalam jendela aktif
+  // Biaya laci & luar laci dalam jendela aktif (mencakup operasional maupun diskon)
   let expensesLaci = 0;
   (activePayload.expenses || []).forEach((e) => {
     if (Date.parse(e.occurredAt) <= asOfMs) {
@@ -579,10 +577,10 @@ export function runStoreFinancialEngine(
       }
     }
   });
-  const expensesOther = Math.max(0, expensesOperational - expensesLaci);
 
-  // Aturan 2: Gabungkan nilai diskon manual ke biaya operasional / pengeluaran
+  // Aturan 2: Gabungkan nilai diskon manual ke biaya operasional / pengeluaran tanpa menghitung dua kali
   const expensesTotal = expensesOperational + manualDiscountTotal;
+  const expensesOther = Math.max(0, expensesTotal - expensesLaci);
 
   // Hitung sisa stok fisik & nilai jualnya (sisaBarang)
   let totalAvailableUnits = 0;
@@ -708,16 +706,15 @@ export function runStoreFinancialEngine(
         skipSanitize: true,
       })
     );
-    const postDepDiscount = computeDiscountInWindow(sanitized, catalog, lastDepositMs, asOfMs);
     let postDepEndingRetail = 0;
     postDepEngine.products.forEach((p) => {
       postDepEndingRetail += p.availableUnits * (sellingPriceById.get(p.productId) ?? 0);
     });
+    // postDepEngine.totals.expenses sudah mencakup biaya operasional & kategori DISKON pada jendela pasca-setoran
     const postDepOmzet =
       postDepEngine.totals.salesRevenue.min +
       postDepEngine.totals.otherIncome -
       postDepEngine.totals.expenses -
-      postDepDiscount.max -
       postDepEngine.totals.damageLossRetail -
       postDepEndingRetail;
     runningExpectedDeposit = Math.max(0, postDepOmzet);
@@ -772,14 +769,10 @@ export function runStoreFinancialEngine(
   const sisaDanaBelanja = sisaDanaBelanjaUntung;
 
   // Cari satu alasan utama bila kepastian keuangan menyeluruh bukan PASTI
-  let certainty = engineOutput.totals.certainty;
+  const certainty = engineOutput.totals.certainty;
   let reviewReason: string | null = null;
-  if (hasDiscountReview || discountTotal.min !== discountTotal.max) {
-    if (certainty === 'PASTI') certainty = 'PERLU_DIPERIKSA';
-    reviewReason = 'Perlu diperiksa (diskon hari tertentu)';
-  }
 
-  if (certainty !== 'PASTI' && !reviewReason) {
+  if (certainty !== 'PASTI') {
     if (engineOutput.issues.some((i) => i.code === 'UNKNOWN_MODAL_SOLD')) {
       reviewReason = 'Modal belum diketahui';
     } else if (engineOutput.issues.some((i) => i.code === 'PRODUCT_NOT_CHECKED')) {
@@ -794,14 +787,10 @@ export function runStoreFinancialEngine(
   }
 
   // Kepastian setoran mitra terpisah dari kelengkapan modal beli barang
-  let depositCertainty = engineOutput.totals.depositCertainty;
+  const depositCertainty = engineOutput.totals.depositCertainty;
   let depositReviewReason: string | null = null;
-  if (hasDiscountReview || discountTotal.min !== discountTotal.max) {
-    if (depositCertainty === 'PASTI') depositCertainty = 'PERLU_DIPERIKSA';
-    depositReviewReason = 'Perlu diperiksa (diskon hari tertentu)';
-  }
 
-  if (depositCertainty !== 'PASTI' && !depositReviewReason) {
+  if (depositCertainty !== 'PASTI') {
     const depositIssues = engineOutput.issues.filter((i) => i.code !== 'UNKNOWN_MODAL_SOLD');
     if (depositIssues.some((i) => i.code === 'PRODUCT_NOT_CHECKED')) {
       depositReviewReason = 'Cek sisa belum lengkap';
@@ -941,12 +930,17 @@ export function calculatePeriodSummary(
     return sum + (d.receivedAmount ?? legacyDeposit.amount ?? 0);
   }, 0);
 
-  // 2. Biaya pengeluaran operasional murni dalam rentang
+  // 2. Biaya pengeluaran operasional & diskon (terkonsolidasi dalam Biaya / Pengeluaran) dalam rentang
   const exps = (sanitized.expenses || []).filter((e) => {
     const t = Date.parse(e.occurredAt);
     return t >= startMs && t <= endMs;
   });
-  const expensesOperational = exps.reduce((sum, e) => sum + e.amount, 0);
+  const expensesOperational = exps
+    .filter((e) => e.expenseCategory !== 'DISKON')
+    .reduce((sum, e) => sum + e.amount, 0);
+  const manualDiscountFromExpenses = exps
+    .filter((e) => e.expenseCategory === 'DISKON')
+    .reduce((sum, e) => sum + e.amount, 0);
   const expensesLaciTotal = exps
     .filter((e) => e.sourceMoney === 'LACI' || String(e.sourceMoney) === 'STORE')
     .reduce((sum, e) => sum + e.amount, 0);
@@ -980,8 +974,8 @@ export function calculatePeriodSummary(
   // 4. Penjualan, Barang Rusak (Harga Jual), Diskon & Sisa Barang dalam rentang
   let rangeGrossSales = 0;
   let rangeSoldUnits = 0;
-  let rangeDiscountMin = 0;
-  let rangeDiscountMax = 0;
+  const rangeDiscountMin = manualDiscountFromExpenses;
+  const rangeDiscountMax = manualDiscountFromExpenses;
   let rangeDamageUnits = 0;
   let rangeDamageLossRetail = 0;
   let sisaBarangUnits = 0;
@@ -999,12 +993,11 @@ export function calculatePeriodSummary(
 
     let available = 0;
     let baselineSeen = false;
-    let firstStockInTime: string | null = null;
     let prodSoldInRange = 0;
     let prodGrossSalesInRange = 0;
     let prodChecksInRange = 0;
 
-    type MovEv = { time: number; type: string; qty: number; discountSoldUnits?: number | null; occurredAt: string };
+    type MovEv = { time: number; type: string; qty: number; occurredAt: string };
     const movs: MovEv[] = [];
 
     prodsPurchases.forEach((p) => {
@@ -1031,14 +1024,11 @@ export function calculatePeriodSummary(
           time: Date.parse(m.occurredAt),
           type: m.type,
           qty: m.quantity,
-          discountSoldUnits: m.discountSoldUnits,
           occurredAt: m.occurredAt,
         });
       });
 
     movs.sort((a, b) => a.time - b.time);
-
-    let prevCheckTime: string | null = null;
 
     for (const ev of movs) {
       if (ev.time > endMs) break;
@@ -1046,7 +1036,6 @@ export function calculatePeriodSummary(
       if (ev.type === 'purchase' || ev.type === 'IN_PURCHASE') {
         available += ev.qty;
         baselineSeen = true;
-        if (!firstStockInTime) firstStockInTime = ev.occurredAt;
       } else if (ev.type === 'LOSS_DAMAGE' || ev.type === 'LOSS_UNKNOWN') {
         const lost = Math.min(available, Math.max(0, ev.qty));
         available = Math.max(0, available - ev.qty);
@@ -1060,7 +1049,6 @@ export function calculatePeriodSummary(
         if (!baselineSeen && prodsPurchases.every((p) => Date.parse(p.occurredAt) > ev.time)) {
           baselineSeen = true;
           available = ev.qty;
-          prevCheckTime = ev.occurredAt;
         } else {
           baselineSeen = true;
           const sold = Math.max(0, available - ev.qty);
@@ -1072,23 +1060,7 @@ export function calculatePeriodSummary(
             rangeGrossSales += saleVal;
             prodSoldInRange += sold;
             prodGrossSalesInRange += saleVal;
-
-            if (prod.discountDay && prod.discountPerUnit) {
-              const startDateStr = prevCheckTime || firstStockInTime || ev.occurredAt;
-              const crossed = hasDayInInterval(startDateStr, ev.occurredAt, prod.discountDay);
-              if (crossed) {
-                if (ev.discountSoldUnits !== null && ev.discountSoldUnits !== undefined) {
-                  const pot = ev.discountSoldUnits * prod.discountPerUnit;
-                  rangeDiscountMin += pot;
-                  rangeDiscountMax += pot;
-                } else if (sold > 0) {
-                  rangeDiscountMax += sold * prod.discountPerUnit;
-                }
-              }
-            }
           }
-
-          prevCheckTime = ev.occurredAt;
         }
       }
     }
@@ -1102,25 +1074,6 @@ export function calculatePeriodSummary(
       checkCount: prodChecksInRange,
     };
   });
-
-  if (rangeGrossSales === 0 && rangeSoldUnits === 0) {
-    const salesInRange = (sanitized.salesRecords || []).filter((s) => {
-      const t = Date.parse(s.occurredAt);
-      return t >= startMs && t <= endMs;
-    });
-    if (salesInRange.length > 0) {
-      rangeGrossSales = salesInRange.reduce((sum, s) => sum + s.totalSalesValue, 0);
-      rangeSoldUnits = salesInRange.reduce((sum, s) => sum + s.soldUnits, 0);
-      for (const s of salesInRange) {
-        const cur = soldUnitsByProduct[s.productId] ?? { soldUnits: 0, grossSales: 0, checkCount: 0 };
-        soldUnitsByProduct[s.productId] = {
-          soldUnits: cur.soldUnits + s.soldUnits,
-          grossSales: cur.grossSales + s.totalSalesValue,
-          checkCount: Math.max(cur.checkCount, 2),
-        };
-      }
-    }
-  }
 
   const grossSales = { min: rangeGrossSales, max: rangeGrossSales };
   const discountTotal = { min: rangeDiscountMin, max: rangeDiscountMax };

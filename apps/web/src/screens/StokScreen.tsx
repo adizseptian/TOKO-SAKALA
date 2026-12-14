@@ -33,7 +33,7 @@ import { ProductSemanticIcon } from '@/components/ui/animated-icons';
 import { BentoCardSkeleton, BentoListSkeleton, BentoSheetSkeleton } from '@/components/ui/BentoSkeleton';
 import { MoneyDisplay } from '@/components/ui/MoneyDisplay';
 import type { computeStockIntelligenceSnapshot, StockIntelligenceBucket } from '@/domain/stock-intelligence';
-import { hasDayInInterval, type StoreFinancialSummary } from '@/engine/v1/engineBridge';
+import type { StoreFinancialSummary } from '@/engine/v1/engineBridge';
 import { useNativeGestures } from '@/hooks/useNativeGestures';
 import type { TokoSakalaPayload } from '@/storage';
 import { formatCatalogUnitDisplay, extractPackUnitLabel } from '@/utils/catalogUnits';
@@ -550,8 +550,6 @@ export interface StokScreenProps extends Omit<SharedCatalogSectionProps, 'source
   setSelectedStokIds: Dispatch<SetStateAction<Set<string>>>;
   stockCounts: Record<string, number | null>;
   setStockCounts: Dispatch<SetStateAction<Record<string, number | null>>>;
-  discountCounts: Record<string, number | null>;
-  setDiscountCounts: Dispatch<SetStateAction<Record<string, number | null>>>;
   checkedTodayIds: Set<string>;
   setCheckedTodayIds: Dispatch<SetStateAction<Set<string>>>;
   setShowSavedChecksSheet: Dispatch<SetStateAction<boolean>>;
@@ -598,8 +596,6 @@ export function StokScreen(props: StokScreenProps) {
     setSelectedStokIds,
     stockCounts,
     setStockCounts,
-    discountCounts,
-    setDiscountCounts,
     checkedTodayIds,
     setCheckedTodayIds,
     isCategoryCollapsed,
@@ -1088,44 +1084,6 @@ export function StokScreen(props: StokScreenProps) {
               </div>
             </div>
           )}
-
-          {(() => {
-            if (!item.discountDay || !item.discountPerUnit) return null;
-            const prodChecks = (docPayload.stockMovements || [])
-              .filter((m) => m.productId === item.id && m.type === 'CHECK_ADJUSTMENT')
-              .sort((a, b) => Date.parse(b.occurredAt) - Date.parse(a.occurredAt));
-            const prevCheckTime = prodChecks[0]?.occurredAt || (docPayload.purchaseRecords || []).filter((pr) => pr.productId === item.id)[0]?.occurredAt || new Date(Date.now() - 86400000).toISOString();
-            const crossedDiscountDay = hasDayInInterval(prevCheckTime, new Date().toISOString(), item.discountDay);
-
-            if (!crossedDiscountDay) return null;
-
-            return (
-              <div className="perforated-ticket-row">
-                <span style={{ fontSize: '12px', color: 'var(--ink)', fontWeight: 600 }}>
-                  Terjual saat diskon Hari {item.discountDay} <span style={{ color: 'var(--muted)', fontSize: '12px' }}>(−Rp {new Intl.NumberFormat('id-ID').format(item.discountPerUnit)}/pcs)</span>
-                </span>
-                <input
-                  type="number"
-                  min="0"
-                  step="1"
-                  inputMode="numeric"
-                  className="stepper-input"
-                  style={{ width: '72px', height: '44px', textAlign: 'center', fontSize: '14px', borderRadius: '10px', border: 'none', background: 'var(--surface-inset)' }}
-                  placeholder="0"
-                  aria-label={`Terjual saat diskon ${item.name}`}
-                  value={discountCounts[item.id] !== undefined && discountCounts[item.id] !== null ? discountCounts[item.id]! : ''}
-                  onChange={(e) => {
-                    const val = e.target.value.trim();
-                    if (val === '') {
-                      setDiscountCounts((prev) => ({ ...prev, [item.id]: null }));
-                    } else if (/^\d+$/.test(val)) {
-                      setDiscountCounts((prev) => ({ ...prev, [item.id]: Number(val) }));
-                    }
-                  }}
-                />
-              </div>
-            );
-          })()}
         </div>
       </SwipeableItemCard>
     );

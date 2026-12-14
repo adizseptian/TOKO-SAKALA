@@ -21,6 +21,9 @@ import type { TokoSakalaPayload } from '@/storage/types';
 import { getEnterTransition, getExitTransition } from '@/utils/motion';
 import { MoneyDisplay } from './ui/MoneyDisplay';
 
+type CausalWeekday = 'Senin' | 'Selasa' | 'Rabu' | 'Kamis' | 'Jumat' | 'Sabtu' | 'Minggu';
+const CAUSAL_WEEKDAYS: readonly CausalWeekday[] = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+
 export interface SetoranCausalPanelProps {
   activeCycle: DepositCycleSummary | null;
   storeSummary: StoreFinancialSummary;
@@ -34,6 +37,8 @@ export interface SetoranCausalPanelProps {
     description: string;
     amount: number;
     sourceMoney: 'LACI' | 'PRIBADI';
+    expenseCategory?: 'OPERASIONAL' | 'DISKON';
+    discountDay?: CausalWeekday | null;
   }) => Promise<boolean>;
   onQuickSaveIncome: (params: {
     name: string;
@@ -81,6 +86,8 @@ export function SetoranCausalPanel({
   const [expDesc, setExpDesc] = useState('');
   const [expAmountStr, setExpAmountStr] = useState('');
   const [expSource, setExpSource] = useState<'LACI' | 'PRIBADI'>('LACI');
+  const [expCategory, setExpCategory] = useState<'OPERASIONAL' | 'DISKON'>('OPERASIONAL');
+  const [expDiscountDay, setExpDiscountDay] = useState<CausalWeekday | null>(null);
 
   // Inline Pemasukan / Jasa Draft
   const [incName, setIncName] = useState('');
@@ -111,15 +118,17 @@ export function SetoranCausalPanel({
         {
           id: 'preview-exp',
           occurredAt: new Date().toISOString(),
-          description: expDesc || 'Pratinjau biaya',
+          description: expDesc || (expCategory === 'DISKON' ? 'Pratinjau diskon' : 'Pratinjau biaya'),
           amount,
           sourceMoney: expSource,
+          expenseCategory: expCategory,
+          discountDay: expCategory === 'DISKON' ? expDiscountDay : null,
         },
         ...(docPayload.expenses || []),
       ],
     };
     return runStoreFinancialEngine(simulatedPayload, catalog);
-  }, [activeDrawer, expAmountStr, expDesc, expSource, docPayload, catalog]);
+  }, [activeDrawer, expAmountStr, expDesc, expSource, expCategory, expDiscountDay, docPayload, catalog]);
 
   const previewAfterIncome = useMemo(() => {
     const nominal = parseRupiahDigits(incNominalStr);
@@ -150,10 +159,14 @@ export function SetoranCausalPanel({
       description: trimmed,
       amount,
       sourceMoney: expSource,
+      expenseCategory: expCategory,
+      discountDay: expCategory === 'DISKON' ? expDiscountDay : null,
     });
     if (ok) {
       setExpDesc('');
       setExpAmountStr('');
+      setExpCategory('OPERASIONAL');
+      setExpDiscountDay(null);
       setActiveDrawer('NONE');
     }
   };
@@ -354,8 +367,33 @@ export function SetoranCausalPanel({
               </button>
             </div>
 
+            <div className="setoran-source-toggle" style={{ marginBottom: '8px' }} role="group" aria-label="Kategori biaya atau diskon">
+              <button
+                type="button"
+                className={`setoran-source-pill ${expCategory === 'OPERASIONAL' ? 'active' : ''}`}
+                aria-pressed={expCategory === 'OPERASIONAL'}
+                onClick={() => setExpCategory('OPERASIONAL')}
+              >
+                Biaya Rutin
+              </button>
+              <button
+                type="button"
+                className={`setoran-source-pill ${expCategory === 'DISKON' ? 'active' : ''}`}
+                aria-pressed={expCategory === 'DISKON'}
+                onClick={() => {
+                  setExpCategory('DISKON');
+                  if (!expDesc.trim()) setExpDesc('Diskon Pelanggan');
+                }}
+              >
+                Diskon
+              </button>
+            </div>
+
             <div className="quick-chips-row" style={{ marginBottom: '8px' }}>
-              {['Kantong kresek', 'Listrik / Token', 'Gas / Es batu'].map((preset) => (
+              {(expCategory === 'DISKON'
+                ? ['Diskon Pelanggan', 'Promo Harian', 'Potongan Nota']
+                : ['Kantong kresek', 'Listrik / Token', 'Gas / Es batu']
+              ).map((preset) => (
                 <button
                   key={preset}
                   type="button"
@@ -368,14 +406,45 @@ export function SetoranCausalPanel({
               ))}
             </div>
 
+            {expCategory === 'DISKON' && (
+              <div style={{ marginBottom: '8px' }}>
+                <div className="quick-chips-row" style={{ marginBottom: '4px' }}>
+                  <button
+                    type="button"
+                    className={`quick-chip-btn ${expDiscountDay === null ? 'active' : ''}`}
+                    aria-pressed={expDiscountDay === null}
+                    onClick={() => setExpDiscountDay(null)}
+                  >
+                    Semua Hari
+                  </button>
+                  {CAUSAL_WEEKDAYS.map((day) => (
+                    <button
+                      key={day}
+                      type="button"
+                      className={`quick-chip-btn ${expDiscountDay === day ? 'active' : ''}`}
+                      aria-pressed={expDiscountDay === day}
+                      onClick={() => setExpDiscountDay(day)}
+                    >
+                      {day}
+                    </button>
+                  ))}
+                </div>
+                <span style={{ fontSize: '11.5px', color: 'var(--muted)' }}>
+                  Pilih hari penanda (opsional · diskon berlaku kapan saja).
+                </span>
+              </div>
+            )}
+
             <div className="form-row-pair" style={{ marginBottom: '8px' }}>
               <div className="field-group">
-                <label htmlFor="setoran-exp-desc" className="field-label">Keperluan</label>
+                <label htmlFor="setoran-exp-desc" className="field-label">
+                  {expCategory === 'DISKON' ? 'Keterangan Diskon' : 'Keperluan'}
+                </label>
                 <input
                   id="setoran-exp-desc"
                   type="text"
                   className="field-input"
-                  placeholder="Misal: Kresek, token listrik"
+                  placeholder={expCategory === 'DISKON' ? 'Misal: Diskon pelanggan, promo' : 'Misal: Kresek, token listrik'}
                   value={expDesc}
                   onChange={(e) => setExpDesc(e.target.value)}
                 />
@@ -393,7 +462,7 @@ export function SetoranCausalPanel({
             </div>
 
             <div className="quick-nominal-row" style={{ marginTop: 0, marginBottom: '8px' }} role="group" aria-label="Pilih cepat nominal biaya">
-              {[5_000, 10_000, 20_000, 50_000].map((amt) => (
+              {(expCategory === 'DISKON' ? [1_000, 2_000, 5_000, 10_000] : [5_000, 10_000, 20_000, 50_000]).map((amt) => (
                 <button
                   key={amt}
                   type="button"

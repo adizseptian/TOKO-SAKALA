@@ -14,6 +14,33 @@ import {
   type SyncStatusState,
 } from './appShared';
 
+export type BiayaDiscountDay = 'Senin' | 'Selasa' | 'Rabu' | 'Kamis' | 'Jumat' | 'Sabtu' | 'Minggu';
+
+const DISCOUNT_WEEKDAYS: readonly BiayaDiscountDay[] = [
+  'Senin',
+  'Selasa',
+  'Rabu',
+  'Kamis',
+  'Jumat',
+  'Sabtu',
+  'Minggu',
+];
+
+const OPERATIONAL_QUICK_PRESETS = [
+  'Kantong Plastik',
+  'Listrik / Token',
+  'Gas Elpiji',
+  'Parkir / Kurir',
+  'Kebersihan',
+] as const;
+
+const DISCOUNT_QUICK_PRESETS = [
+  'Diskon Pelanggan',
+  'Promo Harian',
+  'Potongan Nota',
+  'Diskon Belanja',
+] as const;
+
 export interface BiayaScreenProps {
   docPayload: TokoSakalaPayload;
   catalogList: ProductItem[];
@@ -27,6 +54,10 @@ export interface BiayaScreenProps {
   setExpenseAmountStr: (val: string) => void;
   expenseSourceMoney: 'LACI' | 'PRIBADI';
   setExpenseSourceMoney: (source: 'LACI' | 'PRIBADI') => void;
+  expenseCategory: 'OPERASIONAL' | 'DISKON';
+  setExpenseCategory: (cat: 'OPERASIONAL' | 'DISKON') => void;
+  expenseDiscountDay: BiayaDiscountDay | null;
+  setExpenseDiscountDay: (day: BiayaDiscountDay | null) => void;
   otherIncomeName: string;
   setOtherIncomeName: (name: string) => void;
   otherIncomeNominalStr: string;
@@ -59,6 +90,10 @@ export function BiayaScreen({
   setExpenseAmountStr,
   expenseSourceMoney,
   setExpenseSourceMoney,
+  expenseCategory,
+  setExpenseCategory,
+  expenseDiscountDay,
+  setExpenseDiscountDay,
   otherIncomeName,
   setOtherIncomeName,
   otherIncomeNominalStr,
@@ -87,9 +122,11 @@ export function BiayaScreen({
           {
             id: 'sim-exp',
             occurredAt: new Date().toISOString(),
-            description: expenseName || 'Simulasi biaya',
+            description: expenseName || (expenseCategory === 'DISKON' ? 'Simulasi diskon' : 'Simulasi biaya'),
             amount: draftExpenseNominal,
             sourceMoney: expenseSourceMoney,
+            expenseCategory,
+            discountDay: expenseCategory === 'DISKON' ? expenseDiscountDay : null,
           },
           ...(docPayload.expenses || []),
         ],
@@ -184,16 +221,18 @@ export function BiayaScreen({
           <div className="biaya-hero-summary" style={{ marginBottom: 0 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
               <span style={{ fontSize: '12px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--muted)' }}>
-                Total Biaya Tercatat
+                Total Biaya &amp; Diskon Tercatat
               </span>
               <strong style={{ fontSize: '18px', fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: 'var(--ink)' }}>
                 Rp {new Intl.NumberFormat('id-ID').format(storeSummary.expensesTotal)}
               </strong>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '12px', color: 'var(--muted)', paddingTop: '8px', borderTop: '1px dashed var(--border-soft)' }}>
-              <span>Laci: <strong style={{ color: 'var(--ink)' }}>Rp {new Intl.NumberFormat('id-ID').format(storeSummary.expensesLaci)}</strong></span>
+            <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '10px', fontSize: '12px', color: 'var(--muted)', paddingTop: '8px', borderTop: '1px dashed var(--border-soft)' }}>
+              <span>Operasional: <strong style={{ color: 'var(--ink)' }}>Rp {new Intl.NumberFormat('id-ID').format(storeSummary.expensesOperational)}</strong></span>
               <span aria-hidden="true">·</span>
-              <span>Pribadi: <strong style={{ color: 'var(--ink)' }}>Rp {new Intl.NumberFormat('id-ID').format(storeSummary.expensesTotal - storeSummary.expensesLaci)}</strong></span>
+              <span>Diskon: <strong style={{ color: 'var(--ink)' }}>Rp {new Intl.NumberFormat('id-ID').format(storeSummary.discountTotal.max)}</strong></span>
+              <span aria-hidden="true">·</span>
+              <span>Laci: <strong style={{ color: 'var(--ink)' }}>Rp {new Intl.NumberFormat('id-ID').format(storeSummary.expensesLaci)}</strong></span>
             </div>
           </div>
 
@@ -202,10 +241,37 @@ export function BiayaScreen({
           <div className="form-card" style={{ padding: '16px' }}>
             <div style={{ marginBottom: '12px' }}>
               <span className="field-label" style={{ display: 'block', marginBottom: '6px', fontWeight: 800 }}>
-                Pilih Cepat
+                Jenis Pengeluaran
+              </span>
+              <div className="segmented-tabs-bar" style={{ marginBottom: 0 }}>
+                <button
+                  type="button"
+                  className={`segmented-tab-btn ${expenseCategory === 'OPERASIONAL' ? 'active' : ''}`}
+                  aria-pressed={expenseCategory === 'OPERASIONAL'}
+                  onClick={() => setExpenseCategory('OPERASIONAL')}
+                >
+                  <span>Biaya Rutin</span>
+                </button>
+                <button
+                  type="button"
+                  className={`segmented-tab-btn ${expenseCategory === 'DISKON' ? 'active' : ''}`}
+                  aria-pressed={expenseCategory === 'DISKON'}
+                  onClick={() => {
+                    setExpenseCategory('DISKON');
+                    if (!expenseName.trim()) setExpenseName('Diskon Pelanggan');
+                  }}
+                >
+                  <span>Diskon</span>
+                </button>
+              </div>
+            </div>
+
+            <div style={{ marginBottom: '12px' }}>
+              <span className="field-label" style={{ display: 'block', marginBottom: '6px', fontWeight: 800 }}>
+                {expenseCategory === 'DISKON' ? 'Pilih Cepat Diskon' : 'Pilih Cepat'}
               </span>
               <div className="template-chip-row" style={{ marginBottom: 0 }}>
-                {['Kantong Plastik', 'Listrik / Token', 'Gas Elpiji', 'Parkir / Kurir', 'Kebersihan'].map((preset) => (
+                {(expenseCategory === 'DISKON' ? DISCOUNT_QUICK_PRESETS : OPERATIONAL_QUICK_PRESETS).map((preset) => (
                   <button
                     key={preset}
                     type="button"
@@ -219,13 +285,47 @@ export function BiayaScreen({
               </div>
             </div>
 
+            {expenseCategory === 'DISKON' && (
+              <div style={{ marginBottom: '12px' }}>
+                <span className="field-label" style={{ display: 'block', marginBottom: '4px', fontWeight: 800 }}>
+                  Pilih Hari Diskon (Opsional · Berlaku Kapan Saja)
+                </span>
+                <div className="template-chip-row" style={{ marginBottom: '4px' }}>
+                  <button
+                    type="button"
+                    className={`template-chip-btn ${expenseDiscountDay === null ? 'active' : ''}`}
+                    aria-pressed={expenseDiscountDay === null}
+                    onClick={() => setExpenseDiscountDay(null)}
+                  >
+                    Semua Hari
+                  </button>
+                  {DISCOUNT_WEEKDAYS.map((day) => (
+                    <button
+                      key={day}
+                      type="button"
+                      className={`template-chip-btn ${expenseDiscountDay === day ? 'active' : ''}`}
+                      aria-pressed={expenseDiscountDay === day}
+                      onClick={() => setExpenseDiscountDay(day)}
+                    >
+                      {day}
+                    </button>
+                  ))}
+                </div>
+                <span style={{ fontSize: '12px', color: 'var(--muted)', display: 'block' }}>
+                  Hari hanya untuk penanda catatan; nominal diskon tetap berlaku dan terhitung kapan saja.
+                </span>
+              </div>
+            )}
+
             <div className="field-group" style={{ marginBottom: '12px' }}>
-              <label htmlFor="b-name" className="field-label" style={{ fontWeight: 800 }}>Nama Pengeluaran</label>
+              <label htmlFor="b-name" className="field-label" style={{ fontWeight: 800 }}>
+                {expenseCategory === 'DISKON' ? 'Keterangan Diskon' : 'Nama Pengeluaran'}
+              </label>
               <input
                 id="b-name"
                 type="text"
                 className="field-input"
-                placeholder="Contoh: Listrik, gas, kantong kresek"
+                placeholder={expenseCategory === 'DISKON' ? 'Contoh: Diskon pelanggan, promo harian, potongan nota' : 'Contoh: Listrik, gas, kantong kresek'}
                 value={expenseName}
                 onChange={(e) => setExpenseName(e.target.value)}
                 onFocus={(e) => e.target.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' })}
@@ -235,7 +335,7 @@ export function BiayaScreen({
             <div className="field-group" style={{ marginBottom: '14px' }}>
               <label htmlFor="b-cost" className="field-label" style={{ fontWeight: 800 }}>Nominal (Rp)</label>
               <div className="template-chip-row">
-                {[5000, 10000, 20000, 50000].map((amt) => {
+                {(expenseCategory === 'DISKON' ? [1000, 2000, 5000, 10000] : [5000, 10000, 20000, 50000]).map((amt) => {
                   const formatted = formatRupiahInput(String(amt));
                   const active = parseRupiahInput(expenseAmountStr) === amt;
                   return (
@@ -296,7 +396,9 @@ export function BiayaScreen({
             {draftExpenseNominal > 0 && (
               <div className={`setoran-preview-banner ${expenseSourceMoney === 'LACI' ? 'impact' : 'neutral'}`} style={{ marginBottom: '14px' }}>
                 <span>
-                  {expenseSourceMoney === 'LACI'
+                  {expenseCategory === 'DISKON'
+                    ? 'Target setoran setelah diskon:'
+                    : expenseSourceMoney === 'LACI'
                     ? 'Target setoran akan menjadi:'
                     : 'Target setoran tetap (uang pribadi):'}
                 </span>
@@ -314,17 +416,24 @@ export function BiayaScreen({
               style={{ minHeight: '46px', width: '100%', fontSize: '13px', fontWeight: 600, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
             >
               <InteractiveSaveIcon size={17} active={syncStatus.isSyncing} />
-              <span>{syncStatus.isSyncing ? 'Menyimpan...' : 'Simpan Biaya'}</span>
+              <span>
+                {syncStatus.isSyncing
+                  ? 'Menyimpan...'
+                  : expenseCategory === 'DISKON'
+                  ? 'Simpan Diskon ke Biaya'
+                  : 'Simpan Biaya'}
+              </span>
             </button>
 
             {sortedExpenses.length > 0 && (
               <div style={{ marginTop: '16px', borderTop: '1px solid var(--border-hairline)', paddingTop: '12px' }}>
                 <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--muted)', display: 'block', marginBottom: '8px' }}>
-                  Biaya Tercatat ({sortedExpenses.length})
+                  Biaya &amp; Diskon Tercatat ({sortedExpenses.length})
                 </span>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   {sortedExpenses.map((exp) => {
                     const isClosed = Boolean(findClosedPeriodForDate(docPayload.closedPeriods, exp.occurredAt));
+                    const isDiscount = exp.expenseCategory === 'DISKON';
                     const dateStr = new Intl.DateTimeFormat('id-ID', {
                       day: 'numeric',
                       month: 'short',
@@ -334,7 +443,10 @@ export function BiayaScreen({
                     return (
                       <div key={exp.id} className="recorded-entry-row">
                         <div className="recorded-entry-meta">
-                          <strong>{exp.description}</strong>
+                          <strong>
+                            {exp.description}
+                            {isDiscount ? (exp.discountDay ? ` · Diskon (${exp.discountDay})` : ' · Diskon') : ''}
+                          </strong>
                           <span className="recorded-entry-sub tabular-nums">
                             {exp.sourceMoney === 'LACI' ? 'Uang Laci' : 'Uang Pribadi'} · {dateStr} · −Rp {new Intl.NumberFormat('id-ID').format(exp.amount)}
                           </span>

@@ -25,6 +25,7 @@ import {
 import { findActiveCorrectionSourceEvent } from '@/domain/correction-source';
 import { PRODUCT_CATEGORIES } from '@/storage/types';
 import { toLocalDateKey, yesterdayLocalDateKey, parseLocalDateKey, localDateKeyToIso } from '@/utils/localDate';
+import { prefersReducedMotion } from '@/utils/motion';
 import { extractPackUnitLabel } from '@/utils/catalogUnits';
 import {
   formatRupiahInput,
@@ -953,7 +954,7 @@ export function AppModals(props: AppModalsProps) {
               placeholder="Rp 0"
               className="field-input tabular-nums"
               onValueChange={(raw) => setWithdrawAmountStr(raw ? formatRupiahInput(raw) : '')}
-              onFocus={(e) => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+              onFocus={(e) => e.target.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' })}
             />
             {withdrawAmountStr && (
               <button
@@ -996,7 +997,7 @@ export function AppModals(props: AppModalsProps) {
             placeholder="Contoh: Belanja dapur bulanan"
             value={withdrawNote}
             onChange={(e) => setWithdrawNote(e.target.value)}
-            onFocus={(e) => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+            onFocus={(e) => e.target.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' })}
             style={{ borderRadius: '12px' }}
           />
         </div>
@@ -1090,7 +1091,7 @@ export function AppModals(props: AppModalsProps) {
                         setDirectCorrectionValue(e.target.value);
                         setDirectCorrectionError(null);
                       }}
-                      onFocus={(e) => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+                      onFocus={(e) => e.target.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' })}
                       required
                     />
                   </div>
@@ -1127,7 +1128,7 @@ export function AppModals(props: AppModalsProps) {
                         setDirectCorrectionReason(e.target.value);
                         setDirectCorrectionError(null);
                       }}
-                      onFocus={(e) => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+                      onFocus={(e) => e.target.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' })}
                       required
                       style={{ height: 'auto', paddingTop: '8px', paddingBottom: '8px' }}
                     />

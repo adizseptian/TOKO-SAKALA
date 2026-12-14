@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import type { ReceiptRotationDeg } from '@/utils/receiptImageOptimizer';
 import { toLocalDateKey } from '@/utils/localDate';
+import { prefersReducedMotion } from '@/utils/motion';
 import { ResponsiveSheet } from '@/components/ResponsiveSheet';
 import { SwipeableItemCard } from '@/components/SwipeableItemCard';
 import { ProductSemanticIcon } from '@/components/ui/animated-icons';
@@ -49,7 +50,6 @@ export function ProductModals({
   setShowFabActionSheet,
   stockCounts,
   setStockCounts,
-  setDiscountCounts,
   setCheckedTodayIds,
   handleSaveStockCheck,
   showAddProductModal,
@@ -74,10 +74,6 @@ export function ProductModals({
   newProdSellingPrice,
   setNewProdSellingPrice,
   setNewProdIcon,
-  newProdDiscountDay,
-  setNewProdDiscountDay,
-  newProdDiscountPerUnit,
-  setNewProdDiscountPerUnit,
   editOriginalStockUnits = 0,
   editStockDirty = false,
   setEditStockDirty,
@@ -236,7 +232,6 @@ export function ProductModals({
                 className="btn btn-paper"
                 onClick={() => {
                   setStockCounts({});
-                  setDiscountCounts({});
                   setCheckedTodayIds(new Set());
                   setShowFabActionSheet(false);
                   showToast('Draft cek stok direset.');
@@ -634,7 +629,7 @@ export function ProductModals({
                       placeholder="Contoh: 4.000"
                       className="field-input tabular-nums"
                       onValueChange={(raw) => setNewProdSellingPrice(raw)}
-                      onFocus={(e) => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+                      onFocus={(e) => e.target.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' })}
                     />
                     {receiptSingleMeta && !newProdSellingPrice.trim() && (
                       <span className="receipt-required-hint">Isi harga jual eceran</span>
@@ -653,7 +648,7 @@ export function ProductModals({
                       prefix={newProdIsCostUnknown ? '' : 'Rp '}
                       className="field-input tabular-nums"
                       onValueChange={(raw) => setNewProdCostPerPack(raw)}
-                      onFocus={(e) => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+                      onFocus={(e) => e.target.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' })}
                     />
                   </div>
                 </div>
@@ -752,65 +747,12 @@ export function ProductModals({
               </div>
 
               <div style={{ padding: '12px', background: 'var(--paper)', borderRadius: '14px', border: '1px solid var(--border-hairline)' }}>
-                <label htmlFor="np-discount-day" style={{ display: 'block', fontSize: '12px', fontWeight: 700, marginBottom: '8px', color: 'var(--ink)' }}>
-                  Diskon Hari Tertentu (Opsional)
-                </label>
-                <div className="form-row-pair discount-pair">
-                  <div className="field-group">
-                    <select
-                      id="np-discount-day"
-                      className="field-input"
-                      value={newProdDiscountDay ?? ''}
-                      onChange={(e) => {
-                        const val = e.target.value as '' | 'Senin' | 'Selasa' | 'Rabu' | 'Kamis' | 'Jumat' | 'Sabtu' | 'Minggu';
-                        setNewProdDiscountDay(val || null);
-                        if (!val) setNewProdDiscountPerUnit('');
-                      }}
-                    >
-                      <option value="">Tanpa diskon</option>
-                      {(['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'] as const).map((day) => (
-                        <option key={day} value={day}>Setiap {day}</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="field-group">
-                    <input
-                      id="np-discount-amount"
-                      type="text"
-                      inputMode="numeric"
-                      disabled={!newProdDiscountDay}
-                      className="field-input tabular-nums"
-                      placeholder={newProdDiscountDay ? 'Potongan Rp/pcs' : 'Pilih hari dulu'}
-                      value={newProdDiscountPerUnit ? formatRupiahInput(newProdDiscountPerUnit) : ''}
-                      onChange={(e) => setNewProdDiscountPerUnit(e.target.value)}
-                      aria-label="Potongan diskon per pcs"
-                      style={{ opacity: newProdDiscountDay ? 1 : 0.65 }}
-                    />
-                  </div>
+                <div style={{ fontSize: '12px', fontWeight: 700, marginBottom: '4px', color: 'var(--ink)' }}>
+                  Diskon Digabung di Menu Biaya / Pengeluaran
                 </div>
-                {newProdDiscountDay && (
-                  <div className="template-chip-row" style={{ marginTop: '8px', marginBottom: 0 }}>
-                    {[500, 1000, 2000].map((discAmt) => {
-                      const active = parseRupiahInput(newProdDiscountPerUnit) === discAmt;
-                      return (
-                        <button
-                          key={discAmt}
-                          type="button"
-                          className={`template-chip-btn tabular-nums ${active ? 'active' : ''}`}
-                          aria-pressed={active}
-                          onClick={() => setNewProdDiscountPerUnit(String(discAmt))}
-                        >
-                          −Rp {new Intl.NumberFormat('id-ID').format(discAmt)}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-                {newProdDiscountDay && parseRupiahInput(newProdDiscountPerUnit) > 0 && sellNum > 0 && (
-                  <div style={{ marginTop: '8px', fontSize: '12px', color: 'var(--green)', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
-                    Harga promo hari {newProdDiscountDay}: Rp {new Intl.NumberFormat('id-ID').format(Math.max(0, sellNum - parseRupiahInput(newProdDiscountPerUnit)))}/pcs
-                  </div>
-                )}
+                <p style={{ margin: 0, fontSize: '12px', color: 'var(--muted)', lineHeight: 1.45 }}>
+                  Potongan diskon kini dicatat di menu <strong>Biaya / Pengeluaran → Diskon</strong>. Berlaku kapan saja (pemilihan hari tetap tersedia secara opsional).
+                </p>
               </div>
             </div>
           );
@@ -1012,7 +954,7 @@ export function ProductModals({
                         placeholder="Contoh: Rp 96.000"
                         className="field-input tabular-nums"
                         onValueChange={(raw) => setQuickRestokCostStr(raw)}
-                        onFocus={(e) => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+                        onFocus={(e) => e.target.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' })}
                       />
                       {newUnitCost !== null && (
                         <div style={{ marginTop: '6px', fontSize: '12px', color: 'var(--muted)', fontWeight: 600 }}>
@@ -1142,7 +1084,7 @@ export function ProductModals({
                 placeholder={`Contoh: ${selectedProduct.sellingPricePerUnit}`}
                 value={newSellingPriceInput ? formatRupiahInput(newSellingPriceInput) : ''}
                 onChange={(e) => setNewSellingPriceInput(e.target.value)}
-                onFocus={(e) => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+                onFocus={(e) => e.target.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' })}
               />
               {newSellPrice > 0 && (
                 <div style={{ fontSize: '12px', color: 'var(--muted)', marginTop: '4px' }}>

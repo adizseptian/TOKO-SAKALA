@@ -353,12 +353,20 @@ export function LaporanScreen({
               type="button"
               className="laporan-row-btn"
               onClick={() => {
-                const breakdown = catalogList.map(item => {
-                  const prodRange = ringkasanData.soldUnitsByProduct[item.id];
-                  const sold = prodRange?.soldUnits || 0;
-                  const checkCount = prodRange?.checkCount || 0;
-                  const prodGross = prodRange?.grossSales || 0;
-                  const hasStock = hasRecordedStock(item.id);
+                const breakdown = catalogList
+                  .filter(
+                    (item) =>
+                      item.active !== false ||
+                      hasRecordedStock(item.id) ||
+                      Boolean(ringkasanData.soldUnitsByProduct[item.id]?.soldUnits) ||
+                      Boolean(ringkasanData.soldUnitsByProduct[item.id]?.checkCount)
+                  )
+                  .map((item) => {
+                    const prodRange = ringkasanData.soldUnitsByProduct[item.id];
+                    const sold = prodRange?.soldUnits || 0;
+                    const checkCount = prodRange?.checkCount || 0;
+                    const prodGross = prodRange?.grossSales || 0;
+                    const hasStock = hasRecordedStock(item.id);
 
                   let calculation = 'Belum dicek';
                   let total = 'Belum dicek';
@@ -414,7 +422,7 @@ export function LaporanScreen({
                 className="laporan-row-btn"
                 onClick={() => setDetailModal({
                   title: 'Diskon Manual (Masuk Pengeluaran)',
-                  formula: 'Σ (pcs terjual saat diskon × potongan)',
+                  formula: 'Σ (catatan diskon di Biaya / Pengeluaran)',
                   rows: [
                     {
                       label: 'Total potongan diskon',
@@ -424,7 +432,7 @@ export function LaporanScreen({
                       isHighlight: true,
                     },
                   ],
-                  note: 'Nilai diskon manual digabungkan ke bagian biaya operasional / pengeluaran dalam perhitungan omzet bersih.',
+                  note: 'Diskon manual dicatat di menu Biaya / Pengeluaran (berlaku kapan saja, pilihan hari opsional) dan digabung ke biaya operasional tanpa pengurangan ganda.',
                 })}
               >
                 <span className="laporan-row-name">Diskon Manual (Masuk Biaya)</span>

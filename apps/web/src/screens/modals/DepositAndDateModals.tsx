@@ -3,6 +3,7 @@ import { ResponsiveSheet } from '@/components/ResponsiveSheet';
 import { InteractiveSaveIcon } from '@/components/icons/SolarIcons';
 import { CurrencyInput } from '@/components/micro/CurrencyInput';
 import { toLocalDateKey, yesterdayLocalDateKey, parseLocalDateKey, localDateKeyToIso } from '@/utils/localDate';
+import { prefersReducedMotion } from '@/utils/motion';
 import { assertTransactionDateAllowed } from '@/domain/period-close';
 import { formatRupiahInput, parseRupiahInput } from '../appShared';
 import type { AppModalsProps } from './modalTypes';
@@ -546,7 +547,7 @@ export function DepositAndDateModals({
               placeholder="Rp 0"
               className="field-input tabular-nums"
               onValueChange={(raw) => setWithdrawAmountStr(raw ? formatRupiahInput(raw) : '')}
-              onFocus={(e) => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+              onFocus={(e) => e.target.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' })}
             />
             {withdrawAmountStr && (
               <button
@@ -589,7 +590,7 @@ export function DepositAndDateModals({
             placeholder="Contoh: Belanja dapur bulanan"
             value={withdrawNote}
             onChange={(e) => setWithdrawNote(e.target.value)}
-            onFocus={(e) => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+            onFocus={(e) => e.target.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' })}
             style={{ borderRadius: '12px' }}
           />
         </div>

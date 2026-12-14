@@ -73,7 +73,6 @@ export interface AppModalsProps {
   setShowFabActionSheet: Dispatch<SetStateAction<boolean>>;
   stockCounts: Record<string, number | null>;
   setStockCounts: Dispatch<SetStateAction<Record<string, number | null>>>;
-  setDiscountCounts: Dispatch<SetStateAction<Record<string, number | null>>>;
   setCheckedTodayIds: Dispatch<SetStateAction<Set<string>>>;
   handleSaveStockCheck: () => Promise<void> | void;
 
@@ -123,10 +122,6 @@ export interface AppModalsProps {
   newProdSellingPrice: string;
   setNewProdSellingPrice: Dispatch<SetStateAction<string>>;
   setNewProdIcon: Dispatch<SetStateAction<string>>;
-  newProdDiscountDay: 'Senin' | 'Selasa' | 'Rabu' | 'Kamis' | 'Jumat' | 'Sabtu' | 'Minggu' | null;
-  setNewProdDiscountDay: Dispatch<SetStateAction<'Senin' | 'Selasa' | 'Rabu' | 'Kamis' | 'Jumat' | 'Sabtu' | 'Minggu' | null>>;
-  newProdDiscountPerUnit: string;
-  setNewProdDiscountPerUnit: Dispatch<SetStateAction<string>>;
   editOriginalStockUnits?: number;
   editStockDirty?: boolean;
   setEditStockDirty?: Dispatch<SetStateAction<boolean>>;

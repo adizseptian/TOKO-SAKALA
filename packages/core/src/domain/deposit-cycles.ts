@@ -41,6 +41,8 @@ export interface CycleExpenseItem {
   description: string;
   amount: number;
   sourceMoney: string;
+  expenseCategory?: 'OPERASIONAL' | 'DISKON';
+  discountDay?: 'Senin' | 'Selasa' | 'Rabu' | 'Kamis' | 'Jumat' | 'Sabtu' | 'Minggu' | null;
   occurredAt: string;
 }
 
@@ -331,6 +333,8 @@ export function buildDepositCycles(
       description: e.description,
       amount: e.amount,
       sourceMoney: e.sourceMoney,
+      expenseCategory: e.expenseCategory,
+      discountDay: e.discountDay,
       occurredAt: e.occurredAt,
     }));
 
@@ -364,13 +368,14 @@ export function buildDepositCycles(
     const damageLossKnown = cycleEngine.totals.damageLossKnown;
     const damageLossRetail = cycleEngine.totals.damageLossRetail;
 
-    const expensesOperational = cycleEngine.totals.expenses;
+    const rawAllExpenses = cycleEngine.totals.expenses;
+    const expensesOperational = Math.max(0, rawAllExpenses - discountMin);
     const expensesLaci = windowExpensesRaw
       .filter((e) => e.sourceMoney === 'LACI' || String(e.sourceMoney) === 'STORE')
       .reduce((sum, e) => sum + e.amount, 0);
-    const expensesOther = Math.max(0, expensesOperational - expensesLaci);
-    // Aturan 2: Gabungkan diskon manual ke total biaya operasional / pengeluaran
+    // Aturan 2: Gabungkan diskon manual (DISKON dalam Biaya/Pengeluaran) ke total pengeluaran
     const expensesTotal = expensesOperational + discountMin;
+    const expensesOther = Math.max(0, expensesTotal - expensesLaci);
     const otherIncomeTotal = cycleEngine.totals.otherIncome;
 
     // Aturan 4 & 5: Selisih lebih/kurang setoran tidak memengaruhi siklus berikutnya

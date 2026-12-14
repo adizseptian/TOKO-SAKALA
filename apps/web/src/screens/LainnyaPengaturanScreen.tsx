@@ -49,6 +49,7 @@ export function LainnyaScreen({
   openCatatSheet,
   showToast,
 }: LainnyaScreenProps) {
+  const activeCatalogCount = catalogList.filter((p) => p.active !== false).length;
   return (
     <div className="screen-reveal" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
       <div className="kelola-profile-card bento-card">
@@ -59,14 +60,14 @@ export function LainnyaScreen({
           <div className="kelola-profile-copy">
             <strong className="kelola-profile-title">Toko Sakala</strong>
             <span className="kelola-profile-sub">
-              {catalogList.length} produk · {syncStatus.isOnline ? 'Online' : 'Offline'}
+              {activeCatalogCount} produk · {syncStatus.isOnline ? 'Online' : 'Offline'}
               {sampleStats.count > 0 ? ` · ${sampleStats.count} contoh aktif` : ''}
             </span>
           </div>
         </div>
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
           <span className={`settings-status-dot ${syncStatus.isOnline ? 'ok' : 'idle'}`} />
-          <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--muted)' }}>
+          <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--muted)' }}>
             Operasional
           </span>
         </div>
@@ -84,7 +85,7 @@ export function LainnyaScreen({
           <div className="kelola-icon-plate tone-3"><Boxes size={19} /></div>
           <div className="menu-inset-text">
             <span className="menu-inset-title">Menu, Kemasan &amp; HPP</span>
-            <span className="menu-inset-meta">{catalogList.length} produk · harga jual, modal kemasan &amp; margin</span>
+            <span className="menu-inset-meta">{activeCatalogCount} produk · harga jual, modal kemasan &amp; margin</span>
           </div>
           <ChevronRight size={18} className="menu-inset-chevron" />
         </button>
@@ -119,7 +120,7 @@ export function LainnyaScreen({
           type="button"
           className="menu-inset-row bento-card kelola-bento-nav-row"
           onClick={() => {
-            if (catalogList.length === 0) {
+            if (activeCatalogCount === 0) {
               showToast('Tambahkan barang dulu lewat katalog produk.');
               return;
             }
@@ -239,7 +240,7 @@ export function PengaturanScreen({
       <div>
         <div className="settings-section-label">
           <span>Status Data</span>
-          <span style={{ fontSize: '12px', fontWeight: 600, textTransform: 'none', letterSpacing: 0 }}>
+          <span style={{ fontSize: '12px', fontWeight: 700, textTransform: 'none', letterSpacing: 0 }}>
             {syncStatus.isOnline ? 'Online' : 'Offline'}
           </span>
         </div>
@@ -272,7 +273,7 @@ export function PengaturanScreen({
       <section aria-labelledby="transaction-diagnostic-title">
         <div className="settings-section-label">
           <span id="transaction-diagnostic-title">Status Simpan Terakhir</span>
-          <span style={{ fontSize: '12px', fontWeight: 600, textTransform: 'none', letterSpacing: 0 }}>
+          <span style={{ fontSize: '12px', fontWeight: 700, textTransform: 'none', letterSpacing: 0 }}>
             {lastTransactionDiagnostic ? 'Terakhir diperbarui' : 'Belum ada data'}
           </span>
         </div>

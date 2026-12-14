@@ -107,8 +107,9 @@ export function BerandaScreen({
   setDetailModal,
   requestVoidHistoryTargets,
 }: BerandaScreenProps) {
-  const recordedCount = catalogList.filter((p) => hasRecordedStock(p.id)).length;
-  const totalCount = catalogList.length;
+  const activeCatalog = catalogList.filter((p) => p.active !== false);
+  const recordedCount = activeCatalog.filter((p) => hasRecordedStock(p.id)).length;
+  const totalCount = activeCatalog.length;
   const needsReview = storeSummary.depositCertainty !== 'PASTI';
   const hasOutstandingHandover = storeSummary.remainingDeposit > 0;
   const heroStatusLabel = needsReview

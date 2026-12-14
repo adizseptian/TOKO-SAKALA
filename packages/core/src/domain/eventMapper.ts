@@ -122,9 +122,11 @@ function deriveDeletionDescriptor(
     };
   }
   if (targetType === "expense") {
+    const isDiscount = record.expenseCategory === "DISKON";
+    const baseDesc = String(record.description || (isDiscount ? "Diskon Toko" : "Biaya Operasional"));
     return {
       category: "operasional",
-      label: String(record.description || "Biaya Operasional"),
+      label: isDiscount && !baseDesc.toLowerCase().startsWith("diskon") ? `Diskon: ${baseDesc}` : baseDesc,
       quantity: null,
       amount: typeof record.amount === "number" ? record.amount : null,
       originalOccurredAt: occurredAt,

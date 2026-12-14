@@ -13,6 +13,7 @@ import {
 } from '@/domain/correction-helpers';
 import { findActiveCorrectionSourceEvent } from '@/domain/correction-source';
 import { toLocalDateKey } from '@/utils/localDate';
+import { prefersReducedMotion } from '@/utils/motion';
 import { extractPackUnitLabel } from '@/utils/catalogUnits';
 import type { AppModalsProps } from './modalTypes';
 
@@ -442,7 +443,7 @@ export function LedgerAndReviewModals({
                         setDirectCorrectionValue(e.target.value);
                         setDirectCorrectionError(null);
                       }}
-                      onFocus={(e) => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+                      onFocus={(e) => e.target.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' })}
                       required
                     />
                   </div>
@@ -479,7 +480,7 @@ export function LedgerAndReviewModals({
                         setDirectCorrectionReason(e.target.value);
                         setDirectCorrectionError(null);
                       }}
-                      onFocus={(e) => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+                      onFocus={(e) => e.target.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' })}
                       required
                       style={{ height: 'auto', paddingTop: '8px', paddingBottom: '8px' }}
                     />

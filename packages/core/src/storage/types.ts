@@ -95,6 +95,8 @@ export const ExpenseRecordSchema = z.object({
     if (val === 'PERSONAL') return 'PRIBADI';
     return val;
   }, z.enum(['LACI', 'SETORAN', 'PRIBADI'])).default('LACI'),
+  expenseCategory: z.enum(['OPERASIONAL', 'DISKON']).optional(),
+  discountDay: z.enum(['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu']).nullable().optional(),
   isSample: z.boolean().optional(),
   seedId: z.string().optional(),
 });

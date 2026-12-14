@@ -18,6 +18,7 @@ export type ForensicFindingCode =
   | 'STOCK_EXCESS'
   | 'LOSS_EXCEEDS_STOCK'
   | 'UNMATCHED_IN_PURCHASE'
+  | 'SALES_STOCK_MISMATCH'
   | 'SEQUENCE_GAP';
 
 export type ForensicCollectionName =
@@ -70,6 +71,7 @@ export interface ForensicAuditReport {
     | 'closedPeriods',
     Set<number>
   >;
+  adjustedSalesSoldUnits?: Record<number, number>;
 }
 
 const NEAR_DUPLICATE_WINDOW_MS = 5_000;
@@ -435,6 +437,8 @@ export function runForensicAudit(
     timelineByProduct.set(m.productId, list);
   }
 
+  const stockSoldByProduct = new Map<string, number>();
+
   for (const [productId, events] of timelineByProduct.entries()) {
     events.sort((a, b) => (a.ms !== b.ms ? a.ms - b.ms : a.order - b.order));
     let available = 0;
@@ -473,14 +477,21 @@ export function runForensicAudit(
             quarantined: false,
           });
         } else {
+          const soldHere = Math.max(0, available - ev.qty);
+          stockSoldByProduct.set(productId, (stockSoldByProduct.get(productId) || 0) + soldHere);
           available = ev.qty;
         }
       }
     }
   }
 
-  // 4. Sales Records
+  // 4. Sales Records (plus cross-check against real stock deductions)
   const seenSaleIds = new Set<string>();
+  const validSalesChronological: Array<{
+    idx: number;
+    ms: number;
+    sale: NonNullable<TokoSakalaPayload['salesRecords']>[number];
+  }> = [];
   (payload.salesRecords || []).forEach((sale, idx) => {
     totalRecordsChecked += 1;
     if (!sale?.id || seenSaleIds.has(sale.id)) {
@@ -560,7 +571,51 @@ export function runForensicAudit(
         quarantined: false,
       });
     }
+
+    validSalesChronological.push({ idx, ms: Date.parse(sale.occurredAt), sale });
   });
+
+  const adjustedSalesSoldUnits: Record<number, number> = {};
+  const claimedSalesUsedByProduct = new Map<string, number>();
+  validSalesChronological
+    .sort((a, b) => a.ms - b.ms || a.idx - b.idx)
+    .forEach(({ idx, sale }) => {
+      const stockAllowed = stockSoldByProduct.get(sale.productId) ?? 0;
+      const used = claimedSalesUsedByProduct.get(sale.productId) ?? 0;
+      const remaining = Math.max(0, stockAllowed - used);
+      if (sale.soldUnits > remaining) {
+        const excess = sale.soldUnits - remaining;
+        if (remaining === 0) {
+          pushFinding({
+            code: 'SALES_STOCK_MISMATCH',
+            severity: 'WARNING',
+            collection: 'salesRecords',
+            recordId: sale.id,
+            recordIndex: idx,
+            occurredAt: sale.occurredAt,
+            title: 'Penjualan melebihi mutasi stok riil',
+            message: `Penjualan tercatat ${sale.soldUnits} pcs tidak memiliki mutasi stok keluar riil (selisih ${excess} pcs dikarantina).`,
+            quarantined: true,
+          });
+        } else {
+          adjustedSalesSoldUnits[idx] = remaining;
+          claimedSalesUsedByProduct.set(sale.productId, used + remaining);
+          pushFinding({
+            code: 'SALES_STOCK_MISMATCH',
+            severity: 'WARNING',
+            collection: 'salesRecords',
+            recordId: sale.id,
+            recordIndex: idx,
+            occurredAt: sale.occurredAt,
+            title: 'Penjualan disesuaikan ke stok riil',
+            message: `Penjualan tercatat ${sale.soldUnits} pcs melebihi mutasi stok riil ${remaining} pcs (selisih ${excess} pcs tidak valid dikoreksi ke ${remaining} pcs).`,
+            quarantined: false,
+          });
+        }
+      } else {
+        claimedSalesUsedByProduct.set(sale.productId, used + sale.soldUnits);
+      }
+    });
 
   // 5. Expenses
   const seenExpenseIds = new Set<string>();
@@ -1124,6 +1179,7 @@ export function runForensicAudit(
     findings,
     findingsByRecordId,
     quarantinedIndices,
+    adjustedSalesSoldUnits,
   };
 }
 
@@ -1138,6 +1194,7 @@ export function sanitizePayloadForCalculation(
 ): { sanitized: TokoSakalaPayload; report: ForensicAuditReport } {
   const report = precomputedReport ?? runForensicAudit(payload, catalog);
   const q = report.quarantinedIndices;
+  const adjSales = report.adjustedSalesSoldUnits || {};
 
   const filterIdx = <T>(arr: readonly T[] | undefined, bad: Set<number>): T[] =>
     (arr || []).filter((_, idx) => !bad.has(idx));
@@ -1152,12 +1209,27 @@ export function sanitizePayloadForCalculation(
     discrepancy: dep.receivedAmount - dep.expectedAmount,
   }));
 
+  const salesRecords = (payload.salesRecords || []).flatMap((sale, origIdx) => {
+    if (q.salesRecords.has(origIdx)) return [];
+    const correctedUnits = adjSales[origIdx];
+    if (correctedUnits !== undefined) {
+      return [
+        {
+          ...sale,
+          soldUnits: correctedUnits,
+          totalSalesValue: correctedUnits * sale.unitSellingPrice,
+        },
+      ];
+    }
+    return [sale];
+  });
+
   const sanitized: TokoSakalaPayload = {
     ...payload,
     products: filterIdx(payload.products, q.products),
     purchaseRecords: filterIdx(payload.purchaseRecords, q.purchaseRecords),
     stockMovements: filterIdx(payload.stockMovements, q.stockMovements),
-    salesRecords: filterIdx(payload.salesRecords, q.salesRecords),
+    salesRecords,
     expenses: filterIdx(payload.expenses, q.expenses),
     otherIncomes,
     deposits,
