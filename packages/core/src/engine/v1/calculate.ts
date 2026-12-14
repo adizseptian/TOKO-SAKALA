@@ -113,6 +113,25 @@ export function calculate(input: EngineInput): EngineOutput {
     });
   }
 
+  for (const initPool of input.initialPools ?? []) {
+    const pool = states.get(initPool.productId);
+    if (!pool) continue;
+    const knownUnits = Math.max(0, Math.trunc(initPool.knownUnits));
+    const knownValue = Math.max(0, Math.trunc(initPool.knownValue));
+    const unknownUnits = Math.max(0, Math.trunc(initPool.unknownUnits));
+    pool.knownUnits = knownUnits;
+    pool.knownValue = knownValue;
+    pool.unknownUnits = unknownUnits;
+    pool.latestUnitCost = knownUnits > 0 ? roundHalfUp(knownValue, knownUnits) : null;
+    pool.lastObservedUnits =
+      initPool.lastObservedUnits !== undefined
+        ? initPool.lastObservedUnits
+        : knownUnits + unknownUnits > 0
+          ? knownUnits + unknownUnits
+          : null;
+    pool.baselineSeen = knownUnits + unknownUnits > 0 || pool.lastObservedUnits !== null;
+  }
+
   let otherIncome = 0;
   let expenses = 0;
   let damageLossKnown = 0;

@@ -34,33 +34,34 @@ describe("setoran breakdown after prior deposits", () => {
     expect(summary.lastDepositExpectedAmount).toBe(140000);
   });
 
-  it("carries an unpaid deposit deficit forward even when there are no new transactions", () => {
+  it("does not carry an unpaid deposit deficit forward when there are no new obligations", () => {
     const summary = runStoreFinancialEngine(payloadWithFirstDeposit(120000), catalog, "2026-11-29T23:59:59.999Z");
-    expect(summary.runningExpectedDeposit).toBe(20000);
-    expect(summary.hasNewDepositDue).toBe(true);
-    expect(summary.expectedDeposit).toBe(20000);
-    expect(summary.remainingDeposit).toBe(20000);
+    expect(summary.runningExpectedDeposit).toBe(0);
+    expect(summary.hasNewDepositDue).toBe(false);
+    expect(summary.expectedDeposit).toBe(140000);
+    expect(summary.remainingDeposit).toBe(0);
     expect(summary.depositDiscrepancy).toBe(-20000);
     expect(summary.lastDepositExpectedAmount).toBe(140000);
   });
 
-  it("carries unpaid prior deposits forward together with new obligations", () => {
+  it("keeps prior deposit deficit isolated and reflects current cycle omzetBersih only", () => {
     const base = payloadWithFirstDeposit(120000);
     const payload = {
       ...base,
       stockMovements: [
         ...base.stockMovements,
-        { id: "check-2", occurredAt: "2026-11-29T10:00:00.000Z", productId: "mie", type: "CHECK_ADJUSTMENT" as const, quantity: 2, unit: "pcs" },
+        { id: "check-2", occurredAt: "2026-11-29T10:00:00.000Z", productId: "mie", type: "CHECK_ADJUSTMENT" as const, quantity: 0, unit: "pcs" },
       ],
     };
     const summary = runStoreFinancialEngine(payload, catalog, "2026-11-30T00:00:00.000Z");
 
-    expect(summary.cumulativeExpectedDeposit).toBe(154000);
+    // Total 24 sold (168.000), sisa 0 -> omzetBersih 168.000; siklus baru 4 sold (28.000), sisa 0 -> 28.000 tanpa membawa defisit 20.000
+    expect(summary.cumulativeExpectedDeposit).toBe(168000);
     expect(summary.previousExpectedTotal).toBe(140000);
-    expect(summary.runningExpectedDeposit).toBe(34000);
-    expect(summary.expectedDeposit).toBe(34000);
-    expect(summary.remainingDeposit).toBe(34000);
-    expect(summary.depositDiscrepancy).toBe(-34000);
+    expect(summary.runningExpectedDeposit).toBe(28000);
+    expect(summary.expectedDeposit).toBe(28000);
+    expect(summary.remainingDeposit).toBe(28000);
+    expect(summary.depositDiscrepancy).toBe(-48000);
     expect(summary.lastDepositExpectedAmount).toBe(140000);
     expect(summary.hasNewDepositDue).toBe(true);
   });

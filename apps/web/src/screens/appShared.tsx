@@ -40,6 +40,13 @@ export interface UnifiedHistoryItem {
   detailFormula?: string;
   detailRows: Array<{ label: string; value: string; isNegative?: boolean; isHighlight?: boolean }>;
   detailNote?: string;
+  forensicFlag?: {
+    severity: 'CRITICAL' | 'WARNING' | 'INFO';
+    code: string;
+    title: string;
+    message: string;
+    quarantined?: boolean;
+  };
 }
 
 export interface ProductItem {

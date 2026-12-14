@@ -177,8 +177,10 @@ describe('FASE 1 Formula & Decision Lock — Business Invariants', () => {
     expect(summaryUnknown.netProfit).toBeNull();
     expect(summaryUnknown.depositCertainty).toBe('PASTI');
     expect(summaryUnknown.depositReviewReason).toBeNull();
-    expect(summaryUnknown.cumulativeExpectedDeposit).toBe(12000);
-    expect(summaryUnknown.remainingDeposit).toBe(12000);
+    // 12.000 terjual - 2.000 rusak - 6.000 sisa (3 pcs) = 4.000
+    expect(summaryUnknown.omzetBersih.min).toBe(4000);
+    expect(summaryUnknown.cumulativeExpectedDeposit).toBe(4000);
+    expect(summaryUnknown.remainingDeposit).toBe(4000);
     expect(summaryUnknown.cumulativeExpectedDeposit).toBe(summaryKnown.cumulativeExpectedDeposit);
 
     // Unchecked product still flags depositCertainty
@@ -358,14 +360,17 @@ describe('FASE 1 Formula & Decision Lock — Business Invariants', () => {
     expect(summary.grossSales).toEqual({ min: 35000, max: 35000 });
     expect(summary.discountTotal).toEqual({ min: 2000, max: 2000 });
     expect(summary.untungKotor).toEqual({ min: 33000, max: 33000 });
-    expect(summary.untungBersih).toEqual({ min: 34000, max: 34000 });
-    expect(summary.cumulativeExpectedDeposit).toBe(34000);
+    // omzetBersih = 35.000 + 6.000 - 5.000 - 2.000 - 7.000 (rusak) - 42.000 (sisa 12 pcs) = -15.000
+    expect(summary.omzetBersih).toEqual({ min: -15000, max: -15000 });
+    // saldoAkhirToko = omzetBersih (-15.000) - setoranMitra (20.000) = -35.000
+    expect(summary.untungBersih).toEqual({ min: -35000, max: -35000 });
+    expect(summary.cumulativeExpectedDeposit).toBe(0);
     expect(summary.totalDeposits).toBe(20000);
-    // Deficit carries forward!
-    expect(summary.runningExpectedDeposit).toBe(14000);
+    // Selisih tidak terbawa ke siklus berikutnya
+    expect(summary.runningExpectedDeposit).toBe(0);
     expect(summary.depositDiscrepancy).toBe(-14000);
     expect(summary.damageLossTotal).toBe(5000); // 2 pcs * 2500 cost
-    expect(summary.labaSetelahModalDanRusak?.min).toBe(34000 - 25000 - 5000);
+    expect(summary.labaSetelahModalDanRusak?.min).toBe(-15000 - 25000 - 5000);
     expect(getProductAverageUnitCost('mie', payload, catalog)).toBe(2500);
 
     const period = calculatePeriodSummary(payload, catalog, '2026-10-09T00:00:00.000Z', '2026-10-09T23:59:59.000Z');
@@ -601,10 +606,12 @@ describe('FASE 1 Formula & Decision Lock — Business Invariants', () => {
     expect(confirmedSummary.depositCertainty).toBe('PASTI');
     expect(confirmedSummary.grossSales).toEqual({ min: 40000, max: 40000 });
     expect(confirmedSummary.discountTotal).toEqual({ min: 3000, max: 3000 });
-    expect(confirmedSummary.untungBersih).toEqual({ min: 37000, max: 37000 });
-    expect(confirmedSummary.cumulativeExpectedDeposit).toBe(37000);
-    expect(confirmedSummary.depositSurplus).toBe(13000);
-    expect(confirmedSummary.netAfterOpsAndDamage).toBe(21000); // 37000 - 16000
+    // omzetBersih = 40.000 - 3.000 - 16.000 - 40.000 (sisa 10 pcs) = -19.000; saldoAkhirToko = -19.000 - 50.000 = -69.000
+    expect(confirmedSummary.omzetBersih).toEqual({ min: -19000, max: -19000 });
+    expect(confirmedSummary.untungBersih).toEqual({ min: -69000, max: -69000 });
+    expect(confirmedSummary.cumulativeExpectedDeposit).toBe(0);
+    expect(confirmedSummary.depositSurplus).toBe(50000);
+    expect(confirmedSummary.netAfterOpsAndDamage).toBe(0);
     expect(confirmedSummary.netProfit).toBeNull(); // optional modal unknown
   });
 });

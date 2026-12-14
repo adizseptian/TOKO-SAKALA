@@ -204,19 +204,12 @@ export function DepositCyclesView({
                   <strong className="cycle-flow-val is-positive">+Rp {fmt(cycle.otherIncomeTotal)}</strong>
                 </div>
               )}
-              {cycle.priorSurplusCredit > 0 && (
-                <div className="cycle-flow-row">
-                  <span className="cycle-flow-label">Kredit lebih setor sebelumnya</span>
-                  <strong className="cycle-flow-val is-positive">−Rp {fmt(cycle.priorSurplusCredit)}</strong>
-                </div>
-              )}
-
-              {cycle.priorShortageCarried > 0 && (
-                <div className="cycle-flow-row">
-                  <span className="cycle-flow-label">Kurang setor sebelumnya</span>
-                  <strong className="cycle-flow-val is-negative">+Rp {fmt(cycle.priorShortageCarried)}</strong>
-                </div>
-              )}
+              <div className="cycle-flow-row">
+                <span className="cycle-flow-label">Omzet bersih / Setoran seharusnya</span>
+                <strong className={`cycle-flow-val ${cycle.omzetBersih < 0 ? 'is-negative' : ''}`}>
+                  {cycle.omzetBersih < 0 ? `−Rp ${fmt(Math.abs(cycle.omzetBersih))}` : `Rp ${fmt(cycle.omzetBersih)}`}
+                </strong>
+              </div>
             </div>
 
             {/* Footer Hasil Setoran & Sisa Stok */}
@@ -227,6 +220,12 @@ export function DepositCyclesView({
                     <span>Sisa setoran perlu diserahkan</span>
                     <strong style={{ color: cycle.expectedDeposit > 0 ? 'var(--amber)' : 'var(--green)' }}>
                       Rp {fmt(cycle.expectedDeposit)}
+                    </strong>
+                  </div>
+                  <div className="cycle-result-row secondary">
+                    <span>Saldo akhir toko berjalan</span>
+                    <strong style={{ color: cycle.saldoAkhirToko < 0 ? 'var(--red)' : 'var(--green)' }}>
+                      {cycle.saldoAkhirToko < 0 ? `−Rp ${fmt(Math.abs(cycle.saldoAkhirToko))}` : `Rp ${fmt(cycle.saldoAkhirToko)}`}
                     </strong>
                   </div>
                   <div className="cycle-result-row secondary">
@@ -242,16 +241,18 @@ export function DepositCyclesView({
                       Rp {fmt(cycle.receivedAmount ?? 0)} / Rp {fmt(cycle.expectedDeposit)}
                     </strong>
                   </div>
-                  {(cycle.discrepancy ?? 0) > 0 && (
+                  <div className="cycle-result-row secondary">
+                    <span>Saldo akhir toko siklus</span>
+                    <strong style={{ color: cycle.saldoAkhirToko < 0 ? 'var(--red)' : 'var(--green)' }}>
+                      {cycle.saldoAkhirToko < 0 ? `−Rp ${fmt(Math.abs(cycle.saldoAkhirToko))}` : `Rp ${fmt(cycle.saldoAkhirToko)}`}
+                    </strong>
+                  </div>
+                  {(cycle.discrepancy ?? 0) !== 0 && (
                     <div className="cycle-result-row secondary">
-                      <span>Kelebihan setor (kredit siklus berikutnya)</span>
-                      <strong style={{ color: 'var(--blue)' }}>+Rp {fmt(cycle.discrepancy ?? 0)}</strong>
-                    </div>
-                  )}
-                  {cycle.damageLossRetail > 0 && cycle.surplusAboveNetAfterOpsAndDamage > 0 && (
-                    <div className="cycle-result-row secondary">
-                      <span>Selisih di atas (penjualan − biaya − rusak)</span>
-                      <strong style={{ color: 'var(--blue)' }}>+Rp {fmt(cycle.surplusAboveNetAfterOpsAndDamage)}</strong>
+                      <span>{(cycle.discrepancy ?? 0) > 0 ? 'Kelebihan setor (informasional siklus ini)' : 'Kurang setor (informasional siklus ini)'}</span>
+                      <strong style={{ color: (cycle.discrepancy ?? 0) > 0 ? 'var(--blue)' : 'var(--red)' }}>
+                        {(cycle.discrepancy ?? 0) > 0 ? `+Rp ${fmt(cycle.discrepancy ?? 0)}` : `−Rp ${fmt(Math.abs(cycle.discrepancy ?? 0))}`}
+                      </strong>
                     </div>
                   )}
                   <div className="cycle-result-row secondary">

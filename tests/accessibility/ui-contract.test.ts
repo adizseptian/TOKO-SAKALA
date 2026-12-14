@@ -59,7 +59,7 @@ describe("TOKO MODE shared interaction contract", () => {
     expect(appSource).toContain("home-priority-panel");
     expect(appSource).toContain("Saldo Akhir Toko");
     expect(appSource).toContain("Setoran Mitra");
-    expect(appSource).toContain("Sisa setor perlu diterima");
+    expect(appSource).toContain("Setoran Lebih");
     expect(cssSource).toContain(".home-priority-panel");
     expect(appSource).not.toContain("Guilloche Watermark");
     expect(appSource).not.toContain("Audit Siap");

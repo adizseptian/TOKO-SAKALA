@@ -350,9 +350,9 @@ export function SetoranScreen({
             <div className="tabular-nums" style={{ fontSize: '12px', color: 'var(--ink)', lineHeight: 1.45 }}>
               Periode <strong>{closedDepositNotice.periodLabel}</strong>:{' '}
               {closedDepositNotice.varianceStatus === 'SHORTAGE'
-                ? `kurang setor ${privacyHidden ? 'Rp ••••••' : `Rp ${new Intl.NumberFormat('id-ID').format(closedDepositNotice.varianceAmount)}`} tetap dicatat (tidak dihapus saat tutup periode).`
+                ? `kurang setor ${privacyHidden ? 'Rp ••••••' : `Rp ${new Intl.NumberFormat('id-ID').format(closedDepositNotice.varianceAmount)}`} (riwayat periode tertutup · tidak terbawa ke siklus baru).`
                 : closedDepositNotice.varianceStatus === 'SURPLUS'
-                ? `lebih setor ${privacyHidden ? 'Rp ••••••' : `+Rp ${new Intl.NumberFormat('id-ID').format(closedDepositNotice.varianceAmount)}`}.`
+                ? `lebih setor ${privacyHidden ? 'Rp ••••••' : `+Rp ${new Intl.NumberFormat('id-ID').format(closedDepositNotice.varianceAmount)}`} (riwayat periode tertutup · tidak memengaruhi siklus baru).`
                 : 'setoran lunas sesuai target.'}
             </div>
             {closedDepositNotice.varianceNote && (
@@ -410,21 +410,21 @@ export function SetoranScreen({
 
               setDetailModal({
                 title: 'Uang Siap Setoran',
-                formula: 'Kewajiban setoran kumulatif − nilai seharusnya pada setoran sebelumnya',
+                formula: 'Omzet bersih = Barang terjual + Pemasukan − Biaya − Diskon − Rusak − Sisa',
                 rows: [
-                  { label: 'Penjualan sebelum diskon', value: `+Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.grossSales.min)}` },
-                  { label: 'Potongan diskon (batas atas)', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.discountTotal.max)}`, isNegative: true },
-                  { label: 'Omzet bersih (setelah diskon)', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.untungKotor.min)}` },
-                  { label: 'Pemasukan lain', value: `+Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.otherIncomeTotal)}` },
-                  { label: 'Pengeluaran dari laci', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.expensesLaci)}`, isNegative: true },
-                  { label: 'Kewajiban setoran kumulatif', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.cumulativeExpectedDeposit)}` },
-                  { label: 'Uang siap setoran sebelumnya', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.previousExpectedTotal)}`, isNegative: true },
-                  { label: 'Kewajiban baru periode berjalan', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.runningExpectedDeposit)}` },
+                  { label: 'Barang terjual', value: `+Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.grossSales.min)}` },
+                  { label: 'Pemasukan tambahan', value: `+Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.otherIncomeTotal)}` },
+                  { label: 'Biaya operasional', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.expensesOperational)}`, isNegative: storeSummary.expensesOperational > 0 },
+                  { label: 'Diskon manual (masuk biaya)', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.discountTotal.max)}`, isNegative: storeSummary.discountTotal.max > 0 },
+                  { label: 'Barang rusak', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.damageLossRetailTotal)}`, isNegative: storeSummary.damageLossRetailTotal > 0 },
+                  { label: 'Sisa barang', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.sisaBarangRetail)}`, isNegative: storeSummary.sisaBarangRetail > 0 },
+                  { label: 'Omzet bersih (periode aktif)', value: `${storeSummary.omzetBersih.min < 0 ? '−' : ''}Rp ${new Intl.NumberFormat('id-ID').format(Math.abs(storeSummary.omzetBersih.min))}`, isHighlight: true },
+                  { label: 'Saldo akhir toko (omzet − setoran)', value: `${storeSummary.saldoAkhirToko < 0 ? '−' : ''}Rp ${new Intl.NumberFormat('id-ID').format(Math.abs(storeSummary.saldoAkhirToko))}`, isNegative: storeSummary.saldoAkhirToko < 0 },
                   ...(storeSummary.hasNewDepositDue || storeSummary.previousExpectedTotal === 0
                     ? [{ label: 'Uang siap setoran saat ini', value: `Rp ${new Intl.NumberFormat('id-ID').format(expectedAmount)}`, isHighlight: true }]
                     : [{ label: 'Acuan setoran terakhir (tidak ada kewajiban baru)', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.lastDepositExpectedAmount)}`, isHighlight: true }]),
                 ],
-                note: 'Setoran berjalan dihitung dari kewajiban kumulatif dikurangi nilai seharusnya pada setoran sebelumnya.',
+                note: 'Selisih setoran siklus sebelumnya maupun periode berstatus Tutup Periode tidak memengaruhi kewajiban setoran periode berikutnya.',
                 showItemsLink: breakdown.length > 0,
                 itemsBreakdown: breakdown,
               });
@@ -469,16 +469,6 @@ export function SetoranScreen({
               })()}
             </strong>
           </div>
-
-          {(activeDepositCycle?.priorSurplusCredit ?? 0) > 0 && (
-            <div className="setoran-cycle-credit-banner" role="note">
-              Siklus sebelumnya mencatat kelebihan setoran{' '}
-              <strong className="tabular-nums">
-                +Rp {new Intl.NumberFormat('id-ID').format(activeDepositCycle?.priorSurplusCredit ?? 0)}
-              </strong>{' '}
-              yang otomatis memotong target setoran siklus ini.
-            </div>
-          )}
 
           {hasLaciDeficit && (
             <div className="setoran-deficit-note" role="note">
@@ -684,7 +674,7 @@ export function SetoranScreen({
                   </div>
                 </div>
                 <p className="setoran-surplus-note">
-                  Kelebihan atas target dicatat sebagai kredit setoran untuk siklus berikutnya (misalnya penjualan hari sebelumnya sudah masuk laci sebelum cek stok hari ini).
+                  Kelebihan setoran bersifat informasional untuk siklus ini dan tidak mengurangi kewajiban setoran siklus berikutnya.
                 </p>
                 {needsSalesCheckBeforeDeposit && (
                   <button
@@ -774,11 +764,14 @@ export function SetoranScreen({
                     title: `Rincian Setoran #${depositNum}`,
                     formula: 'Selisih = Diterima − Seharusnya',
                     rows: [
-                      { label: 'Setoran seharusnya', value: `Rp ${new Intl.NumberFormat('id-ID').format(authExpected)}` },
-                      { label: 'Uang fisik diterima', value: `Rp ${new Intl.NumberFormat('id-ID').format(dep.receivedAmount)}`, isHighlight: true },
-                      { label: 'Selisih penyerahan', value: `${authDiscrepancy > 0 ? '+' : ''}Rp ${new Intl.NumberFormat('id-ID').format(authDiscrepancy)}`, isNegative: authDiscrepancy < 0 },
+                      { label: 'Omzet bersih / Setoran seharusnya', value: `Rp ${new Intl.NumberFormat('id-ID').format(authExpected)}` },
+                      { label: 'Uang fisik diterima (Setoran mitra)', value: `Rp ${new Intl.NumberFormat('id-ID').format(dep.receivedAmount)}`, isHighlight: true },
+                      { label: 'Selisih penyerahan (informasional)', value: `${authDiscrepancy > 0 ? '+' : ''}Rp ${new Intl.NumberFormat('id-ID').format(authDiscrepancy)}`, isNegative: authDiscrepancy < 0 },
+                      ...(matchedCycle
+                        ? [{ label: 'Saldo akhir toko siklus', value: `Rp ${new Intl.NumberFormat('id-ID').format(matchedCycle.saldoAkhirToko)}`, isNegative: matchedCycle.saldoAkhirToko < 0 }]
+                        : []),
                     ],
-                    note: dep.notes || 'Penyerahan uang tunai dari mitra ke pemilik toko.',
+                    note: dep.notes || 'Penyerahan uang tunai dari mitra ke pemilik toko (selisih tidak memengaruhi periode berikutnya).',
                     correctionTarget: {
                       type: 'DEPOSIT',
                       targetId: dep.id,

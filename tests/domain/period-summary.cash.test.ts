@@ -34,11 +34,13 @@ describe("cash-only period reconciliation", () => {
     expect(summary.discountTotal.max).toBe(5000);
     expect(summary.untungKotor.min).toBe(135000);
     expect(summary.otherIncomeTotal).toBe(3000);
-    expect(summary.expensesTotal).toBe(7000);
+    // expensesOperational (7.000) + manualDiscountTotal (5.000) = 12.000
+    expect(summary.expensesTotal).toBe(12000);
     expect(summary.expensesLaciTotal).toBe(5000);
-    expect(summary.expectedDeposit).toBe(133000);
+    // omzetBersih = 140.000 + 3.000 - 7.000 - 5.000 - 0 - 28.000 (sisa 4 pcs) = 103.000
+    expect(summary.expectedDeposit).toBe(103000);
     expect(summary.depositsTotal).toBe(10000);
-    expect(summary.depositDiscrepancy).toBe(-123000);
+    expect(summary.depositDiscrepancy).toBe(-93000);
     expect(summary.soldUnits).toBe(20);
     expect(summary.cashInHandPure).toBe(10000);
   });
@@ -99,10 +101,10 @@ describe("cash-only period reconciliation", () => {
     expect(weekSummary.cashInHandPure).toBe(880000);
     expect(weekSummary.purchasesTotal).toBe(637600);
 
-    // Store engine separates pure mitraCashInHand (880.000) and depositSurplus (79.000) from purchase modal
+    // Store engine separates pure mitraCashInHand (880.000) and depositSurplus (880.000 - 640.800 = 239.200)
     const engine = runStoreFinancialEngine(payload, catalog, "2026-12-12T23:59:59.999Z");
     expect(engine.mitraCashInHand).toBe(880000);
-    expect(engine.depositSurplus).toBe(79000);
+    expect(engine.depositSurplus).toBe(239200);
     expect(engine.cashInHand).toBe(242400); // Legacy field preserved for backwards compatibility
   });
 });

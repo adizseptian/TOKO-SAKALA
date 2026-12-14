@@ -49,11 +49,12 @@ describe("setoran breakdown after prior deposits", () => {
 
     const summary = runStoreFinancialEngine(payload, catalog, "2026-11-30T00:00:00.000Z");
 
-    expect(summary.cumulativeExpectedDeposit).toBe(154000);
+    // 22 sold (154.000) - sisa 2 pcs (14.000) = 140.000; siklus 2: 2 sold (14.000) - sisa 2 pcs (14.000) = 0
+    expect(summary.cumulativeExpectedDeposit).toBe(140000);
     expect(summary.previousExpectedTotal).toBe(140000);
-    expect(summary.runningExpectedDeposit).toBe(14000);
-    expect(summary.expectedDeposit).toBe(14000);
+    expect(summary.runningExpectedDeposit).toBe(0);
+    expect(summary.expectedDeposit).toBe(140000);
     expect(summary.lastDepositExpectedAmount).toBe(140000);
-    expect(summary.hasNewDepositDue).toBe(true);
+    expect(summary.hasNewDepositDue).toBe(false);
   });
 });

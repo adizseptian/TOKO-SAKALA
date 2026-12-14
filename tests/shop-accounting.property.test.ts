@@ -275,7 +275,7 @@ describe('TOKO-SAKALA Accounting Property-Based Invariants', () => {
     );
   });
 
-  it('property 5: LOSS_DAMAGE reduces physical stock & post-damage profit without reducing expectedDeposit, and deposit deficits carry forward', () => {
+  it('property 5: LOSS_DAMAGE reduces physical stock & post-damage profit without reducing expectedDeposit, and deposit deficits do not carry forward', () => {
     fc.assert(
       fc.property(
         fc.integer({ min: 1, max: 10 }),
@@ -291,7 +291,6 @@ describe('TOKO-SAKALA Accounting Property-Based Invariants', () => {
 
           const totalRevenue = soldUnits * product.sellingPricePerUnit;
           const partialReceived = Math.max(0, totalRevenue - 2000);
-          const expectedDeficit = totalRevenue - partialReceived;
 
           const basePayload: TokoSakalaPayload = {
             ...createDefaultPayload(),
@@ -353,7 +352,7 @@ describe('TOKO-SAKALA Accounting Property-Based Invariants', () => {
           );
           expect(afterDamage.grossSales).toEqual(beforeDamage.grossSales);
           expect(afterDamage.cumulativeExpectedDeposit).toBe(beforeDamage.cumulativeExpectedDeposit);
-          expect(afterDamage.runningExpectedDeposit).toBe(expectedDeficit);
+          expect(afterDamage.runningExpectedDeposit).toBe(0);
           expect(afterDamage.damageLossTotal).toBe(damagedUnits * unitCost);
           expect(afterDamage.labaSetelahModalDanRusak?.min).toBe(
             (beforeDamage.labaSetelahModal?.min ?? 0) - damagedUnits * unitCost

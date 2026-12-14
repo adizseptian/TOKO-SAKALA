@@ -238,32 +238,21 @@ export function SetoranCausalPanel({
           </strong>
         </div>
 
-        {(activeCycle?.priorSurplusCredit ?? 0) > 0 && (
+        {(activeCycle?.discountTotal.max ?? 0) > 0 && (
           <div className="setoran-ledger-row is-info">
             <div className="setoran-ledger-meta">
-              <span>Kredit lebih setor siklus sebelumnya</span>
+              <span>Diskon manual (masuk pengeluaran)</span>
             </div>
-            <strong className="tabular-nums is-positive">
-              <MoneyDisplay amount={-(activeCycle?.priorSurplusCredit ?? 0)} size="sm" />
-            </strong>
-          </div>
-        )}
-
-        {(activeCycle?.priorShortageCarried ?? 0) > 0 && (
-          <div className="setoran-ledger-row is-info">
-            <div className="setoran-ledger-meta">
-              <span>Kurang setor dibawa dari sebelumnya</span>
-            </div>
-            <strong className="tabular-nums is-negative">
-              <MoneyDisplay amount={activeCycle?.priorShortageCarried ?? 0} size="sm" showPlus />
-            </strong>
+            <span className="tabular-nums is-negative">
+              −Rp {fmt(activeCycle?.discountTotal.max ?? 0)}
+            </span>
           </div>
         )}
 
         {(activeCycle?.damageUnits ?? 0) > 0 && (
           <div className="setoran-ledger-row is-info">
             <div className="setoran-ledger-meta">
-              <span>Barang rusak ({activeCycle?.damageUnits ?? 0} pcs · info harga jual)</span>
+              <span>Barang rusak ({activeCycle?.damageUnits ?? 0} pcs)</span>
             </div>
             <span className="tabular-nums is-negative">
               −Rp {fmt(activeCycle?.damageLossRetail ?? 0)}
@@ -271,14 +260,36 @@ export function SetoranCausalPanel({
           </div>
         )}
 
+        {(activeCycle?.endingRetailValue ?? 0) > 0 && (
+          <div className="setoran-ledger-row is-info">
+            <div className="setoran-ledger-meta">
+              <span>Sisa barang ({activeCycle?.endingUnits ?? 0} pcs)</span>
+            </div>
+            <span className="tabular-nums is-negative">
+              −Rp {fmt(activeCycle?.endingRetailValue ?? 0)}
+            </span>
+          </div>
+        )}
+
         {(activeCycle?.expensesOther ?? 0) > 0 && (
           <div className="setoran-ledger-row is-info">
             <div className="setoran-ledger-meta">
-              <span>Biaya pribadi ({cycleOtherExpenses.length} · tidak potong laci)</span>
+              <span>Biaya luar laci ({cycleOtherExpenses.length})</span>
             </div>
-            <span className="tabular-nums">
-              <MoneyDisplay amount={activeCycle?.expensesOther ?? 0} size="sm" />
+            <span className="tabular-nums is-negative">
+              −Rp {fmt(activeCycle?.expensesOther ?? 0)}
             </span>
+          </div>
+        )}
+
+        {activeCycle && (
+          <div className="setoran-ledger-row">
+            <div className="setoran-ledger-meta">
+              <span>Omzet bersih / Saldo akhir toko</span>
+            </div>
+            <strong className={`tabular-nums ${activeCycle.saldoAkhirToko < 0 ? 'is-negative' : 'is-positive'}`}>
+              {activeCycle.saldoAkhirToko < 0 ? `−Rp ${fmt(Math.abs(activeCycle.saldoAkhirToko))}` : `Rp ${fmt(activeCycle.saldoAkhirToko)}`}
+            </strong>
           </div>
         )}
       </div>

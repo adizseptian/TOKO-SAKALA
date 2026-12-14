@@ -1,4 +1,14 @@
-import { runStoreFinancialEngine, type CatalogProduct, type StoreFinancialSummary } from '@/engine/v1/engineBridge';
+import { sanitizePayloadForCalculation } from '@/domain/forensic-audit';
+import type { EngineOutput, InitialProductPool } from '@/engine/contract';
+import { calculate } from '@/engine/v1/calculate';
+import {
+  buildEngineInputFromPayload,
+  computeDiscountInWindow,
+  extractInitialPoolsFromEngine,
+  runStoreFinancialEngine,
+  type CatalogProduct,
+  type StoreFinancialSummary,
+} from '@/engine/v1/engineBridge';
 import type { TokoSakalaPayload } from '@/storage/types';
 
 export interface CycleStockItem {
@@ -79,10 +89,13 @@ export interface DepositCycleSummary {
   damageLossRetail: number;
   expensesLaci: number;
   expensesOther: number;
+  expensesOperational: number;
   expensesTotal: number;
   otherIncomeTotal: number;
   priorSurplusCredit: number;
   priorShortageCarried: number;
+  omzetBersih: number;
+  saldoAkhirToko: number;
   netAfterOpsAndDamage: number;
   surplusAboveNetAfterOpsAndDamage: number;
   surplusAmount: number;
@@ -100,19 +113,19 @@ export interface DepositCycleSummary {
   damagesList: CycleDamageItem[];
 }
 
-function collectStockItems(
-  summary: StoreFinancialSummary | null,
+function collectStockItemsFromEngine(
+  output: EngineOutput | null,
   catalogById: Map<string, CatalogProduct>
 ): CycleStockItem[] {
-  if (!summary) return [];
+  if (!output) return [];
   const items: CycleStockItem[] = [];
-  for (const [productId, stock] of summary.stockByProduct.entries()) {
+  for (const stock of output.products) {
     if (stock.availableUnits <= 0) continue;
-    const prod = catalogById.get(productId);
+    const prod = catalogById.get(stock.productId);
     const sellingPricePerUnit = prod?.sellingPricePerUnit ?? 0;
     items.push({
-      productId,
-      productName: prod?.name ?? productId,
+      productId: stock.productId,
+      productName: prod?.name ?? stock.productId,
       icon: prod?.icon ?? '📦',
       units: stock.availableUnits,
       sellingPricePerUnit,
@@ -139,27 +152,30 @@ function findLatestTimestampMs(payload: TokoSakalaPayload): number {
 
 /**
  * Mengelompokkan ledger TOKO SAKALA menjadi daftar Siklus Setoran berurutan
- * (Siklus Setoran #1, #2, ..., hingga Siklus Berjalan yang menunggu setoran).
+ * dengan isolasi penuh antar-setoran maupun Tutup Periode (hanya stok fisik tersisa yang terbawa).
  */
 export function buildDepositCycles(
   payload: TokoSakalaPayload,
   catalog: CatalogProduct[],
   asOfTime?: string
 ): DepositCycleSummary[] {
+  const { sanitized } = sanitizePayloadForCalculation(payload, catalog);
   const catalogById = new Map(catalog.map((p) => [p.id, p]));
-  const sortedDeposits = [...(payload.deposits || [])].sort(
+  const asOfLimitMs = asOfTime ? Date.parse(asOfTime) : Infinity;
+
+  const sortedDeposits = [...(sanitized.deposits || [])]
+    .filter((d) => Date.parse(d.occurredAt) <= asOfLimitMs)
+    .sort((a, b) => Date.parse(a.occurredAt) - Date.parse(b.occurredAt));
+  const sortedPurchases = [...(sanitized.purchaseRecords || [])].sort(
     (a, b) => Date.parse(a.occurredAt) - Date.parse(b.occurredAt)
   );
-  const sortedPurchases = [...(payload.purchaseRecords || [])].sort(
+  const sortedMovements = [...(sanitized.stockMovements || [])].sort(
     (a, b) => Date.parse(a.occurredAt) - Date.parse(b.occurredAt)
   );
-  const sortedMovements = [...(payload.stockMovements || [])].sort(
+  const sortedExpenses = [...(sanitized.expenses || [])].sort(
     (a, b) => Date.parse(a.occurredAt) - Date.parse(b.occurredAt)
   );
-  const sortedExpenses = [...(payload.expenses || [])].sort(
-    (a, b) => Date.parse(a.occurredAt) - Date.parse(b.occurredAt)
-  );
-  const sortedIncomes = [...(payload.otherIncomes || [])].sort(
+  const sortedIncomes = [...(sanitized.otherIncomes || [])].sort(
     (a, b) => Date.parse(a.occurredAt) - Date.parse(b.occurredAt)
   );
 
@@ -186,17 +202,17 @@ export function buildDepositCycles(
     }
   }
 
-  const latestPayloadMs = findLatestTimestampMs(payload);
+  const latestPayloadMs = findLatestTimestampMs(sanitized);
   const finalAsOfIso = asOfTime || new Date(Math.max(latestPayloadMs + 1000, 1)).toISOString();
 
   const seenProductsBeforeCycle = new Set<string>();
   const cycles: DepositCycleSummary[] = [];
 
   const totalWindows = sortedDeposits.length + 1;
-  let prevSnap: StoreFinancialSummary | null = null;
+  let prevEngine: EngineOutput | null = null;
+  let prevInitialPools: InitialProductPool[] | undefined;
   let prevEndMs = -Infinity;
   let prevEndIso: string | null = null;
-  let runningPriorBalance = 0; // > 0 = kurang setor dibawa; < 0 = lebih setor (kredit) dibawa
 
   for (let idx = 0; idx < totalWindows; idx++) {
     const isCurrent = idx === sortedDeposits.length;
@@ -205,17 +221,34 @@ export function buildDepositCycles(
     const endMs = Date.parse(endIso);
     const cycleNumber = idx + 1;
 
-    const endSnap = runStoreFinancialEngine(payload, catalog, endIso);
-
     const inWindow = (iso: string): boolean => {
       const ms = Date.parse(iso);
-      return ms > prevEndMs && ms <= endMs;
+      return Number.isFinite(ms) && ms > prevEndMs && ms <= endMs;
     };
 
     const windowPurchasesRaw = sortedPurchases.filter((p) => inWindow(p.occurredAt));
     const windowMovementsRaw = sortedMovements.filter((m) => inWindow(m.occurredAt));
     const windowExpensesRaw = sortedExpenses.filter((e) => inWindow(e.occurredAt));
     const windowIncomesRaw = sortedIncomes.filter((i) => inWindow(i.occurredAt));
+
+    const windowPayload: TokoSakalaPayload = {
+      ...sanitized,
+      purchaseRecords: windowPurchasesRaw,
+      stockMovements: windowMovementsRaw,
+      salesRecords: (sanitized.salesRecords || []).filter((s) => inWindow(s.occurredAt)),
+      expenses: windowExpensesRaw,
+      otherIncomes: windowIncomesRaw,
+      deposits: deposit ? [deposit] : [],
+      ownerWithdrawals: (sanitized.ownerWithdrawals || []).filter((w) => inWindow(w.occurredAt)),
+    };
+
+    const cycleEngine = calculate(
+      buildEngineInputFromPayload(windowPayload, catalog, endIso, {
+        initialPools: prevInitialPools,
+        skipSanitize: true,
+      })
+    );
+    const discRes = computeDiscountInWindow(sanitized, catalog, prevEndMs, endMs);
 
     const newProductIdsInCycle = new Set<string>();
     const refillProductIdsInCycle = new Set<string>();
@@ -268,7 +301,6 @@ export function buildDepositCycles(
     let openingStockCheckedUnits = 0;
     let openingStockCheckedRetailValue = 0;
     let stockChecksCount = 0;
-    let damageUnits = 0;
     const damagesList: CycleDamageItem[] = [];
 
     for (const mov of windowMovementsRaw) {
@@ -282,7 +314,6 @@ export function buildDepositCycles(
         }
       } else if (mov.type === 'LOSS_DAMAGE') {
         const unitSell = prod?.sellingPricePerUnit ?? 0;
-        damageUnits += mov.quantity;
         damagesList.push({
           id: mov.id,
           productId: mov.productId,
@@ -311,13 +342,13 @@ export function buildDepositCycles(
       occurredAt: i.occurredAt,
     }));
 
-    const carryOverItems = collectStockItems(prevSnap, catalogById);
-    const endingStockItems = collectStockItems(endSnap, catalogById);
+    const carryOverItems = collectStockItemsFromEngine(prevEngine, catalogById);
+    const endingStockItems = collectStockItemsFromEngine(cycleEngine, catalogById);
 
-    const openingUnits = prevSnap ? prevSnap.totalAvailableUnits : 0;
-    const openingRetailValue = prevSnap ? prevSnap.totalRetailInventoryValue : 0;
-    const endingUnits = endSnap.totalAvailableUnits;
-    const endingRetailValue = endSnap.totalRetailInventoryValue;
+    const openingUnits = carryOverItems.reduce((sum, it) => sum + it.units, 0);
+    const openingRetailValue = carryOverItems.reduce((sum, it) => sum + it.retailValue, 0);
+    const endingUnits = endingStockItems.reduce((sum, it) => sum + it.units, 0);
+    const endingRetailValue = endingStockItems.reduce((sum, it) => sum + it.retailValue, 0);
 
     const totalPurchaseCost = purchases.reduce((sum, p) => sum + p.totalCost, 0);
     const totalPurchaseUnits = purchases.reduce((sum, p) => sum + p.totalUnits, 0);
@@ -325,37 +356,48 @@ export function buildDepositCycles(
     const totalCycleRetailPotential =
       openingRetailValue + totalPurchaseRetailValue + openingStockCheckedRetailValue;
 
-    const soldUnits =
-      endSnap.engineOutput.totals.unitsSold - (prevSnap ? prevSnap.engineOutput.totals.unitsSold : 0);
-    const grossSales = Math.max(0, endSnap.grossSales.min - (prevSnap ? prevSnap.grossSales.min : 0));
-    const discountMin = Math.max(0, endSnap.discountTotal.min - (prevSnap ? prevSnap.discountTotal.min : 0));
-    const discountMax = Math.max(0, endSnap.discountTotal.max - (prevSnap ? prevSnap.discountTotal.max : 0));
-    const damageLossKnown = Math.max(0, endSnap.damageLossTotal - (prevSnap ? prevSnap.damageLossTotal : 0));
-    const damageLossRetail = Math.max(
-      0,
-      endSnap.damageLossRetailTotal - (prevSnap ? prevSnap.damageLossRetailTotal : 0)
-    );
-    const expensesTotal = Math.max(0, endSnap.expensesTotal - (prevSnap ? prevSnap.expensesTotal : 0));
-    const expensesLaci = Math.max(0, endSnap.expensesLaci - (prevSnap ? prevSnap.expensesLaci : 0));
-    const expensesOther = Math.max(0, expensesTotal - expensesLaci);
-    const otherIncomeTotal = Math.max(
-      0,
-      endSnap.otherIncomeTotal - (prevSnap ? prevSnap.otherIncomeTotal : 0)
-    );
+    const soldUnits = cycleEngine.totals.unitsSold;
+    const grossSales = cycleEngine.totals.salesRevenue.min;
+    const discountMin = discRes.min;
+    const discountMax = discRes.max;
+    const damageUnits = cycleEngine.totals.damageUnits;
+    const damageLossKnown = cycleEngine.totals.damageLossKnown;
+    const damageLossRetail = cycleEngine.totals.damageLossRetail;
 
-    const cycleNetSales = Math.max(0, grossSales - discountMax);
-    const cycleNetCashDelta = cycleNetSales + otherIncomeTotal - expensesLaci;
-    const priorShortageCarried = Math.max(0, runningPriorBalance);
-    const priorSurplusCredit = Math.max(0, -runningPriorBalance);
-    const cycleExpectedDeposit = Math.max(0, runningPriorBalance + cycleNetCashDelta);
-    const netAfterOpsAndDamage = Math.max(0, runningPriorBalance + cycleNetCashDelta - damageLossRetail);
+    const expensesOperational = cycleEngine.totals.expenses;
+    const expensesLaci = windowExpensesRaw
+      .filter((e) => e.sourceMoney === 'LACI' || String(e.sourceMoney) === 'STORE')
+      .reduce((sum, e) => sum + e.amount, 0);
+    const expensesOther = Math.max(0, expensesOperational - expensesLaci);
+    // Aturan 2: Gabungkan diskon manual ke total biaya operasional / pengeluaran
+    const expensesTotal = expensesOperational + discountMin;
+    const otherIncomeTotal = cycleEngine.totals.otherIncome;
 
-    const expectedDeposit = cycleExpectedDeposit;
+    // Aturan 4 & 5: Selisih lebih/kurang setoran tidak memengaruhi siklus berikutnya
+    const priorShortageCarried = 0;
+    const priorSurplusCredit = 0;
+
+    // Aturan 1: omzetBersih = barangTerjual + pemasukan - biayaOperasional - diskonManual - barangRusak - sisaBarang
+    const omzetBersih =
+      grossSales +
+      otherIncomeTotal -
+      expensesOperational -
+      discountMax -
+      damageLossRetail -
+      endingRetailValue;
+
+    const expectedDeposit = Math.max(0, omzetBersih);
+    const netAfterOpsAndDamage = expectedDeposit;
     const receivedAmount = deposit ? deposit.receivedAmount : null;
+
+    // Aturan 3: saldoAkhirToko = omzetBersih - setoranMitra (signed, bisa surplus atau minus)
+    const saldoAkhirToko = omzetBersih - (receivedAmount ?? 0);
+
     const discrepancy = deposit && receivedAmount !== null ? receivedAmount - expectedDeposit : null;
     const surplusAmount = discrepancy !== null && discrepancy > 0 ? discrepancy : 0;
     const surplusAboveNetAfterOpsAndDamage =
       receivedAmount !== null ? Math.max(0, receivedAmount - netAfterOpsAndDamage) : 0;
+
     const depositStatus: DepositCycleSummary['depositStatus'] = !deposit
       ? 'BERJALAN'
       : discrepancy === 0
@@ -364,8 +406,6 @@ export function buildDepositCycles(
           ? 'KURANG'
           : 'LEBIH';
 
-    runningPriorBalance = runningPriorBalance + cycleNetCashDelta - (receivedAmount ?? 0);
-
     const hasActivity = Boolean(
       deposit ||
       openingUnits > 0 ||
@@ -373,8 +413,7 @@ export function buildDepositCycles(
       windowMovementsRaw.length > 0 ||
       expensesList.length > 0 ||
       otherIncomesList.length > 0 ||
-      expectedDeposit > 0 ||
-      priorSurplusCredit > 0
+      expectedDeposit > 0
     );
 
     cycles.push({
@@ -404,10 +443,13 @@ export function buildDepositCycles(
       damageLossRetail,
       expensesLaci,
       expensesOther,
+      expensesOperational,
       expensesTotal,
       otherIncomeTotal,
       priorSurplusCredit,
       priorShortageCarried,
+      omzetBersih,
+      saldoAkhirToko,
       netAfterOpsAndDamage,
       surplusAboveNetAfterOpsAndDamage,
       surplusAmount,
@@ -425,11 +467,11 @@ export function buildDepositCycles(
       damagesList,
     });
 
-    // Mark all products touched in this cycle as seen for subsequent cycles
     for (const p of windowPurchasesRaw) seenProductsBeforeCycle.add(p.productId);
     for (const m of windowMovementsRaw) seenProductsBeforeCycle.add(m.productId);
 
-    prevSnap = endSnap;
+    prevEngine = cycleEngine;
+    prevInitialPools = extractInitialPoolsFromEngine(cycleEngine);
     prevEndMs = endMs;
     prevEndIso = deposit ? deposit.occurredAt : endIso;
   }
@@ -443,6 +485,11 @@ export interface CanonicalDepositReceiptData {
   grossSalesAfterDiscount: number;
   otherIncomeTotal: number;
   expensesLaci: number;
+  expensesOperational?: number;
+  discountManual?: number;
+  sisaBarangRetail?: number;
+  omzetBersih?: number;
+  saldoAkhirToko?: number;
   damageUnits: number;
   damageLossRetail: number;
   priorShortageCarried: number;
@@ -470,10 +517,15 @@ export function buildReceiptDataForDepositCycle(
     grossSalesAfterDiscount,
     otherIncomeTotal: cycle.otherIncomeTotal,
     expensesLaci: cycle.expensesLaci,
+    expensesOperational: cycle.expensesOperational,
+    discountManual: cycle.discountTotal.max,
+    sisaBarangRetail: cycle.endingRetailValue,
+    omzetBersih: cycle.omzetBersih,
+    saldoAkhirToko: cycle.saldoAkhirToko,
     damageUnits: cycle.damageUnits,
     damageLossRetail: cycle.damageLossRetail,
-    priorShortageCarried: cycle.priorShortageCarried,
-    priorSurplusCredit: cycle.priorSurplusCredit,
+    priorShortageCarried: 0,
+    priorSurplusCredit: 0,
     expectedAmount,
     receivedAmount,
     discrepancy: receivedAmount - expectedAmount,
@@ -506,6 +558,11 @@ export function getDepositReadinessStatus(
   );
   const lastDeposit = sortedDeposits.length > 0 ? sortedDeposits[sortedDeposits.length - 1] : null;
   const lastDepositMs = lastDeposit ? Date.parse(lastDeposit.occurredAt) : -Infinity;
+  const latestClosedEndMs = (payload.closedPeriods || []).reduce((max, cp) => {
+    const t = Date.parse(cp.periodEnd);
+    return Number.isFinite(t) && t > max ? t : max;
+  }, -Infinity);
+  const boundaryMs = Math.max(lastDepositMs, latestClosedEndMs);
 
   const latestPurchaseByProduct = new Map<string, number>();
   for (const p of payload.purchaseRecords || []) {
@@ -534,17 +591,17 @@ export function getDepositReadinessStatus(
 
     const hasRelevantCycleStock =
       availableUnits > 0 ||
-      latestPurchaseMs > lastDepositMs ||
-      latestCheckMs > lastDepositMs;
+      latestPurchaseMs > boundaryMs ||
+      latestCheckMs > boundaryMs;
 
     if (!hasRelevantCycleStock) continue;
 
     stockedProductsCount += 1;
 
-    const checkedAfterDeposit = latestCheckMs > lastDepositMs;
+    const checkedAfterBoundary = latestCheckMs > boundaryMs;
     const checkedAfterLatestPurchase = latestPurchaseMs === -Infinity || latestCheckMs >= latestPurchaseMs;
 
-    if (checkedAfterDeposit && checkedAfterLatestPurchase) {
+    if (checkedAfterBoundary && checkedAfterLatestPurchase) {
       checkedProductsCount += 1;
     } else {
       uncheckedProductNames.push(prod.name);

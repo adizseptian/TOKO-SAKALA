@@ -48,8 +48,10 @@ describe('UJI OTOMATIS DATA CONTOH 1 MINGGU PENUH (26 OKT – 1 NOV 2026)', () =
     expect(summaryP1.totalDeposits).toBe(1660500);
     // Selisih = 0
     expect(summaryP1.depositDiscrepancy).toBe(0);
-    // Untung Bersih = Untung kotor - Pengeluaran toko + Pemasukan lain = 1.649.500 - 37.000 + 48.000 = 1.660.500
-    expect(summaryP1.untungBersih?.min).toBe(1660500);
+    // Omzet bersih = 1.649.500 + 48.000 - 37.000 - 2.957.500 (sisa) = -1.297.000
+    expect(summaryP1.omzetBersih.min).toBe(-1297000);
+    // Saldo Akhir Toko = Omzet Bersih (-1.297.000) - Setoran (1.660.500) = -2.957.500
+    expect(summaryP1.untungBersih?.min).toBe(-2957500);
 
     // Detail per barang di Periode 1:
     // Mie Sukses terjual 38 pcs = 266.000
@@ -73,8 +75,10 @@ describe('UJI OTOMATIS DATA CONTOH 1 MINGGU PENUH (26 OKT – 1 NOV 2026)', () =
     expect(summaryP2Range.discountTotal.max).toBe(18000);
     expect(summaryP2Range.untungKotor.min).toBe(2037100);
     expect(summaryP2Range.otherIncomeTotal).toBe(64000); // 16.000 + 18.000 + 30.000
-    expect(summaryP2Range.expensesTotal).toBe(41000); // 8.000 + 15.000 + 6.000 + 12.000
-    expect(summaryP2Range.untungBersih.min).toBe(2060100); // 2.037.100 - 41.000 + 64.000
+    expect(summaryP2Range.expensesOperational).toBe(41000); // 8.000 + 15.000 + 6.000 + 12.000
+    expect(summaryP2Range.expensesTotal).toBe(59000); // 41.000 + 18.000 diskon manual
+    expect(summaryP2Range.omzetBersih.min).toBe(-1118300);
+    expect(summaryP2Range.untungBersih.min).toBe(-3185400); // -1.118.300 - 2.067.100
     expect(summaryP2Range.depositsTotal).toBe(2067100);
 
     // Evaluasi engine lengkap saat Sabtu 31 Okt 17:30
@@ -100,10 +104,8 @@ describe('UJI OTOMATIS DATA CONTOH 1 MINGGU PENUH (26 OKT – 1 NOV 2026)', () =
     // Engine evaluasi pada Minggu 1 Nov 2026 23:59
     const summaryAll = runStoreFinancialEngine(samplePayload, SAMPLE_PRODUCTS, '2026-11-01T23:59:59Z');
 
-    // Kekurangan periode 2 (Rp5.000) tetap terbawa ke periode berjalan.
-    // Kewajiban baru Minggu = jasa Rp20.000 - biaya laci Rp10.000 = Rp10.000.
-    // Sisa disetor berjalan = kekurangan lama Rp5.000 + kewajiban baru Rp10.000.
-    expect(summaryAll.remainingDeposit).toBe(15000);
+    // Selisih periode 2 (-Rp5.000) TIDAK terbawa ke periode berjalan; kewajiban Minggu setelah sisa barang = 0.
+    expect(summaryAll.remainingDeposit).toBe(0);
   });
 
   it('5. Minggu Penuh 26 Okt – 1 Nov: Semua Angka Harapan Golden', () => {
@@ -113,18 +115,21 @@ describe('UJI OTOMATIS DATA CONTOH 1 MINGGU PENUH (26 OKT – 1 NOV 2026)', () =
     expect(summaryAll.untungKotor.min).toBe(3686600);
     // Setoran 2 kali, total diterima 3.727.600
     expect(summaryAll.totalDeposits).toBe(3727600);
-    // Pengeluaran 88.000
-    expect(summaryAll.expensesTotal).toBe(88000);
+    // Pengeluaran operasional 88.000 + diskon manual 18.000 = 106.000
+    expect(summaryAll.expensesOperational).toBe(88000);
+    expect(summaryAll.expensesTotal).toBe(106000);
     // Pemasukan jasa 132.000
     expect(summaryAll.otherIncomeTotal).toBe(132000);
-    // Untung Bersih 3.730.600
-    expect(summaryAll.untungBersih?.min).toBe(3730600);
+    // Omzet bersih = 3.704.600 + 132.000 - 88.000 - 18.000 - 16.500 - 3.161.900 = 552.200
+    expect(summaryAll.omzetBersih.min).toBe(552200);
+    // Saldo akhir toko = 552.200 - 3.727.600 = -3.175.400
+    expect(summaryAll.untungBersih?.min).toBe(-3175400);
 
     // Uang di tangan = Setoran diterima (3.727.600) − Belanja dari setoran (1.780.600) − Pengambilan pribadi (100.000) = 1.847.000
     expect(summaryAll.uangDiTangan).toBe(1847000);
 
-    // Sisa dana belanja = Untung Bersih (3.730.600) − Belanja bersumber setoran (1.780.600) = 1.950.000
-    expect(summaryAll.sisaDanaBelanja).toBe(1950000);
+    // Sisa dana belanja = Omzet bersih (552.200) − Belanja bersumber setoran (1.780.600) = -1.228.400
+    expect(summaryAll.sisaDanaBelanja).toBe(-1228400);
 
     // Status kepastian keseluruhan: "BELUM_DIKETAHUI" karena 1 barang (Kapal Api) modalnya belum diketahui,
     // namun kepastian setoran mitra tetap PASTI karena modal tidak memengaruhi kas setoran.

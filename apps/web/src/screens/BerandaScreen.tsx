@@ -119,6 +119,9 @@ export function BerandaScreen({
 
   const rangeStartMs = Date.parse(ringkasanRange.start);
   const rangeEndMs = Date.parse(ringkasanRange.end);
+  const historyInSelectedRange = allHistoryItems.filter(
+    (item) => Number.isFinite(item.timeMs) && item.timeMs >= rangeStartMs && item.timeMs <= rangeEndMs
+  );
   const rangeSoldUnits = ringkasanData.soldUnits;
   const anchorDateObj = parseLocalDateKey(ringkasanAnchorDate) ?? new Date();
 
@@ -184,8 +187,8 @@ export function BerandaScreen({
       {/* TOKO SAKALA Authentic Platinum Bank ATM Card */}
       {(() => {
         const fmt = (n: number) => new Intl.NumberFormat('id-ID').format(n);
-        const actualSaldoAkhir = ringkasanData.untungBersih.min;
-        const surplusAmount = storeSummary.depositSurplus;
+        const actualSaldoAkhir = ringkasanData.saldoAkhirToko;
+        const surplusAmount = Math.max(0, ringkasanData.depositDiscrepancy);
         const saldoTrendVariant: 'up' | 'down' | 'pending' | null =
           actualSaldoAkhir < 0
             ? 'down'
@@ -195,9 +198,9 @@ export function BerandaScreen({
             ? 'pending'
             : null;
         const omzetTrendVariant: 'up' | 'down' | null =
-          ringkasanData.untungKotor.min > 0
+          ringkasanData.omzetBersih.min > 0
             ? 'up'
-            : ringkasanData.untungKotor.min < 0
+            : ringkasanData.omzetBersih.min < 0
             ? 'down'
             : null;
         const surplusTrendVariant: 'up' | 'down' | 'pending' | null =
@@ -208,18 +211,26 @@ export function BerandaScreen({
             : null;
 
         const openOmzetModal = () => setDetailModal({
-          title: 'Saldo Akhir Toko & Setoran Lebih',
-          formula: 'Omzet bersih = Penjualan − Diskon; Saldo Akhir = Omzet + Jasa − Biaya',
+          title: 'Saldo Akhir Toko & Setoran',
+          formula: 'Omzet bersih = Barang terjual + Pemasukan − Biaya − Diskon − Rusak − Sisa; Saldo Akhir = Omzet − Setoran Mitra',
           rows: [
-            { label: 'Penjualan kotor', value: `+Rp ${fmt(ringkasanData.grossSales.min)}` },
-            ...(ringkasanData.discountTotal.max > 0
-              ? [{ label: 'Diskon promosi', value: `-Rp ${fmt(ringkasanData.discountTotal.max)}`, isNegative: true }]
+            { label: 'Barang terjual', value: `+Rp ${fmt(ringkasanData.grossSales.min)}` },
+            ...(ringkasanData.otherIncomeTotal > 0
+              ? [{ label: 'Pemasukan tambahan', value: `+Rp ${fmt(ringkasanData.otherIncomeTotal)}` }]
               : []),
-            { label: 'Omzet bersih', value: `Rp ${fmt(ringkasanData.untungKotor.min)}`, isHighlight: true },
-            { label: 'Sisa setor perlu diterima', value: `Rp ${fmt(storeSummary.remainingDeposit)}` },
-            { label: 'Setoran lebih tersimpan', value: surplusAmount > 0 ? `+Rp ${fmt(surplusAmount)}` : 'Rp 0' },
+            { label: 'Biaya operasional', value: `-Rp ${fmt(ringkasanData.expensesOperational)}`, isNegative: ringkasanData.expensesOperational > 0 },
+            ...(ringkasanData.discountTotal.max > 0
+              ? [{ label: 'Diskon manual (masuk biaya)', value: `-Rp ${fmt(ringkasanData.discountTotal.max)}`, isNegative: true }]
+              : []),
+            ...(ringkasanData.damageLossRetailTotal > 0
+              ? [{ label: 'Barang rusak', value: `-Rp ${fmt(ringkasanData.damageLossRetailTotal)}`, isNegative: true }]
+              : []),
+            { label: 'Sisa barang di toko', value: `-Rp ${fmt(ringkasanData.sisaBarangRetail)}`, isNegative: ringkasanData.sisaBarangRetail > 0 },
+            { label: 'Omzet bersih / Setoran seharusnya', value: `Rp ${fmt(ringkasanData.omzetBersih.min)}`, isHighlight: true },
+            { label: 'Setoran mitra (periode)', value: `-Rp ${fmt(ringkasanData.depositsTotal)}`, isNegative: ringkasanData.depositsTotal > 0 },
+            { label: 'Saldo akhir toko', value: `Rp ${fmt(actualSaldoAkhir)}`, isHighlight: true, isNegative: actualSaldoAkhir < 0 },
           ],
-          note: 'Hitungan murni Mitra ↔ Owner (di luar modal belanja barang). Analisa modal terpisah di menu Laporan.',
+          note: 'Selisih lebih atau kurang pada setoran mitra bersifat informasional untuk periode berjalan dan tidak terbawa ke periode berikutnya.',
         });
 
         return (
@@ -317,7 +328,7 @@ export function BerandaScreen({
                 </span>
                 <strong className="home-priority-meta-val tabular-nums">
                   <MoneyDisplay
-                    amount={storeSummary.remainingDeposit}
+                    amount={ringkasanData.depositsTotal}
                     size="sm"
                     privacyHidden={privacyHidden}
                   />
@@ -440,23 +451,27 @@ export function BerandaScreen({
           className="pastel-bento-card tone-1"
           onClick={() => setDetailModal({
             title: 'Omzet Bersih',
-            formula: 'Σ (terjual × harga jual) − Diskon',
+            formula: 'Barang terjual + Pemasukan − Biaya − Diskon manual − Barang rusak − Sisa barang',
             rows: [
-              { label: 'Penjualan', value: `+Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.grossSales.min)}` },
-              { label: 'Diskon', value: `-Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.discountTotal.max)}`, isNegative: true },
-              { label: 'Omzet bersih', value: `Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.untungKotor.min)}`, isHighlight: true },
+              { label: 'Barang terjual', value: `+Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.grossSales.min)}` },
+              { label: 'Pemasukan tambahan', value: `+Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.otherIncomeTotal)}` },
+              { label: 'Biaya operasional', value: `-Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.expensesOperational)}`, isNegative: ringkasanData.expensesOperational > 0 },
+              { label: 'Diskon manual', value: `-Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.discountTotal.max)}`, isNegative: ringkasanData.discountTotal.max > 0 },
+              { label: 'Barang rusak', value: `-Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.damageLossRetailTotal)}`, isNegative: ringkasanData.damageLossRetailTotal > 0 },
+              { label: 'Sisa barang', value: `-Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.sisaBarangRetail)}`, isNegative: ringkasanData.sisaBarangRetail > 0 },
+              { label: 'Omzet bersih / Setoran seharusnya', value: `Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.omzetBersih.min)}`, isHighlight: true, isNegative: ringkasanData.omzetBersih.min < 0 },
             ],
-            note: 'Total penjualan setelah diskon, sebelum dipotong biaya dan modal beli.',
+            note: 'Menjadi acuan Setoran Seharusnya periode berjalan, sebelum dikurangi setoran mitra.',
           })}
         >
           <span className="pastel-bento-icon-pill is-indigo">
-            <KPIStateIcon kind="revenue" active={ringkasanData.untungKotor.min > 0} />
+            <KPIStateIcon kind="revenue" active={ringkasanData.omzetBersih.min > 0} />
           </span>
           <span className="pastel-bento-label">Omzet Bersih</span>
           <div className="pastel-bento-value">
-            <MoneyDisplay amount={ringkasanData.untungKotor.min} size="lg" privacyHidden={privacyHidden} />
+            <MoneyDisplay amount={ringkasanData.omzetBersih.min} size="lg" privacyHidden={privacyHidden} />
           </div>
-          <span className="pastel-bento-sub">Penjualan − diskon</span>
+          <span className="pastel-bento-sub">Setelah biaya &amp; stok</span>
         </button>
 
         <button
@@ -464,13 +479,16 @@ export function BerandaScreen({
           className="pastel-bento-card tone-2"
           onClick={() => setDetailModal({
             title: 'Biaya Operasional',
-            formula: 'Pengeluaran operasional toko (uang laci + luar laci)',
+            formula: 'Biaya operasional toko + Diskon manual',
             rows: [
               { label: 'Biaya dari uang laci', value: `Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.expensesLaciTotal)}` },
-              { label: 'Biaya luar laci / pribadi', value: `Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.expensesTotal - ringkasanData.expensesLaciTotal)}` },
-              { label: 'Total biaya operasional', value: `Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.expensesTotal)}`, isHighlight: true },
+              { label: 'Biaya luar laci / pribadi', value: `Rp ${new Intl.NumberFormat('id-ID').format(Math.max(0, ringkasanData.expensesOperational - ringkasanData.expensesLaciTotal))}` },
+              ...(ringkasanData.manualDiscountTotal > 0
+                ? [{ label: 'Diskon manual (masuk pengeluaran)', value: `Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.manualDiscountTotal)}` }]
+                : []),
+              { label: 'Total biaya & pengeluaran', value: `Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.expensesTotal)}`, isHighlight: true },
             ],
-            note: 'Khusus biaya operasional toko. Modal pembelian barang dipisahkan di divisi analisa modal pada menu Laporan.',
+            note: 'Diskon manual digabungkan ke biaya operasional / pengeluaran. Modal pembelian barang dipisahkan di menu Laporan.',
           })}
         >
           <span className="pastel-bento-icon-pill is-rose">
@@ -480,7 +498,9 @@ export function BerandaScreen({
           <div className="pastel-bento-value">
             <MoneyDisplay amount={ringkasanData.expensesTotal} size="lg" privacyHidden={privacyHidden} />
           </div>
-          <span className="pastel-bento-sub">Operasional toko</span>
+          <span className="pastel-bento-sub">
+            {ringkasanData.manualDiscountTotal > 0 ? 'Termasuk diskon manual' : 'Operasional toko'}
+          </span>
         </button>
 
         <button
@@ -537,12 +557,12 @@ export function BerandaScreen({
       <div className="home-activity-head">
         <div className="home-activity-title-group">
           <h3 className="home-activity-title">Aktivitas Terbaru</h3>
-          <span className="home-activity-count-meta tabular-nums" aria-label={`${allHistoryItems.length} catatan`}>
-            · {allHistoryItems.length}
+          <span className="home-activity-count-meta tabular-nums" aria-label={`${historyInSelectedRange.length} catatan`}>
+            · {historyInSelectedRange.length}
           </span>
         </div>
         <div className="home-activity-head-actions">
-          {allHistoryItems.some((it) => Boolean(it.rawId && it.recordType)) && (
+          {historyInSelectedRange.some((it) => Boolean(it.rawId && it.recordType)) && (
             <button
               type="button"
               className={`home-activity-select-btn ${homeActivityMultiSelect ? 'active' : ''}`}
@@ -559,7 +579,7 @@ export function BerandaScreen({
             type="button"
             className="home-activity-link"
             onClick={() => navigateToScreen('riwayat')}
-            aria-label={`Lihat semua aktivitas (${allHistoryItems.length})`}
+            aria-label={`Lihat semua aktivitas (${historyInSelectedRange.length})`}
           >
             <span>Semua</span>
             <ChevronRight size={14} aria-hidden="true" />
@@ -568,13 +588,13 @@ export function BerandaScreen({
       </div>
 
       <div className="home-activity-card bento-card">
-        {allHistoryItems.length === 0 ? (
+        {historyInSelectedRange.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '48px 24px', color: 'var(--muted)' }}>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--ink)' }}>Belum ada aktivitas kasir</div>
-            <div style={{ fontSize: '12px', marginTop: '6px' }}>Aktivitas belanja, stok, dan setoran akan tampil di sini.</div>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--ink)' }}>Belum ada aktivitas pada waktu ini</div>
+            <div style={{ fontSize: '12px', marginTop: '6px' }}>Tidak ada catatan belanja, stok, atau setoran di rentang tanggal terpilih.</div>
           </div>
         ) : (
-          allHistoryItems.slice(0, 3).map((item) => {
+          historyInSelectedRange.slice(0, 3).map((item) => {
             const voidTarget: HistoryCancellationTarget | null =
               item.rawId && item.recordType
                 ? { id: item.rawId, recordType: item.recordType }
@@ -659,7 +679,7 @@ export function BerandaScreen({
                     <span className="home-activity-info">
                       <span className="home-activity-name">{item.summary}</span>
                       <span className="home-activity-meta">
-                        {item.typeLabel}{item.isSample ? ' · Contoh' : ''} · {formatRelativeTime(item.time)}
+                        {item.typeLabel}{item.isSample ? ' · Contoh' : ''}{item.forensicFlag ? ' · Audit' : ''} · {formatRelativeTime(item.time)}
                       </span>
                     </span>
                   </div>

@@ -154,10 +154,10 @@ describe('buildDepositCycles (multi-cycle belanja, setoran, refill, barang baru)
     expect(c1.grossSales).toBe(266000);
     expect(c1.expensesLaci).toBe(10000);
     expect(c1.otherIncomeTotal).toBe(10000);
-    expect(c1.expectedDeposit).toBe(266000);
+    expect(c1.expectedDeposit).toBe(196000);
     expect(c1.receivedAmount).toBe(250000);
-    expect(c1.discrepancy).toBe(-16000);
-    expect(c1.depositStatus).toBe('KURANG');
+    expect(c1.discrepancy).toBe(54000);
+    expect(c1.depositStatus).toBe('LEBIH');
     expect(c1.endingUnits).toBe(10);
     expect(c1.endingRetailValue).toBe(70000);
 
@@ -176,8 +176,9 @@ describe('buildDepositCycles (multi-cycle belanja, setoran, refill, barang baru)
     // Sold in cycle 2: (10 + 24 - 14) = 20 pcs mie -> 140000
     expect(c2.soldUnits).toBe(20);
     expect(c2.grossSales).toBe(140000);
-    // Expected deposit includes Rp 16.000 shortage carried forward from Cycle 1!
-    expect(c2.expectedDeposit).toBe(156000);
+    // Selisih siklus 1 tidak terbawa; omzetBersih siklus 2 = 140000 - 128000 sisaBarang = 12000
+    expect(c2.priorShortageCarried).toBe(0);
+    expect(c2.expectedDeposit).toBe(12000);
     expect(c2.endingUnits).toBe(34);
     expect(c2.endingRetailValue).toBe(128000);
   });
@@ -375,30 +376,31 @@ describe('buildDepositCycles (multi-cycle belanja, setoran, refill, barang baru)
     expect(c1.grossSales).toBe(842000);
     expect(c1.otherIncomeTotal).toBe(8000);
     expect(c1.expensesLaci).toBe(49000);
-    expect(c1.expectedDeposit).toBe(801000);
+    // 842000 + 8000 - 49000 - 16000 (rusak) - 34000 (sisa) = 751000
+    expect(c1.expectedDeposit).toBe(751000);
     expect(c1.receivedAmount).toBe(880000);
-    expect(c1.discrepancy).toBe(79000);
-    expect(c1.surplusAmount).toBe(79000);
+    expect(c1.discrepancy).toBe(129000);
+    expect(c1.surplusAmount).toBe(129000);
     expect(c1.depositStatus).toBe('LEBIH');
     expect(c1.damageUnits).toBe(4);
     expect(c1.damageLossRetail).toBe(16000);
-    expect(c1.netAfterOpsAndDamage).toBe(785000); // 842000 - 49000 - 16000 (+ 8000? wait check formula!)
-    expect(c1.surplusAboveNetAfterOpsAndDamage).toBe(95000);
+    expect(c1.netAfterOpsAndDamage).toBe(751000);
+    expect(c1.surplusAboveNetAfterOpsAndDamage).toBe(129000);
 
     const receipt = buildReceiptDataForDepositCycle(c1);
     expect(receipt).not.toBeNull();
-    expect(receipt!.expectedAmount).toBe(801000);
+    expect(receipt!.expectedAmount).toBe(751000);
     expect(receipt!.receivedAmount).toBe(880000);
-    expect(receipt!.discrepancy).toBe(79000);
+    expect(receipt!.discrepancy).toBe(129000);
     expect(receipt!.damageUnits).toBe(4);
     expect(receipt!.damageLossRetail).toBe(16000);
 
     const c2 = cycles[1];
     expect(c2.cycleNumber).toBe(2);
     expect(c2.isCurrent).toBe(true);
-    expect(c2.priorSurplusCredit).toBe(79000);
+    // Surplus siklus 1 bersifat informasional dan tidak terbawa ke siklus berikutnya
+    expect(c2.priorSurplusCredit).toBe(0);
     expect(c2.priorShortageCarried).toBe(0);
-    // Cycle 2 has no sales yet, and credit from Cycle 1 means expectedDeposit stays 0
     expect(c2.expectedDeposit).toBe(0);
   });
 });

@@ -61,8 +61,8 @@ const PERIOD_NOTE_TEMPLATES = [
 ];
 
 const VARIANCE_NOTE_TEMPLATES = [
-  "Kurang setor dibawa ke periode berikutnya",
-  "Lebih setor masuk saldo kas toko",
+  "Kurang setor dicatat selesai pada periode ini",
+  "Lebih setor dicatat informasional pada periode ini",
   "Setoran pas sesuai catatan penjualan",
 ];
 
@@ -884,12 +884,12 @@ export function PeriodManagementPanel({
           <div className="period-snapshot-block">
             <div className="period-metric-grid tabular-nums">
               <div className="period-metric-tile">
-                <span className="period-metric-label">Saldo kas laci kumulatif</span>
+                <span className="period-metric-label">Saldo akhir toko periode</span>
                 <strong className={`period-metric-val ${preview.finalCashBalance < 0 ? "amber" : ""}`}>
                   {money(preview.finalCashBalance)}
                 </strong>
                 {preview.finalCashBalance < 0 && summary.depositDiscrepancy > 0 && (
-                  <span className="period-metric-hint">Karena lebih setor</span>
+                  <span className="period-metric-hint">Karena lebih setor (periode ini saja)</span>
                 )}
               </div>
               <div className="period-metric-tile">
@@ -899,8 +899,8 @@ export function PeriodManagementPanel({
                 </strong>
               </div>
               <div className="period-metric-tile">
-                <span className="period-metric-label">Penjualan bersih periode</span>
-                <strong className="period-metric-val">{money(summary.untungKotor.min)}</strong>
+                <span className="period-metric-label">Omzet bersih periode</span>
+                <strong className="period-metric-val">{money(summary.omzetBersih.min)}</strong>
               </div>
               <div className="period-metric-tile">
                 <span className="period-metric-label">Selisih setoran mitra</span>
@@ -934,14 +934,14 @@ export function PeriodManagementPanel({
 
             {showPreviewDetails && (
               <div className="period-details-panel tabular-nums">
-                <div><span style={labelStyle}>Saldo kas awal</span><strong>{money(preview.openingCashBalance)}</strong></div>
-                <div><span style={labelStyle}>Penjualan kotor</span><strong>{money(summary.grossSales.min)}</strong></div>
-                <div><span style={labelStyle}>Diskon</span><strong style={{ color: summary.discountTotal.max > 0 ? "var(--red)" : "var(--ink)" }}>{summary.discountTotal.max > 0 ? money(-summary.discountTotal.max) : money(0)}</strong></div>
+                <div><span style={labelStyle}>Barang terjual</span><strong>{money(summary.grossSales.min)}</strong></div>
                 <div><span style={labelStyle}>Pemasukan lain</span><strong>{money(summary.otherIncomeTotal)}</strong></div>
-                <div><span style={labelStyle}>Pengeluaran laci</span><strong style={{ color: summary.expensesLaciTotal > 0 ? "var(--red)" : "var(--ink)" }}>{summary.expensesLaciTotal > 0 ? money(-summary.expensesLaciTotal) : money(0)}</strong></div>
-                <div><span style={labelStyle}>Setoran seharusnya</span><strong>{money(summary.expectedDeposit)}</strong></div>
+                <div><span style={labelStyle}>Biaya operasional</span><strong style={{ color: summary.expensesOperational > 0 ? "var(--red)" : "var(--ink)" }}>{summary.expensesOperational > 0 ? money(-summary.expensesOperational) : money(0)}</strong></div>
+                <div><span style={labelStyle}>Diskon manual (masuk biaya)</span><strong style={{ color: summary.discountTotal.max > 0 ? "var(--red)" : "var(--ink)" }}>{summary.discountTotal.max > 0 ? money(-summary.discountTotal.max) : money(0)}</strong></div>
+                <div><span style={labelStyle}>Barang rusak</span><strong style={{ color: summary.damageLossRetailTotal > 0 ? "var(--red)" : "var(--ink)" }}>{summary.damageLossRetailTotal > 0 ? money(-summary.damageLossRetailTotal) : money(0)}</strong></div>
+                <div><span style={labelStyle}>Sisa barang</span><strong style={{ color: summary.sisaBarangRetail > 0 ? "var(--red)" : "var(--ink)" }}>{summary.sisaBarangRetail > 0 ? money(-summary.sisaBarangRetail) : money(0)}</strong></div>
+                <div><span style={labelStyle}>Omzet bersih / Seharusnya</span><strong>{money(summary.omzetBersih.min)}</strong></div>
                 <div><span style={labelStyle}>Setoran diterima</span><strong>{money(summary.depositsTotal)}</strong></div>
-                <div><span style={labelStyle}>Nilai jual stok lanjut</span><strong>{money(preview.carryoverRetailValue)}</strong></div>
               </div>
             )}
           </div>
@@ -1092,8 +1092,8 @@ export function PeriodManagementPanel({
         >
           {preview && (
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", fontSize: "12px", padding: "12px", borderRadius: "14px", background: "var(--canvas)", border: "1px solid var(--border-hairline)", fontVariantNumeric: "tabular-nums" }}>
-              <div><span style={labelStyle}>Penjualan bersih</span><strong>{money(summary?.untungKotor.min ?? 0)}</strong></div>
-              <div><span style={labelStyle}>Saldo kas laci</span><strong>{money(preview.finalCashBalance)}</strong></div>
+              <div><span style={labelStyle}>Omzet bersih</span><strong>{money(summary?.omzetBersih.min ?? 0)}</strong></div>
+              <div><span style={labelStyle}>Saldo akhir toko</span><strong>{money(preview.finalCashBalance)}</strong></div>
               <div><span style={labelStyle}>Setoran diterima</span><strong>{money(summary?.depositsTotal ?? 0)}</strong></div>
               <div><span style={labelStyle}>Stok lanjut utuh</span><strong>{new Intl.NumberFormat("id-ID").format(preview.carryoverStockUnits)} pcs</strong></div>
             </div>

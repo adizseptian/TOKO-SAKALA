@@ -20,7 +20,8 @@ import {
 import { readEvents, appendEventsBatch, toLedgerEvent, checkOwnerSessionStatus, createOwnerSession, endOwnerSession, ApiError, type ApiEvent } from '@/api/client';
 import { classifyTransactionRecovery, type PendingTransactionEvent } from '@/api/transactionRecovery';
 import { sanitizeTransactionFailure, type TransactionDiagnostic, type TransactionDiagnosticOutcome } from '@/api/transactionDiagnostics';
-import { payloadToEvents, eventsToPayload, prepareEventsForAppend } from '@/domain/eventMapper';
+import { payloadToEvents, eventsToPayload, prepareEventsForAppend, type LedgerEvent } from '@/domain/eventMapper';
+import { runForensicAudit, type ForensicAuditReport } from '@/domain/forensic-audit';
 import { ResponsiveSheet } from '@/components/ResponsiveSheet';
 import { TemporalHeadlineBar } from '@/components/TemporalHeadlineBar';
 import { ExpandableSearch } from '@/components/ExpandableSearch';
@@ -443,6 +444,24 @@ function AppInner({
   const stockIntelligence = useMemo(() => {
     return computeStockIntelligenceSnapshot(docPayload, catalogList, selectedAsOfIso ?? new Date().toISOString());
   }, [docPayload, catalogList, selectedAsOfIso]);
+
+  const mappedLedgerEvents = useMemo<LedgerEvent[]>(() => {
+    return ledgerEvents.map((ev) => ({
+      id: ev.id,
+      seq: ev.seq,
+      kind: ev.kind as LedgerEvent['kind'],
+      occurredAt: ev.occurred_at,
+      occurredPrecision: ev.occurred_precision,
+      recordedAt: ev.recorded_at,
+      payload: ev.payload,
+      idempotencyKey: ev.idempotency_key,
+      supersedesEventId: ev.supersedes_event_id,
+    }));
+  }, [ledgerEvents]);
+
+  const forensicReport = useMemo<ForensicAuditReport>(() => {
+    return runForensicAudit(docPayload, catalogList, mappedLedgerEvents);
+  }, [docPayload, catalogList, mappedLedgerEvents]);
 
 function correctionHistoryValue(json: string, targetType: string): string {
   try {
@@ -2820,6 +2839,11 @@ function correctionHistoryValue(json: string, targetType: string): string {
               grossSalesAfterDiscount: storeSummary.untungKotor.min,
               otherIncomeTotal: storeSummary.otherIncomeTotal,
               expensesLaci: storeSummary.expensesLaci,
+              expensesOperational: storeSummary.expensesOperational,
+              discountManual: storeSummary.discountTotal.max,
+              sisaBarangRetail: storeSummary.sisaBarangRetail,
+              omzetBersih: storeSummary.omzetBersih.min,
+              saldoAkhirToko: storeSummary.saldoAkhirToko,
               notes: depositItem.notes,
             }
       );
@@ -3410,17 +3434,19 @@ function correctionHistoryValue(json: string, targetType: string): string {
   const canStepForwardAnchorDate = ringkasanAnchorDate < toLocalDateKey();
 
   const handleShareReport = async () => {
-    const fmt = (val: number) => `Rp ${new Intl.NumberFormat('id-ID').format(Math.round(val))}`;
+    const fmt = (val: number) => `${val < 0 ? '-' : ''}Rp ${new Intl.NumberFormat('id-ID').format(Math.abs(Math.round(val)))}`;
     const summaryText = [
       `Laporan Toko Sakala (${laporanPeriodCapsuleLabel})`,
-      `• Penjualan Kotor: ${fmt(ringkasanData.grossSales.min)}`,
-      `• Omzet Bersih: ${fmt(ringkasanData.untungKotor.min)}`,
-      `• Biaya Operasional: ${fmt(ringkasanData.expensesTotal)}`,
+      `• Barang Terjual (Kotor): ${fmt(ringkasanData.grossSales.min)}`,
+      `• Pemasukan Lain: ${fmt(ringkasanData.otherIncomeTotal)}`,
+      `• Biaya Operasional (+ Diskon Manual): ${fmt(ringkasanData.expensesTotal)}`,
       ...(ringkasanData.damageUnits > 0
-        ? [`• Barang Rusak (Harga Jual): ${ringkasanData.damageUnits} pcs (${fmt(ringkasanData.damageLossRetailTotal)})`]
+        ? [`• Barang Rusak (${ringkasanData.damageUnits} pcs): ${fmt(ringkasanData.damageLossRetailTotal)}`]
         : []),
-      `• Saldo Akhir Toko: ${ringkasanData.untungBersih ? fmt(ringkasanData.untungBersih.min) : 'Belum pasti'}`,
+      `• Sisa Barang: ${fmt(ringkasanData.sisaBarangRetail)}`,
+      `• Omzet Bersih / Setoran Seharusnya: ${fmt(ringkasanData.omzetBersih.min)}`,
       `• Setoran Mitra: ${fmt(ringkasanData.depositsTotal)}`,
+      `• Saldo Akhir Toko: ${fmt(ringkasanData.saldoAkhirToko)}`,
       `• Uang Kas di Tangan: ${fmt(ringkasanData.cashInHandPure)}`,
     ].join('\n');
 
@@ -3902,8 +3928,35 @@ function correctionHistoryValue(json: string, targetType: string): string {
       });
     });
 
-    return list;
-  }, [docPayload, catalogById, eventsById, depositCycles]);
+    return list.map((item) => {
+      const lookupId = item.rawId || item.id;
+      const findings = forensicReport.findingsByRecordId.get(lookupId);
+      if (!findings || findings.length === 0) return item;
+      const top =
+        findings.find((f) => f.severity === 'CRITICAL') ??
+        findings.find((f) => f.severity === 'WARNING') ??
+        findings[0];
+      return {
+        ...item,
+        forensicFlag: {
+          severity: top.severity,
+          code: top.code,
+          title: top.title,
+          message: top.message,
+          quarantined: top.quarantined,
+        },
+        detailRows: [
+          ...item.detailRows,
+          {
+            label: top.quarantined ? 'Audit Forensik (Dikarantina)' : 'Catatan Audit Forensik',
+            value: top.title,
+            isNegative: top.severity === 'CRITICAL',
+          },
+        ],
+        detailNote: item.detailNote ? `${item.detailNote} · Audit: ${top.message}` : top.message,
+      };
+    });
+  }, [docPayload, catalogById, eventsById, depositCycles, forensicReport]);
 
   const filteredSortedHistory = useMemo(() => {
     let res = [...allHistoryItems];
@@ -4722,6 +4775,9 @@ function correctionHistoryValue(json: string, targetType: string): string {
 
           const rangeStartMs = Date.parse(ringkasanRange.start);
           const rangeEndMs = Date.parse(ringkasanRange.end);
+          const historyInSelectedRange = allHistoryItems.filter(
+            (item) => Number.isFinite(item.timeMs) && item.timeMs >= rangeStartMs && item.timeMs <= rangeEndMs
+          );
           const rangeSoldUnits = ringkasanData.soldUnits;
           const anchorDateObj = parseLocalDateKey(ringkasanAnchorDate) ?? new Date();
 
@@ -4789,8 +4845,8 @@ function correctionHistoryValue(json: string, targetType: string): string {
               {/* TOKO SAKALA Authentic Platinum Bank ATM Card */}
               {(() => {
                 const fmt = (n: number) => new Intl.NumberFormat('id-ID').format(n);
-                const actualSaldoAkhir = ringkasanData.untungBersih.min;
-                const surplusAmount = laporanAsOfEngine.depositSurplus;
+                const actualSaldoAkhir = ringkasanData.saldoAkhirToko;
+                const surplusAmount = Math.max(0, ringkasanData.depositDiscrepancy);
                 const saldoTrendVariant: 'up' | 'down' | 'pending' | null =
                   actualSaldoAkhir < 0
                     ? 'down'
@@ -4800,9 +4856,9 @@ function correctionHistoryValue(json: string, targetType: string): string {
                     ? 'pending'
                     : null;
                 const omzetTrendVariant: 'up' | 'down' | null =
-                  ringkasanData.untungKotor.min > 0
+                  ringkasanData.omzetBersih.min > 0
                     ? 'up'
-                    : ringkasanData.untungKotor.min < 0
+                    : ringkasanData.omzetBersih.min < 0
                     ? 'down'
                     : null;
                 const surplusTrendVariant: 'up' | 'down' | 'pending' | null =
@@ -4813,18 +4869,26 @@ function correctionHistoryValue(json: string, targetType: string): string {
                     : null;
 
                 const openOmzetModal = () => setDetailModal({
-                  title: 'Saldo Akhir Toko & Setoran Lebih',
-                  formula: 'Omzet bersih = Penjualan − Diskon; Saldo Akhir = Omzet + Jasa − Biaya',
+                  title: 'Saldo Akhir Toko & Setoran',
+                  formula: 'Omzet bersih = Barang terjual + Pemasukan − Biaya − Diskon − Rusak − Sisa; Saldo Akhir = Omzet − Setoran Mitra',
                   rows: [
-                    { label: 'Penjualan kotor', value: `+Rp ${fmt(ringkasanData.grossSales.min)}` },
-                    ...(ringkasanData.discountTotal.max > 0
-                      ? [{ label: 'Diskon promosi', value: `-Rp ${fmt(ringkasanData.discountTotal.max)}`, isNegative: true }]
+                    { label: 'Barang terjual', value: `+Rp ${fmt(ringkasanData.grossSales.min)}` },
+                    ...(ringkasanData.otherIncomeTotal > 0
+                      ? [{ label: 'Pemasukan tambahan', value: `+Rp ${fmt(ringkasanData.otherIncomeTotal)}` }]
                       : []),
-                    { label: 'Omzet bersih', value: `Rp ${fmt(ringkasanData.untungKotor.min)}`, isHighlight: true },
-                    { label: 'Sisa setor perlu diterima', value: `Rp ${fmt(storeSummary.remainingDeposit)}` },
-                    { label: 'Setoran lebih tersimpan', value: surplusAmount > 0 ? `+Rp ${fmt(surplusAmount)}` : 'Rp 0' },
+                    { label: 'Biaya operasional', value: `-Rp ${fmt(ringkasanData.expensesOperational)}`, isNegative: ringkasanData.expensesOperational > 0 },
+                    ...(ringkasanData.discountTotal.max > 0
+                      ? [{ label: 'Diskon manual (masuk biaya)', value: `-Rp ${fmt(ringkasanData.discountTotal.max)}`, isNegative: true }]
+                      : []),
+                    ...(ringkasanData.damageLossRetailTotal > 0
+                      ? [{ label: 'Barang rusak', value: `-Rp ${fmt(ringkasanData.damageLossRetailTotal)}`, isNegative: true }]
+                      : []),
+                    { label: 'Sisa barang di toko', value: `-Rp ${fmt(ringkasanData.sisaBarangRetail)}`, isNegative: ringkasanData.sisaBarangRetail > 0 },
+                    { label: 'Omzet bersih / Setoran seharusnya', value: `Rp ${fmt(ringkasanData.omzetBersih.min)}`, isHighlight: true },
+                    { label: 'Setoran mitra (periode)', value: `-Rp ${fmt(ringkasanData.depositsTotal)}`, isNegative: ringkasanData.depositsTotal > 0 },
+                    { label: 'Saldo akhir toko', value: `Rp ${fmt(actualSaldoAkhir)}`, isHighlight: true, isNegative: actualSaldoAkhir < 0 },
                   ],
-                  note: 'Hitungan murni Mitra ↔ Owner (di luar modal belanja barang). Analisa modal terpisah di menu Laporan.',
+                  note: 'Selisih lebih atau kurang pada setoran mitra bersifat informasional untuk periode berjalan dan tidak terbawa ke periode berikutnya.',
                 });
 
                 return (
@@ -4928,7 +4992,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
                     </span>
                     <strong className="home-priority-meta-val tabular-nums">
                       <MoneyDisplay
-                        amount={storeSummary.remainingDeposit}
+                        amount={ringkasanData.depositsTotal}
                         size="sm"
                         privacyHidden={privacyHidden}
                       />
@@ -5048,23 +5112,31 @@ function correctionHistoryValue(json: string, targetType: string): string {
                   className="pastel-bento-card tone-1"
                   onClick={() => setDetailModal({
                     title: 'Omzet Bersih',
-                    formula: 'Σ (terjual × harga jual) − Diskon',
+                    formula: 'Barang terjual + Pemasukan − Biaya − Diskon − Rusak − Sisa barang',
                     rows: [
-                      { label: 'Penjualan', value: `+Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.grossSales.min)}` },
-                      { label: 'Diskon', value: `-Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.discountTotal.max)}`, isNegative: true },
-                      { label: 'Omzet bersih', value: `Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.untungKotor.min)}`, isHighlight: true },
+                      { label: 'Barang terjual', value: `+Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.grossSales.min)}` },
+                      ...(ringkasanData.otherIncomeTotal > 0
+                        ? [{ label: 'Pemasukan tambahan', value: `+Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.otherIncomeTotal)}` }]
+                        : []),
+                      { label: 'Biaya operasional', value: `-Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.expensesOperational)}`, isNegative: ringkasanData.expensesOperational > 0 },
+                      { label: 'Diskon manual', value: `-Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.discountTotal.max)}`, isNegative: ringkasanData.discountTotal.max > 0 },
+                      ...(ringkasanData.damageLossRetailTotal > 0
+                        ? [{ label: 'Barang rusak', value: `-Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.damageLossRetailTotal)}`, isNegative: true }]
+                        : []),
+                      { label: 'Sisa barang', value: `-Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.sisaBarangRetail)}`, isNegative: ringkasanData.sisaBarangRetail > 0 },
+                      { label: 'Omzet bersih', value: `Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.omzetBersih.min)}`, isHighlight: true, isNegative: ringkasanData.omzetBersih.min < 0 },
                     ],
-                    note: 'Total penjualan setelah diskon, sebelum dipotong biaya dan modal beli.',
+                    note: 'Nilai setoran seharusnya pada periode terpilih (diskon manual sudah masuk biaya pengeluaran).',
                   })}
                 >
                   <span className="pastel-bento-icon-pill is-indigo">
-                    <KPIStateIcon kind="revenue" active={ringkasanData.untungKotor.min > 0} />
+                    <KPIStateIcon kind="revenue" active={ringkasanData.omzetBersih.min > 0} />
                   </span>
                   <span className="pastel-bento-label">Omzet Bersih</span>
                   <div className="pastel-bento-value">
-                    <MoneyDisplay amount={ringkasanData.untungKotor.min} size="lg" privacyHidden={privacyHidden} />
+                    <MoneyDisplay amount={ringkasanData.omzetBersih.min} size="lg" privacyHidden={privacyHidden} />
                   </div>
-                  <span className="pastel-bento-sub">Penjualan − diskon</span>
+                  <span className="pastel-bento-sub">Setelah biaya, diskon &amp; sisa</span>
                 </button>
 
                 <button
@@ -5072,13 +5144,16 @@ function correctionHistoryValue(json: string, targetType: string): string {
                   className="pastel-bento-card tone-2"
                   onClick={() => setDetailModal({
                     title: 'Biaya Operasional',
-                    formula: 'Pengeluaran operasional toko (uang laci + luar laci)',
+                    formula: 'Pengeluaran operasional toko (laci + luar laci) + Diskon manual',
                     rows: [
                       { label: 'Biaya dari uang laci', value: `Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.expensesLaciTotal)}` },
-                      { label: 'Biaya luar laci / pribadi', value: `Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.expensesTotal - ringkasanData.expensesLaciTotal)}` },
-                      { label: 'Total biaya operasional', value: `Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.expensesTotal)}`, isHighlight: true },
+                      { label: 'Biaya luar laci / pribadi', value: `Rp ${new Intl.NumberFormat('id-ID').format(Math.max(0, ringkasanData.expensesOperational - ringkasanData.expensesLaciTotal))}` },
+                      ...(ringkasanData.manualDiscountTotal > 0
+                        ? [{ label: 'Diskon manual (masuk biaya)', value: `Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.manualDiscountTotal)}` }]
+                        : []),
+                      { label: 'Total biaya & pengeluaran', value: `Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.expensesTotal)}`, isHighlight: true },
                     ],
-                    note: 'Khusus biaya operasional toko. Modal pembelian barang dipisahkan di divisi analisa modal pada menu Laporan.',
+                    note: 'Diskon yang diisi manual otomatis digabung ke biaya operasional. Modal pembelian barang dipisahkan di menu Laporan.',
                   })}
                 >
                   <span className="pastel-bento-icon-pill is-rose">
@@ -5088,7 +5163,9 @@ function correctionHistoryValue(json: string, targetType: string): string {
                   <div className="pastel-bento-value">
                     <MoneyDisplay amount={ringkasanData.expensesTotal} size="lg" privacyHidden={privacyHidden} />
                   </div>
-                  <span className="pastel-bento-sub">Operasional toko</span>
+                  <span className="pastel-bento-sub">
+                    {ringkasanData.manualDiscountTotal > 0 ? 'Termasuk diskon manual' : 'Operasional toko'}
+                  </span>
                 </button>
 
                 <button
@@ -5145,12 +5222,12 @@ function correctionHistoryValue(json: string, targetType: string): string {
               <div className="home-activity-head">
                 <div className="home-activity-title-group">
                   <h3 className="home-activity-title">Aktivitas Terbaru</h3>
-                  <span className="home-activity-count-meta tabular-nums" aria-label={`${allHistoryItems.length} catatan`}>
-                    · {allHistoryItems.length}
+                  <span className="home-activity-count-meta tabular-nums" aria-label={`${historyInSelectedRange.length} catatan`}>
+                    · {historyInSelectedRange.length}
                   </span>
                 </div>
                 <div className="home-activity-head-actions">
-                  {allHistoryItems.some((it) => Boolean(it.rawId && it.recordType)) && (
+                  {historyInSelectedRange.some((it) => Boolean(it.rawId && it.recordType)) && (
                     <button
                       type="button"
                       className={`home-activity-select-btn ${homeActivityMultiSelect ? 'active' : ''}`}
@@ -5176,13 +5253,13 @@ function correctionHistoryValue(json: string, targetType: string): string {
               </div>
 
               <div className="home-activity-card bento-card">
-                {allHistoryItems.length === 0 ? (
+                {historyInSelectedRange.length === 0 ? (
                   <div style={{ textAlign: 'center', padding: '48px 24px', color: 'var(--muted)' }}>
-                    <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--ink)' }}>Belum ada aktivitas kasir</div>
-                    <div style={{ fontSize: '12px', marginTop: '6px' }}>Aktivitas belanja, stok, dan setoran akan tampil di sini.</div>
+                    <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--ink)' }}>Belum ada aktivitas pada rentang waktu ini</div>
+                    <div style={{ fontSize: '12px', marginTop: '6px' }}>Pilih tanggal atau periode lain, atau catat transaksi baru.</div>
                   </div>
                 ) : (
-                  allHistoryItems.slice(0, 3).map((item) => {
+                  historyInSelectedRange.slice(0, 3).map((item) => {
                     const voidTarget: HistoryCancellationTarget | null =
                       item.rawId && item.recordType
                         ? { id: item.rawId, recordType: item.recordType }
@@ -7129,21 +7206,21 @@ function correctionHistoryValue(json: string, targetType: string): string {
 
                       setDetailModal({
                         title: 'Uang Siap Setoran',
-                        formula: 'Kewajiban setoran kumulatif − nilai seharusnya pada setoran sebelumnya',
+                        formula: 'Omzet bersih = Barang terjual + Pemasukan − Biaya − Diskon − Rusak − Sisa',
                         rows: [
-                          { label: 'Penjualan sebelum diskon', value: `+Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.grossSales.min)}` },
-                          { label: 'Potongan diskon (batas atas)', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.discountTotal.max)}`, isNegative: true },
-                          { label: 'Omzet bersih (setelah diskon)', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.untungKotor.min)}` },
-                          { label: 'Pemasukan lain', value: `+Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.otherIncomeTotal)}` },
-                          { label: 'Pengeluaran dari laci', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.expensesLaci)}`, isNegative: true },
-                          { label: 'Kewajiban setoran kumulatif', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.cumulativeExpectedDeposit)}` },
-                          { label: 'Uang siap setoran sebelumnya', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.previousExpectedTotal)}`, isNegative: true },
-                          { label: 'Kewajiban baru periode berjalan', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.runningExpectedDeposit)}` },
+                          { label: 'Barang terjual', value: `+Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.grossSales.min)}` },
+                          { label: 'Pemasukan tambahan', value: `+Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.otherIncomeTotal)}` },
+                          { label: 'Biaya operasional', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.expensesOperational)}`, isNegative: storeSummary.expensesOperational > 0 },
+                          { label: 'Diskon manual (masuk biaya)', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.discountTotal.max)}`, isNegative: storeSummary.discountTotal.max > 0 },
+                          { label: 'Barang rusak', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.damageLossRetailTotal)}`, isNegative: storeSummary.damageLossRetailTotal > 0 },
+                          { label: 'Sisa barang', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.sisaBarangRetail)}`, isNegative: storeSummary.sisaBarangRetail > 0 },
+                          { label: 'Omzet bersih (periode aktif)', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.omzetBersih.min)}`, isHighlight: true },
+                          { label: 'Saldo akhir toko (omzet − setoran)', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.saldoAkhirToko)}`, isNegative: storeSummary.saldoAkhirToko < 0 },
                           ...(storeSummary.hasNewDepositDue || storeSummary.previousExpectedTotal === 0
                             ? [{ label: 'Uang siap setoran saat ini', value: `Rp ${new Intl.NumberFormat('id-ID').format(expectedAmount)}`, isHighlight: true }]
                             : [{ label: 'Acuan setoran terakhir (tidak ada kewajiban baru)', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.lastDepositExpectedAmount)}`, isHighlight: true }]),
                         ],
-                        note: 'Setoran berjalan dihitung dari kewajiban kumulatif dikurangi nilai seharusnya pada setoran sebelumnya.',
+                        note: 'Selisih setoran siklus sebelumnya maupun periode berstatus Tutup Periode tidak memengaruhi kewajiban setoran periode berikutnya.',
                         showItemsLink: breakdown.length > 0,
                         itemsBreakdown: breakdown,
                       });
@@ -7189,16 +7266,6 @@ function correctionHistoryValue(json: string, targetType: string): string {
                       })()}
                     </strong>
                   </div>
-
-                  {(activeDepositCycle?.priorSurplusCredit ?? 0) > 0 && (
-                    <div className="setoran-cycle-credit-banner" role="note">
-                      Siklus sebelumnya mencatat kelebihan setoran{' '}
-                      <strong className="tabular-nums">
-                        +Rp {new Intl.NumberFormat('id-ID').format(activeDepositCycle?.priorSurplusCredit ?? 0)}
-                      </strong>{' '}
-                      yang otomatis memotong target setoran siklus ini.
-                    </div>
-                  )}
 
                   {/* Crystal-clear causal deficit notice when laci expenses > sales */}
                   {hasLaciDeficit && (
@@ -7422,7 +7489,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
                           </div>
                         </div>
                         <p className="setoran-surplus-note">
-                          Kelebihan atas target dicatat sebagai kredit setoran untuk siklus berikutnya (misalnya penjualan hari sebelumnya sudah masuk laci sebelum cek stok hari ini).
+                          Kelebihan atas target dicatat sebagai informasi pada transaksi siklus berjalan dan tidak memengaruhi kewajiban periode berikutnya.
                         </p>
                         {needsSalesCheckBeforeDeposit && (
                           <button
@@ -7517,9 +7584,10 @@ function correctionHistoryValue(json: string, targetType: string): string {
                             rows: [
                               { label: 'Setoran seharusnya', value: `Rp ${new Intl.NumberFormat('id-ID').format(authExpected)}` },
                               { label: 'Uang fisik diterima', value: `Rp ${new Intl.NumberFormat('id-ID').format(dep.receivedAmount)}`, isHighlight: true },
-                              { label: 'Selisih penyerahan', value: `${authDiscrepancy > 0 ? '+' : ''}Rp ${new Intl.NumberFormat('id-ID').format(authDiscrepancy)}`, isNegative: authDiscrepancy < 0 },
+                              { label: 'Selisih penyerahan (informasional)', value: `${authDiscrepancy > 0 ? '+' : ''}Rp ${new Intl.NumberFormat('id-ID').format(authDiscrepancy)}`, isNegative: authDiscrepancy < 0 },
+                              ...(matchedCycle ? [{ label: 'Saldo akhir toko siklus', value: `${matchedCycle.saldoAkhirToko < 0 ? '−' : ''}Rp ${new Intl.NumberFormat('id-ID').format(Math.abs(matchedCycle.saldoAkhirToko))}`, isNegative: matchedCycle.saldoAkhirToko < 0 }] : []),
                             ],
-                            note: dep.notes || 'Penyerahan uang tunai dari mitra ke pemilik toko.',
+                            note: dep.notes || 'Penyerahan uang tunai dari mitra ke pemilik toko (selisih tidak terbawa ke siklus berikutnya).',
                             correctionTarget: {
                               type: 'DEPOSIT',
                               targetId: dep.id,
@@ -7705,6 +7773,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
               privacyHidden={privacyHidden}
               serverDataLoaded={serverDataLoaded}
               hasRecordedStock={hasRecordedStock}
+              forensicReport={forensicReport}
               handleShareReport={handleShareReport}
               onOpenExport={() => setExportSheetMode('laporan')}
               setDetailModal={setDetailModal}
@@ -7761,6 +7830,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
               privacyHidden={privacyHidden}
               requestVoidHistoryTargets={requestVoidHistoryTargets}
               setDetailModal={setDetailModal}
+              forensicReport={forensicReport}
             />
           </Suspense>
         )}
@@ -8747,7 +8817,10 @@ function correctionHistoryValue(json: string, targetType: string): string {
             setSelectedKatalogIds(new Set());
           };
         } else if (isHomeMulti) {
+          const homeStartMs = Date.parse(ringkasanRange.start);
+          const homeEndMs = Date.parse(ringkasanRange.end);
           const selectable = allHistoryItems
+            .filter((it) => Number.isFinite(it.timeMs) && it.timeMs >= homeStartMs && it.timeMs <= homeEndMs)
             .slice(0, 3)
             .filter((it) => Boolean(it.rawId && it.recordType));
           const targets: HistoryCancellationTarget[] = selectable
@@ -8891,6 +8964,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
                         searchQuery: riwayatSearch,
                         depositCycles,
                         historyItems: filteredSortedHistory,
+                        forensicReport,
                       });
                     }
                     return mod.exportLaporanPdf({
@@ -8902,6 +8976,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
                       depositCycles,
                       historyItems: filteredSortedHistory,
                       hasRecordedStock,
+                      forensicReport,
                     });
                   }}
                   onExportXlsx={async () => {
@@ -8913,6 +8988,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
                         searchQuery: riwayatSearch,
                         depositCycles,
                         historyItems: filteredSortedHistory,
+                        forensicReport,
                       });
                     }
                     return mod.exportLaporanXlsx({
@@ -8924,6 +9000,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
                       depositCycles,
                       historyItems: filteredSortedHistory,
                       hasRecordedStock,
+                      forensicReport,
                     });
                   }}
                   onBrowserPrint={() => window.print()}

@@ -231,10 +231,11 @@ describe('RUMUS PEMILIK & ACCEPTANCE TESTS — TOKO SAKALA', () => {
     const indomieStock = summary.stockByProduct.get('indomie')!;
 
     expect(indomieStock.unitsSold).toBe(5);
-    // 5 pcs × Rp3.000 harga jual = Rp15.000
+    // 5 pcs × Rp3.000 harga jual = Rp15.000; sisa 15 pcs = Rp45.000 -> omzetBersih = -30.000 -> expectedDeposit = 0
     expect(summary.grossSales.min).toBe(15000);
     expect(summary.untungKotor.min).toBe(15000);
-    expect(summary.expectedDeposit).toBe(15000);
+    expect(summary.omzetBersih.min).toBe(-30000);
+    expect(summary.expectedDeposit).toBe(0);
   });
 
   it('5. Uang di tangan: Belum bisa dihitung jika setoran diterima === 0, bukan angka minus', () => {
@@ -487,8 +488,9 @@ describe('RUMUS PEMILIK & ACCEPTANCE TESTS — TOKO SAKALA', () => {
 
     // Laporan menampilkan nilai modalnya sebagai Rugi barang rusak: 2 pcs × Rp2.400 = Rp4.800
     expect(summary.damageLossTotal).toBe(4800);
-    // Rugi barang rusak TIDAK mengurangi Untung Bersih (tetap Rp0 karena belum ada penjualan/biaya)
-    expect(summary.untungBersih?.min).toBe(0);
+    // Barang rusak (2*3000 = 6.000) & sisa barang (38*3000 = 114.000) mengurangi Omzet Bersih & Saldo Akhir (-120.000)
+    expect(summary.omzetBersih.min).toBe(-120000);
+    expect(summary.untungBersih?.min).toBe(-120000);
   });
 
   it('11. Diskon hari tertentu: Selang cek melewati Jumat dengan diskon; kosong -> kisaran + "Perlu diperiksa"; terisi -> diskon pasti', () => {
@@ -768,8 +770,9 @@ describe('RUMUS PEMILIK & ACCEPTANCE TESTS — TOKO SAKALA', () => {
     // 10 unit stok awal tanpa modal keluar lebih dahulu; 60 dari 70 unit
     // penjualan berasal dari pembelian bermodal Rp2.400/pcs.
     expect(summary.cogsKnown).toBe(144000);
-    // Laba setelah modal: Rp210.000 - Rp144.000 = Rp66.000.
-    expect(summary.labaSetelahModal?.min).toBe(66000);
+    // Laba setelah modal: omzetBersih (210.000 - 60.000 sisa = 150.000) - 144.000 modal = Rp6.000.
+    expect(summary.omzetBersih.min).toBe(150000);
+    expect(summary.labaSetelahModal?.min).toBe(6000);
   });
 });
 

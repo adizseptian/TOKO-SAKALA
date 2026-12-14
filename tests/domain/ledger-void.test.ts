@@ -109,7 +109,9 @@ describe('ledger-void domain helpers', () => {
     const { payload, catalog } = makePayloadWithProduct();
     const before = runStoreFinancialEngine(payload, catalog);
     expect(before.stockByProduct.get('prod-mie')?.availableUnits).toBe(14);
-    expect(before.expectedDeposit).toBe(70000 + 6000 - 10000); // 66.000
+    // omzetBersih = 70.000 + 6.000 - 15.000 - 98.000 (sisa 14 pcs) = -37.000 -> expectedDeposit 0
+    expect(before.omzetBersih.min).toBe(-37000);
+    expect(before.expectedDeposit).toBe(0);
 
     const result = cancelStockCheckMovements(payload, ['mov-chk-1']);
     expect(result.ok).toBe(true);
@@ -148,18 +150,24 @@ describe('ledger-void domain helpers', () => {
     expect(result.ok).toBe(false);
   });
 
-  it('cancels open EXPENSE and OTHER_INCOME and synchronizes expectedDeposit', () => {
+  it('cancels open EXPENSE and OTHER_INCOME and synchronizes omzetBersih & expectedDeposit', () => {
     const { payload, catalog } = makePayloadWithProduct();
 
     const expRes = cancelOperationalRecord(payload, 'EXPENSE', 'exp-laci');
     expect(expRes.ok).toBe(true);
     if (!expRes.ok) return;
-    expect(runStoreFinancialEngine(expRes.nextPayload, catalog).expectedDeposit).toBe(76000);
+    const afterExp = runStoreFinancialEngine(expRes.nextPayload, catalog);
+    // 70.000 + 6.000 - 5.000 (pribadi) - 98.000 (sisa) = -27.000
+    expect(afterExp.omzetBersih.min).toBe(-27000);
+    expect(afterExp.expectedDeposit).toBe(0);
 
     const incRes = cancelOperationalRecord(expRes.nextPayload, 'OTHER_INCOME', 'inc-jasa');
     expect(incRes.ok).toBe(true);
     if (!incRes.ok) return;
-    expect(runStoreFinancialEngine(incRes.nextPayload, catalog).expectedDeposit).toBe(70000);
+    const afterInc = runStoreFinancialEngine(incRes.nextPayload, catalog);
+    // 70.000 - 5.000 - 98.000 = -33.000
+    expect(afterInc.omzetBersih.min).toBe(-33000);
+    expect(afterInc.expectedDeposit).toBe(0);
   });
 
   it('toggles active state and cleanly removes open products without orphaned engine issues', () => {

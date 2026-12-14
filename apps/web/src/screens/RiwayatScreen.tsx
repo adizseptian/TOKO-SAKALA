@@ -1,6 +1,7 @@
-import { lazy, Suspense, type Dispatch, type SetStateAction } from 'react';
-import { CheckSquare, History, SlidersHorizontal, Square } from 'lucide-react';
+import { lazy, Suspense, useState, type Dispatch, type SetStateAction } from 'react';
+import { AlertTriangle, CheckSquare, History, ShieldCheck, SlidersHorizontal, Square } from 'lucide-react';
 import type { DepositCycleSummary } from '@/domain/deposit-cycles';
+import type { ForensicAuditReport } from '@/domain/forensic-audit';
 import type { HistoryCancellationTarget } from '@/domain/ledger-void';
 import { ExpandableSearch } from '@/components/ExpandableSearch';
 import { SwipeableItemCard } from '@/components/SwipeableItemCard';
@@ -45,6 +46,7 @@ export interface RiwayatScreenProps {
     instantUndo?: boolean
   ) => void;
   setDetailModal: Dispatch<SetStateAction<DetailModalState | null>>;
+  forensicReport?: ForensicAuditReport;
 }
 
 export function RiwayatScreen({
@@ -70,7 +72,9 @@ export function RiwayatScreen({
   privacyHidden,
   requestVoidHistoryTargets,
   setDetailModal,
+  forensicReport,
 }: RiwayatScreenProps) {
+  const [showForensicDetails, setShowForensicDetails] = useState(false);
   const paginatedItems = filteredSortedHistory.slice(0, riwayatPageSize);
   const hasMore = filteredSortedHistory.length > riwayatPageSize;
   const riwayatFilterCount =
@@ -159,6 +163,80 @@ export function RiwayatScreen({
               </button>
             )}
           </div>
+
+          {forensicReport && forensicReport.findings.length > 0 && (
+            <div
+              className="form-card"
+              style={{
+                padding: '10px 14px',
+                marginBottom: '10px',
+                borderColor: forensicReport.criticalCount > 0 ? 'var(--red)' : 'var(--amber)',
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => setShowForensicDetails((prev) => !prev)}
+                aria-expanded={showForensicDetails}
+                style={{
+                  width: '100%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '10px',
+                  background: 'transparent',
+                  border: 0,
+                  padding: 0,
+                  textAlign: 'left',
+                  cursor: 'pointer',
+                  color: 'var(--ink)',
+                }}
+              >
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: '12.5px', fontWeight: 700 }}>
+                  <AlertTriangle size={15} color={forensicReport.criticalCount > 0 ? 'var(--red)' : 'var(--amber)'} aria-hidden="true" />
+                  <span>
+                    Audit Forensik: {forensicReport.findings.length} temuan
+                    {forensicReport.quarantinedCount > 0 ? ` (${forensicReport.quarantinedCount} dikarantina)` : ''}
+                  </span>
+                </span>
+                <span style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 700 }}>
+                  {showForensicDetails ? 'Tutup' : 'Lihat'}
+                </span>
+              </button>
+              {showForensicDetails && (
+                <div style={{ marginTop: '8px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                  {forensicReport.findings.slice(0, 6).map((f) => (
+                    <div
+                      key={f.id}
+                      style={{
+                        fontSize: '12px',
+                        lineHeight: 1.35,
+                        padding: '6px 8px',
+                        borderRadius: '8px',
+                        background: 'var(--surface-subtle)',
+                      }}
+                    >
+                      <strong style={{ color: f.severity === 'CRITICAL' ? 'var(--red)' : 'var(--ink)' }}>
+                        [{f.severity === 'CRITICAL' ? 'Kritis' : f.severity === 'WARNING' ? 'Peringatan' : 'Info'}] {f.title}
+                      </strong>
+                      <div style={{ color: 'var(--muted)', marginTop: '2px' }}>{f.message}</div>
+                    </div>
+                  ))}
+                  {forensicReport.findings.length > 6 && (
+                    <div style={{ fontSize: '12px', color: 'var(--muted)' }}>
+                      +{forensicReport.findings.length - 6} temuan lainnya tersedia di menu Laporan.
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {forensicReport && forensicReport.findings.length === 0 && forensicReport.totalRecordsChecked > 0 && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: 'var(--muted)', marginBottom: '8px', padding: '0 2px' }}>
+              <ShieldCheck size={14} color="var(--green)" aria-hidden="true" />
+              <span>Audit forensik bersih ({forensicReport.totalRecordsChecked} catatan diperiksa)</span>
+            </div>
+          )}
 
           {/* Content: Kartu vs Tabel */}
           {filteredSortedHistory.length === 0 ? (
@@ -280,6 +358,21 @@ export function RiwayatScreen({
                               border: '1px solid var(--border-hairline)',
                             }}>
                               Contoh
+                            </span>
+                          )}
+                          {item.forensicFlag && (
+                            <span
+                              style={{
+                                fontSize: '11.5px',
+                                fontWeight: 700,
+                                padding: '2px 7px',
+                                borderRadius: '6px',
+                                background: item.forensicFlag.severity === 'CRITICAL' ? 'rgba(220, 38, 38, 0.12)' : 'rgba(217, 119, 6, 0.14)',
+                                color: item.forensicFlag.severity === 'CRITICAL' ? 'var(--red)' : 'var(--amber)',
+                              }}
+                              title={item.forensicFlag.message}
+                            >
+                              {item.forensicFlag.quarantined ? 'Dikarantina' : 'Perlu Audit'}
                             </span>
                           )}
                           <span style={{ fontSize: '12px', color: 'var(--muted)' }}>
@@ -414,6 +507,20 @@ export function RiwayatScreen({
                                   border: '1px solid var(--border-hairline)',
                                 }}>
                                   Contoh
+                                </span>
+                              )}
+                              {item.forensicFlag && (
+                                <span
+                                  style={{
+                                    fontSize: '11px',
+                                    fontWeight: 700,
+                                    padding: '1px 6px',
+                                    borderRadius: '6px',
+                                    background: item.forensicFlag.severity === 'CRITICAL' ? 'rgba(220, 38, 38, 0.12)' : 'rgba(217, 119, 6, 0.14)',
+                                    color: item.forensicFlag.severity === 'CRITICAL' ? 'var(--red)' : 'var(--amber)',
+                                  }}
+                                >
+                                  {item.forensicFlag.quarantined ? 'Karantina' : 'Audit'}
                                 </span>
                               )}
                             </div>

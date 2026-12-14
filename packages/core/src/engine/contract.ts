@@ -57,8 +57,18 @@ export interface EngineOutput {
   issues: { code: string; message: string; productId?: string; eventId?: string }[];
 }
 
+export interface InitialProductPool {
+  productId: string;
+  knownUnits: number;
+  knownValue: number;
+  unknownUnits: number;
+  lastObservedUnits?: number | null;
+}
+
 export interface EngineInput {
   products: Product[];
   events: AppEvent[];
   asOf: string;
+  initialPools?: InitialProductPool[];
 }
+

@@ -432,27 +432,51 @@ export function DepositAndDateModals({
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '16px' }}>
           <div className="summary-box-row">
-            <span>1. Penjualan dari selisih cek stok:</span>
+            <span>1. Barang terjual:</span>
             <strong className="tabular-nums" style={{ color: 'var(--green)' }}>
               +Rp {new Intl.NumberFormat('id-ID').format(storeSummary.grossSales.min)}
             </strong>
           </div>
           <div className="summary-box-row">
-            <span>2. Biaya operasional toko (uang laci):</span>
-            <strong className="tabular-nums" style={{ color: 'var(--red)' }}>
-              -Rp {new Intl.NumberFormat('id-ID').format(storeSummary.expensesLaci)}
+            <span>2. Pemasukan tambahan:</span>
+            <strong className="tabular-nums" style={{ color: 'var(--green)' }}>
+              +Rp {new Intl.NumberFormat('id-ID').format(storeSummary.otherIncomeTotal)}
             </strong>
           </div>
           <div className="summary-box-row">
-            <span>3. Belanja barang (diputar dari setoran):</span>
-            <span style={{ fontSize: '12px', color: 'var(--muted)' }}>
-              Tidak memotong setoran mitra
-            </span>
+            <span>3. Biaya operasional:</span>
+            <strong className="tabular-nums" style={{ color: 'var(--red)' }}>
+              -Rp {new Intl.NumberFormat('id-ID').format(storeSummary.expensesOperational)}
+            </strong>
+          </div>
+          <div className="summary-box-row">
+            <span>4. Diskon manual (masuk biaya):</span>
+            <strong className="tabular-nums" style={{ color: 'var(--red)' }}>
+              -Rp {new Intl.NumberFormat('id-ID').format(storeSummary.discountTotal.max)}
+            </strong>
+          </div>
+          <div className="summary-box-row">
+            <span>5. Barang rusak:</span>
+            <strong className="tabular-nums" style={{ color: 'var(--red)' }}>
+              -Rp {new Intl.NumberFormat('id-ID').format(storeSummary.damageLossRetailTotal)}
+            </strong>
+          </div>
+          <div className="summary-box-row">
+            <span>6. Sisa barang:</span>
+            <strong className="tabular-nums" style={{ color: 'var(--red)' }}>
+              -Rp {new Intl.NumberFormat('id-ID').format(storeSummary.sisaBarangRetail)}
+            </strong>
           </div>
           <div className="summary-box-row" style={{ paddingTop: '8px', borderTop: '1px solid var(--border-hairline)' }}>
-            <span style={{ fontWeight: 700 }}>Uang Kas Siap Setor Saat Ini:</span>
+            <span style={{ fontWeight: 700 }}>Omzet Bersih / Setoran Seharusnya:</span>
             <strong className="tabular-nums" style={{ fontSize: '15px', color: 'var(--blue)' }}>
-              = Rp {new Intl.NumberFormat('id-ID').format(storeSummary.expectedDeposit)}
+              = Rp {new Intl.NumberFormat('id-ID').format(storeSummary.omzetBersih.min)}
+            </strong>
+          </div>
+          <div className="summary-box-row">
+            <span>Saldo Akhir Toko (Omzet − Setoran Mitra):</span>
+            <strong className="tabular-nums" style={{ color: storeSummary.saldoAkhirToko < 0 ? 'var(--red)' : 'var(--green)' }}>
+              {storeSummary.saldoAkhirToko < 0 ? '−' : ''}Rp {new Intl.NumberFormat('id-ID').format(Math.abs(storeSummary.saldoAkhirToko))}
             </strong>
           </div>
         </div>
@@ -460,7 +484,7 @@ export function DepositAndDateModals({
         <div style={{ padding: '10px 12px', background: 'var(--paper)', borderRadius: '10px', border: '1px solid var(--border-hairline)', fontSize: '12px', color: 'var(--ink)', marginBottom: '16px' }}>
           <strong>Prinsip:</strong>
           <p style={{ marginTop: '2px', color: 'var(--muted)' }}>
-            Jika mitra menyerahkan nominal yang berbeda dengan angka di atas, selisihnya akan dicatat secara jujur sebagai Kurang atau Lebih tanpa mengubah catatan penjualan riil.
+            Diskon manual digabungkan ke pengeluaran. Selisih lebih/kurang maupun periode berstatus Tutup Periode bersifat selesai dan tidak memengaruhi setoran periode berikutnya.
           </p>
         </div>
 

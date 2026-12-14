@@ -245,24 +245,11 @@ export function computeClosedPeriodPreview(params: {
   const summary = calculatePeriodSummary(payload, catalog, startIso, endIso);
   const endEngine = runStoreFinancialEngine(payload, catalog, endIso);
 
-  const startMs = Date.parse(startIso);
-  const preStartIso = new Date(Math.max(0, startMs - 1)).toISOString();
-  const hasBeforeStart = [
-    ...(payload.purchaseRecords || []),
-    ...(payload.stockMovements || []),
-    ...(payload.expenses || []),
-    ...(payload.otherIncomes || []),
-    ...(payload.deposits || []),
-  ].some((row) => Date.parse(row.occurredAt) < startMs);
+  // Aturan 5: Periode yang ditutup selesai dan tidak mewarisi saldo/selisih periode sebelumnya.
+  const openingCashBalance = 0;
 
-  const openingCashBalance = hasBeforeStart
-    ? (() => {
-        const preEngine = runStoreFinancialEngine(payload, catalog, preStartIso);
-        return preEngine.engineOutput.totals.storeCashAfterDeposits.min - preEngine.discountTotal.max;
-      })()
-    : 0;
-
-  const finalCashBalance = endEngine.engineOutput.totals.storeCashAfterDeposits.min - endEngine.discountTotal.max;
+  // Aturan 3: Saldo akhir periode = omzetBersih - setoranMitra (bisa positif/surplus atau negatif/minus)
+  const finalCashBalance = summary.saldoAkhirToko;
   const carryoverStockUnits = endEngine.totalAvailableUnits;
   const carryoverRetailValue = endEngine.totalRetailInventoryValue;
 
@@ -274,6 +261,7 @@ export function computeClosedPeriodPreview(params: {
       : 'SETTLED';
   const varianceAmount = Math.abs(summary.depositDiscrepancy);
 
+  const startMs = Date.parse(startIso);
   const endMs = Date.parse(endIso);
   const deletionsInRange = (payload.deletionLogs || []).filter((log) => {
     const delMs = Date.parse(log.deletedAt);

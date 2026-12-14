@@ -143,7 +143,7 @@ export function BiayaScreen({
           <div className="biaya-causal-metric">
             <span className="biaya-causal-kicker">Saldo Akhir Toko</span>
             <strong className="biaya-causal-val tabular-nums">
-              {(storeSummary.untungBersih?.min ?? 0) < 0 ? '−' : ''}Rp {new Intl.NumberFormat('id-ID').format(Math.abs(storeSummary.untungBersih?.min ?? 0))}
+              {storeSummary.saldoAkhirToko < 0 ? '−' : ''}Rp {new Intl.NumberFormat('id-ID').format(Math.abs(storeSummary.saldoAkhirToko))}
             </strong>
           </div>
         </div>
