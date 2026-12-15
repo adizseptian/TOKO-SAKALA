@@ -18,8 +18,14 @@ import {
 import { type CatalogProduct } from "@/engine/v1/engineBridge";
 import type { ClosedPeriodRecord, TokoSakalaPayload } from "@/storage/types";
 import type { ApiEvent } from "@/api/client";
-import { findActiveCorrectionSourceEvent, findActiveRelatedSaleEvent } from "@/domain/correction-source";
-import { runStoreFinancialEngine } from "@/engine/v1/engineBridge";
+import { findActiveCorrectionSourceEvent } from "@/domain/correction-source";
+import {
+  buildImmutableCorrectionSubmission,
+  formatCorrectionFieldValue,
+  formatCorrectionHistorySummary,
+  getCorrectionFieldName,
+  type CorrectionType,
+} from "@/domain/correction-helpers";
 import {
   buildConsolidatedDeletionGroups,
   computeClosedPeriodPreview,
@@ -36,8 +42,6 @@ import {
   type DeletionGroupTypeFilter,
 } from "@/domain/period-close";
 import { ResponsiveSheet } from "./ResponsiveSheet";
-
-type CorrectionType = "PURCHASE" | "EXPENSE" | "DEPOSIT" | "STOCK_COUNT" | "OTHER_INCOME" | "OWNER_WITHDRAWAL";
 
 interface Props {
   payload: TokoSakalaPayload;
@@ -105,21 +109,7 @@ const toDateKeyLocal = (date: Date) => {
   return `${y}-${m}-${d}`;
 };
 
-const correctionValue = (json: string, type: string) => {
-  try {
-    const parsed = JSON.parse(json) as Record<string, unknown>;
-    const record = (parsed.targetRecord && typeof parsed.targetRecord === "object"
-      ? parsed.targetRecord : parsed) as Record<string, unknown>;
-    const field = type === "PURCHASE" ? "totalCost"
-      : type === "EXPENSE" || type === "OWNER_WITHDRAWAL" ? "amount"
-      : type === "DEPOSIT" ? "receivedAmount"
-      : type === "OTHER_INCOME" ? "nominal" : "quantity";
-    const value = record[field];
-    return typeof value === "number" ? (type === "STOCK_COUNT" ? `${value} pcs` : money(value)) : String(value ?? "Kosong");
-  } catch {
-    return "Kosong";
-  }
-};
+const correctionValue = formatCorrectionHistorySummary;
 
 export function PeriodManagementPanel({
   payload,
@@ -170,6 +160,7 @@ export function PeriodManagementPanel({
   const [targetId, setTargetId] = useState("");
   const [reason, setReason] = useState("");
   const [correctedValue, setCorrectedValue] = useState("");
+  const [correctedSecondaryValue, setCorrectedSecondaryValue] = useState("");
 
   const closedPeriods = payload.closedPeriods || [];
   useEffect(() => {
@@ -334,7 +325,7 @@ export function PeriodManagementPanel({
       };
     };
     if (correctionType === "PURCHASE") return payload.purchaseRecords.filter(item => inPeriod(item.occurredAt)).map(item =>
-      withSource(item.id, `Belanja · ${productName(item.productId)} · ${money(item.totalCost)} · ${new Date(item.occurredAt).toLocaleDateString("id-ID")}`));
+      withSource(item.id, `Belanja · ${productName(item.productId)} · ${item.packs} ${item.unitsPerPack > 1 ? `kemasan (${item.packs * item.unitsPerPack} pcs)` : "pcs"} · ${money(item.totalCost)} · ${new Date(item.occurredAt).toLocaleDateString("id-ID")}`));
     if (correctionType === "EXPENSE") return payload.expenses.filter(item => inPeriod(item.occurredAt)).map(item =>
       withSource(item.id, `${item.description} · ${money(item.amount)} · ${new Date(item.occurredAt).toLocaleDateString("id-ID")}`));
     if (correctionType === "DEPOSIT") return payload.deposits.filter(item => inPeriod(item.occurredAt)).map(item =>
@@ -357,10 +348,10 @@ export function PeriodManagementPanel({
     return (payload.stockMovements || []).find(item => item.id === targetId && item.type === "CHECK_ADJUSTMENT") as unknown as Record<string, unknown> || null;
   }, [payload, correctionType, targetId]);
 
-  const fieldName = correctionType === "PURCHASE" ? "totalCost"
-    : correctionType === "EXPENSE" || correctionType === "OWNER_WITHDRAWAL" ? "amount"
-    : correctionType === "DEPOSIT" ? "receivedAmount"
-    : correctionType === "OTHER_INCOME" ? "nominal" : "quantity";
+  const fieldName = getCorrectionFieldName(
+    correctionType,
+    correctionType === "PURCHASE" ? "packs" : "totalCost",
+  );
 
   const sourceEvent = useMemo(
     () => targetId ? findActiveCorrectionSourceEvent(ledgerEvents, correctionType, targetId) : null,
@@ -370,10 +361,12 @@ export function PeriodManagementPanel({
   const targetInsidePeriod = Boolean(selectedPeriod && Number.isFinite(targetDate) &&
     targetDate >= Date.parse(selectedPeriod.periodStart) && targetDate <= Date.parse(selectedPeriod.periodEnd));
   const currentValue = targetRecord?.[fieldName];
+  const currentSecondaryValue = correctionType === "PURCHASE" ? targetRecord?.totalCost : undefined;
 
   useEffect(() => {
     setCorrectedValue(currentValue === undefined ? "" : String(currentValue));
-  }, [targetId, correctionType, currentValue]);
+    setCorrectedSecondaryValue(currentSecondaryValue === undefined ? "" : String(currentSecondaryValue));
+  }, [targetId, correctionType, currentValue, currentSecondaryValue]);
 
   const handleSetEndToNow = () => {
     const nowFloored = new Date(Math.floor(Date.now() / 60_000) * 60_000);
@@ -551,98 +544,37 @@ export function PeriodManagementPanel({
       setFormError("Pilih periode dan catatan yang benar-benar berada di dalam periode tersebut.");
       return;
     }
-    if (!sourceEvent) {
-      setFormError("Referensi catatan sumber tidak ditemukan. Muat ulang data toko sebelum membuat koreksi.");
-      return;
-    }
-    const value = Number(correctedValue);
-    if (!Number.isFinite(value) || value < 0 || !Number.isSafeInteger(value) ||
-      (["PURCHASE", "EXPENSE", "OTHER_INCOME", "OWNER_WITHDRAWAL"].includes(correctionType) && value <= 0)) {
-      setFormError("Nilai koreksi harus berupa bilangan bulat yang valid untuk jenis catatan.");
-      return;
-    }
-    if (value === currentValue) {
-      setFormError("Nilai baru sama dengan nilai sebelumnya. Tidak ada koreksi yang perlu dicatat.");
-      return;
-    }
 
-    const updatedRecord: Record<string, unknown> = { ...targetRecord, [fieldName]: value };
-    if (correctionType === "DEPOSIT") {
-      updatedRecord.discrepancy = value - Number(targetRecord.expectedAmount || 0);
-    }
-    if (correctionType === "OTHER_INCOME") {
-      updatedRecord.totalAmount = value * Number(targetRecord.quantity || 1);
-    }
-    const now = new Date().toISOString();
-    const relatedSale = correctionType === "STOCK_COUNT"
-      ? payload.salesRecords.find(item => item.productId === String(targetRecord.productId) && item.occurredAt === String(targetRecord.occurredAt)) || null
-      : null;
-    const relatedSaleSource = relatedSale
-      ? findActiveRelatedSaleEvent(ledgerEvents, relatedSale.id)
-      : null;
-    if (relatedSale && !relatedSaleSource) {
-      setFormError("Catatan penjualan terkait tidak ditemukan di riwayat sumber. Muat ulang data sebelum koreksi.");
-      return;
-    }
-    let updatedSale = relatedSale;
-    if (correctionType === "STOCK_COUNT" && relatedSale) {
-      const beforeCheck = new Date(Date.parse(String(targetRecord.occurredAt)) - 1).toISOString();
-      const availableBeforeCheck = runStoreFinancialEngine(payload, catalog, beforeCheck).stockByProduct.get(String(targetRecord.productId))?.availableUnits ?? 0;
-      const correctedSoldUnits = Math.max(0, availableBeforeCheck - value);
-      const priorDiscountUnits = updatedRecord.discountSoldUnits;
-      if (priorDiscountUnits !== null && priorDiscountUnits !== undefined && correctedSoldUnits < Number(priorDiscountUnits)) {
-        updatedRecord.discountSoldUnits = null;
-      }
-      updatedSale = {
-        ...relatedSale,
-        soldUnits: correctedSoldUnits,
-        totalSalesValue: correctedSoldUnits * relatedSale.unitSellingPrice,
-      };
-    }
-    const correction = {
-      id: `correction-${crypto.randomUUID()}`,
-      occurredAt: now,
-      targetType: correctionType,
+    const result = buildImmutableCorrectionSubmission({
+      payload,
+      ledgerEvents,
+      catalog,
+      correctionType,
       targetId,
-      sourceEventId: sourceEvent.id,
-      sourceSeq: sourceEvent.seq,
-      relatedSourceEventIds: relatedSaleSource ? [relatedSaleSource.id] : [],
+      rawNewValue: correctedValue,
+      reason,
       ...(selectedPeriod.isClosed ? { closedPeriodId: selectedPeriod.id } : {}),
-      reason: reason.trim(),
-      previousValueJson: JSON.stringify({ targetRecord, relatedSale }),
-      newValueJson: JSON.stringify({ targetRecord: updatedRecord, relatedSale: updatedSale }),
-      authorizedBy: "owner",
-    };
+      ...(correctionType === "PURCHASE"
+        ? {
+            purchaseField: "packs" as const,
+            rawSecondaryValue: correctedSecondaryValue,
+          }
+        : {}),
+    });
 
-    let nextPayload: TokoSakalaPayload = { ...payload, corrections: [...(payload.corrections || []), correction] };
-    const saleToSave = updatedSale;
-    if (correctionType === "PURCHASE") {
-      nextPayload = { ...nextPayload, purchaseRecords: payload.purchaseRecords.map(item => item.id === targetId ? updatedRecord as unknown as typeof item : item) };
-    } else if (correctionType === "EXPENSE") {
-      nextPayload = { ...nextPayload, expenses: payload.expenses.map(item => item.id === targetId ? updatedRecord as unknown as typeof item : item) };
-    } else if (correctionType === "DEPOSIT") {
-      nextPayload = { ...nextPayload, deposits: payload.deposits.map(item => item.id === targetId ? updatedRecord as unknown as typeof item : item) };
-    } else if (correctionType === "OTHER_INCOME") {
-      nextPayload = { ...nextPayload, otherIncomes: payload.otherIncomes.map(item => item.id === targetId ? updatedRecord as unknown as typeof item : item) };
-    } else if (correctionType === "OWNER_WITHDRAWAL") {
-      nextPayload = { ...nextPayload, ownerWithdrawals: payload.ownerWithdrawals.map(item => item.id === targetId ? updatedRecord as unknown as typeof item : item) };
-    } else {
-      nextPayload = {
-        ...nextPayload,
-        stockMovements: payload.stockMovements.map(item => item.id === targetId ? updatedRecord as unknown as typeof item : item),
-        salesRecords: saleToSave
-          ? payload.salesRecords.map(item => item.id === saleToSave.id ? saleToSave : item)
-          : payload.salesRecords,
-      };
+    if (!result.ok) {
+      setFormError(result.error);
+      return;
     }
 
     setBusy(true);
     try {
-      const saved = await onSave(nextPayload, "Koreksi periode berhasil dicatat");
+      const saved = await onSave(result.nextPayload, "Koreksi periode berhasil dicatat");
       if (saved) {
         setTargetId("");
         setReason("");
         setCorrectedValue("");
+        setCorrectedSecondaryValue("");
       } else {
         setFormError("Koreksi belum tersimpan. Periksa koneksi dan coba lagi.");
       }
@@ -934,13 +866,13 @@ export function PeriodManagementPanel({
 
             {showPreviewDetails && (
               <div className="period-details-panel tabular-nums">
-                <div><span style={labelStyle}>Barang terjual</span><strong>{money(summary.grossSales.min)}</strong></div>
+                <div><span style={labelStyle}>Potensi jual total stok</span><strong>{money(summary.totalStockRetailPotential)}</strong></div>
                 <div><span style={labelStyle}>Pemasukan lain</span><strong>{money(summary.otherIncomeTotal)}</strong></div>
                 <div><span style={labelStyle}>Biaya operasional</span><strong style={{ color: summary.expensesOperational > 0 ? "var(--red)" : "var(--ink)" }}>{summary.expensesOperational > 0 ? money(-summary.expensesOperational) : money(0)}</strong></div>
                 <div><span style={labelStyle}>Diskon manual (masuk biaya)</span><strong style={{ color: summary.discountTotal.max > 0 ? "var(--red)" : "var(--ink)" }}>{summary.discountTotal.max > 0 ? money(-summary.discountTotal.max) : money(0)}</strong></div>
                 <div><span style={labelStyle}>Barang rusak</span><strong style={{ color: summary.damageLossRetailTotal > 0 ? "var(--red)" : "var(--ink)" }}>{summary.damageLossRetailTotal > 0 ? money(-summary.damageLossRetailTotal) : money(0)}</strong></div>
                 <div><span style={labelStyle}>Sisa barang</span><strong style={{ color: summary.sisaBarangRetail > 0 ? "var(--red)" : "var(--ink)" }}>{summary.sisaBarangRetail > 0 ? money(-summary.sisaBarangRetail) : money(0)}</strong></div>
-                <div><span style={labelStyle}>Omzet bersih / Seharusnya</span><strong>{money(summary.omzetBersih.min)}</strong></div>
+                <div><span style={labelStyle}>Omzet bersih &amp; Saldo akhir toko</span><strong>{money(summary.saldoAkhirToko)}</strong></div>
                 <div><span style={labelStyle}>Setoran diterima</span><strong>{money(summary.depositsTotal)}</strong></div>
               </div>
             )}
@@ -1742,7 +1674,12 @@ export function PeriodManagementPanel({
           </div>
 
           {targetRecord && <div style={{ padding: "10px", background: "var(--canvas)", border: "1px solid var(--border-hairline)", borderRadius: "10px", fontSize: "12px", display: "grid", gap: "5px" }}>
-            <strong>Nilai saat ini: {String(currentValue)}</strong>
+            <strong className="tabular-nums">
+              Nilai saat ini:{" "}
+              {correctionType === "PURCHASE"
+                ? `${formatCorrectionFieldValue("PURCHASE", currentValue, "packs", Math.max(1, Number(targetRecord.unitsPerPack || 1)))} · ${formatCorrectionFieldValue("PURCHASE", currentSecondaryValue)}`
+                : formatCorrectionFieldValue(correctionType, currentValue)}
+            </strong>
             <span style={{ color: targetInsidePeriod && sourceEvent ? "var(--green)" : "var(--red)", fontWeight: 700 }}>
               {targetInsidePeriod ? "Catatan berada dalam periode" : "Catatan di luar periode"}
             </span>
@@ -1751,9 +1688,27 @@ export function PeriodManagementPanel({
               : <span style={{ color: "var(--red)", fontWeight: 700 }}>Referensi sumber tidak tersedia. Koreksi tidak dapat disimpan.</span>}
           </div>}
 
-          <label><span style={labelStyle}>{correctionType === "STOCK_COUNT" ? "Sisa fisik baru (pcs)" : correctionType === "OTHER_INCOME" ? "Nominal per satuan baru (Rupiah)" : "Nominal baru (Rupiah)"}</span>
+          <label>
+            <span style={labelStyle}>
+              {correctionType === "PURCHASE"
+                ? Number(targetRecord?.unitsPerPack || 1) > 1
+                  ? `Jumlah kemasan baru (@${Number(targetRecord?.unitsPerPack || 1)} pcs)`
+                  : "Jumlah barang baru (pcs)"
+                : correctionType === "STOCK_COUNT"
+                ? "Sisa fisik baru (pcs)"
+                : correctionType === "OTHER_INCOME"
+                ? "Nominal per satuan baru (Rupiah)"
+                : "Nominal baru (Rupiah)"}
+            </span>
             <input inputMode="numeric" value={correctedValue} onChange={e => setCorrectedValue(e.target.value.replace(/[^0-9]/g, ""))} placeholder="Masukkan nilai koreksi" required style={inputStyle} />
           </label>
+
+          {correctionType === "PURCHASE" && (
+            <label>
+              <span style={labelStyle}>Total nota belanja baru (Rupiah)</span>
+              <input inputMode="numeric" value={correctedSecondaryValue} onChange={e => setCorrectedSecondaryValue(e.target.value.replace(/[^0-9]/g, ""))} placeholder="Masukkan total nota belanja" required style={inputStyle} />
+            </label>
+          )}
 
           <div>
             <label htmlFor="corr-reason-input" style={labelStyle}>Alasan koreksi (klik template atau ketik)</label>
@@ -1786,7 +1741,7 @@ export function PeriodManagementPanel({
           <button
             type="submit"
             className="btn btn-primary"
-            disabled={!serverDataLoaded || busy || !selectedPeriod || !targetRecord || !targetInsidePeriod || !sourceEvent || reason.trim().length < 3 || correctedValue === ""}
+            disabled={!serverDataLoaded || busy || !selectedPeriod || !targetRecord || !targetInsidePeriod || !sourceEvent || reason.trim().length < 3 || correctedValue === "" || (correctionType === "PURCHASE" && correctedSecondaryValue === "")}
             style={{ width: "100%", minHeight: "48px" }}
           >
             {busy ? "Menyimpan..." : "Simpan koreksi sebagai catatan baru"}

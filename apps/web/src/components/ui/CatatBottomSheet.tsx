@@ -203,6 +203,8 @@ export function CatatBottomSheet({
     setPurchaseQty(1);
     setDamageQty(1);
     setExpenseTitle('');
+    setExpenseCategory('OPERASIONAL');
+    setExpenseDiscountDay(null);
     setIncomeTitle('');
     setIncomeQty(1);
 
@@ -381,6 +383,8 @@ export function CatatBottomSheet({
         description: combinedDescription,
         amount: numericAmount,
         sourceMoney: expenseSource,
+        expenseCategory,
+        discountDay: expenseCategory === 'DISKON' ? expenseDiscountDay : null,
         occurredAt,
       });
     } else if (mode === 'PEMASUKAN') {
@@ -437,8 +441,8 @@ export function CatatBottomSheet({
       return null;
     }
     if (mode === 'BIAYA') {
-      if (!expenseTitle.trim()) return 'Isi nama biaya terlebih dahulu';
-      if (numericAmount <= 0) return 'Isi nominal biaya (> Rp 0)';
+      if (!expenseTitle.trim()) return expenseCategory === 'DISKON' ? 'Isi nama diskon terlebih dahulu' : 'Isi nama biaya terlebih dahulu';
+      if (numericAmount <= 0) return expenseCategory === 'DISKON' ? 'Isi nominal diskon (> Rp 0)' : 'Isi nominal biaya (> Rp 0)';
       return null;
     }
     if (mode === 'PEMASUKAN') {
@@ -462,6 +466,7 @@ export function CatatBottomSheet({
     selectedProduct,
     numericAmount,
     expenseTitle,
+    expenseCategory,
     incomeTitle,
     hasKnownStockMap,
     damageAvail,
@@ -582,6 +587,8 @@ export function CatatBottomSheet({
                     ? PRIVE_PRESETS
                     : mode === 'BELANJA'
                     ? BELANJA_NOMINAL_PRESETS
+                    : mode === 'BIAYA' && expenseCategory === 'DISKON'
+                    ? DISCOUNT_NOMINAL_PRESETS
                     : OPS_NOMINAL_PRESETS
                   ).map((amt) => (
                     <button
@@ -984,28 +991,86 @@ export function CatatBottomSheet({
               </>
             )}
 
-            {/* BIAYA OPERASIONAL: Tulis Bebas + Preset Cepat & Sumber Uang */}
+            {/* BIAYA OPERASIONAL & DISKON: Jenis + Preset Cepat, Hari Opsional & Sumber Uang */}
             {mode === 'BIAYA' && (
               <>
+                <div className="catat-chip-pair" style={{ width: '100%' }}>
+                  <button
+                    type="button"
+                    className={`catat-pill-chip flex-1 ${expenseCategory === 'OPERASIONAL' ? 'active' : ''}`}
+                    aria-pressed={expenseCategory === 'OPERASIONAL'}
+                    onClick={() => {
+                      setExpenseCategory('OPERASIONAL');
+                      setExpenseDiscountDay(null);
+                    }}
+                  >
+                    Biaya Rutin
+                  </button>
+                  <button
+                    type="button"
+                    className={`catat-pill-chip flex-1 ${expenseCategory === 'DISKON' ? 'active' : ''}`}
+                    aria-pressed={expenseCategory === 'DISKON'}
+                    onClick={() => {
+                      setExpenseCategory('DISKON');
+                      if (!expenseTitle.trim()) setExpenseTitle('Diskon Pelanggan');
+                    }}
+                  >
+                    Diskon
+                  </button>
+                </div>
+
+                {expenseCategory === 'DISKON' && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                    <span className="catat-section-kicker">Hari Diskon (Opsional · Berlaku Kapan Saja)</span>
+                    <div className="template-chip-row" data-lenis-prevent-horizontal style={{ marginBottom: 0 }}>
+                      <button
+                        type="button"
+                        className={`template-chip-btn ${expenseDiscountDay === null ? 'active' : ''}`}
+                        aria-pressed={expenseDiscountDay === null}
+                        onClick={() => setExpenseDiscountDay(null)}
+                      >
+                        Semua Hari
+                      </button>
+                      {DISCOUNT_WEEKDAYS.map((day) => (
+                        <button
+                          key={day}
+                          type="button"
+                          className={`template-chip-btn ${expenseDiscountDay === day ? 'active' : ''}`}
+                          aria-pressed={expenseDiscountDay === day}
+                          onClick={() => setExpenseDiscountDay(day)}
+                        >
+                          {day}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 <div className="catat-text-field-card">
                   <label htmlFor="catat-expense-name" className="catat-text-field-label">
-                    Keterangan Biaya Operasional
+                    {expenseCategory === 'DISKON' ? 'Keterangan Diskon' : 'Keterangan Biaya Operasional'}
                   </label>
                   <input
                     id="catat-expense-name"
                     type="text"
                     className="catat-text-input"
-                    placeholder="Tulis biaya, misal: Parkir kurir, Plastik, Gas..."
+                    placeholder={
+                      expenseCategory === 'DISKON'
+                        ? 'Tulis diskon, misal: Diskon pelanggan, Promo harian...'
+                        : 'Tulis biaya, misal: Parkir kurir, Plastik, Gas...'
+                    }
                     value={expenseTitle}
                     onChange={(e) => setExpenseTitle(e.target.value)}
                   />
                 </div>
 
                 <div className="catat-section-head">
-                  <span className="catat-section-kicker">Pilihan cepat biaya</span>
+                  <span className="catat-section-kicker">
+                    {expenseCategory === 'DISKON' ? 'Pilihan cepat diskon' : 'Pilihan cepat biaya'}
+                  </span>
                 </div>
                 <div className="catat-quick-grid">
-                  {EXPENSE_PRESETS.map((preset, idx) => {
+                  {(expenseCategory === 'DISKON' ? DISCOUNT_PRESETS : EXPENSE_PRESETS).map((preset, idx) => {
                     const isSel = expenseTitle.trim().toLowerCase() === preset.toLowerCase();
                     const toneColors = ['var(--green)', 'var(--amber)', 'var(--red)', 'var(--blue)'];
                     const iconColor = toneColors[idx % toneColors.length];
@@ -1188,7 +1253,9 @@ export function CatatBottomSheet({
           {(mode === 'BELANJA'
             ? ['Nota supplier', 'Belanja rutin', 'Bayar tunai']
             : mode === 'BIAYA'
-            ? ['Keperluan toko', 'Bayar tunai', 'Pembelian mendadak']
+            ? expenseCategory === 'DISKON'
+              ? ['Potongan pelanggan', 'Promo harian', 'Potongan nota']
+              : ['Keperluan toko', 'Bayar tunai', 'Pembelian mendadak']
             : mode === 'RUSAK'
             ? ['Kemasan sobek', 'Kedaluwarsa', 'Cacat fisik']
             : ['Keperluan pribadi', 'Tarik keuntungan', 'Operasional keluarga']

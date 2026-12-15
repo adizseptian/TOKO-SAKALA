@@ -283,7 +283,198 @@ describe("direct immutable correction helpers", () => {
     expect(unchanged.ok).toBe(false);
 
     expect(getCorrectionFieldName("PURCHASE")).toBe("totalCost");
+    expect(getCorrectionFieldName("PURCHASE", "packs")).toBe("packs");
     expect(formatCorrectionFieldValue("STOCK_COUNT", 12)).toBe("12 pcs");
+    expect(formatCorrectionFieldValue("PURCHASE", 2, "packs", 24)).toBe("2 kemasan (48 pcs)");
     expect(findClosedPeriodForDate(payload.closedPeriods, "2026-12-01T10:00:00.000Z")).toBeNull();
   });
+
+  it("corrects PURCHASE packs + totalCost atomically with paired IN_PURCHASE, derived sales, and forensic cleanliness", async () => {
+    const { formatCorrectionHistorySummary } = await import("@/domain/correction-helpers");
+    const { runForensicAudit } = await import("@/domain/forensic-audit");
+    const mieCatalog: CatalogProduct[] = [
+      {
+        id: "mie-suksess",
+        name: "Mie Suksess Rendang & Ayam Kecap",
+        category: "Makanan",
+        unit: "1 dus (24 pcs)",
+        packSize: 24,
+        costPerPack: 140000,
+        sellingPricePerUnit: 7000,
+        icon: "🍜",
+        active: true,
+      },
+    ];
+
+    const payload = TokoSakalaPayloadSchema.parse({
+      purchaseRecords: [
+        {
+          id: "pur-dec14",
+          occurredAt: "2026-12-14T08:00:00.000Z",
+          productId: "mie-suksess",
+          packs: 4, // salah ketik 4 dus (96 pcs), harusnya 2 dus (48 pcs)
+          unitsPerPack: 24,
+          totalCost: 560000,
+          sourceMoney: "SETORAN",
+        },
+      ],
+      stockMovements: [
+        {
+          id: "in-dec14",
+          occurredAt: "2026-12-14T08:00:00.000Z",
+          productId: "mie-suksess",
+          type: "IN_PURCHASE",
+          quantity: 96,
+          unit: "pcs",
+        },
+        {
+          id: "chk-dec14",
+          occurredAt: "2026-12-14T20:00:00.000Z",
+          productId: "mie-suksess",
+          type: "CHECK_ADJUSTMENT",
+          quantity: 0,
+          unit: "pcs",
+        },
+      ],
+      salesRecords: [
+        {
+          id: "sale-dec14",
+          occurredAt: "2026-12-14T20:00:00.000Z",
+          productId: "mie-suksess",
+          soldUnits: 96,
+          unitSellingPrice: 7000,
+          totalSalesValue: 672000,
+          isCalculatedFromStockCheck: true,
+        },
+      ],
+    });
+
+    const events = [
+      makeEvent({ id: "evt-pur", seq: 10, kind: "purchase", payload: { id: "pur-dec14" } }),
+      makeEvent({ id: "evt-in", seq: 11, kind: "stock_movement", payload: { id: "in-dec14", type: "IN_PURCHASE" } }),
+      makeEvent({ id: "evt-chk", seq: 12, kind: "stock_movement", payload: { id: "chk-dec14", type: "CHECK_ADJUSTMENT" } }),
+      makeEvent({ id: "evt-sale", seq: 13, kind: "sale", payload: { id: "sale-dec14" } }),
+    ];
+
+    const res = buildImmutableCorrectionSubmission({
+      payload,
+      ledgerEvents: events,
+      catalog: mieCatalog,
+      correctionType: "PURCHASE",
+      targetId: "pur-dec14",
+      purchaseField: "packs",
+      rawNewValue: "2",
+      rawSecondaryValue: "280000",
+      reason: "Koreksi belanja tanggal 14 jadi 2 dus (48 pcs)",
+    });
+
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+
+    expect(res.nextPayload.purchaseRecords[0].packs).toBe(2);
+    expect(res.nextPayload.purchaseRecords[0].totalCost).toBe(280000);
+    expect(res.nextPayload.stockMovements.find((m) => m.id === "in-dec14")?.quantity).toBe(48);
+    expect(res.nextPayload.salesRecords.find((s) => s.id === "sale-dec14")?.soldUnits).toBe(48);
+    expect(res.nextPayload.salesRecords.find((s) => s.id === "sale-dec14")?.totalSalesValue).toBe(336000);
+    expect(res.correction.relatedSourceEventIds).toEqual(["evt-in", "evt-sale"]);
+
+    const audit = runForensicAudit(res.nextPayload, mieCatalog);
+    expect(audit.findings.some((f) => f.code === "UNMATCHED_IN_PURCHASE")).toBe(false);
+    expect(formatCorrectionHistorySummary(res.correction.newValueJson, "PURCHASE")).toBe("2 kemasan (48 pcs) · Rp 280.000");
+  });
+
+  it("blocks downward PURCHASE packs correction that creates LOSS_EXCEEDS_STOCK and handles same-ms STOCK_COUNT", () => {
+    const payloadWithLoss = TokoSakalaPayloadSchema.parse({
+      purchaseRecords: [
+        {
+          id: "pur-1",
+          occurredAt: "2026-12-01T08:00:00.000Z",
+          productId: "mie-1",
+          packs: 2,
+          unitsPerPack: 24,
+          totalCost: 144000,
+          sourceMoney: "SETORAN",
+        },
+      ],
+      stockMovements: [
+        {
+          id: "in-1",
+          occurredAt: "2026-12-01T08:00:00.000Z",
+          productId: "mie-1",
+          type: "IN_PURCHASE",
+          quantity: 48,
+          unit: "pcs",
+        },
+        {
+          id: "loss-1",
+          occurredAt: "2026-12-01T12:00:00.000Z",
+          productId: "mie-1",
+          type: "LOSS_DAMAGE",
+          quantity: 30,
+          unit: "pcs",
+        },
+      ],
+    });
+    const lossEvents = [
+      makeEvent({ id: "evt-pur-1", seq: 1, kind: "purchase", payload: { id: "pur-1" } }),
+      makeEvent({ id: "evt-in-1", seq: 2, kind: "stock_movement", payload: { id: "in-1", type: "IN_PURCHASE" } }),
+    ];
+
+    const blocked = buildImmutableCorrectionSubmission({
+      payload: payloadWithLoss,
+      ledgerEvents: lossEvents,
+      catalog,
+      correctionType: "PURCHASE",
+      targetId: "pur-1",
+      purchaseField: "packs",
+      rawNewValue: "1",
+      reason: "Kurangi belanja di bawah barang rusak",
+    });
+    expect(blocked.ok).toBe(false);
+
+    // Same-millisecond purchase + check without prior salesRecord -> creates positive SalesRecord when reduced
+    const sameMsPayload = TokoSakalaPayloadSchema.parse({
+      purchaseRecords: [
+        {
+          id: "pur-same",
+          occurredAt: "2026-12-05T10:00:00.000Z",
+          productId: "mie-1",
+          packs: 1,
+          unitsPerPack: 24,
+          totalCost: 72000,
+          sourceMoney: "SETORAN",
+        },
+      ],
+      stockMovements: [
+        {
+          id: "chk-same",
+          occurredAt: "2026-12-05T10:00:00.000Z",
+          productId: "mie-1",
+          type: "CHECK_ADJUSTMENT",
+          quantity: 24,
+          unit: "pcs",
+        },
+      ],
+      salesRecords: [],
+    });
+    const sameMsEvents = [
+      makeEvent({ id: "evt-chk-same", seq: 1, kind: "stock_movement", payload: { id: "chk-same", type: "CHECK_ADJUSTMENT" } }),
+    ];
+
+    const sameMsRes = buildImmutableCorrectionSubmission({
+      payload: sameMsPayload,
+      ledgerEvents: sameMsEvents,
+      catalog,
+      correctionType: "STOCK_COUNT",
+      targetId: "chk-same",
+      rawNewValue: "14",
+      reason: "Koreksi cek stok pada milidetik yang sama dengan belanja",
+    });
+    expect(sameMsRes.ok).toBe(true);
+    if (!sameMsRes.ok) return;
+    expect(sameMsRes.nextPayload.salesRecords).toHaveLength(1);
+    expect(sameMsRes.nextPayload.salesRecords[0].soldUnits).toBe(10);
+    expect(sameMsRes.nextPayload.salesRecords[0].totalSalesValue).toBe(40000);
+  });
 });
+

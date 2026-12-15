@@ -5,7 +5,9 @@ import {
   buildEngineInputFromPayload,
   computeDiscountInWindow,
   extractInitialPoolsFromEngine,
+  findActiveCutoffClosedPeriod,
   runStoreFinancialEngine,
+  slicePayloadWindow,
   type CatalogProduct,
   type StoreFinancialSummary,
 } from '@/engine/v1/engineBridge';
@@ -165,8 +167,16 @@ export function buildDepositCycles(
   const catalogById = new Map(catalog.map((p) => [p.id, p]));
   const asOfLimitMs = asOfTime ? Date.parse(asOfTime) : Infinity;
 
+  const cutoffClosed = findActiveCutoffClosedPeriod(sanitized.closedPeriods, asOfLimitMs);
+  const cutoffMs = cutoffClosed ? Date.parse(cutoffClosed.periodEnd) : -Infinity;
+
   const sortedDeposits = [...(sanitized.deposits || [])]
-    .filter((d) => Date.parse(d.occurredAt) <= asOfLimitMs)
+    .filter((d) => {
+      const dMs = Date.parse(d.occurredAt);
+      if (!Number.isFinite(dMs) || dMs > asOfLimitMs) return false;
+      if (Number.isFinite(cutoffMs) && dMs <= cutoffMs) return false;
+      return true;
+    })
     .sort((a, b) => Date.parse(a.occurredAt) - Date.parse(b.occurredAt));
   const sortedPurchases = [...(sanitized.purchaseRecords || [])].sort(
     (a, b) => Date.parse(a.occurredAt) - Date.parse(b.occurredAt)
@@ -215,6 +225,23 @@ export function buildDepositCycles(
   let prevInitialPools: InitialProductPool[] | undefined;
   let prevEndMs = -Infinity;
   let prevEndIso: string | null = null;
+
+  // Jika ada Tutup Periode aktif sebelum asOfTime, putus seluruh transaksi & setoran periode tertutup
+  // dan bawa hanya stok fisik akhir pada titik cutoff sebagai saldo awal periode terbuka.
+  if (cutoffClosed && Number.isFinite(cutoffMs)) {
+    const preCutoffPayload = slicePayloadWindow(sanitized, -Infinity, cutoffMs);
+    const cutoffEngine = calculate(
+      buildEngineInputFromPayload(preCutoffPayload, catalog, cutoffClosed.periodEnd, {
+        skipSanitize: true,
+      })
+    );
+    for (const p of preCutoffPayload.purchaseRecords || []) seenProductsBeforeCycle.add(p.productId);
+    for (const m of preCutoffPayload.stockMovements || []) seenProductsBeforeCycle.add(m.productId);
+    prevEngine = cutoffEngine;
+    prevInitialPools = extractInitialPoolsFromEngine(cutoffEngine);
+    prevEndMs = cutoffMs;
+    prevEndIso = cutoffClosed.periodEnd;
+  }
 
   for (let idx = 0; idx < totalWindows; idx++) {
     const isCurrent = idx === sortedDeposits.length;
@@ -357,8 +384,7 @@ export function buildDepositCycles(
     const totalPurchaseCost = purchases.reduce((sum, p) => sum + p.totalCost, 0);
     const totalPurchaseUnits = purchases.reduce((sum, p) => sum + p.totalUnits, 0);
     const totalPurchaseRetailValue = purchases.reduce((sum, p) => sum + p.retailValue, 0);
-    const totalCycleRetailPotential =
-      openingRetailValue + totalPurchaseRetailValue + openingStockCheckedRetailValue;
+    const totalCycleRetailPotential = cycleEngine.totals.totalStockRetailPotential;
 
     const soldUnits = cycleEngine.totals.unitsSold;
     const grossSales = cycleEngine.totals.salesRevenue.min;
@@ -382,9 +408,10 @@ export function buildDepositCycles(
     const priorShortageCarried = 0;
     const priorSurplusCredit = 0;
 
-    // Aturan 1: omzetBersih = barangTerjual + pemasukan - biayaOperasional - diskonManual - barangRusak - sisaBarang
+    // Rumus baru:
+    // omzetBersih & saldoAkhirToko = Potensi Jual total stock pada periode berjalan + Pemasukan - Biaya Operasional - Barang Rusak - Diskon - Barang Sisa
     const omzetBersih =
-      grossSales +
+      totalCycleRetailPotential +
       otherIncomeTotal -
       expensesOperational -
       discountMax -
@@ -395,8 +422,7 @@ export function buildDepositCycles(
     const netAfterOpsAndDamage = expectedDeposit;
     const receivedAmount = deposit ? deposit.receivedAmount : null;
 
-    // Aturan 3: saldoAkhirToko = omzetBersih - setoranMitra (signed, bisa surplus atau minus)
-    const saldoAkhirToko = omzetBersih - (receivedAmount ?? 0);
+    const saldoAkhirToko = omzetBersih;
 
     const discrepancy = deposit && receivedAmount !== null ? receivedAmount - expectedDeposit : null;
     const surplusAmount = discrepancy !== null && discrepancy > 0 ? discrepancy : 0;
@@ -487,6 +513,7 @@ export function buildDepositCycles(
 export interface CanonicalDepositReceiptData {
   depositNumber: number;
   occurredAt: string;
+  totalCycleRetailPotential?: number;
   grossSalesAfterDiscount: number;
   otherIncomeTotal: number;
   expensesLaci: number;
@@ -519,6 +546,7 @@ export function buildReceiptDataForDepositCycle(
   return {
     depositNumber: cycle.cycleNumber,
     occurredAt: cycle.endAt ?? new Date().toISOString(),
+    totalCycleRetailPotential: cycle.totalCycleRetailPotential,
     grossSalesAfterDiscount,
     otherIncomeTotal: cycle.otherIncomeTotal,
     expensesLaci: cycle.expensesLaci,

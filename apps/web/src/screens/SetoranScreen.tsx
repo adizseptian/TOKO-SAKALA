@@ -412,16 +412,15 @@ export function SetoranScreen({
 
               setDetailModal({
                 title: 'Uang Siap Setoran',
-                formula: 'Omzet bersih = Barang terjual + Pemasukan − Biaya − Diskon − Rusak − Sisa',
+                formula: 'Potensi jual total stok + Pemasukan − Biaya operasional − Diskon manual − Barang rusak − Sisa barang',
                 rows: [
-                  { label: 'Barang terjual', value: `+Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.grossSales.min)}` },
+                  { label: 'Potensi jual total stok', value: `+Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.totalStockRetailPotential)}` },
                   { label: 'Pemasukan tambahan', value: `+Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.otherIncomeTotal)}` },
                   { label: 'Biaya operasional', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.expensesOperational)}`, isNegative: storeSummary.expensesOperational > 0 },
                   { label: 'Diskon manual (masuk biaya)', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.discountTotal.max)}`, isNegative: storeSummary.discountTotal.max > 0 },
                   { label: 'Barang rusak', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.damageLossRetailTotal)}`, isNegative: storeSummary.damageLossRetailTotal > 0 },
                   { label: 'Sisa barang', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.sisaBarangRetail)}`, isNegative: storeSummary.sisaBarangRetail > 0 },
-                  { label: 'Omzet bersih (periode aktif)', value: `${storeSummary.omzetBersih.min < 0 ? '−' : ''}Rp ${new Intl.NumberFormat('id-ID').format(Math.abs(storeSummary.omzetBersih.min))}`, isHighlight: true },
-                  { label: 'Saldo akhir toko (omzet − setoran)', value: `${storeSummary.saldoAkhirToko < 0 ? '−' : ''}Rp ${new Intl.NumberFormat('id-ID').format(Math.abs(storeSummary.saldoAkhirToko))}`, isNegative: storeSummary.saldoAkhirToko < 0 },
+                  { label: 'Omzet bersih & Saldo akhir toko', value: `${storeSummary.saldoAkhirToko < 0 ? '−' : ''}Rp ${new Intl.NumberFormat('id-ID').format(Math.abs(storeSummary.saldoAkhirToko))}`, isHighlight: true, isNegative: storeSummary.saldoAkhirToko < 0 },
                   ...(storeSummary.hasNewDepositDue || storeSummary.previousExpectedTotal === 0
                     ? [{ label: 'Uang siap setoran saat ini', value: `Rp ${new Intl.NumberFormat('id-ID').format(expectedAmount)}`, isHighlight: true }]
                     : [{ label: 'Acuan setoran terakhir (tidak ada kewajiban baru)', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.lastDepositExpectedAmount)}`, isHighlight: true }]),

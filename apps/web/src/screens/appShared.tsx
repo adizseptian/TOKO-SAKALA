@@ -3,6 +3,7 @@ import { Info } from 'lucide-react';
 import { extractPackUnitLabel } from '@/utils/catalogUnits';
 import type { ProductCategory } from '@/storage/types';
 import type { CorrectionType } from '@/domain/correction-helpers';
+import type { HistoryRecordKind } from '@/domain/ledger-void';
 
 export type PrimaryTab = 'beranda' | 'catat' | 'stok' | 'setoran' | 'lainnya';
 export type Screen = PrimaryTab | 'biaya' | 'laporan' | 'riwayat' | 'barang' | 'asisten' | 'pengaturan';
@@ -25,7 +26,7 @@ export const TIMELINE_FILTER_ORDER = [
 export interface UnifiedHistoryItem {
   id: string;
   rawId?: string;
-  recordType?: 'purchase' | 'stock' | 'expense' | 'otherIncome' | 'deposit' | 'ownerWithdrawal';
+  recordType?: HistoryRecordKind;
   correctionTarget?: { type: CorrectionType; targetId: string; title: string };
   cancelEntryAction?: { label: string; onTrigger: () => void };
   isSample?: boolean;
@@ -80,7 +81,7 @@ export interface DetailModalState {
   rows: Array<{ label: string; value: string; isNegative?: boolean; isHighlight?: boolean }>;
   note?: string;
   showItemsLink?: boolean;
-  itemsBreakdown?: Array<{ name: string; calculation: string; total: string }>;
+  itemsBreakdown?: Array<{ name: string; calculation: string; total: string; productId?: string }>;
   correctionTarget?: { type: CorrectionType; targetId: string; title: string };
   cancelEntryAction?: { label: string; onTrigger: () => void };
   actionLink?: { label: string; onTrigger: () => void };

@@ -14,6 +14,8 @@ export interface ProductCalculation {
   knownInventoryValue: number;
   lastObservedUnits: number | null;
   unitsSold: number;
+  totalStockUnits: number;
+  totalStockRetailPotential: number;
   salesRevenue: AmountRange;
   costOfSoldKnown: number;
   damageLossKnown: number;
@@ -38,6 +40,8 @@ export interface EngineOutput {
   products: ProductCalculation[];
   totals: {
     unitsSold: number;
+    totalStockUnits: number;
+    totalStockRetailPotential: number;
     salesRevenue: AmountRange;
     costOfGoodsSoldKnown: number;
     otherIncome: number;

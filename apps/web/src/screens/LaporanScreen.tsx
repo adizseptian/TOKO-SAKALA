@@ -210,9 +210,9 @@ export function LaporanScreen({
                   title: 'Cara Baca Angka Laporan',
                   formula: 'Murni transaksi Mitra ↔ Owner, terpisah dari analisa modal',
                   rows: [
-                    { label: 'Omzet bersih', value: 'Terjual + Pemasukan − Biaya − Diskon manual − Rusak − Sisa' },
+                    { label: 'Potensi jual total stok', value: 'Stok berjalan pada periode × harga jual satuan' },
+                    { label: 'Omzet bersih & Saldo Akhir Toko', value: 'Potensi jual total stok + Pemasukan − Biaya − Diskon manual − Rusak − Sisa' },
                     { label: 'Diskon manual', value: 'Digabung ke biaya operasional / pengeluaran' },
-                    { label: 'Saldo Akhir Toko', value: 'Omzet bersih − Setoran mitra (bisa surplus/minus)' },
                     { label: 'Uang Kas di Tangan', value: 'Setoran mitra − pengambilan pribadi (prive)' },
                     { label: 'Tutup & Selisih Periode', value: 'Selesai per siklus/periode, tidak terbawa ke periode berikutnya' },
                   ],
@@ -257,13 +257,23 @@ export function LaporanScreen({
               tabIndex={0}
               onClick={() => setDetailModal({
                 title: 'Saldo Akhir Toko',
-                formula: 'Omzet bersih − Setoran mitra',
+                formula: 'Potensi jual total stok + Pemasukan − Biaya operasional − Diskon manual − Barang rusak − Sisa barang',
                 rows: [
-                  { label: 'Omzet bersih (Setoran seharusnya)', value: `Rp ${fmtIdr(ringkasanData.omzetBersih.min)}` },
-                  { label: 'Setoran mitra (periode)', value: `-Rp ${fmtIdr(ringkasanData.depositsTotal)}`, isNegative: ringkasanData.depositsTotal > 0 },
-                  { label: 'Saldo Akhir Toko', value: `Rp ${fmtIdr(ringkasanData.saldoAkhirToko)}`, isHighlight: true, isNegative: ringkasanData.saldoAkhirToko < 0 },
+                  { label: 'Potensi jual total stok', value: `+Rp ${fmtIdr(ringkasanData.totalStockRetailPotential)}` },
+                  ...(ringkasanData.otherIncomeTotal > 0
+                    ? [{ label: 'Pemasukan tambahan', value: `+Rp ${fmtIdr(ringkasanData.otherIncomeTotal)}` }]
+                    : []),
+                  { label: 'Biaya operasional', value: `-Rp ${fmtIdr(ringkasanData.expensesOperational)}`, isNegative: ringkasanData.expensesOperational > 0 },
+                  ...(ringkasanData.discountTotal.max > 0
+                    ? [{ label: 'Diskon manual (masuk biaya)', value: `-Rp ${fmtIdr(ringkasanData.discountTotal.max)}`, isNegative: true }]
+                    : []),
+                  ...(ringkasanData.damageLossRetailTotal > 0
+                    ? [{ label: 'Barang rusak', value: `-Rp ${fmtIdr(ringkasanData.damageLossRetailTotal)}`, isNegative: true }]
+                    : []),
+                  { label: 'Sisa barang', value: `-Rp ${fmtIdr(ringkasanData.sisaBarangRetail)}`, isNegative: ringkasanData.sisaBarangRetail > 0 },
+                  { label: 'Saldo Akhir Toko (sama dengan Omzet Bersih)', value: `Rp ${fmtIdr(ringkasanData.saldoAkhirToko)}`, isHighlight: true, isNegative: ringkasanData.saldoAkhirToko < 0 },
                 ],
-                note: 'Saldo akhir toko dapat bernilai surplus atau minus sesuai aktual periode berjalan dan tidak terbawa ke periode berikutnya.',
+                note: 'Saldo akhir toko mengikuti rumus periode berjalan dan tidak terbawa ke periode berikutnya.',
               })}
               style={{ cursor: 'pointer' }}
             >
@@ -347,6 +357,30 @@ export function LaporanScreen({
               <h3 className="laporan-group-title">1. Penjualan &amp; Saldo Akhir Toko</h3>
               <span className="laporan-group-tag">Omzet &amp; Biaya</span>
             </div>
+
+            {/* Potensi Jual Total Stok (basis omzet bersih & saldo akhir periode) */}
+            <button
+              type="button"
+              className="laporan-row-btn"
+              onClick={() => setDetailModal({
+                title: 'Potensi Jual Total Stok',
+                formula: 'Σ (total stok berjalan pada periode × harga jual satuan)',
+                rows: [
+                  { label: 'Total unit stok berjalan', value: `${fmtIdr(ringkasanData.totalStockUnits)} pcs` },
+                  { label: 'Potensi jual total stok', value: `Rp ${fmtIdr(ringkasanData.totalStockRetailPotential)}`, isHighlight: true },
+                ],
+                note: 'Mencakup stok bawaan awal periode ditambah stok masuk / belanja pada rentang waktu terpilih.',
+              })}
+            >
+              <span className="laporan-row-name">Potensi Jual Total Stok</span>
+              <div className="laporan-row-value-group">
+                <span className="laporan-row-num green">
+                  {ringkasanData.totalStockUnits > 0 ? `${fmtIdr(ringkasanData.totalStockUnits)} pcs · ` : ''}
+                  <MoneyDisplay amount={ringkasanData.totalStockRetailPotential} size="sm" privacyHidden={privacyHidden} />
+                </span>
+                <ChevronRight size={14} className="laporan-row-chevron" aria-hidden="true" />
+              </div>
+            </button>
 
             {/* Penjualan (range-scoped) */}
             <button
@@ -550,9 +584,9 @@ export function LaporanScreen({
               className="laporan-row-btn highlight-row"
               onClick={() => setDetailModal({
                 title: 'Omzet Bersih / Setoran Seharusnya',
-                formula: 'Barang terjual + Pemasukan − Biaya operasional − Diskon manual − Barang rusak − Sisa barang',
+                formula: 'Potensi jual total stok + Pemasukan − Biaya operasional − Diskon manual − Barang rusak − Sisa barang',
                 rows: [
-                  { label: 'Barang terjual', value: `+Rp ${fmtIdr(ringkasanData.grossSales.min)}` },
+                  { label: 'Potensi jual total stok', value: `+Rp ${fmtIdr(ringkasanData.totalStockRetailPotential)}` },
                   { label: 'Pemasukan tambahan', value: `+Rp ${fmtIdr(ringkasanData.otherIncomeTotal)}` },
                   { label: 'Biaya operasional', value: `-Rp ${fmtIdr(ringkasanData.expensesOperational)}`, isNegative: ringkasanData.expensesOperational > 0 },
                   { label: 'Diskon manual', value: `-Rp ${fmtIdr(ringkasanData.discountTotal.max)}`, isNegative: ringkasanData.discountTotal.max > 0 },
@@ -578,13 +612,17 @@ export function LaporanScreen({
               className="laporan-row-btn highlight-row"
               onClick={() => setDetailModal({
                 title: 'Saldo Akhir Toko',
-                formula: 'Omzet bersih − Setoran mitra',
+                formula: 'Potensi jual total stok + Pemasukan − Biaya operasional − Diskon manual − Barang rusak − Sisa barang',
                 rows: [
-                  { label: 'Omzet bersih', value: `Rp ${fmtIdr(ringkasanData.omzetBersih.min)}` },
-                  { label: 'Setoran mitra (periode)', value: `-Rp ${fmtIdr(ringkasanData.depositsTotal)}`, isNegative: ringkasanData.depositsTotal > 0 },
+                  { label: 'Potensi jual total stok', value: `+Rp ${fmtIdr(ringkasanData.totalStockRetailPotential)}` },
+                  { label: 'Pemasukan tambahan', value: `+Rp ${fmtIdr(ringkasanData.otherIncomeTotal)}` },
+                  { label: 'Biaya operasional', value: `-Rp ${fmtIdr(ringkasanData.expensesOperational)}`, isNegative: ringkasanData.expensesOperational > 0 },
+                  { label: 'Diskon manual', value: `-Rp ${fmtIdr(ringkasanData.discountTotal.max)}`, isNegative: ringkasanData.discountTotal.max > 0 },
+                  { label: 'Barang rusak', value: `-Rp ${fmtIdr(ringkasanData.damageLossRetailTotal)}`, isNegative: ringkasanData.damageLossRetailTotal > 0 },
+                  { label: 'Sisa barang', value: `-Rp ${fmtIdr(ringkasanData.sisaBarangRetail)}`, isNegative: ringkasanData.sisaBarangRetail > 0 },
                   { label: 'Saldo Akhir Toko', value: `Rp ${fmtIdr(ringkasanData.saldoAkhirToko)}`, isHighlight: true, isNegative: ringkasanData.saldoAkhirToko < 0 },
                 ],
-                note: 'Saldo akhir toko dapat bernilai surplus atau minus sesuai angka aktual periode berjalan.',
+                note: 'Saldo akhir toko sama dengan omzet bersih toko sesuai rumus periode berjalan.',
               })}
             >
               <span className="laporan-row-name bold" style={{ fontSize: '13px' }}>Saldo Akhir Toko</span>
@@ -613,9 +651,9 @@ export function LaporanScreen({
               className="laporan-row-btn"
               onClick={() => setDetailModal({
                 title: 'Setoran Seharusnya',
-                formula: 'Barang terjual + Pemasukan − Biaya operasional − Diskon manual − Barang rusak − Sisa barang',
+                formula: 'Potensi jual total stok + Pemasukan − Biaya operasional − Diskon manual − Barang rusak − Sisa barang',
                 rows: [
-                  { label: 'Omzet bersih (periode)', value: `Rp ${fmtIdr(ringkasanData.omzetBersih.min)}` },
+                  { label: 'Omzet bersih & Saldo akhir toko', value: `Rp ${fmtIdr(ringkasanData.omzetBersih.min)}` },
                   { label: 'Setoran seharusnya (periode)', value: `Rp ${fmtIdr(ringkasanData.expectedDeposit)}`, isHighlight: true },
                   { label: 'Sisa kewajiban siklus aktif', value: `Rp ${fmtIdr(laporanAsOfEngine.remainingDeposit)}` },
                 ],

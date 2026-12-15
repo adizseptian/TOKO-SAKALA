@@ -7,11 +7,12 @@ describe("cash-only period reconciliation", () => {
     const payload = TokoSakalaPayloadSchema.parse({
       stockMovements: [
         { id: "opening-1", occurredAt: "2026-11-23T10:00:00.000Z", productId: "mie", type: "CHECK_ADJUSTMENT", quantity: 24, unit: "pcs" },
-        { id: "check-2", occurredAt: "2026-11-29T10:00:00.000Z", productId: "mie", type: "CHECK_ADJUSTMENT", quantity: 4, unit: "pcs", discountSoldUnits: 5 },
+        { id: "check-2", occurredAt: "2026-11-29T10:00:00.000Z", productId: "mie", type: "CHECK_ADJUSTMENT", quantity: 4, unit: "pcs" },
       ],
       expenses: [
         { id: "drawer-1", occurredAt: "2026-11-29T11:00:00.000Z", description: "Gas", amount: 5000, sourceMoney: "LACI" },
         { id: "personal-1", occurredAt: "2026-11-29T12:00:00.000Z", description: "Belanja pribadi", amount: 2000, sourceMoney: "PRIBADI" },
+        { id: "discount-1", occurredAt: "2026-11-29T12:30:00.000Z", description: "Diskon Minggu", amount: 5000, sourceMoney: "PRIBADI", expenseCategory: "DISKON", discountDay: "Minggu" },
       ],
       otherIncomes: [
         { id: "income-1", occurredAt: "2026-11-29T13:00:00.000Z", name: "Jasa seduh", nominal: 3000, quantity: 1, totalAmount: 3000 },
@@ -37,10 +38,11 @@ describe("cash-only period reconciliation", () => {
     // expensesOperational (7.000) + manualDiscountTotal (5.000) = 12.000
     expect(summary.expensesTotal).toBe(12000);
     expect(summary.expensesLaciTotal).toBe(5000);
-    // omzetBersih = 140.000 + 3.000 - 7.000 - 5.000 - 0 - 28.000 (sisa 4 pcs) = 103.000
-    expect(summary.expectedDeposit).toBe(103000);
+    // omzetBersih = 168.000 (24 pcs * 7000) + 3.000 - 7.000 - 5.000 - 0 - 28.000 (sisa 4 pcs) = 131.000
+    expect(summary.expectedDeposit).toBe(131000);
+    expect(summary.saldoAkhirToko).toBe(131000);
     expect(summary.depositsTotal).toBe(10000);
-    expect(summary.depositDiscrepancy).toBe(-93000);
+    expect(summary.depositDiscrepancy).toBe(-121000);
     expect(summary.soldUnits).toBe(20);
     expect(summary.cashInHandPure).toBe(10000);
   });
@@ -101,10 +103,10 @@ describe("cash-only period reconciliation", () => {
     expect(weekSummary.cashInHandPure).toBe(880000);
     expect(weekSummary.purchasesTotal).toBe(637600);
 
-    // Store engine separates pure mitraCashInHand (880.000) and depositSurplus (880.000 - 640.800 = 239.200)
+    // Store engine separates pure mitraCashInHand (880.000) and depositSurplus (880.000 - 801.000 = 79.000)
     const engine = runStoreFinancialEngine(payload, catalog, "2026-12-12T23:59:59.999Z");
     expect(engine.mitraCashInHand).toBe(880000);
-    expect(engine.depositSurplus).toBe(239200);
+    expect(engine.depositSurplus).toBe(79000);
     expect(engine.cashInHand).toBe(242400); // Legacy field preserved for backwards compatibility
   });
 });

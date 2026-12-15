@@ -70,3 +70,23 @@ export function findActiveRelatedSaleEvent(
     )
     .sort((a, b) => b.seq - a.seq)[0] ?? null;
 }
+
+export function findActiveStockMovementEvent(
+  events: readonly CorrectionSourceEvent[],
+  movementId: string | null | undefined,
+): CorrectionSourceEvent | null {
+  if (!movementId) return null;
+  const supersededIds = new Set(
+    events
+      .map((event) => event.supersedes_event_id)
+      .filter((id): id is string => typeof id === "string" && id.length > 0),
+  );
+  return events
+    .filter((event) =>
+      event.kind === "stock_movement" &&
+      String(event.payload.id ?? "") === movementId &&
+      !supersededIds.has(event.id),
+    )
+    .sort((a, b) => b.seq - a.seq)[0] ?? null;
+}
+

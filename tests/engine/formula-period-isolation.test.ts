@@ -56,7 +56,6 @@ describe('Mandatory 6-term omzetBersih, signed saldoAkhirToko, cycle & Tutup Per
           type: 'CHECK_ADJUSTMENT',
           quantity: 2, // sisa 2 pcs -> 20.000 sisaBarang, terjual = 10 - 1 - 2 = 7 pcs (70.000)
           unit: 'pcs',
-          discountSoldUnits: 2, // 2 x 2000 = 4.000 diskon manual
         },
       ],
       expenses: [
@@ -66,6 +65,15 @@ describe('Mandatory 6-term omzetBersih, signed saldoAkhirToko, cycle & Tutup Per
           description: 'Es Batu',
           amount: 6000,
           sourceMoney: 'LACI',
+        },
+        {
+          id: 'exp-disc',
+          occurredAt: '2026-12-07T18:05:00.000Z',
+          description: 'Diskon Senin',
+          amount: 4000,
+          sourceMoney: 'LACI',
+          expenseCategory: 'DISKON',
+          discountDay: 'Senin',
         },
       ],
       otherIncomes: [
@@ -81,55 +89,56 @@ describe('Mandatory 6-term omzetBersih, signed saldoAkhirToko, cycle & Tutup Per
     };
 
     // Expected:
-    // barangTerjual = 70.000
+    // totalStockRetailPotential = 10 pcs * 10.000 = 100.000
     // pemasukan = 10.000
     // biayaOperasional = 6.000
     // diskonManual = 4.000
     // expensesTotal = 6.000 + 4.000 = 10.000
     // barangRusak = 10.000
     // sisaBarang = 20.000
-    // omzetBersih = 70.000 + 10.000 - 6.000 - 4.000 - 10.000 - 20.000 = 40.000
+    // omzetBersih = saldoAkhirToko = 100.000 + 10.000 - 6.000 - 4.000 - 10.000 - 20.000 = 70.000
 
-    // Scenario A: Mitra surplus setoran (setor 50.000 > omzetBersih 40.000 -> saldoAkhirToko = -10.000)
+    // Scenario A: Mitra setor 50.000 -> omzetBersih & saldoAkhirToko tetap 70.000 (setoran informasional, tidak dikurangkan)
     const surplusPayload: TokoSakalaPayload = {
       ...basePayload,
       deposits: [
         {
           id: 'dep-surplus',
           occurredAt: '2026-12-07T20:00:00.000Z',
-          expectedAmount: 40000,
+          expectedAmount: 70000,
           receivedAmount: 50000,
-          discrepancy: 10000,
+          discrepancy: -20000,
         },
       ],
     };
     const surplusSummary = runStoreFinancialEngine(surplusPayload, catalog, '2026-12-07T23:59:59.999Z');
     expect(surplusSummary.grossSales.min).toBe(70000);
+    expect(surplusSummary.totalStockRetailPotential).toBe(100000);
     expect(surplusSummary.otherIncomeTotal).toBe(10000);
     expect(surplusSummary.expensesOperational).toBe(6000);
     expect(surplusSummary.manualDiscountTotal).toBe(4000);
     expect(surplusSummary.expensesTotal).toBe(10000);
     expect(surplusSummary.damageLossRetailTotal).toBe(10000);
     expect(surplusSummary.sisaBarangRetail).toBe(20000);
-    expect(surplusSummary.omzetBersih.min).toBe(40000);
-    expect(surplusSummary.saldoAkhirToko).toBe(-10000);
+    expect(surplusSummary.omzetBersih.min).toBe(70000);
+    expect(surplusSummary.saldoAkhirToko).toBe(70000);
 
-    // Scenario B: Mitra kurang setor (setor 25.000 < omzetBersih 40.000 -> saldoAkhirToko = +15.000)
+    // Scenario B: Mitra kurang setor (setor 25.000) -> omzetBersih & saldoAkhirToko tetap 70.000
     const shortagePayload: TokoSakalaPayload = {
       ...basePayload,
       deposits: [
         {
           id: 'dep-short',
           occurredAt: '2026-12-07T20:00:00.000Z',
-          expectedAmount: 40000,
+          expectedAmount: 70000,
           receivedAmount: 25000,
-          discrepancy: -15000,
+          discrepancy: -45000,
         },
       ],
     };
     const shortageSummary = runStoreFinancialEngine(shortagePayload, catalog, '2026-12-07T23:59:59.999Z');
-    expect(shortageSummary.omzetBersih.min).toBe(40000);
-    expect(shortageSummary.saldoAkhirToko).toBe(15000);
+    expect(shortageSummary.omzetBersih.min).toBe(70000);
+    expect(shortageSummary.saldoAkhirToko).toBe(70000);
   });
 
   it('does NOT carry forward mitra deposit surplus or shortage across deposit cycles or after Tutup Periode', () => {
@@ -154,7 +163,7 @@ describe('Mandatory 6-term omzetBersih, signed saldoAkhirToko, cycle & Tutup Per
           productId: 'prod-a',
           occurredAt: '2026-12-01T18:00:00.000Z',
           type: 'CHECK_ADJUSTMENT',
-          quantity: 5, // sold 5 (50.000), sisa 5 (50.000) -> omzetBersih = 0
+          quantity: 5, // sold 5 (50.000), sisa 5 (50.000) -> omzetBersih = 100.000 - 50.000 = 50.000
           unit: 'pcs',
         },
         {
@@ -170,8 +179,8 @@ describe('Mandatory 6-term omzetBersih, signed saldoAkhirToko, cycle & Tutup Per
         {
           id: 'dep-1',
           occurredAt: '2026-12-01T20:00:00.000Z',
-          expectedAmount: 0,
-          receivedAmount: 20000, // +20.000 surplus on cycle 1
+          expectedAmount: 50000,
+          receivedAmount: 70000, // +20.000 surplus on cycle 1
           discrepancy: 20000,
         },
       ],
@@ -184,6 +193,7 @@ describe('Mandatory 6-term omzetBersih, signed saldoAkhirToko, cycle & Tutup Per
     expect(cycles[1].priorSurplusCredit).toBe(0);
     expect(cycles[1].priorShortageCarried).toBe(0);
     expect(cycles[1].omzetBersih).toBe(50000);
+    expect(cycles[1].saldoAkhirToko).toBe(50000);
     expect(cycles[1].expectedDeposit).toBe(50000);
 
     // Now close period 1 (2026-12-01) with a shortage/surplus and verify period 2 only inherits physical stock
@@ -202,7 +212,7 @@ describe('Mandatory 6-term omzetBersih, signed saldoAkhirToko, cycle & Tutup Per
       closedPeriods: [closedPreview.snapshot],
     };
     const afterCloseSummary = runStoreFinancialEngine(closedPayload, catalog, '2026-12-02T23:59:59.999Z');
-    // Period 2 starts with 5 pcs physical stock (50.000 -> sold all -> 50.000, 0 sisa), deposit 20.000 from closed period is isolated!
+    // Period 2 starts with 5 pcs physical stock (50.000 -> sold all -> 50.000, 0 sisa), deposit 70.000 from closed period is isolated!
     expect(afterCloseSummary.totalDeposits).toBe(0);
     expect(afterCloseSummary.grossSales.min).toBe(50000);
     expect(afterCloseSummary.omzetBersih.min).toBe(50000);
@@ -269,10 +279,203 @@ describe('Mandatory 6-term omzetBersih, signed saldoAkhirToko, cycle & Tutup Per
     );
     expect(day2.soldUnits).toBe(2);
     expect(day2.grossSales.min).toBe(20000);
+    expect(day2.totalStockRetailPotential).toBe(70000);
     expect(day2.expensesOperational).toBe(8000);
     expect(day2.sisaBarangUnits).toBe(5);
     expect(day2.sisaBarangRetail).toBe(50000);
-    // 20.000 - 8.000 - 50.000 = -38.000
-    expect(day2.omzetBersih.min).toBe(-38000);
+    // 70.000 (bawaan awal hari ke-2) - 8.000 - 50.000 = 12.000
+    expect(day2.omzetBersih.min).toBe(12000);
+    expect(day2.saldoAkhirToko).toBe(12000);
+  });
+
+  it('keeps Dec 14 Mie sales at 48 pcs (Rp 336.000) from Dec 13 carryover and restores 48 pcs after removing an unmatched IN_PURCHASE', async () => {
+    const { cancelHistoryEntriesCleanly } = await import('@/domain/ledger-void');
+    const mieCatalog: CatalogProduct[] = [
+      {
+        id: 'mie-suksess',
+        name: 'Mie Suksess Rendang & Ayam Kecap',
+        category: 'Makanan',
+        unit: '1 dus (24 pcs)',
+        packSize: 24,
+        costPerPack: 140000,
+        sellingPricePerUnit: 7000,
+        icon: '🍜',
+        active: true,
+      },
+    ];
+
+    const payloadWithDuplicateInPurchase: TokoSakalaPayload = {
+      ...migrateLegacyPayload(null),
+      products: mieCatalog.map((p) => ({ ...p, active: true })),
+      purchaseRecords: [
+        {
+          id: 'pur-dec13',
+          productId: 'mie-suksess',
+          occurredAt: '2026-12-13T08:00:00.000Z',
+          packs: 2,
+          unitsPerPack: 24, // 48 pcs carryover into Dec 14
+          totalCost: 280000,
+          sourceMoney: 'SETORAN',
+        },
+      ],
+      stockMovements: [
+        {
+          id: 'in-dec13',
+          productId: 'mie-suksess',
+          occurredAt: '2026-12-13T08:00:00.000Z',
+          type: 'IN_PURCHASE',
+          quantity: 48,
+          unit: 'pcs',
+        },
+        {
+          id: 'in-dec14-unmatched',
+          productId: 'mie-suksess',
+          occurredAt: '2026-12-14T09:00:00.000Z',
+          type: 'IN_PURCHASE',
+          quantity: 48, // unmatched extra stock-in pushing available stock to 96 pcs
+          unit: 'pcs',
+        },
+        {
+          id: 'chk-dec14',
+          productId: 'mie-suksess',
+          occurredAt: '2026-12-14T20:00:00.000Z',
+          type: 'CHECK_ADJUSTMENT',
+          quantity: 0,
+          unit: 'pcs',
+        },
+      ],
+      salesRecords: [
+        {
+          id: 'sale-dec14',
+          productId: 'mie-suksess',
+          occurredAt: '2026-12-14T20:00:00.000Z',
+          soldUnits: 96,
+          unitSellingPrice: 7000,
+          totalSalesValue: 672000,
+          isCalculatedFromStockCheck: true,
+        },
+      ],
+    };
+
+    const beforeVoid = calculatePeriodSummary(
+      payloadWithDuplicateInPurchase,
+      mieCatalog,
+      '2026-12-14T00:00:00.000Z',
+      '2026-12-14T23:59:59.999Z'
+    );
+    expect(beforeVoid.soldUnits).toBe(96);
+    expect(beforeVoid.grossSales.min).toBe(672000);
+
+    const cleaned = cancelHistoryEntriesCleanly(
+      payloadWithDuplicateInPurchase,
+      [{ id: 'in-dec14-unmatched', recordType: 'stock' }],
+      mieCatalog
+    );
+    expect(cleaned.ok).toBe(true);
+    if (!cleaned.ok) return;
+
+    expect(cleaned.nextPayload.salesRecords[0].soldUnits).toBe(48);
+    expect(cleaned.nextPayload.salesRecords[0].totalSalesValue).toBe(336000);
+
+    const afterVoid = calculatePeriodSummary(
+      cleaned.nextPayload,
+      mieCatalog,
+      '2026-12-14T00:00:00.000Z',
+      '2026-12-14T23:59:59.999Z'
+    );
+    expect(afterVoid.soldUnits).toBe(48);
+    expect(afterVoid.grossSales.min).toBe(336000);
+  });
+
+  it('keeps omzetBersih and saldoAkhirToko at 0 before first stock check (no negative sisaBarang) and enforces parity across engine, period summary, cycles, and period close', () => {
+    const catalog = createCatalog();
+    const preCheckPayload: TokoSakalaPayload = {
+      ...migrateLegacyPayload(null),
+      products: catalog.map((p) => ({ ...p, active: true })),
+      purchaseRecords: [
+        {
+          id: 'pur-pre',
+          productId: 'prod-a',
+          occurredAt: '2026-12-01T08:00:00.000Z',
+          packs: 10,
+          unitsPerPack: 1,
+          totalCost: 50000,
+          sourceMoney: 'SETORAN',
+        },
+      ],
+      stockMovements: [
+        {
+          id: 'mov-in-standalone',
+          productId: 'prod-a',
+          occurredAt: '2026-12-01T09:00:00.000Z',
+          type: 'IN_PURCHASE',
+          quantity: 10, // standalone stock_in (+10 pcs) + purchase pur-pre (+10 pcs) = 20 pcs (200.000)
+          unit: 'pcs',
+        },
+      ],
+    };
+
+    const preEngine = runStoreFinancialEngine(preCheckPayload, catalog, '2026-12-01T12:00:00.000Z');
+    const prePeriod = calculatePeriodSummary(
+      preCheckPayload,
+      catalog,
+      '2026-12-01T00:00:00.000Z',
+      '2026-12-01T12:00:00.000Z'
+    );
+    expect(preEngine.totalStockRetailPotential).toBe(200000);
+    expect(preEngine.sisaBarangRetail).toBe(200000);
+    expect(preEngine.omzetBersih.min).toBe(0);
+    expect(preEngine.saldoAkhirToko).toBe(0);
+    expect(prePeriod.omzetBersih.min).toBe(0);
+    expect(prePeriod.saldoAkhirToko).toBe(0);
+
+    // Add other income (+15.000) & expense (-5.000) before any stock check -> exactly +10.000!
+    const withCashFlow: TokoSakalaPayload = {
+      ...preCheckPayload,
+      otherIncomes: [
+        {
+          id: 'inc-pre',
+          occurredAt: '2026-12-01T10:00:00.000Z',
+          name: 'Jasa',
+          nominal: 15000,
+          quantity: 1,
+          totalAmount: 15000,
+        },
+      ],
+      expenses: [
+        {
+          id: 'exp-pre',
+          occurredAt: '2026-12-01T11:00:00.000Z',
+          description: 'Es batu',
+          amount: 5000,
+          sourceMoney: 'LACI',
+        },
+      ],
+    };
+    const cashEngine = runStoreFinancialEngine(withCashFlow, catalog, '2026-12-01T12:00:00.000Z');
+    const cashPeriod = calculatePeriodSummary(
+      withCashFlow,
+      catalog,
+      '2026-12-01T00:00:00.000Z',
+      '2026-12-01T12:00:00.000Z'
+    );
+    const cashCycles = buildDepositCycles(withCashFlow, catalog, '2026-12-01T12:00:00.000Z');
+    const closedPreview = computeClosedPeriodPreview({
+      payload: withCashFlow,
+      catalog,
+      startIso: '2026-12-01T00:00:00.000Z',
+      endIso: '2026-12-01T12:00:00.000Z',
+      label: 'Tutup Pre-Check',
+    });
+
+    expect(cashEngine.omzetBersih.min).toBe(10000);
+    expect(cashEngine.saldoAkhirToko).toBe(10000);
+    expect(cashPeriod.omzetBersih.min).toBe(10000);
+    expect(cashPeriod.saldoAkhirToko).toBe(10000);
+    expect(cashCycles[0].omzetBersih).toBe(10000);
+    expect(cashCycles[0].saldoAkhirToko).toBe(10000);
+    expect(closedPreview.snapshot.finalCashBalance).toBe(10000);
   });
 });
+
+

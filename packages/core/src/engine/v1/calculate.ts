@@ -11,6 +11,8 @@ interface Pool {
   lastObservedUnits: number | null;
   baselineSeen: boolean;
   unitsSold: number;
+  totalStockUnits: number;
+  totalStockRetailPotential: number;
   salesRevenue: AmountRange;
   costOfSoldKnown: number;
   damageLossKnown: number;
@@ -107,7 +109,7 @@ export function calculate(input: EngineInput): EngineOutput {
     states.set(product.id, {
       knownUnits: 0, knownValue: 0, unknownUnits: 0, latestUnitCost: null,
       currentPrice: product.sellingPrice, intervalPrices: [product.sellingPrice],
-      lastObservedUnits: null, baselineSeen: false, unitsSold: 0, salesRevenue: exact(0),
+      lastObservedUnits: null, baselineSeen: false, unitsSold: 0, totalStockUnits: 0, totalStockRetailPotential: 0, salesRevenue: exact(0),
       costOfSoldKnown: 0, damageLossKnown: 0, damageUnits: 0, damageLossRetail: 0, usedLossKnown: 0, unknownLossKnown: 0,
       uncertainCostSold: false, notes: [], certainty: "PASTI"
     });
@@ -119,17 +121,22 @@ export function calculate(input: EngineInput): EngineOutput {
     const knownUnits = Math.max(0, Math.trunc(initPool.knownUnits));
     const knownValue = Math.max(0, Math.trunc(initPool.knownValue));
     const unknownUnits = Math.max(0, Math.trunc(initPool.unknownUnits));
+    const openUnits = knownUnits + unknownUnits;
+    const openPotential = openUnits * pool.currentPrice;
+    ensureSafeInteger(openPotential, "openStockRetailPotential");
     pool.knownUnits = knownUnits;
     pool.knownValue = knownValue;
     pool.unknownUnits = unknownUnits;
+    pool.totalStockUnits = openUnits;
+    pool.totalStockRetailPotential = openPotential;
     pool.latestUnitCost = knownUnits > 0 ? roundHalfUp(knownValue, knownUnits) : null;
     pool.lastObservedUnits =
       initPool.lastObservedUnits !== undefined
         ? initPool.lastObservedUnits
-        : knownUnits + unknownUnits > 0
-          ? knownUnits + unknownUnits
+        : openUnits > 0
+          ? openUnits
           : null;
-    pool.baselineSeen = knownUnits + unknownUnits > 0 || pool.lastObservedUnits !== null;
+    pool.baselineSeen = openUnits > 0 || pool.lastObservedUnits !== null;
   }
 
   let otherIncome = 0;
@@ -168,6 +175,11 @@ export function calculate(input: EngineInput): EngineOutput {
       // Unknown opening/legacy stock stays in its own pool and is never re-costed.
       pool.knownUnits += purchasedUnits;
       pool.knownValue += event.totalCost;
+      pool.totalStockUnits += purchasedUnits;
+      const purchaseRetail = purchasedUnits * pool.currentPrice;
+      ensureSafeInteger(purchaseRetail, "purchaseRetailPotential");
+      pool.totalStockRetailPotential += purchaseRetail;
+      ensureSafeInteger(pool.totalStockRetailPotential, "totalStockRetailPotentialAfterPurchase");
       pool.latestUnitCost = pool.knownUnits > 0 ? roundHalfUp(pool.knownValue, pool.knownUnits) : null;
       ensureSafeInteger(pool.knownUnits, "knownUnitsAfterPurchase");
       ensureSafeInteger(pool.knownValue, "knownValueAfterPurchase");
@@ -184,6 +196,11 @@ export function calculate(input: EngineInput): EngineOutput {
         continue;
       }
       pool.unknownUnits += event.units;
+      pool.totalStockUnits += event.units;
+      const stockInRetail = event.units * pool.currentPrice;
+      ensureSafeInteger(stockInRetail, "stockInRetailPotential");
+      pool.totalStockRetailPotential += stockInRetail;
+      ensureSafeInteger(pool.totalStockRetailPotential, "totalStockRetailPotentialAfterStockIn");
       pool.baselineSeen = true;
       ensureSafeInteger(pool.unknownUnits, "unknownUnitsAfterStockIn");
       continue;
@@ -211,6 +228,11 @@ export function calculate(input: EngineInput): EngineOutput {
         pool.knownValue += event.units * event.unitCost;
         pool.latestUnitCost = pool.knownUnits > 0 ? pool.knownValue / pool.knownUnits : null;
       }
+      pool.totalStockUnits += event.units;
+      const openingRetail = event.units * pool.currentPrice;
+      ensureSafeInteger(openingRetail, "openingStockRetailPotential");
+      pool.totalStockRetailPotential += openingRetail;
+      ensureSafeInteger(pool.totalStockRetailPotential, "totalStockRetailPotentialAfterOpening");
       pool.lastObservedUnits = event.units;
       pool.baselineSeen = true;
       continue;
@@ -309,8 +331,18 @@ export function calculate(input: EngineInput): EngineOutput {
         damageLossRetail += retailValue;
         ensureSafeInteger(damageLossRetail, "totalDamageLossRetail");
       }
-      if (event.reason === "USED") { pool.usedLossKnown += removed.knownValueRemoved; usedLossKnown += removed.knownValueRemoved; }
-      if (event.reason === "UNKNOWN") { pool.unknownLossKnown += removed.knownValueRemoved; unknownLossKnown += removed.knownValueRemoved; }
+      if (event.reason === "USED") {
+        pool.usedLossKnown += removed.knownValueRemoved;
+        usedLossKnown += removed.knownValueRemoved;
+        pool.totalStockUnits = Math.max(0, pool.totalStockUnits - removed.removed);
+        pool.totalStockRetailPotential = Math.max(0, pool.totalStockRetailPotential - removed.removed * pool.currentPrice);
+      }
+      if (event.reason === "UNKNOWN") {
+        pool.unknownLossKnown += removed.knownValueRemoved;
+        unknownLossKnown += removed.knownValueRemoved;
+        pool.totalStockUnits = Math.max(0, pool.totalStockUnits - removed.removed);
+        pool.totalStockRetailPotential = Math.max(0, pool.totalStockRetailPotential - removed.removed * pool.currentPrice);
+      }
       if (removed.unknownUnitsRemoved > 0) {
         pool.uncertainCostSold = true;
         setReview(pool, `Modal ${removed.unknownUnitsRemoved} pcs barang keluar belum diketahui.`, "BELUM_DIKETAHUI");
@@ -359,6 +391,8 @@ export function calculate(input: EngineInput): EngineOutput {
       knownInventoryValue: pool.knownValue,
       lastObservedUnits: pool.lastObservedUnits,
       unitsSold: pool.unitsSold,
+      totalStockUnits: pool.totalStockUnits,
+      totalStockRetailPotential: pool.totalStockRetailPotential,
       salesRevenue: pool.salesRevenue,
       costOfSoldKnown: pool.costOfSoldKnown,
       damageLossKnown: pool.damageLossKnown,
@@ -398,6 +432,8 @@ export function calculate(input: EngineInput): EngineOutput {
     products: productResults,
     totals: {
       unitsSold: productResults.reduce((sum, p) => sum + p.unitsSold, 0),
+      totalStockUnits: productResults.reduce((sum, p) => sum + p.totalStockUnits, 0),
+      totalStockRetailPotential: productResults.reduce((sum, p) => sum + p.totalStockRetailPotential, 0),
       salesRevenue,
       costOfGoodsSoldKnown,
       otherIncome,

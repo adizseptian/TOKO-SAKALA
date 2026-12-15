@@ -10,6 +10,7 @@ export interface DepositReceiptData {
   expectedAmount: number;
   receivedAmount: number;
   discrepancy: number;
+  totalCycleRetailPotential?: number;
   grossSalesAfterDiscount?: number;
   otherIncomeTotal?: number;
   expensesLaci?: number;
@@ -65,6 +66,9 @@ export function DepositReceiptSheet({
       `STRUK SERAH-TERIMA SETORAN #${receipt.depositNumber}`,
       `TOKO SAKALA • ${formattedDate} WIB`,
       `Status: ${statusLabel}`,
+      receipt.totalCycleRetailPotential !== undefined
+        ? `Potensi Jual Total Stok Siklus: Rp ${fmt(receipt.totalCycleRetailPotential)}`
+        : '',
       receipt.grossSalesAfterDiscount !== undefined
         ? `Penjualan Bersih Siklus: Rp ${fmt(receipt.grossSalesAfterDiscount)}`
         : '',
@@ -130,6 +134,12 @@ export function DepositReceiptSheet({
         </div>
 
         <div className="deposit-receipt-rows">
+          {receipt.totalCycleRetailPotential !== undefined && (
+            <div className="deposit-receipt-row">
+              <span>Potensi jual total stok siklus</span>
+              <MoneyDisplay amount={receipt.totalCycleRetailPotential} size="sm" />
+            </div>
+          )}
           {receipt.grossSalesAfterDiscount !== undefined && (
             <div className="deposit-receipt-row">
               <span>Penjualan bersih siklus</span>

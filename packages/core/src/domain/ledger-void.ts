@@ -1,4 +1,9 @@
 import { findClosedPeriodForDate } from "@/domain/correction-helpers";
+import {
+  findPairedPurchaseMovement,
+  syncOpenProductDerivedSales,
+  type CatalogProduct,
+} from "@/engine/v1/engineBridge";
 import type { TokoSakalaPayload } from "@/storage/types";
 
 export type LedgerActionResult =
@@ -242,6 +247,7 @@ export function removeProductsCleanly(
 export type HistoryRecordKind =
   | 'purchase'
   | 'stock'
+  | 'sale'
   | 'expense'
   | 'otherIncome'
   | 'deposit'
@@ -282,6 +288,7 @@ export type HistoryCancellationResult =
 export function cancelHistoryEntriesCleanly(
   payload: TokoSakalaPayload,
   targets: readonly HistoryCancellationTarget[],
+  catalog?: CatalogProduct[],
 ): HistoryCancellationResult {
   if (targets.length === 0) {
     return { ok: false, error: 'Pilih minimal satu catatan riwayat yang akan dihapus.' };
@@ -289,14 +296,17 @@ export function cancelHistoryEntriesCleanly(
 
   const purchaseRemoveIds = new Set<string>();
   const movementRemoveIds = new Set<string>();
+  const saleRemoveIds = new Set<string>();
   const expenseRemoveIds = new Set<string>();
   const incomeRemoveIds = new Set<string>();
   const depositRemoveIds = new Set<string>();
   const withdrawalRemoveIds = new Set<string>();
   const derivedSaleKeys = new Set<string>();
+  const affectedStockProductIds = new Set<string>();
 
   const removedPurchases: TokoSakalaPayload['purchaseRecords'] = [];
   const removedMovements: TokoSakalaPayload['stockMovements'] = [];
+  const removedExplicitSales: TokoSakalaPayload['salesRecords'] = [];
   const removedExpenses: TokoSakalaPayload['expenses'] = [];
   const removedOtherIncomes: NonNullable<TokoSakalaPayload['otherIncomes']> = [];
   const removedDeposits: TokoSakalaPayload['deposits'] = [];
@@ -317,14 +327,10 @@ export function cancelHistoryEntriesCleanly(
       }
       purchaseRemoveIds.add(purchase.id);
       removedPurchases.push(purchase);
-      const expectedQty = purchase.packs * purchase.unitsPerPack;
-      const linkedMove = (payload.stockMovements || []).find(
-        (m) =>
-          !movementRemoveIds.has(m.id) &&
-          m.type === 'IN_PURCHASE' &&
-          m.productId === purchase.productId &&
-          m.occurredAt === purchase.occurredAt &&
-          m.quantity === expectedQty,
+      affectedStockProductIds.add(purchase.productId);
+      const linkedMove = findPairedPurchaseMovement(
+        (payload.stockMovements || []).filter((m) => !movementRemoveIds.has(m.id)),
+        purchase,
       );
       if (linkedMove) {
         movementRemoveIds.add(linkedMove.id);
@@ -345,9 +351,25 @@ export function cancelHistoryEntriesCleanly(
       }
       movementRemoveIds.add(mov.id);
       removedMovements.push(mov);
+      affectedStockProductIds.add(mov.productId);
       if (mov.type === 'CHECK_ADJUSTMENT') {
         derivedSaleKeys.add(`${mov.productId}|${mov.occurredAt}`);
       }
+      continue;
+    }
+
+    if (target.recordType === 'sale') {
+      if (saleRemoveIds.has(target.id)) continue;
+      const sale = (payload.salesRecords || []).find((s) => s.id === target.id);
+      if (!sale) continue;
+      if (findClosedPeriodForDate(payload.closedPeriods, sale.occurredAt)) {
+        return {
+          ok: false,
+          error: 'Catatan penjualan berada di periode yang sudah ditutup. Gunakan Tutup & Koreksi di menu Laporan.',
+        };
+      }
+      saleRemoveIds.add(sale.id);
+      removedExplicitSales.push(sale);
       continue;
     }
 
@@ -414,6 +436,7 @@ export function cancelHistoryEntriesCleanly(
   const removedCount =
     removedPurchases.length +
     removedMovements.length +
+    removedExplicitSales.length +
     removedExpenses.length +
     removedOtherIncomes.length +
     removedDeposits.length +
@@ -423,22 +446,29 @@ export function cancelHistoryEntriesCleanly(
     return { ok: false, error: 'Catatan riwayat tidak ditemukan atau tidak dapat dibatalkan.' };
   }
 
-  const removedSales = (payload.salesRecords || []).filter((s) =>
-    derivedSaleKeys.has(`${s.productId}|${s.occurredAt}`),
+  const removedSales = (payload.salesRecords || []).filter(
+    (s) => saleRemoveIds.has(s.id) || derivedSaleKeys.has(`${s.productId}|${s.occurredAt}`),
   );
 
-  const nextPayload: TokoSakalaPayload = {
+  let nextPayload: TokoSakalaPayload = {
     ...payload,
     purchaseRecords: (payload.purchaseRecords || []).filter((p) => !purchaseRemoveIds.has(p.id)),
     stockMovements: (payload.stockMovements || []).filter((m) => !movementRemoveIds.has(m.id)),
     salesRecords: (payload.salesRecords || []).filter(
-      (s) => !derivedSaleKeys.has(`${s.productId}|${s.occurredAt}`),
+      (s) => !saleRemoveIds.has(s.id) && !derivedSaleKeys.has(`${s.productId}|${s.occurredAt}`),
     ),
     expenses: (payload.expenses || []).filter((e) => !expenseRemoveIds.has(e.id)),
     otherIncomes: (payload.otherIncomes || []).filter((i) => !incomeRemoveIds.has(i.id)),
     deposits: (payload.deposits || []).filter((d) => !depositRemoveIds.has(d.id)),
     ownerWithdrawals: (payload.ownerWithdrawals || []).filter((w) => !withdrawalRemoveIds.has(w.id)),
   };
+
+  if (catalog && affectedStockProductIds.size > 0) {
+    for (const productId of affectedStockProductIds) {
+      const synced = syncOpenProductDerivedSales(nextPayload, catalog, productId);
+      nextPayload = { ...nextPayload, salesRecords: synced.salesRecords };
+    }
+  }
 
   return {
     ok: true,
@@ -448,6 +478,7 @@ export function cancelHistoryEntriesCleanly(
       removedMovements.filter(
         (m) => !removedPurchases.some((p) => p.productId === m.productId && p.occurredAt === m.occurredAt && m.type === 'IN_PURCHASE'),
       ).length +
+      removedExplicitSales.length +
       removedExpenses.length +
       removedOtherIncomes.length +
       removedDeposits.length +
@@ -463,4 +494,5 @@ export function cancelHistoryEntriesCleanly(
     },
   };
 }
+
 

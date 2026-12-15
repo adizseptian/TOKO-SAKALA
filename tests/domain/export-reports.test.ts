@@ -205,7 +205,10 @@ describe('PDF & XLSX report export engine', () => {
     const sisaSaldoBelanjaCell = summarySheet.getCell('C30');
     const estimasiKeuntunganCell = summarySheet.getCell('C33');
     expect((omzetCell.value as ExcelJS.CellFormulaValue).formula).toBe('C6+C7-C8-C9-C11-C12');
-    expect((saldoAkhirTokoCell.value as ExcelJS.CellFormulaValue).formula).toBe('C13-C14');
+    expect((saldoAkhirTokoCell.value as ExcelJS.CellFormulaValue).formula).toBe('C6+C7-C8-C9-C11-C12');
+    expect((saldoAkhirTokoCell.value as ExcelJS.CellFormulaValue).result).toBe(
+      (omzetCell.value as ExcelJS.CellFormulaValue).result
+    );
     expect(summarySheet.getCell('A15').value).toBe('Saldo Akhir Toko');
     expect(summarySheet.getCell('A11').value).toBe('Barang Rusak (Harga Jual)');
     expect(barangRusakCell.value).toBe(0);

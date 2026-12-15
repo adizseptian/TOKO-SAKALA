@@ -87,15 +87,16 @@ describe("flexible period close, carryover, deletion logging, and post-close und
       periodId: "close-p1",
     });
 
+    // Potensi jual total stok: mie 24 * 5000 (120k) + teh 12 * 4000 (48k) = 168.000
     // Sales: mie 10 * 5000 (50k) + teh 12 * 4000 (48k) = 98.000
-    // + other income 7.000 - expense 5.000 - sisa barang 70.000 = 30.000 omzetBersih / expectedDeposit
-    // - deposited 85.000 => finalCashBalance = 30.000 - 85.000 = -55.000 (SURPLUS 55.000)
+    // + other income 7.000 - expense 5.000 - sisa barang 70.000 = 100.000 omzetBersih / expectedDeposit / finalCashBalance
+    // deposited 85.000 => depositDiscrepancy = 85.000 - 100.000 = -15.000 (SHORTAGE 15.000)
     expect(preview.snapshot.totalSales).toBe(98000);
-    expect(preview.snapshot.expectedDeposit).toBe(30000);
+    expect(preview.snapshot.expectedDeposit).toBe(100000);
     expect(preview.snapshot.totalDeposits).toBe(85000);
-    expect(preview.snapshot.varianceStatus).toBe("SURPLUS");
-    expect(preview.snapshot.varianceAmount).toBe(55000);
-    expect(preview.snapshot.finalCashBalance).toBe(-55000);
+    expect(preview.snapshot.varianceStatus).toBe("SHORTAGE");
+    expect(preview.snapshot.varianceAmount).toBe(15000);
+    expect(preview.snapshot.finalCashBalance).toBe(100000);
     expect(preview.snapshot.carryoverStockUnits).toBe(14);
     expect(preview.snapshot.carryoverRetailValue).toBe(70000);
     expect(preview.snapshot.isLocked).toBe(true);
@@ -183,14 +184,14 @@ describe("flexible period close, carryover, deletion logging, and post-close und
     expect(engineAfterRestock.stockByProduct.get("mie-1")?.availableUnits).toBe(10);
     expect(engineAfterRestock.stockByProduct.get("teh-1")?.availableUnits).toBe(12);
 
-    // Tutup Periode mengisolasi periode lama: expectedDeposit periode aktif = 0 (tidak membawa 68.000 dari periode ditutup)
+    // Tutup Periode mengisolasi periode lama: expectedDeposit periode aktif = 0 (tidak membawa 118.000 dari periode ditutup)
     expect(engineAfterRestock.expectedDeposit).toBe(0);
     expect(afterRestock.closedPeriods[0].finalCashBalance).toBe(preview.snapshot.finalCashBalance);
 
     // Deposit notice surfaces closed period shortage + note without altering current cycle math
     const notice = getLatestClosedPeriodDepositNotice(afterRestock);
     expect(notice?.varianceStatus).toBe("SHORTAGE");
-    expect(notice?.varianceAmount).toBe(68000);
+    expect(notice?.varianceAmount).toBe(118000);
     expect(notice?.varianceNote).toBe("Kurang setor pekan 1");
 
     // Backward mutation guard rejects entries inside locked period

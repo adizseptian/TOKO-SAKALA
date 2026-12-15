@@ -99,6 +99,7 @@ export function AppModals(props: AppModalsProps) {
     setDetailModal,
     showItemsBreakdownModal,
     setShowItemsBreakdownModal,
+    onInspectHistoryItem,
     openDirectCorrection,
     showWithdrawModal,
     setShowWithdrawModal,
@@ -111,6 +112,8 @@ export function AppModals(props: AppModalsProps) {
     setDirectCorrectionTarget,
     directCorrectionValue,
     setDirectCorrectionValue,
+    directCorrectionSecondaryValue,
+    setDirectCorrectionSecondaryValue,
     directCorrectionReason,
     setDirectCorrectionReason,
     directCorrectionError,
@@ -647,27 +650,51 @@ export function AppModals(props: AppModalsProps) {
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '16px' }}>
           <div className="summary-box-row">
-            <span>1. Penjualan dari selisih cek stok:</span>
+            <span>1. Potensi jual total stok:</span>
             <strong className="tabular-nums" style={{ color: 'var(--green)' }}>
-              +Rp {new Intl.NumberFormat('id-ID').format(storeSummary.grossSales.min)}
+              +Rp {new Intl.NumberFormat('id-ID').format(storeSummary.totalStockRetailPotential)}
             </strong>
           </div>
           <div className="summary-box-row">
-            <span>2. Biaya operasional toko (uang laci):</span>
+            <span>2. Pemasukan tambahan:</span>
+            <strong className="tabular-nums" style={{ color: 'var(--green)' }}>
+              +Rp {new Intl.NumberFormat('id-ID').format(storeSummary.otherIncomeTotal)}
+            </strong>
+          </div>
+          <div className="summary-box-row">
+            <span>3. Biaya operasional:</span>
             <strong className="tabular-nums" style={{ color: 'var(--red)' }}>
-              -Rp {new Intl.NumberFormat('id-ID').format(storeSummary.expensesLaci)}
+              -Rp {new Intl.NumberFormat('id-ID').format(storeSummary.expensesOperational)}
             </strong>
           </div>
           <div className="summary-box-row">
-            <span>3. Belanja barang (diputar dari setoran):</span>
-            <span style={{ fontSize: '12px', color: 'var(--muted)' }}>
-              Tidak memotong setoran mitra
-            </span>
+            <span>4. Diskon manual (masuk biaya):</span>
+            <strong className="tabular-nums" style={{ color: 'var(--red)' }}>
+              -Rp {new Intl.NumberFormat('id-ID').format(storeSummary.discountTotal.max)}
+            </strong>
+          </div>
+          <div className="summary-box-row">
+            <span>5. Barang rusak:</span>
+            <strong className="tabular-nums" style={{ color: 'var(--red)' }}>
+              -Rp {new Intl.NumberFormat('id-ID').format(storeSummary.damageLossRetailTotal)}
+            </strong>
+          </div>
+          <div className="summary-box-row">
+            <span>6. Sisa barang:</span>
+            <strong className="tabular-nums" style={{ color: 'var(--red)' }}>
+              -Rp {new Intl.NumberFormat('id-ID').format(storeSummary.sisaBarangRetail)}
+            </strong>
           </div>
           <div className="summary-box-row" style={{ paddingTop: '8px', borderTop: '1px solid var(--border-hairline)' }}>
-            <span style={{ fontWeight: 700 }}>Uang Kas Siap Setor Saat Ini:</span>
-            <strong className="tabular-nums" style={{ fontSize: '15px', color: 'var(--blue)' }}>
-              = Rp {new Intl.NumberFormat('id-ID').format(storeSummary.expectedDeposit)}
+            <span style={{ fontWeight: 700 }}>Omzet Bersih &amp; Saldo Akhir Toko:</span>
+            <strong className="tabular-nums" style={{ fontSize: '15px', color: storeSummary.saldoAkhirToko < 0 ? 'var(--red)' : 'var(--blue)' }}>
+              = {storeSummary.saldoAkhirToko < 0 ? '−' : ''}Rp {new Intl.NumberFormat('id-ID').format(Math.abs(storeSummary.saldoAkhirToko))}
+            </strong>
+          </div>
+          <div className="summary-box-row">
+            <span>Uang Kas Siap Setor Saat Ini:</span>
+            <strong className="tabular-nums" style={{ color: 'var(--green)' }}>
+              Rp {new Intl.NumberFormat('id-ID').format(storeSummary.expectedDeposit)}
             </strong>
           </div>
         </div>
@@ -882,12 +909,41 @@ export function AppModals(props: AppModalsProps) {
           <>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '16px' }}>
               {showItemsBreakdownModal.map((item, idx) => (
-                <div key={idx} className="summary-box-row" style={{ alignItems: 'flex-start' }}>
-                  <div>
-                    <div style={{ fontWeight: 700, fontSize: '12px' }}>{item.name}</div>
+                <div
+                  key={idx}
+                  className="summary-box-row"
+                  style={{
+                    alignItems: 'center',
+                    gap: '10px',
+                    minHeight: '44px',
+                    padding: '6px 0',
+                    borderBottom: idx < showItemsBreakdownModal.length - 1 ? '1px solid var(--border-hairline)' : 'none',
+                  }}
+                >
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <div style={{ fontWeight: 700, fontSize: '12.5px' }}>{item.name}</div>
                     <div style={{ fontSize: '12px', color: 'var(--muted)' }}>{item.calculation}</div>
                   </div>
-                  <strong style={{ fontSize: '12px', fontVariantNumeric: 'tabular-nums' }}>{item.total}</strong>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+                    <strong style={{ fontSize: '12.5px', fontVariantNumeric: 'tabular-nums' }}>{item.total}</strong>
+                    {onInspectHistoryItem && (
+                      <button
+                        type="button"
+                        className="btn btn-paper"
+                        aria-label={`Lihat riwayat ${item.name}`}
+                        onClick={() => onInspectHistoryItem(item.name)}
+                        style={{
+                          minHeight: '44px',
+                          padding: '0 10px',
+                          fontSize: '12px',
+                          fontWeight: 700,
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        Riwayat
+                      </button>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>
@@ -1029,8 +1085,19 @@ export function AppModals(props: AppModalsProps) {
         const record = directCorrectionTarget
           ? findTargetRecord(docPayload, directCorrectionTarget.type, directCorrectionTarget.targetId)
           : undefined;
-        const fieldName = directCorrectionTarget ? getCorrectionFieldName(directCorrectionTarget.type) : 'amount';
+        const isPurchase = directCorrectionTarget?.type === 'PURCHASE';
+        const fieldName = directCorrectionTarget
+          ? getCorrectionFieldName(directCorrectionTarget.type, isPurchase ? 'packs' : 'totalCost')
+          : 'amount';
         const currentValue = record?.[fieldName];
+        const purchaseUnitsPerPack = Math.max(1, Number(record?.unitsPerPack || 1));
+        const purchaseTotalCost = record?.totalCost;
+        const parsedPacksPreview = isPurchase ? Math.max(0, Number(directCorrectionValue) || 0) : 0;
+        const parsedTotalCostPreview = isPurchase ? Math.max(0, Number(directCorrectionSecondaryValue) || 0) : 0;
+        const previewTotalPcs = parsedPacksPreview * purchaseUnitsPerPack;
+        const previewUnitCost = previewTotalPcs > 0 && parsedTotalCostPreview > 0
+          ? Math.round(parsedTotalCostPreview / previewTotalPcs)
+          : null;
         const sourceEvent = directCorrectionTarget
           ? findActiveCorrectionSourceEvent(ledgerEvents, directCorrectionTarget.type, directCorrectionTarget.targetId)
           : undefined;
@@ -1057,7 +1124,9 @@ export function AppModals(props: AppModalsProps) {
                   <div className="summary-box-row">
                     <span>Nilai saat ini:</span>
                     <strong className="tabular-nums">
-                      {formatCorrectionFieldValue(directCorrectionTarget.type, currentValue)}
+                      {isPurchase
+                        ? `${formatCorrectionFieldValue('PURCHASE', currentValue, 'packs', purchaseUnitsPerPack)} · ${formatCorrectionFieldValue('PURCHASE', purchaseTotalCost)}`
+                        : formatCorrectionFieldValue(directCorrectionTarget.type, currentValue)}
                     </strong>
                   </div>
                   <div className="summary-box-row">
@@ -1077,7 +1146,11 @@ export function AppModals(props: AppModalsProps) {
                 <form onSubmit={handleSaveDirectCorrection} style={{ display: 'grid', gap: '12px' }}>
                   <div className="field-group">
                     <label className="field-label" htmlFor="dc-val">
-                      {getCorrectionValueLabel(directCorrectionTarget.type)}
+                      {isPurchase
+                        ? purchaseUnitsPerPack > 1
+                          ? `Jumlah kemasan baru (@${purchaseUnitsPerPack} pcs)`
+                          : 'Jumlah barang baru (pcs)'
+                        : getCorrectionValueLabel(directCorrectionTarget.type)}
                     </label>
                     <input
                       id="dc-val"
@@ -1085,7 +1158,7 @@ export function AppModals(props: AppModalsProps) {
                       min={directCorrectionTarget.type === 'STOCK_COUNT' || directCorrectionTarget.type === 'DEPOSIT' ? '0' : '1'}
                       step="1"
                       inputMode="numeric"
-                      className="field-input"
+                      className="field-input tabular-nums"
                       value={directCorrectionValue}
                       onChange={(e) => {
                         setDirectCorrectionValue(e.target.value);
@@ -1094,7 +1167,36 @@ export function AppModals(props: AppModalsProps) {
                       onFocus={(e) => e.target.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' })}
                       required
                     />
+                    {isPurchase && previewTotalPcs > 0 && (
+                      <div style={{ fontSize: '12px', color: 'var(--muted)', marginTop: '4px' }}>
+                        Total masuk stok: <strong className="tabular-nums">{new Intl.NumberFormat('id-ID').format(previewTotalPcs)} pcs</strong>
+                        {previewUnitCost !== null ? ` · Modal ~Rp ${new Intl.NumberFormat('id-ID').format(previewUnitCost)}/pcs` : ''}
+                      </div>
+                    )}
                   </div>
+
+                  {isPurchase && (
+                    <div className="field-group">
+                      <label className="field-label" htmlFor="dc-sec-val">
+                        Total nota belanja baru (Rp)
+                      </label>
+                      <input
+                        id="dc-sec-val"
+                        type="number"
+                        min="1"
+                        step="1"
+                        inputMode="numeric"
+                        className="field-input tabular-nums"
+                        value={directCorrectionSecondaryValue}
+                        onChange={(e) => {
+                          setDirectCorrectionSecondaryValue(e.target.value);
+                          setDirectCorrectionError(null);
+                        }}
+                        onFocus={(e) => e.target.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' })}
+                        required
+                      />
+                    </div>
+                  )}
 
                   <div>
                     <span className="field-label" style={{ display: 'block', marginBottom: '6px' }}>Alasan Cepat</span>
@@ -1311,7 +1413,7 @@ export function AppModals(props: AppModalsProps) {
                 type="button"
                 className="btn btn-primary"
                 onClick={handleSaveAllCartPurchases}
-                disabled={!serverDataLoaded || !syncStatus.isOnline}
+                disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
                 style={{ flex: 1, height: '48px', fontSize: '14px', fontWeight: 600, background: 'var(--cta-accent)', color: 'var(--cta-fg)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
               >
                 <InteractiveSaveIcon size={17} active={syncStatus.isSyncing} />

@@ -6,6 +6,7 @@ export interface StoredEventRow {
   occurred_precision: "INSTANT" | "DATE_ONLY" | "KNOWN_INTERVAL" | "NOT_APPLICABLE";
   recorded_at: string;
   payload: Record<string, unknown>;
+  payload_sha256: string;
   supersedes_event_id: string | null;
   idempotency_key: string;
 }
@@ -146,6 +147,7 @@ export class InMemoryLedgerStore {
       occurred_precision: input.occurredAt === null ? "NOT_APPLICABLE" : input.occurredPrecision,
       recorded_at: new Date().toISOString(),
       payload: input.payload,
+      payload_sha256: input.payloadSha256,
       supersedes_event_id: input.supersedesEventId,
       idempotency_key: input.idempotencyKey,
     };

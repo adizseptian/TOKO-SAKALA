@@ -552,10 +552,10 @@ export async function buildLaporanXlsxBuffer(input: LaporanExportInput): Promise
   }> = [
     {
       row: 6,
-      label: 'Barang Terjual (Kotor)',
+      label: 'Potensi Jual Total Stok',
       scope: 'Periode Terpilih',
-      value: input.ringkasanData.grossSales.min,
-      note: 'Selisih cek sisa stok sebelum diskon',
+      value: input.ringkasanData.totalStockRetailPotential,
+      note: `${input.ringkasanData.totalStockUnits} pcs stok berjalan x harga jual satuan`,
     },
     {
       row: 7,
@@ -606,22 +606,22 @@ export async function buildLaporanXlsxBuffer(input: LaporanExportInput): Promise
       label: 'Omzet Bersih / Setoran Seharusnya',
       scope: 'Periode Terpilih',
       value: { formula: 'C6+C7-C8-C9-C11-C12', result: input.ringkasanData.omzetBersih.min },
-      note: '= Barang Terjual + Pemasukan - Biaya - Diskon - Barang Rusak - Sisa Barang',
+      note: '= Potensi Jual Total Stok + Pemasukan - Biaya - Diskon - Barang Rusak - Sisa Barang',
       bold: true,
     },
     {
       row: 14,
       label: 'Setoran Mitra (Periode)',
-      scope: 'Periode Terpilih',
+      scope: 'Informasional Periode Ini',
       value: input.ringkasanData.depositsTotal,
-      note: 'Uang fisik diterima pemilik pada periode terpilih',
+      note: 'Uang fisik diterima pemilik pada periode terpilih (tidak memotong Saldo Akhir Toko)',
     },
     {
       row: 15,
       label: 'Saldo Akhir Toko',
       scope: 'Periode Terpilih',
-      value: { formula: 'C13-C14', result: input.ringkasanData.saldoAkhirToko },
-      note: '= Omzet Bersih - Setoran Mitra (bisa positif/surplus atau negatif/minus)',
+      value: { formula: 'C6+C7-C8-C9-C11-C12', result: input.ringkasanData.saldoAkhirToko },
+      note: '= Potensi Jual Total Stok + Pemasukan - Biaya - Diskon - Barang Rusak - Sisa Barang',
       bold: true,
       highlight: true,
     },
@@ -1098,15 +1098,15 @@ export async function buildLaporanPdfBytes(input: LaporanExportInput): Promise<U
     theme: 'striped',
     head: [['Komponen', 'Cakupan', 'Nilai']],
     body: [
-      ['Barang Terjual (Kotor)', 'Periode Terpilih', formatIdrText(input.ringkasanData.grossSales.min)],
+      [`Potensi Jual Total Stok (${input.ringkasanData.totalStockUnits} pcs)`, 'Periode Terpilih', formatIdrText(input.ringkasanData.totalStockRetailPotential)],
       ['Pemasukan Lain / Jasa', 'Periode Terpilih', formatIdrText(input.ringkasanData.otherIncomeTotal)],
       ['Biaya Operasional Murni', 'Periode Terpilih', formatIdrText(-input.ringkasanData.expensesOperational)],
       ['Diskon Manual (Masuk Biaya)', 'Periode Terpilih', formatIdrText(-input.ringkasanData.discountTotal.max)],
       [`Barang Rusak (${input.ringkasanData.damageUnits} pcs)`, 'Periode Terpilih', formatIdrText(-input.ringkasanData.damageLossRetailTotal)],
       [`Sisa Barang (${input.ringkasanData.sisaBarangUnits} pcs)`, 'Akhir Periode', formatIdrText(-input.ringkasanData.sisaBarangRetail)],
       ['Omzet Bersih / Setoran Seharusnya', 'Periode Terpilih', omzetBersihLabel],
-      ['Setoran Mitra (Periode)', 'Periode Terpilih', formatIdrText(-input.ringkasanData.depositsTotal)],
-      ['Saldo Akhir Toko (Omzet - Setoran)', 'Periode Terpilih', saldoAkhirLabel],
+      ['Setoran Mitra (Periode)', 'Informasional', formatIdrText(input.ringkasanData.depositsTotal)],
+      ['Saldo Akhir Toko', 'Periode Terpilih', saldoAkhirLabel],
     ],
     headStyles: { fillColor: PDF_EMERALD, textColor: 255, fontSize: 9 },
     bodyStyles: { fontSize: 8.8, textColor: PDF_SLATE },
@@ -1477,6 +1477,9 @@ export async function buildDepositReceiptPdfBytes(
   );
 
   const rows: Array<[string, string]> = [];
+  if (receipt.totalCycleRetailPotential !== undefined) {
+    rows.push(['Potensi jual total stok siklus', formatIdrText(receipt.totalCycleRetailPotential)]);
+  }
   if (receipt.grossSalesAfterDiscount !== undefined) {
     rows.push(['Penjualan bersih siklus', formatIdrText(receipt.grossSalesAfterDiscount)]);
   }

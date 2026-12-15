@@ -109,9 +109,10 @@ describe('ledger-void domain helpers', () => {
     const { payload, catalog } = makePayloadWithProduct();
     const before = runStoreFinancialEngine(payload, catalog);
     expect(before.stockByProduct.get('prod-mie')?.availableUnits).toBe(14);
-    // omzetBersih = 70.000 + 6.000 - 15.000 - 98.000 (sisa 14 pcs) = -37.000 -> expectedDeposit 0
-    expect(before.omzetBersih.min).toBe(-37000);
-    expect(before.expectedDeposit).toBe(0);
+    // omzetBersih = 168.000 (24 pcs * 7000) + 6.000 - 15.000 - 98.000 (sisa 14 pcs) = 61.000
+    expect(before.omzetBersih.min).toBe(61000);
+    expect(before.saldoAkhirToko).toBe(61000);
+    expect(before.expectedDeposit).toBe(61000);
 
     const result = cancelStockCheckMovements(payload, ['mov-chk-1']);
     expect(result.ok).toBe(true);
@@ -157,17 +158,17 @@ describe('ledger-void domain helpers', () => {
     expect(expRes.ok).toBe(true);
     if (!expRes.ok) return;
     const afterExp = runStoreFinancialEngine(expRes.nextPayload, catalog);
-    // 70.000 + 6.000 - 5.000 (pribadi) - 98.000 (sisa) = -27.000
-    expect(afterExp.omzetBersih.min).toBe(-27000);
-    expect(afterExp.expectedDeposit).toBe(0);
+    // 168.000 + 6.000 - 5.000 (pribadi) - 98.000 (sisa) = 71.000
+    expect(afterExp.omzetBersih.min).toBe(71000);
+    expect(afterExp.expectedDeposit).toBe(71000);
 
     const incRes = cancelOperationalRecord(expRes.nextPayload, 'OTHER_INCOME', 'inc-jasa');
     expect(incRes.ok).toBe(true);
     if (!incRes.ok) return;
     const afterInc = runStoreFinancialEngine(incRes.nextPayload, catalog);
-    // 70.000 - 5.000 - 98.000 = -33.000
-    expect(afterInc.omzetBersih.min).toBe(-33000);
-    expect(afterInc.expectedDeposit).toBe(0);
+    // 168.000 - 5.000 - 98.000 = 65.000
+    expect(afterInc.omzetBersih.min).toBe(65000);
+    expect(afterInc.expectedDeposit).toBe(65000);
   });
 
   it('toggles active state and cleanly removes open products without orphaned engine issues', () => {

@@ -90,24 +90,24 @@ describe('TOKO-SAKALA Accounting Property-Based Invariants', () => {
     );
   });
 
-  it('property 3: day-specific discounts keep explicit counts exact and blank counts as conservative [0, max] ranges', () => {
+  it('property 3: consolidated DISKON expenses stay exact, merge into expensesTotal without double subtraction, and avoid false review flags', () => {
     fc.assert(
       fc.property(
         fc.integer({ min: 5, max: 40 }),
         fc.integer({ min: 1, max: 40 }),
-        fc.integer({ min: 100, max: 2000 }),
+        fc.integer({ min: 100, max: 10000 }),
+        fc.integer({ min: 0, max: 10000 }),
         fc.integer({ min: 2500, max: 15000 }),
-        (unitsPerPack, rawSold, discountPerUnit, sellingPricePerUnit) => {
+        (unitsPerPack, rawSold, discountAmount, opsExpense, sellingPricePerUnit) => {
           const sold = Math.min(unitsPerPack, rawSold);
           const remaining = unitsPerPack - sold;
-          const explicitDiscountUnits = Math.floor(sold / 2);
 
           const product = makeCatalogProduct({
             packSize: unitsPerPack,
             costPerPack: unitsPerPack * 1500,
             sellingPricePerUnit,
             discountDay: 'Jumat',
-            discountPerUnit,
+            discountPerUnit: 500,
           });
 
           const basePayload: TokoSakalaPayload = {
@@ -124,76 +124,75 @@ describe('TOKO-SAKALA Accounting Property-Based Invariants', () => {
                 sourceMoney: 'PRIBADI',
               },
             ],
+            stockMovements: [
+              {
+                id: 'chk-open',
+                occurredAt: '2026-10-08T10:00:00.000Z', // Thursday
+                productId: product.id,
+                type: 'CHECK_ADJUSTMENT',
+                quantity: unitsPerPack,
+                unit: product.unit,
+              },
+              {
+                id: 'chk-next',
+                occurredAt: '2026-10-09T10:00:00.000Z', // Friday
+                productId: product.id,
+                type: 'CHECK_ADJUSTMENT',
+                quantity: remaining,
+                unit: product.unit,
+              },
+            ],
+            expenses: [
+              ...(opsExpense > 0
+                ? [
+                    {
+                      id: 'exp-ops',
+                      occurredAt: '2026-10-09T09:00:00.000Z',
+                      description: 'Plastik',
+                      amount: opsExpense,
+                      sourceMoney: 'LACI' as const,
+                    },
+                  ]
+                : []),
+              {
+                id: 'exp-disc',
+                occurredAt: '2026-10-09T10:05:00.000Z',
+                description: 'Diskon Harian',
+                amount: discountAmount,
+                sourceMoney: 'LACI' as const,
+                expenseCategory: 'DISKON' as const,
+                discountDay: 'Jumat' as const,
+              },
+            ],
           };
 
-          const exactSummary = runStoreFinancialEngine(
-            {
-              ...basePayload,
-              stockMovements: [
-                {
-                  id: 'chk-open',
-                  occurredAt: '2026-10-08T10:00:00.000Z', // Thursday
-                  productId: product.id,
-                  type: 'CHECK_ADJUSTMENT',
-                  quantity: unitsPerPack,
-                  unit: product.unit,
-                },
-                {
-                  id: 'chk-exact',
-                  occurredAt: '2026-10-09T10:00:00.000Z', // Friday
-                  productId: product.id,
-                  type: 'CHECK_ADJUSTMENT',
-                  quantity: remaining,
-                  unit: product.unit,
-                  discountSoldUnits: explicitDiscountUnits,
-                },
-              ],
-            },
+          const summary = runStoreFinancialEngine(
+            basePayload,
             [product],
             '2026-10-09T23:59:59.999Z'
           );
 
-          expect(exactSummary.grossSales).toEqual({
+          expect(summary.grossSales).toEqual({
             min: sold * sellingPricePerUnit,
             max: sold * sellingPricePerUnit,
           });
-          expect(exactSummary.discountTotal).toEqual({
-            min: explicitDiscountUnits * discountPerUnit,
-            max: explicitDiscountUnits * discountPerUnit,
+          expect(summary.discountTotal).toEqual({
+            min: discountAmount,
+            max: discountAmount,
           });
-          expect(exactSummary.untungKotor.min).toBe(
-            Math.max(0, exactSummary.grossSales.min - exactSummary.discountTotal.max)
+          expect(summary.manualDiscountTotal).toBe(discountAmount);
+          expect(summary.expensesOperational).toBe(opsExpense);
+          expect(summary.expensesTotal).toBe(opsExpense + discountAmount);
+          expect(summary.untungKotor.min).toBe(
+            Math.max(0, summary.grossSales.min - discountAmount)
           );
-
-          const rangeSummary = runStoreFinancialEngine(
-            {
-              ...basePayload,
-              stockMovements: [
-                {
-                  id: 'chk-open',
-                  occurredAt: '2026-10-08T10:00:00.000Z', // Thursday
-                  productId: product.id,
-                  type: 'CHECK_ADJUSTMENT',
-                  quantity: unitsPerPack,
-                  unit: product.unit,
-                },
-                {
-                  id: 'chk-range',
-                  occurredAt: '2026-10-09T10:00:00.000Z', // Friday
-                  productId: product.id,
-                  type: 'CHECK_ADJUSTMENT',
-                  quantity: remaining,
-                  unit: product.unit,
-                },
-              ],
-            },
-            [product],
-            '2026-10-09T23:59:59.999Z'
+          expect(summary.totalStockRetailPotential).toBe(unitsPerPack * sellingPricePerUnit);
+          expect(summary.omzetBersih.min).toBe(
+            summary.totalStockRetailPotential - opsExpense - discountAmount - remaining * sellingPricePerUnit
           );
-
-          expect(rangeSummary.discountTotal.min).toBe(0);
-          expect(rangeSummary.discountTotal.max).toBe(sold * discountPerUnit);
-          expect(rangeSummary.certainty).toBe('PERLU_DIPERIKSA');
+          expect(summary.saldoAkhirToko).toBe(summary.omzetBersih.min);
+          expect(summary.hasDiscountReview).toBe(false);
+          expect(summary.certainty).toBe('PASTI');
         }
       ),
       { numRuns: 75 }

@@ -27,6 +27,7 @@ export interface ApiEvent {
   occurred_precision: "INSTANT" | "DATE_ONLY" | "KNOWN_INTERVAL" | "NOT_APPLICABLE";
   recorded_at: string;
   payload: Record<string, unknown>;
+  payload_sha256?: string | null;
   supersedes_event_id: string | null;
   idempotency_key: string;
 }

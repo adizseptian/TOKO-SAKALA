@@ -4,6 +4,7 @@ import {
   History,
   ImageOff,
   Loader2,
+  Pencil,
   RotateCw,
   Sparkles,
   Square,
@@ -110,6 +111,7 @@ export function ProductModals({
   handleSaveQuickRestok,
   openCatatForProduct,
   setDetailModal,
+  openDirectCorrection,
   showPriceCheckModal,
   setShowPriceCheckModal,
   selectedProduct,
@@ -201,7 +203,7 @@ export function ProductModals({
               <button
                 type="button"
                 className="btn btn-primary"
-                disabled={!serverDataLoaded || !syncStatus.isOnline || filledEntries.length === 0}
+                disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing || filledEntries.length === 0}
                 onClick={() => {
                   setShowFabActionSheet(false);
                   handleSaveStockCheck();
@@ -1248,16 +1250,35 @@ export function ProductModals({
                         {isClosed ? (
                           <span className="stok-card-locked-badge">Terkunci</span>
                         ) : (
-                          <button
-                            type="button"
-                            className="stock-mini-btn danger"
-                            aria-label={`Hapus cek ${summaryName}`}
-                            disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
-                            onClick={() => requestVoidHistoryTargets([voidTarget], summaryName)}
-                            style={{ width: '44px', height: '44px', flexShrink: 0 }}
-                          >
-                            <InteractiveDeleteIcon size={16} />
-                          </button>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+                            <button
+                              type="button"
+                              className="stock-mini-btn"
+                              aria-label={`Ubah sisa fisik ${summaryName}`}
+                              disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
+                              onClick={() => {
+                                setShowSavedChecksSheet(false);
+                                openDirectCorrection({
+                                  type: 'STOCK_COUNT',
+                                  targetId: mov.id,
+                                  title: `${summaryName} (sisa ${mov.quantity} pcs)`,
+                                });
+                              }}
+                              style={{ width: '44px', height: '44px', flexShrink: 0 }}
+                            >
+                              <Pencil size={15} />
+                            </button>
+                            <button
+                              type="button"
+                              className="stock-mini-btn danger"
+                              aria-label={`Hapus cek ${summaryName}`}
+                              disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
+                              onClick={() => requestVoidHistoryTargets([voidTarget], summaryName)}
+                              style={{ width: '44px', height: '44px', flexShrink: 0 }}
+                            >
+                              <InteractiveDeleteIcon size={16} />
+                            </button>
+                          </div>
                         )}
                       </div>
                     </SwipeableItemCard>

@@ -231,11 +231,12 @@ describe('RUMUS PEMILIK & ACCEPTANCE TESTS — TOKO SAKALA', () => {
     const indomieStock = summary.stockByProduct.get('indomie')!;
 
     expect(indomieStock.unitsSold).toBe(5);
-    // 5 pcs × Rp3.000 harga jual = Rp15.000; sisa 15 pcs = Rp45.000 -> omzetBersih = -30.000 -> expectedDeposit = 0
+    // Potensi awal 20 pcs (60.000) - sisa 15 pcs (45.000) = 15.000 omzetBersih / expectedDeposit
     expect(summary.grossSales.min).toBe(15000);
     expect(summary.untungKotor.min).toBe(15000);
-    expect(summary.omzetBersih.min).toBe(-30000);
-    expect(summary.expectedDeposit).toBe(0);
+    expect(summary.omzetBersih.min).toBe(15000);
+    expect(summary.saldoAkhirToko).toBe(15000);
+    expect(summary.expectedDeposit).toBe(15000);
   });
 
   it('5. Uang di tangan: Belum bisa dihitung jika setoran diterima === 0, bukan angka minus', () => {
@@ -488,12 +489,12 @@ describe('RUMUS PEMILIK & ACCEPTANCE TESTS — TOKO SAKALA', () => {
 
     // Laporan menampilkan nilai modalnya sebagai Rugi barang rusak: 2 pcs × Rp2.400 = Rp4.800
     expect(summary.damageLossTotal).toBe(4800);
-    // Barang rusak (2*3000 = 6.000) & sisa barang (38*3000 = 114.000) mengurangi Omzet Bersih & Saldo Akhir (-120.000)
-    expect(summary.omzetBersih.min).toBe(-120000);
-    expect(summary.untungBersih?.min).toBe(-120000);
+    // Potensi stok 40*3000 (120.000) - barang rusak (2*3000 = 6.000) - sisa barang (38*3000 = 114.000) = 0
+    expect(summary.omzetBersih.min).toBe(0);
+    expect(summary.untungBersih?.min).toBe(0);
   });
 
-  it('11. Diskon hari tertentu: Selang cek melewati Jumat dengan diskon; kosong -> kisaran + "Perlu diperiksa"; terisi -> diskon pasti', () => {
+  it('11. Diskon manual via Biaya/Pengeluaran: berlaku kapan saja tanpa mengunci hari & tergabung ke total biaya', () => {
     const catalogWithDiscount: CatalogProduct[] = [
       {
         id: 'indomie',
@@ -505,17 +506,12 @@ describe('RUMUS PEMILIK & ACCEPTANCE TESTS — TOKO SAKALA', () => {
         sellingPricePerUnit: 3000,
         icon: '🍜',
         discountDay: 'Jumat',
-        discountPerUnit: 1000, // Potongan Rp1.000 / pcs khusus hari Jumat
+        discountPerUnit: 1000,
       },
     ];
 
-    // Cek 1: Kamis 5 November 2026 jam 17:00 (baseline 20 pcs)
-    // Cek 2: Sabtu 7 November 2026 jam 08:00 (sisa fisik 15 pcs -> terjual 5 pcs)
-    // Selang melewati hari Jumat!
-    const payloadUnfilled: TokoSakalaPayload = {
+    const payloadWithoutDiscountExpense: TokoSakalaPayload = {
       products: [],
-      // Establish the 20 baseline units with a recorded acquisition cost so this
-      // fixture isolates discount uncertainty rather than unknown opening modal.
       purchaseRecords: [{
         id: 'purchase-discount-baseline',
         occurredAt: '2026-11-05T16:00:00Z',
@@ -528,7 +524,7 @@ describe('RUMUS PEMILIK & ACCEPTANCE TESTS — TOKO SAKALA', () => {
       stockMovements: [
         {
           id: 'chk-kamis',
-          occurredAt: '2026-11-05T17:00:00Z', // Kamis
+          occurredAt: '2026-11-05T17:00:00Z',
           productId: 'indomie',
           type: 'CHECK_ADJUSTMENT',
           quantity: 20,
@@ -536,12 +532,11 @@ describe('RUMUS PEMILIK & ACCEPTANCE TESTS — TOKO SAKALA', () => {
         },
         {
           id: 'chk-sabtu',
-          occurredAt: '2026-11-07T08:00:00Z', // Sabtu
+          occurredAt: '2026-11-07T08:00:00Z',
           productId: 'indomie',
           type: 'CHECK_ADJUSTMENT',
           quantity: 15, // Terjual 5 pcs
           unit: 'pcs',
-          discountSoldUnits: null, // Kolom kosong belum diisi
         },
       ],
       salesRecords: [],
@@ -560,41 +555,41 @@ describe('RUMUS PEMILIK & ACCEPTANCE TESTS — TOKO SAKALA', () => {
       },
     };
 
-    const summaryUnfilled = runStoreFinancialEngine(payloadUnfilled, catalogWithDiscount, '2026-11-08T00:00:00Z');
+    const summaryNoDiscount = runStoreFinancialEngine(payloadWithoutDiscountExpense, catalogWithDiscount, '2026-11-08T00:00:00Z');
+    expect(summaryNoDiscount.grossSales.min).toBe(15000);
+    expect(summaryNoDiscount.discountTotal).toEqual({ min: 0, max: 0 });
+    expect(summaryNoDiscount.untungKotor).toEqual({ min: 15000, max: 15000 });
+    expect(summaryNoDiscount.certainty).toBe('PASTI');
+    expect(summaryNoDiscount.hasDiscountReview).toBe(false);
 
-    // Penjualan kotor = 5 pcs × Rp3.000 = Rp15.000
-    expect(summaryUnfilled.grossSales.min).toBe(15000);
-    // Karena kosong, diskon dihitung sebagai kisaran 0 sampai 5 pcs × Rp1.000 = Rp5.000
-    expect(summaryUnfilled.discountTotal.min).toBe(0);
-    expect(summaryUnfilled.discountTotal.max).toBe(5000);
-    // Untung kotor: Rp10.000 .. Rp15.000
-    expect(summaryUnfilled.untungKotor.min).toBe(10000);
-    expect(summaryUnfilled.untungKotor.max).toBe(15000);
-    // Status kepastian: Perlu diperiksa
-    expect(summaryUnfilled.certainty).toBe('PERLU_DIPERIKSA');
-    expect(summaryUnfilled.hasDiscountReview).toBe(true);
-
-    // Sekarang jika diisi pengguna: 3 pcs terjual saat diskon Jumat (3 × Rp1.000 = Rp3.000)
-    const payloadFilled: TokoSakalaPayload = {
-      ...payloadUnfilled,
-      stockMovements: [
-        payloadUnfilled.stockMovements[0],
+    // Catat diskon manual Rp3.000 melalui Biaya/Pengeluaran kategori DISKON
+    const payloadWithDiscountExpense: TokoSakalaPayload = {
+      ...payloadWithoutDiscountExpense,
+      expenses: [
         {
-          ...payloadUnfilled.stockMovements[1],
-          discountSoldUnits: 3, // Diisi 3 pcs
+          id: 'exp-disc-1',
+          occurredAt: '2026-11-06T12:00:00Z',
+          description: 'Diskon Pelanggan',
+          amount: 3000,
+          sourceMoney: 'LACI',
+          expenseCategory: 'DISKON',
+          discountDay: 'Jumat',
         },
       ],
     };
 
-    const summaryFilled = runStoreFinancialEngine(payloadFilled, catalogWithDiscount, '2026-11-08T00:00:00Z');
+    const summaryFilled = runStoreFinancialEngine(payloadWithDiscountExpense, catalogWithDiscount, '2026-11-08T00:00:00Z');
 
     // Diskon pasti Rp3.000
     expect(summaryFilled.discountTotal.min).toBe(3000);
     expect(summaryFilled.discountTotal.max).toBe(3000);
+    expect(summaryFilled.manualDiscountTotal).toBe(3000);
     // Untung kotor = Rp15.000 - Rp3.000 = Rp12.000
     expect(summaryFilled.untungKotor.min).toBe(12000);
     expect(summaryFilled.untungKotor.max).toBe(12000);
-    // Status kepastian kembali PASTI
+    // Tergabung dalam expensesTotal tanpa mengurangi expensesOperational murni
+    expect(summaryFilled.expensesOperational).toBe(0);
+    expect(summaryFilled.expensesTotal).toBe(3000);
     expect(summaryFilled.certainty).toBe('PASTI');
     expect(summaryFilled.hasDiscountReview).toBe(false);
   });
@@ -770,9 +765,9 @@ describe('RUMUS PEMILIK & ACCEPTANCE TESTS — TOKO SAKALA', () => {
     // 10 unit stok awal tanpa modal keluar lebih dahulu; 60 dari 70 unit
     // penjualan berasal dari pembelian bermodal Rp2.400/pcs.
     expect(summary.cogsKnown).toBe(144000);
-    // Laba setelah modal: omzetBersih (210.000 - 60.000 sisa = 150.000) - 144.000 modal = Rp6.000.
-    expect(summary.omzetBersih.min).toBe(150000);
-    expect(summary.labaSetelahModal?.min).toBe(6000);
+    // Laba setelah modal: omzetBersih (90*3000 potensi 270.000 - 20*3000 sisa 60.000 = 210.000) - 144.000 modal = Rp66.000.
+    expect(summary.omzetBersih.min).toBe(210000);
+    expect(summary.labaSetelahModal?.min).toBe(66000);
   });
 });
 

@@ -433,9 +433,9 @@ export function DepositAndDateModals({
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '16px' }}>
           <div className="summary-box-row">
-            <span>1. Barang terjual:</span>
+            <span>1. Potensi jual total stok:</span>
             <strong className="tabular-nums" style={{ color: 'var(--green)' }}>
-              +Rp {new Intl.NumberFormat('id-ID').format(storeSummary.grossSales.min)}
+              +Rp {new Intl.NumberFormat('id-ID').format(storeSummary.totalStockRetailPotential)}
             </strong>
           </div>
           <div className="summary-box-row">
@@ -469,15 +469,15 @@ export function DepositAndDateModals({
             </strong>
           </div>
           <div className="summary-box-row" style={{ paddingTop: '8px', borderTop: '1px solid var(--border-hairline)' }}>
-            <span style={{ fontWeight: 700 }}>Omzet Bersih / Setoran Seharusnya:</span>
-            <strong className="tabular-nums" style={{ fontSize: '15px', color: 'var(--blue)' }}>
-              = Rp {new Intl.NumberFormat('id-ID').format(storeSummary.omzetBersih.min)}
+            <span style={{ fontWeight: 700 }}>Omzet Bersih &amp; Saldo Akhir Toko:</span>
+            <strong className="tabular-nums" style={{ fontSize: '15px', color: storeSummary.saldoAkhirToko < 0 ? 'var(--red)' : 'var(--blue)' }}>
+              = {storeSummary.saldoAkhirToko < 0 ? '−' : ''}Rp {new Intl.NumberFormat('id-ID').format(Math.abs(storeSummary.saldoAkhirToko))}
             </strong>
           </div>
           <div className="summary-box-row">
-            <span>Saldo Akhir Toko (Omzet − Setoran Mitra):</span>
-            <strong className="tabular-nums" style={{ color: storeSummary.saldoAkhirToko < 0 ? 'var(--red)' : 'var(--green)' }}>
-              {storeSummary.saldoAkhirToko < 0 ? '−' : ''}Rp {new Intl.NumberFormat('id-ID').format(Math.abs(storeSummary.saldoAkhirToko))}
+            <span>Setoran Seharusnya Saat Ini:</span>
+            <strong className="tabular-nums" style={{ color: 'var(--green)' }}>
+              Rp {new Intl.NumberFormat('id-ID').format(storeSummary.expectedDeposit)}
             </strong>
           </div>
         </div>

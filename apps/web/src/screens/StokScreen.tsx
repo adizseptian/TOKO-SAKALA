@@ -1240,7 +1240,7 @@ export function StokScreen(props: StokScreenProps) {
                 <button
                   type="button"
                   className="audit-compact-btn primary"
-                  disabled={!serverDataLoaded || !syncStatus.isOnline || checkedCount === 0}
+                  disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing || checkedCount === 0}
                   onClick={handleSaveStockCheck}
                   aria-label={`${stockActionLabel}. ${checkedCount} dari ${totalCount} item telah diisi.`}
                 >
@@ -1358,7 +1358,7 @@ export function StokScreen(props: StokScreenProps) {
                 <button
                   type="button"
                   className="stock-draft-dock-cta"
-                  disabled={!serverDataLoaded || !syncStatus.isOnline || checkedCount === 0}
+                  disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing || checkedCount === 0}
                   onClick={handleSaveStockCheck}
                   aria-label={`${stockActionLabel}. ${checkedCount} dari ${totalCount} item telah diisi.`}
                 >

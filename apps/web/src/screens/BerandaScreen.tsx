@@ -213,9 +213,9 @@ export function BerandaScreen({
 
         const openOmzetModal = () => setDetailModal({
           title: 'Saldo Akhir Toko & Setoran',
-          formula: 'Omzet bersih = Barang terjual + Pemasukan − Biaya − Diskon − Rusak − Sisa; Saldo Akhir = Omzet − Setoran Mitra',
+          formula: 'Potensi jual total stok + Pemasukan − Biaya operasional − Diskon manual − Barang rusak − Sisa barang',
           rows: [
-            { label: 'Barang terjual', value: `+Rp ${fmt(ringkasanData.grossSales.min)}` },
+            { label: 'Potensi jual total stok', value: `+Rp ${fmt(ringkasanData.totalStockRetailPotential)}` },
             ...(ringkasanData.otherIncomeTotal > 0
               ? [{ label: 'Pemasukan tambahan', value: `+Rp ${fmt(ringkasanData.otherIncomeTotal)}` }]
               : []),
@@ -227,11 +227,12 @@ export function BerandaScreen({
               ? [{ label: 'Barang rusak', value: `-Rp ${fmt(ringkasanData.damageLossRetailTotal)}`, isNegative: true }]
               : []),
             { label: 'Sisa barang di toko', value: `-Rp ${fmt(ringkasanData.sisaBarangRetail)}`, isNegative: ringkasanData.sisaBarangRetail > 0 },
-            { label: 'Omzet bersih / Setoran seharusnya', value: `Rp ${fmt(ringkasanData.omzetBersih.min)}`, isHighlight: true },
-            { label: 'Setoran mitra (periode)', value: `-Rp ${fmt(ringkasanData.depositsTotal)}`, isNegative: ringkasanData.depositsTotal > 0 },
-            { label: 'Saldo akhir toko', value: `Rp ${fmt(actualSaldoAkhir)}`, isHighlight: true, isNegative: actualSaldoAkhir < 0 },
+            { label: 'Omzet bersih / Saldo akhir toko', value: `Rp ${fmt(actualSaldoAkhir)}`, isHighlight: true, isNegative: actualSaldoAkhir < 0 },
+            ...(ringkasanData.depositsTotal > 0
+              ? [{ label: 'Setoran mitra tercatat (periode)', value: `Rp ${fmt(ringkasanData.depositsTotal)}` }]
+              : []),
           ],
-          note: 'Selisih lebih atau kurang pada setoran mitra bersifat informasional untuk periode berjalan dan tidak terbawa ke periode berikutnya.',
+          note: 'Saldo akhir toko sama dengan omzet bersih toko pada periode berjalan. Selisih setoran mitra bersifat informasional dan tidak terbawa ke periode berikutnya.',
         });
 
         return (
@@ -452,17 +453,17 @@ export function BerandaScreen({
           className="pastel-bento-card tone-1"
           onClick={() => setDetailModal({
             title: 'Omzet Bersih',
-            formula: 'Barang terjual + Pemasukan − Biaya − Diskon manual − Barang rusak − Sisa barang',
+            formula: 'Potensi jual total stok + Pemasukan − Biaya operasional − Diskon manual − Barang rusak − Sisa barang',
             rows: [
-              { label: 'Barang terjual', value: `+Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.grossSales.min)}` },
+              { label: 'Potensi jual total stok', value: `+Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.totalStockRetailPotential)}` },
               { label: 'Pemasukan tambahan', value: `+Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.otherIncomeTotal)}` },
               { label: 'Biaya operasional', value: `-Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.expensesOperational)}`, isNegative: ringkasanData.expensesOperational > 0 },
               { label: 'Diskon manual', value: `-Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.discountTotal.max)}`, isNegative: ringkasanData.discountTotal.max > 0 },
               { label: 'Barang rusak', value: `-Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.damageLossRetailTotal)}`, isNegative: ringkasanData.damageLossRetailTotal > 0 },
               { label: 'Sisa barang', value: `-Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.sisaBarangRetail)}`, isNegative: ringkasanData.sisaBarangRetail > 0 },
-              { label: 'Omzet bersih / Setoran seharusnya', value: `Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.omzetBersih.min)}`, isHighlight: true, isNegative: ringkasanData.omzetBersih.min < 0 },
+              { label: 'Omzet bersih & Saldo akhir toko', value: `Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.omzetBersih.min)}`, isHighlight: true, isNegative: ringkasanData.omzetBersih.min < 0 },
             ],
-            note: 'Menjadi acuan Setoran Seharusnya periode berjalan, sebelum dikurangi setoran mitra.',
+            note: 'Sama dengan Saldo Akhir Toko periode berjalan dan menjadi acuan Setoran Seharusnya.',
           })}
         >
           <span className="pastel-bento-icon-pill is-indigo">

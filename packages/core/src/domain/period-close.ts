@@ -248,7 +248,7 @@ export function computeClosedPeriodPreview(params: {
   // Aturan 5: Periode yang ditutup selesai dan tidak mewarisi saldo/selisih periode sebelumnya.
   const openingCashBalance = 0;
 
-  // Aturan 3: Saldo akhir periode = omzetBersih - setoranMitra (bisa positif/surplus atau negatif/minus)
+  // Saldo akhir periode = Omzet Bersih = Saldo Akhir Toko
   const finalCashBalance = summary.saldoAkhirToko;
   const carryoverStockUnits = endEngine.totalAvailableUnits;
   const carryoverRetailValue = endEngine.totalRetailInventoryValue;

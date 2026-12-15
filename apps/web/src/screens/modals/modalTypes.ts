@@ -173,8 +173,9 @@ export interface AppModalsProps {
   setSaveResultModal: Dispatch<SetStateAction<SaveResultModalState | null>>;
   detailModal: DetailModalState | null;
   setDetailModal: Dispatch<SetStateAction<DetailModalState | null>>;
-  showItemsBreakdownModal: Array<{ name: string; calculation: string; total: string }> | null;
-  setShowItemsBreakdownModal: Dispatch<SetStateAction<Array<{ name: string; calculation: string; total: string }> | null>>;
+  showItemsBreakdownModal: Array<{ name: string; calculation: string; total: string; productId?: string }> | null;
+  setShowItemsBreakdownModal: Dispatch<SetStateAction<Array<{ name: string; calculation: string; total: string; productId?: string }> | null>>;
+  onInspectHistoryItem?: (itemName: string) => void;
   openDirectCorrection: (target: { type: CorrectionType; targetId: string; title: string }) => void;
 
   showPriceCheckModal: boolean;
@@ -200,6 +201,8 @@ export interface AppModalsProps {
   setDirectCorrectionTarget: Dispatch<SetStateAction<{ type: CorrectionType; targetId: string; title: string } | null>>;
   directCorrectionValue: string;
   setDirectCorrectionValue: Dispatch<SetStateAction<string>>;
+  directCorrectionSecondaryValue: string;
+  setDirectCorrectionSecondaryValue: Dispatch<SetStateAction<string>>;
   directCorrectionReason: string;
   setDirectCorrectionReason: Dispatch<SetStateAction<string>>;
   directCorrectionError: string | null;

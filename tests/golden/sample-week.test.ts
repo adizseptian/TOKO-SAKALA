@@ -48,10 +48,10 @@ describe('UJI OTOMATIS DATA CONTOH 1 MINGGU PENUH (26 OKT – 1 NOV 2026)', () =
     expect(summaryP1.totalDeposits).toBe(1660500);
     // Selisih = 0
     expect(summaryP1.depositDiscrepancy).toBe(0);
-    // Omzet bersih = 1.649.500 + 48.000 - 37.000 - 2.957.500 (sisa) = -1.297.000
-    expect(summaryP1.omzetBersih.min).toBe(-1297000);
-    // Saldo Akhir Toko = Omzet Bersih (-1.297.000) - Setoran (1.660.500) = -2.957.500
-    expect(summaryP1.untungBersih?.min).toBe(-2957500);
+    // Omzet bersih & Saldo Akhir Toko = Potensi stok + 48.000 - 37.000 - 2.957.500 (sisa) = 1.660.500
+    expect(summaryP1.omzetBersih.min).toBe(1660500);
+    expect(summaryP1.saldoAkhirToko).toBe(1660500);
+    expect(summaryP1.untungBersih?.min).toBe(1660500);
 
     // Detail per barang di Periode 1:
     // Mie Sukses terjual 38 pcs = 266.000
@@ -77,8 +77,9 @@ describe('UJI OTOMATIS DATA CONTOH 1 MINGGU PENUH (26 OKT – 1 NOV 2026)', () =
     expect(summaryP2Range.otherIncomeTotal).toBe(64000); // 16.000 + 18.000 + 30.000
     expect(summaryP2Range.expensesOperational).toBe(41000); // 8.000 + 15.000 + 6.000 + 12.000
     expect(summaryP2Range.expensesTotal).toBe(59000); // 41.000 + 18.000 diskon manual
-    expect(summaryP2Range.omzetBersih.min).toBe(-1118300);
-    expect(summaryP2Range.untungBersih.min).toBe(-3185400); // -1.118.300 - 2.067.100
+    expect(summaryP2Range.omzetBersih.min).toBe(2060100);
+    expect(summaryP2Range.saldoAkhirToko).toBe(2060100);
+    expect(summaryP2Range.untungBersih.min).toBe(2060100);
     expect(summaryP2Range.depositsTotal).toBe(2067100);
 
     // Evaluasi engine lengkap saat Sabtu 31 Okt 17:30
@@ -104,8 +105,8 @@ describe('UJI OTOMATIS DATA CONTOH 1 MINGGU PENUH (26 OKT – 1 NOV 2026)', () =
     // Engine evaluasi pada Minggu 1 Nov 2026 23:59
     const summaryAll = runStoreFinancialEngine(samplePayload, SAMPLE_PRODUCTS, '2026-11-01T23:59:59Z');
 
-    // Selisih periode 2 (-Rp5.000) TIDAK terbawa ke periode berjalan; kewajiban Minggu setelah sisa barang = 0.
-    expect(summaryAll.remainingDeposit).toBe(0);
+    // Selisih periode 2 (-Rp5.000) TIDAK terbawa ke periode berjalan; kewajiban Minggu = Jasa Seduh +20.000 - Es Batu 10.000 = 10.000.
+    expect(summaryAll.remainingDeposit).toBe(10000);
   });
 
   it('5. Minggu Penuh 26 Okt – 1 Nov: Semua Angka Harapan Golden', () => {
@@ -120,16 +121,16 @@ describe('UJI OTOMATIS DATA CONTOH 1 MINGGU PENUH (26 OKT – 1 NOV 2026)', () =
     expect(summaryAll.expensesTotal).toBe(106000);
     // Pemasukan jasa 132.000
     expect(summaryAll.otherIncomeTotal).toBe(132000);
-    // Omzet bersih = 3.704.600 + 132.000 - 88.000 - 18.000 - 16.500 - 3.161.900 = 552.200
-    expect(summaryAll.omzetBersih.min).toBe(552200);
-    // Saldo akhir toko = 552.200 - 3.727.600 = -3.175.400
-    expect(summaryAll.untungBersih?.min).toBe(-3175400);
+    // Omzet bersih & Saldo Akhir Toko = Potensi stok (3.704.600 terjual + 16.500 rusak + 3.161.900 sisa = 6.883.000) + 132.000 - 88.000 - 18.000 - 16.500 - 3.161.900 = 3.730.600
+    expect(summaryAll.omzetBersih.min).toBe(3730600);
+    expect(summaryAll.saldoAkhirToko).toBe(3730600);
+    expect(summaryAll.untungBersih?.min).toBe(3730600);
 
     // Uang di tangan = Setoran diterima (3.727.600) − Belanja dari setoran (1.780.600) − Pengambilan pribadi (100.000) = 1.847.000
     expect(summaryAll.uangDiTangan).toBe(1847000);
 
-    // Sisa dana belanja = Omzet bersih (552.200) − Belanja bersumber setoran (1.780.600) = -1.228.400
-    expect(summaryAll.sisaDanaBelanja).toBe(-1228400);
+    // Sisa dana belanja = Omzet bersih (3.730.600) − Belanja bersumber setoran (1.780.600) = 1.950.000
+    expect(summaryAll.sisaDanaBelanja).toBe(1950000);
 
     // Status kepastian keseluruhan: "BELUM_DIKETAHUI" karena 1 barang (Kapal Api) modalnya belum diketahui,
     // namun kepastian setoran mitra tetap PASTI karena modal tidak memengaruhi kas setoran.

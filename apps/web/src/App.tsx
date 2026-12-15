@@ -37,7 +37,6 @@ import {
   KineticAlertPulseIcon,
   KineticCashFlowIcon,
   KineticHeroTrendIcon,
-  KineticPromoTagIcon,
   KineticStockTrendIcon,
   ProductSemanticIcon,
 } from '@/components/ui/animated-icons';
@@ -133,6 +132,7 @@ import {
   buildImmutableCorrectionSubmission,
   findClosedPeriodForDate,
   findTargetRecord,
+  formatCorrectionHistorySummary,
   getCorrectionFieldName,
   getCorrectionTypeLabel,
   type CorrectionType,
@@ -165,12 +165,15 @@ import {
 import {
   runStoreFinancialEngine,
   calculatePeriodSummary,
+  findActiveCutoffClosedPeriod,
   getProductAverageUnitCost,
-  hasDayInInterval,
+  syncOpenProductDerivedSales,
+  validateStockDeductionsAllowed,
   type StoreFinancialSummary,
   type DateRangePeriodSummary,
 } from '@/engine/v1/engineBridge';
 import {
+  computeSha256,
   createDefaultPayload,
   type TokoSakalaPayload,
   type PurchaseRecord,
@@ -459,28 +462,63 @@ function AppInner({
     }));
   }, [ledgerEvents]);
 
-  const forensicReport = useMemo<ForensicAuditReport>(() => {
-    return runForensicAudit(docPayload, catalogList, mappedLedgerEvents);
-  }, [docPayload, catalogList, mappedLedgerEvents]);
+  const [ledgerChecksumStatus, setLedgerChecksumStatus] = useState<'VALID' | 'CORRUPT' | 'UNCHECKED'>('UNCHECKED');
 
-function correctionHistoryValue(json: string, targetType: string): string {
-  try {
-    const parsed = JSON.parse(json) as Record<string, unknown>;
-    const record = (parsed.targetRecord && typeof parsed.targetRecord === "object"
-      ? parsed.targetRecord : parsed) as Record<string, unknown>;
-    const field = targetType === "PURCHASE" ? "totalCost"
-      : targetType === "EXPENSE" || targetType === "OWNER_WITHDRAWAL" ? "amount"
-      : targetType === "DEPOSIT" ? "receivedAmount"
-      : targetType === "OTHER_INCOME" ? "nominal" : "quantity";
-    const value = record[field];
-    if (typeof value !== "number") return String(value ?? "Kosong");
-    return targetType === "STOCK_COUNT"
-      ? `${new Intl.NumberFormat("id-ID").format(value)} pcs`
-      : `Rp ${new Intl.NumberFormat("id-ID").format(value)}`;
-  } catch {
-    return "Data koreksi tidak dapat dibaca";
-  }
-}
+  useEffect(() => {
+    let cancelled = false;
+    if (!serverDataLoaded || ledgerEvents.length === 0) {
+      setLedgerChecksumStatus('UNCHECKED');
+      return;
+    }
+    const eventsWithHash = ledgerEvents.filter(
+      (ev) => typeof ev.payload_sha256 === 'string' && ev.payload_sha256.length === 64
+    );
+    if (eventsWithHash.length === 0) {
+      setLedgerChecksumStatus('UNCHECKED');
+      return;
+    }
+    if (eventsWithHash.length !== ledgerEvents.length) {
+      setLedgerChecksumStatus('CORRUPT');
+      return;
+    }
+    void (async () => {
+      try {
+        const ordered = [...ledgerEvents].sort((a, b) => a.seq - b.seq);
+        for (let i = 0; i < ordered.length; i++) {
+          if (i > 0 && ordered[i].seq !== ordered[i - 1].seq + 1) {
+            if (!cancelled) setLedgerChecksumStatus('CORRUPT');
+            return;
+          }
+          const ev = ordered[i];
+          const expected = await computeSha256({
+            kind: ev.kind,
+            occurredAt: ev.occurred_at ?? null,
+            occurredPrecision: ev.occurred_precision,
+            payload: ev.payload,
+            supersedesEventId: ev.supersedes_event_id ?? null,
+          });
+          if (expected.toLowerCase() !== String(ev.payload_sha256).toLowerCase()) {
+            if (!cancelled) setLedgerChecksumStatus('CORRUPT');
+            return;
+          }
+        }
+        if (!cancelled) setLedgerChecksumStatus('VALID');
+      } catch {
+        if (!cancelled) setLedgerChecksumStatus('UNCHECKED');
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [serverDataLoaded, ledgerEvents]);
+
+  const forensicReport = useMemo<ForensicAuditReport>(() => {
+    return runForensicAudit(docPayload, catalogList, mappedLedgerEvents, {
+      checksumStatus: ledgerChecksumStatus,
+    });
+  }, [docPayload, catalogList, mappedLedgerEvents, ledgerChecksumStatus]);
+
+const correctionHistoryValue = formatCorrectionHistorySummary;
 
   // Screen 2: Catat Belanja State & Keranjang
 
@@ -533,8 +571,6 @@ function correctionHistoryValue(json: string, targetType: string): string {
   const [newProdIsCostUnknown, setNewProdIsCostUnknown] = useState<boolean>(false);
   const [newProdSellingPrice, setNewProdSellingPrice] = useState<string>(''); // Default kosong
   const [newProdIcon, setNewProdIcon] = useState<string>('🍜');
-  const [newProdDiscountDay, setNewProdDiscountDay] = useState<'Senin' | 'Selasa' | 'Rabu' | 'Kamis' | 'Jumat' | 'Sabtu' | 'Minggu' | null>(null);
-  const [newProdDiscountPerUnit, setNewProdDiscountPerUnit] = useState<string>('');
   const [newProdInitialStock, setNewProdInitialStock] = useState<string>('');
   const [editOriginalStockUnits, setEditOriginalStockUnits] = useState<number>(0);
   const [editStockDirty, setEditStockDirty] = useState<boolean>(false);
@@ -633,6 +669,10 @@ function correctionHistoryValue(json: string, targetType: string): string {
     }
     return 'LACI';
   });
+  const [expenseCategory, setExpenseCategory] = useState<'OPERASIONAL' | 'DISKON'>('OPERASIONAL');
+  const [expenseDiscountDay, setExpenseDiscountDay] = useState<
+    'Senin' | 'Selasa' | 'Rabu' | 'Kamis' | 'Jumat' | 'Sabtu' | 'Minggu' | null
+  >(null);
 
   // Tab switch in Screen Biaya (Pengeluaran vs Pemasukan Lain)
   const [biayaTab, setBiayaTab] = useState<'PENGELUARAN' | 'PEMASUKAN'>('PENGELUARAN');
@@ -649,9 +689,6 @@ function correctionHistoryValue(json: string, targetType: string): string {
   const [otherIncomeNominalStr, setOtherIncomeNominalStr] = useState<string>('');
   const [otherIncomeQty, setOtherIncomeQty] = useState<number>(1);
   const [otherIncomeNotes, setOtherIncomeNotes] = useState<string>('');
-
-  // Diskon Cek Sisa Stok State: "Terjual saat diskon (pcs)"
-  const [discountCounts, setDiscountCounts] = useState<Record<string, number | null>>({});
 
   // O(1) lookup set untuk mengecek apakah barang sudah punya rekaman pergerakan / pembelian stok
   const recordedProductIds = useMemo(() => {
@@ -675,7 +712,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
     rows: Array<{ label: string; value: string; isNegative?: boolean; isHighlight?: boolean }>;
     note?: string;
     showItemsLink?: boolean;
-    itemsBreakdown?: Array<{ name: string; calculation: string; total: string }>;
+    itemsBreakdown?: Array<{ name: string; calculation: string; total: string; productId?: string }>;
     correctionTarget?: { type: CorrectionType; targetId: string; title: string };
     cancelEntryAction?: { label: string; onTrigger: () => void };
     actionLink?: { label: string; onTrigger: () => void };
@@ -686,9 +723,10 @@ function correctionHistoryValue(json: string, targetType: string): string {
     title: string;
   } | null>(null);
   const [directCorrectionValue, setDirectCorrectionValue] = useState<string>('');
+  const [directCorrectionSecondaryValue, setDirectCorrectionSecondaryValue] = useState<string>('');
   const [directCorrectionReason, setDirectCorrectionReason] = useState<string>('');
   const [directCorrectionError, setDirectCorrectionError] = useState<string | null>(null);
-  const [showItemsBreakdownModal, setShowItemsBreakdownModal] = useState<Array<{ name: string; calculation: string; total: string }> | null>(null);
+  const [showItemsBreakdownModal, setShowItemsBreakdownModal] = useState<Array<{ name: string; calculation: string; total: string; productId?: string }> | null>(null);
   const [showDeleteSampleModal, setShowDeleteSampleModal] = useState<boolean>(false);
 
   // Internal Modals State
@@ -1695,11 +1733,6 @@ function correctionHistoryValue(json: string, targetType: string): string {
             productIds.forEach((id) => delete next[id]);
             return next;
           });
-          setDiscountCounts((prev) => {
-            const next = { ...prev };
-            productIds.forEach((id) => delete next[id]);
-            return next;
-          });
           setCheckedTodayIds((prev) => new Set([...prev].filter((id) => !idSet.has(id))));
           setSelectedKatalogIds(new Set());
           setKatalogMultiSelect(false);
@@ -1766,11 +1799,6 @@ function correctionHistoryValue(json: string, targetType: string): string {
             affectedProductIds.forEach((pid) => delete next[pid]);
             return next;
           });
-          setDiscountCounts((prev) => {
-            const next = { ...prev };
-            affectedProductIds.forEach((pid) => delete next[pid]);
-            return next;
-          });
           setCheckedTodayIds((prev) => {
             const next = new Set(prev);
             affectedProductIds.forEach((pid) => next.delete(pid));
@@ -1827,7 +1855,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
       return [...filteredRestored, ...existing];
     };
 
-    const restoredPayload: TokoSakalaPayload = {
+    let restoredPayload: TokoSakalaPayload = {
       ...base,
       purchaseRecords: mergeUniqueById(removedEntries.purchases, base.purchaseRecords || []),
       stockMovements: mergeUniqueById(removedEntries.stockMovements, base.stockMovements || []),
@@ -1838,6 +1866,15 @@ function correctionHistoryValue(json: string, targetType: string): string {
       ownerWithdrawals: mergeUniqueById(removedEntries.ownerWithdrawals, base.ownerWithdrawals || []),
     };
 
+    const affectedProductIds = new Set<string>([
+      ...removedEntries.purchases.map((p) => p.productId),
+      ...removedEntries.stockMovements.map((m) => m.productId),
+    ]);
+    for (const pid of affectedProductIds) {
+      const synced = syncOpenProductDerivedSales(restoredPayload, catalogList, pid);
+      restoredPayload = { ...restoredPayload, salesRecords: synced.salesRecords };
+    }
+
     await executeSaveTransaction(restoredPayload, 'Catatan riwayat dipulihkan');
   };
 
@@ -1845,7 +1882,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
     targets: readonly HistoryCancellationTarget[],
     summaryLabel?: string
   ) => {
-    const result = cancelHistoryEntriesCleanly(docPayloadRef.current, targets);
+    const result = cancelHistoryEntriesCleanly(docPayloadRef.current, targets, catalogList);
     if (!result.ok) {
       showToast(result.error);
       return;
@@ -1906,7 +1943,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
     directWithoutConfirm = false
   ) => {
     if (targets.length === 0) return;
-    const preflight = cancelHistoryEntriesCleanly(docPayloadRef.current, targets);
+    const preflight = cancelHistoryEntriesCleanly(docPayloadRef.current, targets, catalogList);
     if (!preflight.ok) {
       showToast(preflight.error);
       return;
@@ -2162,8 +2199,6 @@ function correctionHistoryValue(json: string, targetType: string): string {
     setNewProdCostPerPack('');
     setNewProdSellingPrice('');
     setNewProdIsCostUnknown(false);
-    setNewProdDiscountDay(null);
-    setNewProdDiscountPerUnit('');
     setNewProdInitialStock('');
     setEditOriginalStockUnits(0);
     setEditStockDirty(false);
@@ -2347,8 +2382,6 @@ function correctionHistoryValue(json: string, targetType: string): string {
     setNewProdIsCostUnknown(!hasKnownCost);
     setNewProdCostPerPack(hasKnownCost ? String(prod.costPerPack) : '');
     setNewProdSellingPrice(String(prod.sellingPricePerUnit));
-    setNewProdDiscountDay(prod.discountDay ?? null);
-    setNewProdDiscountPerUnit(prod.discountPerUnit ? String(prod.discountPerUnit) : '');
     setNewProdInitialStock('');
     setShowAddProductModal(true);
   };
@@ -2379,12 +2412,6 @@ function correctionHistoryValue(json: string, targetType: string): string {
       ? (newProdUnit.trim() || 'Pcs')
       : buildNormalizedUnitString(newProdUnit || newProdPreset, packSize);
 
-    const discountAmount = newProdDiscountDay ? Math.max(0, parseRupiahInput(newProdDiscountPerUnit)) : 0;
-    if (newProdDiscountDay && discountAmount <= 0) {
-      showToast('Isi nominal potongan diskon atau pilih Tidak ada diskon.');
-      return;
-    }
-
     const totalUnitsFromPacks = Math.max(0, newProdPurchasePacks) * packSize;
     const initialStockUnits = !editingProductId
       ? (newProdInitialStock.trim() !== ''
@@ -2407,8 +2434,8 @@ function correctionHistoryValue(json: string, targetType: string): string {
       sellingPricePerUnit: sellingPrice,
       icon: newProdIcon || '📦',
       active: existingRecord?.active ?? true,
-      discountDay: newProdDiscountDay ?? null,
-      discountPerUnit: newProdDiscountDay ? discountAmount : null,
+      discountDay: null,
+      discountPerUnit: null,
     };
 
     const isReceiptPurchaseSave = Boolean(receiptSingleMeta && !editingProductId && totalUnitsFromPacks > 0);
@@ -2465,6 +2492,18 @@ function correctionHistoryValue(json: string, targetType: string): string {
             notes: `Penyesuaian Ubah Produk: ${newProdPurchasePacks} ${normalizedUnit} (+${stockDeltaOnEdit} pcs)`,
           }];
         } else {
+          const stockCheck = validateStockDeductionsAllowed(docPayload, catalogList, [
+            {
+              productId: savedProduct.id,
+              quantity: Math.abs(stockDeltaOnEdit),
+              occurredAt: nowEditIso,
+              label: 'Penyesuaian stok produk',
+            },
+          ]);
+          if (!stockCheck.ok) {
+            showToast(stockCheck.message);
+            return;
+          }
           openingMovement = [{
             id: `mov-edit-sub-${savedProduct.id}-${Date.now()}`,
             occurredAt: nowEditIso,
@@ -2632,19 +2671,14 @@ function correctionHistoryValue(json: string, targetType: string): string {
       itemsCounted++;
       const currentAvailable = storeSummary.stockByProduct.get(pId)?.availableUnits ?? 0;
       const physicalCount = Number(count);
+      if (!Number.isSafeInteger(physicalCount) || physicalCount < 0) {
+        showToast(`Jumlah sisa fisik ${prod.name} harus berupa bilangan bulat non-negatif.`);
+        return;
+      }
       const isInitial = !hasRecordedStock(pId);
 
       if (isInitial) {
         openingStockCount++;
-      }
-
-      const discountSoldVal = discountCounts[pId] !== undefined && discountCounts[pId] !== null ? Number(discountCounts[pId]) : null;
-      const calculatedSoldUnits = !isInitial && physicalCount < currentAvailable
-        ? currentAvailable - physicalCount
-        : 0;
-      if (discountSoldVal !== null && discountSoldVal > calculatedSoldUnits) {
-        showToast(`Jumlah terjual saat diskon untuk ${prod.name} tidak boleh melebihi ${calculatedSoldUnits} pcs.`);
-        return;
       }
 
       newMovements.push({
@@ -2654,7 +2688,6 @@ function correctionHistoryValue(json: string, targetType: string): string {
         type: 'CHECK_ADJUSTMENT' as const,
         quantity: physicalCount,
         unit: 'pcs',
-        discountSoldUnits: discountSoldVal,
         notes: isInitial
           ? `Stok awal fisik: ${physicalCount} pcs`
           : `Cek fisik sisa stok: ${physicalCount} pcs (catatan: ${currentAvailable} pcs)`,
@@ -2725,13 +2758,6 @@ function correctionHistoryValue(json: string, targetType: string): string {
 
       // Bersihkan draft yang sudah tersimpan agar tidak memunculkan tombol simpan ganda
       setStockCounts((prev) => {
-        const next = { ...prev };
-        savedIds.forEach((pId) => {
-          delete next[pId];
-        });
-        return next;
-      });
-      setDiscountCounts((prev) => {
         const next = { ...prev };
         savedIds.forEach((pId) => {
           delete next[pId];
@@ -2836,6 +2862,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
               expectedAmount: expected,
               receivedAmount: actualReceived,
               discrepancy,
+              totalCycleRetailPotential: storeSummary.totalStockRetailPotential,
               grossSalesAfterDiscount: storeSummary.untungKotor.min,
               otherIncomeTotal: storeSummary.otherIncomeTotal,
               expensesLaci: storeSummary.expensesLaci,
@@ -2862,6 +2889,8 @@ function correctionHistoryValue(json: string, targetType: string): string {
     description: string;
     amount: number;
     sourceMoney: 'LACI' | 'PRIBADI';
+    expenseCategory?: 'OPERASIONAL' | 'DISKON';
+    discountDay?: 'Senin' | 'Selasa' | 'Rabu' | 'Kamis' | 'Jumat' | 'Sabtu' | 'Minggu' | null;
     occurredAt?: string;
   }): Promise<boolean> => {
     const trimmed = params.description.trim();
@@ -2886,6 +2915,8 @@ function correctionHistoryValue(json: string, targetType: string): string {
       description: trimmed,
       amount: params.amount,
       sourceMoney: params.sourceMoney,
+      ...(params.expenseCategory ? { expenseCategory: params.expenseCategory } : {}),
+      ...(params.expenseCategory === 'DISKON' ? { discountDay: params.discountDay ?? null } : {}),
     };
 
     const nextPayload: TokoSakalaPayload = {
@@ -2893,7 +2924,8 @@ function correctionHistoryValue(json: string, targetType: string): string {
       expenses: [newExpense, ...docPayload.expenses],
     };
 
-    return executeSaveTransaction(nextPayload, `Biaya: ${trimmed}`);
+    const prefix = params.expenseCategory === 'DISKON' ? 'Diskon' : 'Biaya';
+    return executeSaveTransaction(nextPayload, `${prefix}: ${trimmed}`);
   };
 
   const handleQuickCatatPurchase = async (params: {
@@ -3017,11 +3049,14 @@ function correctionHistoryValue(json: string, targetType: string): string {
       description: expenseName,
       amount: nominal,
       sourceMoney: expenseSourceMoney,
+      expenseCategory,
+      discountDay: expenseCategory === 'DISKON' ? expenseDiscountDay : null,
     });
     if (ok) {
       setExpenseName('');
       setExpenseAmount(0);
       setExpenseAmountStr('');
+      setExpenseDiscountDay(null);
     }
   };
 
@@ -3088,11 +3123,14 @@ function correctionHistoryValue(json: string, targetType: string): string {
 
   const openDirectCorrection = (target: { type: CorrectionType; targetId: string; title: string }) => {
     const record = findTargetRecord(docPayload, target.type, target.targetId);
-    const fieldName = getCorrectionFieldName(target.type);
+    const isPurchase = target.type === 'PURCHASE';
+    const fieldName = getCorrectionFieldName(target.type, isPurchase ? 'packs' : 'totalCost');
     const current = record?.[fieldName];
+    const secondary = isPurchase ? record?.totalCost : undefined;
     setDetailModal(null);
     setDirectCorrectionTarget(target);
     setDirectCorrectionValue(current === undefined || current === null ? '' : String(current));
+    setDirectCorrectionSecondaryValue(secondary === undefined || secondary === null ? '' : String(secondary));
     setDirectCorrectionReason('');
     setDirectCorrectionError(null);
   };
@@ -3102,6 +3140,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
     if (!directCorrectionTarget) return;
     setDirectCorrectionError(null);
 
+    const isPurchase = directCorrectionTarget.type === 'PURCHASE';
     const result = buildImmutableCorrectionSubmission({
       payload: docPayload,
       ledgerEvents,
@@ -3110,6 +3149,12 @@ function correctionHistoryValue(json: string, targetType: string): string {
       targetId: directCorrectionTarget.targetId,
       rawNewValue: directCorrectionValue,
       reason: directCorrectionReason,
+      ...(isPurchase
+        ? {
+            purchaseField: 'packs' as const,
+            rawSecondaryValue: directCorrectionSecondaryValue,
+          }
+        : {}),
     });
 
     if (!result.ok) {
@@ -3124,6 +3169,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
     if (saved) {
       setDirectCorrectionTarget(null);
       setDirectCorrectionValue('');
+      setDirectCorrectionSecondaryValue('');
       setDirectCorrectionReason('');
       setDirectCorrectionError(null);
     } else {
@@ -3437,6 +3483,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
     const fmt = (val: number) => `${val < 0 ? '-' : ''}Rp ${new Intl.NumberFormat('id-ID').format(Math.abs(Math.round(val)))}`;
     const summaryText = [
       `Laporan Toko Sakala (${laporanPeriodCapsuleLabel})`,
+      `• Potensi Jual Total Stok: ${fmt(ringkasanData.totalStockRetailPotential)}`,
       `• Barang Terjual (Kotor): ${fmt(ringkasanData.grossSales.min)}`,
       `• Pemasukan Lain: ${fmt(ringkasanData.otherIncomeTotal)}`,
       `• Biaya Operasional (+ Diskon Manual): ${fmt(ringkasanData.expensesTotal)}`,
@@ -3444,9 +3491,8 @@ function correctionHistoryValue(json: string, targetType: string): string {
         ? [`• Barang Rusak (${ringkasanData.damageUnits} pcs): ${fmt(ringkasanData.damageLossRetailTotal)}`]
         : []),
       `• Sisa Barang: ${fmt(ringkasanData.sisaBarangRetail)}`,
-      `• Omzet Bersih / Setoran Seharusnya: ${fmt(ringkasanData.omzetBersih.min)}`,
+      `• Omzet Bersih / Saldo Akhir Toko: ${fmt(ringkasanData.saldoAkhirToko)}`,
       `• Setoran Mitra: ${fmt(ringkasanData.depositsTotal)}`,
-      `• Saldo Akhir Toko: ${fmt(ringkasanData.saldoAkhirToko)}`,
       `• Uang Kas di Tangan: ${fmt(ringkasanData.cashInHandPure)}`,
     ].join('\n');
 
@@ -3480,7 +3526,14 @@ function correctionHistoryValue(json: string, targetType: string): string {
       (a, b) => Date.parse(a.occurredAt) - Date.parse(b.occurredAt)
     );
     const lastDeposit = sortedDeposits.length > 0 ? sortedDeposits[sortedDeposits.length - 1] : null;
-    const sinceTimeMs = lastDeposit ? Date.parse(lastDeposit.occurredAt) : 0;
+    const latestClosedEndMs = (docPayload.closedPeriods || []).reduce((maxMs, cp) => {
+      const endMs = Date.parse(cp.periodEnd);
+      return Number.isFinite(endMs) && endMs > maxMs ? endMs : maxMs;
+    }, 0);
+    const sinceTimeMs = Math.max(
+      lastDeposit ? Date.parse(lastDeposit.occurredAt) : 0,
+      latestClosedEndMs
+    );
     const depositNumber = sortedDeposits.length + 1;
 
     type PeriodEventItem = {
@@ -3517,11 +3570,38 @@ function correctionHistoryValue(json: string, targetType: string): string {
       }
     });
 
-    // Cek Stok & Barang Rusak
-    (docPayload.stockMovements || []).forEach((m) => {
+    // Deteksi IN_PURCHASE yang belum punya pasangan PurchaseRecord (sama seperti engineBridge)
+    const periodMatchCounts = new Map<string, number>();
+    for (const p of docPayload.purchaseRecords || []) {
+      const k = `${p.productId}|${Date.parse(p.occurredAt)}|${p.packs * p.unitsPerPack}`;
+      periodMatchCounts.set(k, (periodMatchCounts.get(k) || 0) + 1);
+    }
+    const sortedPeriodMovements = [...(docPayload.stockMovements || [])].sort(
+      (a, b) => Date.parse(a.occurredAt) - Date.parse(b.occurredAt)
+    );
+
+    // Cek Stok, Restok Tanpa Nota, & Barang Rusak
+    sortedPeriodMovements.forEach((m) => {
       const t = Date.parse(m.occurredAt);
-      if (t > sinceTimeMs) {
-        const prod = catalogById.get(m.productId);
+      const prod = catalogById.get(m.productId);
+      if (m.type === 'IN_PURCHASE') {
+        const k = `${m.productId}|${t}|${m.quantity}`;
+        const matches = periodMatchCounts.get(k) || 0;
+        const matched = matches > 0;
+        if (matched) periodMatchCounts.set(k, matches - 1);
+        if (!matched && m.quantity > 0 && t > sinceTimeMs) {
+          items.push({
+            id: m.id,
+            time: m.occurredAt,
+            timeMs: t,
+            type: 'belanja',
+            title: `Restok Masuk ${prod?.name || 'Barang'}`,
+            desc: m.notes || `+${m.quantity} pcs masuk tanpa nota belanja`,
+            impactText: `+${m.quantity} pcs stok tersedia`,
+            color: 'var(--blue)',
+          });
+        }
+      } else if (t > sinceTimeMs) {
         if (m.type === 'CHECK_ADJUSTMENT') {
           items.push({
             id: m.id,
@@ -3605,11 +3685,18 @@ function correctionHistoryValue(json: string, targetType: string): string {
       const prod = catalogById.get(p.productId);
       const pcs = p.packs * p.unitsPerPack;
       const summary = `${prod?.name || 'Barang'} (${p.packs} ${p.unitsPerPack > 1 ? 'kemasan' : 'pcs'})`;
+      const isInClosedPeriod = Boolean(findClosedPeriodForDate(docPayload.closedPeriods, p.occurredAt));
       list.push({
         id: p.id,
         rawId: p.id,
         recordType: 'purchase',
         correctionTarget: { type: 'PURCHASE', targetId: p.id, title: summary },
+        cancelEntryAction: !isInClosedPeriod
+          ? {
+              label: 'Batalkan Belanja Ini',
+              onTrigger: () => requestVoidHistoryTargets([{ id: p.id, recordType: 'purchase' }], summary),
+            }
+          : undefined,
         isSample: p.isSample ?? false,
         time: p.occurredAt,
         timeMs: Date.parse(p.occurredAt),
@@ -3630,9 +3717,17 @@ function correctionHistoryValue(json: string, targetType: string): string {
       });
     });
 
-    // Cek Stok & Rusak
+    // Cek Stok, Restok Tanpa Nota, & Rusak
     const earliestCheckByProduct = new Map<string, { id: string; timeMs: number }>();
-    (docPayload.stockMovements || []).forEach((m) => {
+    const historyPurchaseMatchCounts = new Map<string, number>();
+    (docPayload.purchaseRecords || []).forEach((p) => {
+      const k = `${p.productId}|${Date.parse(p.occurredAt)}|${p.packs * p.unitsPerPack}`;
+      historyPurchaseMatchCounts.set(k, (historyPurchaseMatchCounts.get(k) || 0) + 1);
+    });
+    const sortedHistoryMovements = [...(docPayload.stockMovements || [])].sort(
+      (a, b) => Date.parse(a.occurredAt) - Date.parse(b.occurredAt)
+    );
+    sortedHistoryMovements.forEach((m) => {
       if (m.type !== 'CHECK_ADJUSTMENT') return;
       const t = Date.parse(m.occurredAt);
       const prev = earliestCheckByProduct.get(m.productId);
@@ -3643,14 +3738,49 @@ function correctionHistoryValue(json: string, targetType: string): string {
 
     const pairedSaleIds = new Set<string>();
 
-    (docPayload.stockMovements || []).forEach((m) => {
+    sortedHistoryMovements.forEach((m) => {
       const prod = catalogById.get(m.productId);
       const t = Date.parse(m.occurredAt);
-      if (m.type === 'CHECK_ADJUSTMENT') {
+      const isInClosedPeriod = Boolean(findClosedPeriodForDate(docPayload.closedPeriods, m.occurredAt));
+      if (m.type === 'IN_PURCHASE') {
+        const k = `${m.productId}|${t}|${m.quantity}`;
+        const matches = historyPurchaseMatchCounts.get(k) || 0;
+        const representedByPurchase = matches > 0;
+        if (representedByPurchase) historyPurchaseMatchCounts.set(k, matches - 1);
+        if (!representedByPurchase && m.quantity > 0) {
+          const summary = `${prod?.name || 'Barang'}: +${m.quantity} pcs (tanpa nota)`;
+          list.push({
+            id: m.id,
+            rawId: m.id,
+            recordType: 'stock',
+            cancelEntryAction: !isInClosedPeriod
+              ? {
+                  label: 'Hapus Stok Masuk Ini',
+                  onTrigger: () => requestVoidHistoryTargets([{ id: m.id, recordType: 'stock' }], summary),
+                }
+              : undefined,
+            isSample: m.isSample ?? false,
+            time: m.occurredAt,
+            timeMs: t,
+            type: 'belanja',
+            typeLabel: 'Restok',
+            summary,
+            nominal: 0,
+            nominalText: `+${m.quantity} pcs`,
+            detailTitle: `Restok Masuk: ${prod?.name || 'Barang'}`,
+            detailFormula: 'Mutasi stok masuk menambah stok tersedia tanpa nota modal',
+            detailRows: [
+              { label: 'Barang', value: prod?.name || m.productId },
+              { label: 'Jumlah masuk', value: `+${m.quantity} pcs`, isHighlight: true },
+              { label: 'Catatan', value: m.notes || 'Stok masuk tanpa catatan belanja' },
+            ],
+            detailNote: 'Mutasi stok masuk ini tidak berpasangan dengan nota belanja. Jika salah input atau duplikat, hapus dari riwayat.',
+          });
+        }
+      } else if (m.type === 'CHECK_ADJUSTMENT') {
         const relatedSale = salesByProductAndTime.get(`${m.productId}::${m.occurredAt}`);
         if (relatedSale) pairedSaleIds.add(relatedSale.id);
         const isInitialCheck = earliestCheckByProduct.get(m.productId)?.id === m.id;
-        const isInClosedPeriod = Boolean(findClosedPeriodForDate(docPayload.closedPeriods, m.occurredAt));
         list.push({
           id: m.id,
           rawId: m.id,
@@ -3681,7 +3811,9 @@ function correctionHistoryValue(json: string, targetType: string): string {
             { label: 'Sisa fisik', value: `${m.quantity} pcs`, isHighlight: true },
             { label: 'Terjual dihitung', value: relatedSale ? `${relatedSale.soldUnits} pcs` : 'Tidak ada penjualan yang dihitung' },
             ...(relatedSale ? [{ label: 'Penjualan terhitung', value: `Rp ${new Intl.NumberFormat('id-ID').format(relatedSale.totalSalesValue)}` }] : []),
-            { label: 'Terjual saat diskon', value: m.discountSoldUnits != null ? `${m.discountSoldUnits} pcs` : 'Tidak ada' },
+            ...(m.discountSoldUnits != null && m.discountSoldUnits > 0
+              ? [{ label: 'Terjual saat diskon', value: `${m.discountSoldUnits} pcs` }]
+              : []),
             { label: 'Catatan', value: m.notes || 'Pemeriksaan sisa fisik berkala' },
           ],
           detailNote: relatedSale
@@ -3694,16 +3826,23 @@ function correctionHistoryValue(json: string, targetType: string): string {
         const unitSell = prod?.sellingPricePerUnit ?? 0;
         const retailLoss = m.quantity * unitSell;
         const fmtRp = new Intl.NumberFormat('id-ID').format(retailLoss);
+        const summary = `${prod?.name || 'Barang'}: ${m.quantity} pcs (${m.notes || 'rusak'})`;
         list.push({
           id: m.id,
           rawId: m.id,
           recordType: 'stock',
+          cancelEntryAction: !isInClosedPeriod
+            ? {
+                label: 'Batalkan Barang Rusak Ini',
+                onTrigger: () => requestVoidHistoryTargets([{ id: m.id, recordType: 'stock' }], summary),
+              }
+            : undefined,
           isSample: m.isSample ?? false,
           time: m.occurredAt,
           timeMs: t,
           type: 'rusak',
           typeLabel: 'Rusak',
-          summary: `${prod?.name || 'Barang'}: ${m.quantity} pcs (${m.notes || 'rusak'})`,
+          summary,
           nominal: retailLoss,
           nominalText: retailLoss > 0 ? `-Rp ${fmtRp}` : `-${m.quantity} pcs`,
           detailTitle: `Rincian Barang Rusak: ${prod?.name || 'Barang'}`,
@@ -3724,16 +3863,24 @@ function correctionHistoryValue(json: string, targetType: string): string {
       if (pairedSaleIds.has(s.id)) return;
       const prod = catalogById.get(s.productId);
       const t = Date.parse(s.occurredAt);
+      const isInClosedPeriod = Boolean(findClosedPeriodForDate(docPayload.closedPeriods, s.occurredAt));
+      const summary = `${prod?.name || 'Barang'}: terjual ${s.soldUnits} pcs`;
       list.push({
         id: s.id,
         rawId: s.id,
-        recordType: 'stock',
+        recordType: 'sale',
+        cancelEntryAction: !isInClosedPeriod
+          ? {
+              label: 'Hapus Penjualan Ini',
+              onTrigger: () => requestVoidHistoryTargets([{ id: s.id, recordType: 'sale' }], summary),
+            }
+          : undefined,
         isSample: s.isSample ?? false,
         time: s.occurredAt,
         timeMs: t,
         type: 'cek stok',
         typeLabel: 'Terjual',
-        summary: `${prod?.name || 'Barang'}: terjual ${s.soldUnits} pcs`,
+        summary,
         nominal: s.totalSalesValue,
         nominalText: `+Rp ${new Intl.NumberFormat('id-ID').format(s.totalSalesValue)}`,
         detailTitle: `Rincian Penjualan: ${prod?.name || 'Barang'}`,
@@ -3837,11 +3984,18 @@ function correctionHistoryValue(json: string, targetType: string): string {
       const depositNum = matchedCycle?.cycleNumber ?? idx + 1;
       const statusTxt =
         authDiscrepancy === 0 ? 'Cocok' : authDiscrepancy < 0 ? 'Kurang' : 'Lebih';
+      const isInClosedPeriod = Boolean(findClosedPeriodForDate(docPayload.closedPeriods, d.occurredAt));
       list.push({
         id: d.id,
         rawId: d.id,
         recordType: 'deposit',
         correctionTarget: { type: 'DEPOSIT', targetId: d.id, title: `Setoran ke-${depositNum}` },
+        cancelEntryAction: !isInClosedPeriod
+          ? {
+              label: 'Batalkan Setoran Ini',
+              onTrigger: () => requestVoidHistoryTargets([{ id: d.id, recordType: 'deposit' }], `Setoran ke-${depositNum}`),
+            }
+          : undefined,
         isSample: d.isSample ?? false,
         time: d.occurredAt,
         timeMs: Date.parse(d.occurredAt),
@@ -3867,17 +4021,25 @@ function correctionHistoryValue(json: string, targetType: string): string {
 
     // Pengambilan pemilik (prive) adalah aliran uang tersendiri, bukan biaya operasional.
     (docPayload.ownerWithdrawals || []).forEach((withdrawal) => {
+      const isInClosedPeriod = Boolean(findClosedPeriodForDate(docPayload.closedPeriods, withdrawal.occurredAt));
+      const summary = withdrawal.notes || 'Pengambilan uang pemilik';
       list.push({
         id: withdrawal.id,
         rawId: withdrawal.id,
         recordType: 'ownerWithdrawal',
         correctionTarget: { type: 'OWNER_WITHDRAWAL', targetId: withdrawal.id, title: withdrawal.notes || 'Prive Pemilik' },
+        cancelEntryAction: !isInClosedPeriod
+          ? {
+              label: 'Batalkan Prive Ini',
+              onTrigger: () => requestVoidHistoryTargets([{ id: withdrawal.id, recordType: 'ownerWithdrawal' }], summary),
+            }
+          : undefined,
         isSample: withdrawal.isSample ?? false,
         time: withdrawal.occurredAt,
         timeMs: Date.parse(withdrawal.occurredAt),
         type: 'prive',
         typeLabel: 'Prive',
-        summary: withdrawal.notes || 'Pengambilan uang pemilik',
+        summary,
         nominal: withdrawal.amount,
         nominalText: `-Rp ${new Intl.NumberFormat('id-ID').format(withdrawal.amount)}`,
         detailTitle: 'Rincian Prive Pemilik',
@@ -3983,6 +4145,18 @@ function correctionHistoryValue(json: string, targetType: string): string {
     }
     return res;
   }, [allHistoryItems, riwayatFilter, riwayatSort, deferredRiwayatSearch]);
+
+  const historyInLaporanRange = useMemo(() => {
+    const startMs = Date.parse(ringkasanRange.start);
+    const endMs = Date.parse(ringkasanRange.end);
+    if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs < startMs) return [];
+    const cutoffClosed = findActiveCutoffClosedPeriod(docPayload.closedPeriods, endMs);
+    const cutoffMs = cutoffClosed ? Date.parse(cutoffClosed.periodEnd) : -Infinity;
+    const effectiveStartMs = Number.isFinite(cutoffMs) ? Math.max(startMs, cutoffMs + 1) : startMs;
+    return allHistoryItems.filter(
+      (item) => Number.isFinite(item.timeMs) && item.timeMs >= effectiveStartMs && item.timeMs <= endMs
+    );
+  }, [allHistoryItems, ringkasanRange.start, ringkasanRange.end, docPayload.closedPeriods]);
 
   // Nav mapping
   const dockActiveTab: PrimaryDockTab | null = useMemo(() => {
@@ -4775,8 +4949,13 @@ function correctionHistoryValue(json: string, targetType: string): string {
 
           const rangeStartMs = Date.parse(ringkasanRange.start);
           const rangeEndMs = Date.parse(ringkasanRange.end);
+          const cutoffClosed = findActiveCutoffClosedPeriod(docPayload.closedPeriods, rangeEndMs);
+          const cutoffMs = cutoffClosed ? Date.parse(cutoffClosed.periodEnd) : -Infinity;
+          const effectiveRangeStartMs = Number.isFinite(cutoffMs)
+            ? Math.max(rangeStartMs, cutoffMs + 1)
+            : rangeStartMs;
           const historyInSelectedRange = allHistoryItems.filter(
-            (item) => Number.isFinite(item.timeMs) && item.timeMs >= rangeStartMs && item.timeMs <= rangeEndMs
+            (item) => Number.isFinite(item.timeMs) && item.timeMs >= effectiveRangeStartMs && item.timeMs <= rangeEndMs
           );
           const rangeSoldUnits = ringkasanData.soldUnits;
           const anchorDateObj = parseLocalDateKey(ringkasanAnchorDate) ?? new Date();
@@ -4870,9 +5049,9 @@ function correctionHistoryValue(json: string, targetType: string): string {
 
                 const openOmzetModal = () => setDetailModal({
                   title: 'Saldo Akhir Toko & Setoran',
-                  formula: 'Omzet bersih = Barang terjual + Pemasukan − Biaya − Diskon − Rusak − Sisa; Saldo Akhir = Omzet − Setoran Mitra',
+                  formula: 'Potensi jual total stok + Pemasukan − Biaya operasional − Diskon manual − Barang rusak − Sisa barang',
                   rows: [
-                    { label: 'Barang terjual', value: `+Rp ${fmt(ringkasanData.grossSales.min)}` },
+                    { label: 'Potensi jual total stok', value: `+Rp ${fmt(ringkasanData.totalStockRetailPotential)}` },
                     ...(ringkasanData.otherIncomeTotal > 0
                       ? [{ label: 'Pemasukan tambahan', value: `+Rp ${fmt(ringkasanData.otherIncomeTotal)}` }]
                       : []),
@@ -4884,11 +5063,12 @@ function correctionHistoryValue(json: string, targetType: string): string {
                       ? [{ label: 'Barang rusak', value: `-Rp ${fmt(ringkasanData.damageLossRetailTotal)}`, isNegative: true }]
                       : []),
                     { label: 'Sisa barang di toko', value: `-Rp ${fmt(ringkasanData.sisaBarangRetail)}`, isNegative: ringkasanData.sisaBarangRetail > 0 },
-                    { label: 'Omzet bersih / Setoran seharusnya', value: `Rp ${fmt(ringkasanData.omzetBersih.min)}`, isHighlight: true },
-                    { label: 'Setoran mitra (periode)', value: `-Rp ${fmt(ringkasanData.depositsTotal)}`, isNegative: ringkasanData.depositsTotal > 0 },
-                    { label: 'Saldo akhir toko', value: `Rp ${fmt(actualSaldoAkhir)}`, isHighlight: true, isNegative: actualSaldoAkhir < 0 },
+                    { label: 'Omzet bersih & Saldo akhir toko', value: `Rp ${fmt(actualSaldoAkhir)}`, isHighlight: true, isNegative: actualSaldoAkhir < 0 },
+                    ...(ringkasanData.depositsTotal > 0
+                      ? [{ label: 'Setoran mitra tercatat (periode)', value: `Rp ${fmt(ringkasanData.depositsTotal)}` }]
+                      : []),
                   ],
-                  note: 'Selisih lebih atau kurang pada setoran mitra bersifat informasional untuk periode berjalan dan tidak terbawa ke periode berikutnya.',
+                  note: 'Saldo akhir toko sama dengan omzet bersih toko pada periode berjalan. Selisih setoran mitra bersifat informasional dan tidak terbawa ke periode berikutnya.',
                 });
 
                 return (
@@ -5112,9 +5292,9 @@ function correctionHistoryValue(json: string, targetType: string): string {
                   className="pastel-bento-card tone-1"
                   onClick={() => setDetailModal({
                     title: 'Omzet Bersih',
-                    formula: 'Barang terjual + Pemasukan − Biaya − Diskon − Rusak − Sisa barang',
+                    formula: 'Potensi jual total stok + Pemasukan − Biaya operasional − Diskon manual − Barang rusak − Sisa barang',
                     rows: [
-                      { label: 'Barang terjual', value: `+Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.grossSales.min)}` },
+                      { label: 'Potensi jual total stok', value: `+Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.totalStockRetailPotential)}` },
                       ...(ringkasanData.otherIncomeTotal > 0
                         ? [{ label: 'Pemasukan tambahan', value: `+Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.otherIncomeTotal)}` }]
                         : []),
@@ -5124,9 +5304,9 @@ function correctionHistoryValue(json: string, targetType: string): string {
                         ? [{ label: 'Barang rusak', value: `-Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.damageLossRetailTotal)}`, isNegative: true }]
                         : []),
                       { label: 'Sisa barang', value: `-Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.sisaBarangRetail)}`, isNegative: ringkasanData.sisaBarangRetail > 0 },
-                      { label: 'Omzet bersih', value: `Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.omzetBersih.min)}`, isHighlight: true, isNegative: ringkasanData.omzetBersih.min < 0 },
+                      { label: 'Omzet bersih & Saldo akhir toko', value: `Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.omzetBersih.min)}`, isHighlight: true, isNegative: ringkasanData.omzetBersih.min < 0 },
                     ],
-                    note: 'Nilai setoran seharusnya pada periode terpilih (diskon manual sudah masuk biaya pengeluaran).',
+                    note: 'Sama dengan Saldo Akhir Toko periode berjalan dan menjadi acuan Setoran Seharusnya (diskon manual sudah masuk biaya pengeluaran).',
                   })}
                 >
                   <span className="pastel-bento-icon-pill is-indigo">
@@ -5175,25 +5355,25 @@ function correctionHistoryValue(json: string, targetType: string): string {
                     title: 'Nilai Stok Toko',
                     formula: 'Σ (sisa stok per barang × harga jual satuan)',
                     rows: [
-                      { label: 'Total fisik tersedia', value: `${new Intl.NumberFormat('id-ID').format(storeSummary.totalAvailableUnits)} pcs` },
-                      { label: 'Potensi jual jika habis terjual', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.totalRetailInventoryValue)}`, isHighlight: true },
+                      { label: 'Total fisik tersedia', value: `${new Intl.NumberFormat('id-ID').format(laporanAsOfEngine.totalAvailableUnits)} pcs` },
+                      { label: 'Potensi jual jika habis terjual', value: `Rp ${new Intl.NumberFormat('id-ID').format(laporanAsOfEngine.totalRetailInventoryValue)}`, isHighlight: true },
                     ],
-                    note: 'Nilai jual fisik stok di toko. Analisa modal persediaan terpisah di divisi modal pada menu Laporan.',
+                    note: 'Nilai jual fisik stok di toko pada akhir rentang tanggal terpilih. Analisa modal persediaan terpisah di divisi modal pada menu Laporan.',
                   })}
                 >
-                  <span className={`pastel-bento-icon-pill is-amber${needsReview ? ' is-attention' : ''}`}>
+                  <span className={`pastel-bento-icon-pill is-amber${laporanAsOfEngine.depositCertainty !== 'PASTI' ? ' is-attention' : ''}`}>
                     <KPIStateIcon
                       kind="stock"
-                      needsAttention={needsReview}
-                      active={storeSummary.totalAvailableUnits > 0}
+                      needsAttention={laporanAsOfEngine.depositCertainty !== 'PASTI'}
+                      active={laporanAsOfEngine.totalAvailableUnits > 0}
                     />
                   </span>
                   <span className="pastel-bento-label">Nilai Stok Toko</span>
                   <div className="pastel-bento-value">
-                    <MoneyDisplay amount={storeSummary.totalRetailInventoryValue} size="lg" privacyHidden={privacyHidden} />
+                    <MoneyDisplay amount={laporanAsOfEngine.totalRetailInventoryValue} size="lg" privacyHidden={privacyHidden} />
                   </div>
                   <span className="pastel-bento-sub tabular-nums">
-                    {new Intl.NumberFormat('id-ID').format(storeSummary.totalAvailableUnits)} pcs · Potensi jual
+                    {new Intl.NumberFormat('id-ID').format(laporanAsOfEngine.totalAvailableUnits)} pcs · Potensi jual
                   </span>
                 </button>
 
@@ -6738,85 +6918,6 @@ function correctionHistoryValue(json: string, targetType: string): string {
                           </div>
                         </div>
                       )}
-
-                      {/* Input Terjual saat diskon (hanya muncul jika BUKAN stok awal, melintasi hari diskon, dan ada unit terjual) */}
-                      {(() => {
-                        if (isStokAwal || !item.discountDay || !item.discountPerUnit) return null;
-                        const prodChecks = (docPayload.stockMovements || [])
-                          .filter(m => m.productId === item.id && m.type === 'CHECK_ADJUSTMENT')
-                          .sort((a, b) => Date.parse(b.occurredAt) - Date.parse(a.occurredAt));
-                        const stockEntryIsoList: string[] = [
-                          ...(docPayload.purchaseRecords || [])
-                            .filter((p) => p.productId === item.id)
-                            .map((p) => p.occurredAt),
-                          ...(docPayload.stockMovements || [])
-                            .filter((m) => m.productId === item.id && m.type === 'IN_PURCHASE')
-                            .map((m) => m.occurredAt),
-                        ].sort((a, b) => Date.parse(a) - Date.parse(b));
-                        const prevCheckTime = prodChecks[0]?.occurredAt ?? stockEntryIsoList[0];
-                        if (!prevCheckTime) return null;
-                        const crossedDiscountDay = hasDayInInterval(prevCheckTime, new Date().toISOString(), item.discountDay);
-                        const hasDraftDiscountVal = discountCounts[item.id] !== undefined && discountCounts[item.id] !== null;
-
-                        if (!crossedDiscountDay || (previewSold <= 0 && !hasDraftDiscountVal)) return null;
-                        const currentDiscountDraft = discountCounts[item.id];
-
-                        return (
-                          <div className="perforated-ticket-row">
-                            <div className="perforated-ticket-head">
-                              <span className="perforated-ticket-title">
-                                <KineticPromoTagIcon size={15} />
-                                <span>
-                                  Terjual hari {item.discountDay}? <small>(−Rp {new Intl.NumberFormat('id-ID').format(item.discountPerUnit)}/pcs)</small>
-                                </span>
-                              </span>
-                              <input
-                                type="number"
-                                min="0"
-                                max={previewSold > 0 ? previewSold : undefined}
-                                step="1"
-                                inputMode="numeric"
-                                className="stepper-input"
-                                style={{ width: '72px', height: '44px', textAlign: 'center', fontSize: '14px', borderRadius: '10px', border: 'none', background: 'var(--surface-inset)' }}
-                                placeholder="0"
-                                aria-label={`Terjual saat diskon ${item.name}`}
-                                value={currentDiscountDraft !== undefined && currentDiscountDraft !== null ? currentDiscountDraft : ''}
-                                onChange={(e) => {
-                                  const val = e.target.value.trim();
-                                  if (val === '') {
-                                    setDiscountCounts(prev => ({ ...prev, [item.id]: null }));
-                                  } else if (/^\d+$/.test(val)) {
-                                    setDiscountCounts(prev => ({ ...prev, [item.id]: Number(val) }));
-                                  }
-                                }}
-                              />
-                            </div>
-                            <div className="perforated-ticket-quick">
-                              <button
-                                type="button"
-                                className={`stock-quick-chip ${currentDiscountDraft === 0 ? 'active-pas' : ''}`}
-                                onClick={() => setDiscountCounts(prev => ({ ...prev, [item.id]: 0 }))}
-                              >
-                                0 pcs (Bukan {item.discountDay})
-                              </button>
-                              {previewSold > 0 && (
-                                <button
-                                  type="button"
-                                  className={`stock-quick-chip ${currentDiscountDraft === previewSold ? 'active-zero' : ''}`}
-                                  onClick={() => setDiscountCounts(prev => ({ ...prev, [item.id]: previewSold }))}
-                                >
-                                  Semua ({previewSold})
-                                </button>
-                              )}
-                            </div>
-                            {(currentDiscountDraft === null || currentDiscountDraft === undefined) && previewSold > 0 && (
-                              <span className="perforated-ticket-warn">
-                                Kosong = dianggap diskon semua &amp; masuk Perlu Diperiksa
-                              </span>
-                            )}
-                          </div>
-                        );
-                      })()}
                     </div>
                   </SwipeableItemCard>
                 );
@@ -7206,16 +7307,15 @@ function correctionHistoryValue(json: string, targetType: string): string {
 
                       setDetailModal({
                         title: 'Uang Siap Setoran',
-                        formula: 'Omzet bersih = Barang terjual + Pemasukan − Biaya − Diskon − Rusak − Sisa',
+                        formula: 'Potensi jual total stok + Pemasukan − Biaya operasional − Diskon manual − Barang rusak − Sisa barang',
                         rows: [
-                          { label: 'Barang terjual', value: `+Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.grossSales.min)}` },
+                          { label: 'Potensi jual total stok', value: `+Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.totalStockRetailPotential)}` },
                           { label: 'Pemasukan tambahan', value: `+Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.otherIncomeTotal)}` },
                           { label: 'Biaya operasional', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.expensesOperational)}`, isNegative: storeSummary.expensesOperational > 0 },
                           { label: 'Diskon manual (masuk biaya)', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.discountTotal.max)}`, isNegative: storeSummary.discountTotal.max > 0 },
                           { label: 'Barang rusak', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.damageLossRetailTotal)}`, isNegative: storeSummary.damageLossRetailTotal > 0 },
                           { label: 'Sisa barang', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.sisaBarangRetail)}`, isNegative: storeSummary.sisaBarangRetail > 0 },
-                          { label: 'Omzet bersih (periode aktif)', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.omzetBersih.min)}`, isHighlight: true },
-                          { label: 'Saldo akhir toko (omzet − setoran)', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.saldoAkhirToko)}`, isNegative: storeSummary.saldoAkhirToko < 0 },
+                          { label: 'Omzet bersih & Saldo akhir toko', value: `${storeSummary.saldoAkhirToko < 0 ? '−' : ''}Rp ${new Intl.NumberFormat('id-ID').format(Math.abs(storeSummary.saldoAkhirToko))}`, isHighlight: true, isNegative: storeSummary.saldoAkhirToko < 0 },
                           ...(storeSummary.hasNewDepositDue || storeSummary.previousExpectedTotal === 0
                             ? [{ label: 'Uang siap setoran saat ini', value: `Rp ${new Intl.NumberFormat('id-ID').format(expectedAmount)}`, isHighlight: true }]
                             : [{ label: 'Acuan setoran terakhir (tidak ada kewajiban baru)', value: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.lastDepositExpectedAmount)}`, isHighlight: true }]),
@@ -7725,6 +7825,10 @@ function correctionHistoryValue(json: string, targetType: string): string {
               setExpenseAmountStr={setExpenseAmountStr}
               expenseSourceMoney={expenseSourceMoney}
               setExpenseSourceMoney={setExpenseSourceMoney}
+              expenseCategory={expenseCategory}
+              setExpenseCategory={setExpenseCategory}
+              expenseDiscountDay={expenseDiscountDay}
+              setExpenseDiscountDay={setExpenseDiscountDay}
               otherIncomeName={otherIncomeName}
               setOtherIncomeName={setOtherIncomeName}
               otherIncomeNominalStr={otherIncomeNominalStr}
@@ -8303,7 +8407,6 @@ function correctionHistoryValue(json: string, targetType: string): string {
               setShowFabActionSheet={setShowFabActionSheet}
               stockCounts={stockCounts}
               setStockCounts={setStockCounts}
-              setDiscountCounts={setDiscountCounts}
               setCheckedTodayIds={setCheckedTodayIds}
               handleSaveStockCheck={handleSaveStockCheck}
               showPurchaseDateModal={showPurchaseDateModal}
@@ -8348,10 +8451,6 @@ function correctionHistoryValue(json: string, targetType: string): string {
               newProdSellingPrice={newProdSellingPrice}
               setNewProdSellingPrice={setNewProdSellingPrice}
               setNewProdIcon={setNewProdIcon}
-              newProdDiscountDay={newProdDiscountDay}
-              setNewProdDiscountDay={setNewProdDiscountDay}
-              newProdDiscountPerUnit={newProdDiscountPerUnit}
-              setNewProdDiscountPerUnit={setNewProdDiscountPerUnit}
               editOriginalStockUnits={editOriginalStockUnits}
               editStockDirty={editStockDirty}
               setEditStockDirty={setEditStockDirty}
@@ -8393,6 +8492,14 @@ function correctionHistoryValue(json: string, targetType: string): string {
               setDetailModal={setDetailModal}
               showItemsBreakdownModal={showItemsBreakdownModal}
               setShowItemsBreakdownModal={setShowItemsBreakdownModal}
+              onInspectHistoryItem={(itemName) => {
+                setShowItemsBreakdownModal(null);
+                setDetailModal(null);
+                setRiwayatFilter('semua');
+                setRiwayatViewMode('kartu');
+                setRiwayatSearch(itemName);
+                navigateToScreen('riwayat');
+              }}
               openDirectCorrection={openDirectCorrection}
               showPriceCheckModal={showPriceCheckModal}
               setShowPriceCheckModal={setShowPriceCheckModal}
@@ -8414,6 +8521,8 @@ function correctionHistoryValue(json: string, targetType: string): string {
               setDirectCorrectionTarget={setDirectCorrectionTarget}
               directCorrectionValue={directCorrectionValue}
               setDirectCorrectionValue={setDirectCorrectionValue}
+              directCorrectionSecondaryValue={directCorrectionSecondaryValue}
+              setDirectCorrectionSecondaryValue={setDirectCorrectionSecondaryValue}
               directCorrectionReason={directCorrectionReason}
               setDirectCorrectionReason={setDirectCorrectionReason}
               directCorrectionError={directCorrectionError}
@@ -8539,11 +8648,6 @@ function correctionHistoryValue(json: string, targetType: string): string {
                       <span className="tag-chip-neutral" style={{ fontSize: '12px', padding: '2px 8px', borderRadius: '8px', fontWeight: 600 }}>
                         Draft cek: {isFilled ? `${count} pcs` : 'Belum diisi'}
                       </span>
-                      {detailProd.discountDay && detailProd.discountPerUnit ? (
-                        <span className="tag-chip-jasa" style={{ fontSize: '12px', padding: '2px 8px', borderRadius: '8px', fontWeight: 600 }}>
-                          Promo {detailProd.discountDay} −Rp {new Intl.NumberFormat('id-ID').format(detailProd.discountPerUnit)}
-                        </span>
-                      ) : null}
                     </div>
                   </div>
                 </div>
@@ -8974,7 +9078,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
                       laporanAsOfEngine,
                       catalogList,
                       depositCycles,
-                      historyItems: filteredSortedHistory,
+                      historyItems: historyInLaporanRange,
                       hasRecordedStock,
                       forensicReport,
                     });
@@ -8998,7 +9102,7 @@ function correctionHistoryValue(json: string, targetType: string): string {
                       laporanAsOfEngine,
                       catalogList,
                       depositCycles,
-                      historyItems: filteredSortedHistory,
+                      historyItems: historyInLaporanRange,
                       hasRecordedStock,
                       forensicReport,
                     });
@@ -9123,88 +9227,6 @@ function correctionHistoryValue(json: string, targetType: string): string {
                     },
                   });
                 }
-
-                // Check open discount review items directly from recorded checks (including purchase -> first Sunday check)
-                catalogList.forEach((prod) => {
-                  if (!prod.discountDay || !prod.discountPerUnit || prod.discountPerUnit <= 0) return;
-                  const checks = (docPayload.stockMovements || [])
-                    .filter((m) => m.productId === prod.id && m.type === 'CHECK_ADJUSTMENT')
-                    .sort((a, b) => Date.parse(a.occurredAt) - Date.parse(b.occurredAt));
-                  const earliestEntryMs = Math.min(
-                    ...([
-                      ...(docPayload.purchaseRecords || [])
-                        .filter((p) => p.productId === prod.id)
-                        .map((p) => Date.parse(p.occurredAt)),
-                      ...(docPayload.stockMovements || [])
-                        .filter((m) => m.productId === prod.id && m.type === 'IN_PURCHASE')
-                        .map((m) => Date.parse(m.occurredAt)),
-                    ].filter(Number.isFinite) as number[]),
-                    Infinity
-                  );
-
-                  if (
-                    checks.length > 0 &&
-                    Number.isFinite(earliestEntryMs) &&
-                    earliestEntryMs <= Date.parse(checks[0].occurredAt)
-                  ) {
-                    const firstCheck = checks[0];
-                    const relatedSale = (docPayload.salesRecords || []).find(
-                      (s) => s.productId === prod.id && s.occurredAt === firstCheck.occurredAt
-                    );
-                    const soldOnFirstCheck = relatedSale?.soldUnits ?? 0;
-                    if (
-                      soldOnFirstCheck > 0 &&
-                      (firstCheck.discountSoldUnits === null || firstCheck.discountSoldUnits === undefined) &&
-                      hasDayInInterval(new Date(earliestEntryMs).toISOString(), firstCheck.occurredAt, prod.discountDay)
-                    ) {
-                      issueCards.push({
-                        id: `disc-${firstCheck.id}`,
-                        title: `Diskon ${prod.discountDay}: ${prod.name}`,
-                        desc: `${soldOnFirstCheck} pcs terjual lintas hari ${prod.discountDay}, jumlah diskonnya belum diisi.`,
-                        actionLabel: 'Koreksi',
-                        tone: 'amber',
-                        onAction: () => {
-                          setShowReviewChecklistSheet(false);
-                          openDirectCorrection({
-                            type: 'STOCK_COUNT',
-                            targetId: firstCheck.id,
-                            title: `Cek ${prod.name}`,
-                          });
-                        },
-                      });
-                    }
-                  }
-
-                  for (let i = 1; i < checks.length; i++) {
-                    const prev = checks[i - 1];
-                    const cur = checks[i];
-                    const relatedSale = (docPayload.salesRecords || []).find(
-                      (s) => s.productId === prod.id && s.occurredAt === cur.occurredAt
-                    );
-                    const soldInInterval = relatedSale?.soldUnits ?? Math.max(0, prev.quantity - cur.quantity);
-                    if (
-                      soldInInterval > 0 &&
-                      (cur.discountSoldUnits === null || cur.discountSoldUnits === undefined) &&
-                      hasDayInInterval(prev.occurredAt, cur.occurredAt, prod.discountDay)
-                    ) {
-                      issueCards.push({
-                        id: `disc-${cur.id}`,
-                        title: `Diskon ${prod.discountDay}: ${prod.name}`,
-                        desc: `${soldInInterval} pcs terjual lintas hari ${prod.discountDay}, jumlah diskonnya belum diisi.`,
-                        actionLabel: 'Koreksi',
-                        tone: 'amber',
-                        onAction: () => {
-                          setShowReviewChecklistSheet(false);
-                          openDirectCorrection({
-                            type: 'STOCK_COUNT',
-                            targetId: cur.id,
-                            title: `Cek ${prod.name}`,
-                          });
-                        },
-                      });
-                    }
-                  }
-                });
 
                 const seenIssueKeys = new Set<string>();
                 (storeSummary.engineOutput.issues || []).forEach((issue, idx) => {

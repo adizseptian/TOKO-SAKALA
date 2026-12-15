@@ -94,19 +94,22 @@ export function SetoranCausalPanel({
   const [incNominalStr, setIncNominalStr] = useState('');
   const [incQty, setIncQty] = useState(1);
 
-  const cycleGrossSalesAfterDiscount = useMemo(() => {
-    if (!activeCycle) return Math.max(0, storeSummary.untungKotor.min);
-    return Math.max(0, activeCycle.grossSales - activeCycle.discountTotal.max);
-  }, [activeCycle, storeSummary.untungKotor.min]);
-
+  const cycleRetailPotential = activeCycle?.totalCycleRetailPotential ?? storeSummary.totalStockRetailPotential;
   const cycleExpenses = activeCycle?.expensesList ?? [];
+  const cycleOperationalExpensesList = cycleExpenses.filter((e) => e.expenseCategory !== 'DISKON');
   const cycleIncomes = activeCycle?.otherIncomesList ?? [];
-  const cycleLaciExpenses = cycleExpenses.filter((e) => e.sourceMoney === 'LACI');
-  const cycleOtherExpenses = cycleExpenses.filter((e) => e.sourceMoney !== 'LACI');
   const operationalEntryCount = cycleExpenses.length + cycleIncomes.length;
   const stockChecksCount = activeCycle?.stockChecksCount ?? 0;
   const otherIncomeTotal = activeCycle?.otherIncomeTotal ?? storeSummary.otherIncomeTotal;
-  const expensesLaciTotal = activeCycle?.expensesLaci ?? storeSummary.expensesLaci;
+  const expensesOperationalTotal = activeCycle?.expensesOperational ?? storeSummary.expensesOperational;
+  const cycleDiscountMax = activeCycle?.discountTotal.max ?? storeSummary.discountTotal.max;
+  const cycleDamageUnits = activeCycle?.damageUnits ?? storeSummary.damageUnits;
+  const cycleDamageLoss = activeCycle?.damageLossRetail ?? storeSummary.damageLossRetailTotal;
+  const cycleEndingUnits = activeCycle?.endingUnits ?? storeSummary.totalAvailableUnits;
+  const cycleEndingRetail = activeCycle?.endingRetailValue ?? storeSummary.sisaBarangRetail;
+  const cycleAvailableUnits = activeCycle
+    ? (activeCycle.openingUnits ?? 0) + (activeCycle.totalPurchaseUnits ?? 0) + (activeCycle.openingStockCheckedUnits ?? 0)
+    : storeSummary.totalStockUnits;
 
   // Live causal preview using the authoritative calculation engine (zero parallel formulas)
   const previewAfterExpense = useMemo(() => {
@@ -213,8 +216,8 @@ export function SetoranCausalPanel({
       <div className="setoran-ledger-list">
         <div className="setoran-ledger-row">
           <div className="setoran-ledger-meta">
-            <span>Jual dari cek stok ({stockChecksCount}×)</span>
-            {stockChecksCount === 0 && (activeCycle?.openingUnits ?? 0) + (activeCycle?.totalPurchaseUnits ?? 0) > 0 && (
+            <span>Potensi jual total stok</span>
+            {stockChecksCount === 0 && cycleAvailableUnits > 0 && (
               <button
                 type="button"
                 className="setoran-ledger-chip"
@@ -225,7 +228,7 @@ export function SetoranCausalPanel({
             )}
           </div>
           <strong className="tabular-nums is-neutral">
-            <MoneyDisplay amount={cycleGrossSalesAfterDiscount} size="sm" showPlus={cycleGrossSalesAfterDiscount > 0} />
+            <MoneyDisplay amount={cycleRetailPotential} size="sm" showPlus={cycleRetailPotential > 0} />
           </strong>
         </div>
 
@@ -243,54 +246,43 @@ export function SetoranCausalPanel({
         <div className="setoran-ledger-row">
           <div className="setoran-ledger-meta">
             <span>
-              Biaya dari laci{cycleLaciExpenses.length > 0 ? ` (${cycleLaciExpenses.length})` : ''}
+              Biaya operasional{cycleOperationalExpensesList.length > 0 ? ` (${cycleOperationalExpensesList.length})` : ''}
             </span>
           </div>
-          <strong className={`tabular-nums ${expensesLaciTotal > 0 ? 'is-negative' : 'is-muted'}`}>
-            <MoneyDisplay amount={expensesLaciTotal > 0 ? -expensesLaciTotal : 0} size="sm" />
+          <strong className={`tabular-nums ${expensesOperationalTotal > 0 ? 'is-negative' : 'is-muted'}`}>
+            <MoneyDisplay amount={expensesOperationalTotal > 0 ? -expensesOperationalTotal : 0} size="sm" />
           </strong>
         </div>
 
-        {(activeCycle?.discountTotal.max ?? 0) > 0 && (
+        {cycleDiscountMax > 0 && (
           <div className="setoran-ledger-row is-info">
             <div className="setoran-ledger-meta">
               <span>Diskon manual (masuk pengeluaran)</span>
             </div>
             <span className="tabular-nums is-negative">
-              −Rp {fmt(activeCycle?.discountTotal.max ?? 0)}
+              −Rp {fmt(cycleDiscountMax)}
             </span>
           </div>
         )}
 
-        {(activeCycle?.damageUnits ?? 0) > 0 && (
+        {cycleDamageUnits > 0 && (
           <div className="setoran-ledger-row is-info">
             <div className="setoran-ledger-meta">
-              <span>Barang rusak ({activeCycle?.damageUnits ?? 0} pcs)</span>
+              <span>Barang rusak ({cycleDamageUnits} pcs)</span>
             </div>
             <span className="tabular-nums is-negative">
-              −Rp {fmt(activeCycle?.damageLossRetail ?? 0)}
+              −Rp {fmt(cycleDamageLoss)}
             </span>
           </div>
         )}
 
-        {(activeCycle?.endingRetailValue ?? 0) > 0 && (
+        {cycleEndingRetail > 0 && (
           <div className="setoran-ledger-row is-info">
             <div className="setoran-ledger-meta">
-              <span>Sisa barang ({activeCycle?.endingUnits ?? 0} pcs)</span>
+              <span>Sisa barang ({cycleEndingUnits} pcs)</span>
             </div>
             <span className="tabular-nums is-negative">
-              −Rp {fmt(activeCycle?.endingRetailValue ?? 0)}
-            </span>
-          </div>
-        )}
-
-        {(activeCycle?.expensesOther ?? 0) > 0 && (
-          <div className="setoran-ledger-row is-info">
-            <div className="setoran-ledger-meta">
-              <span>Biaya luar laci ({cycleOtherExpenses.length})</span>
-            </div>
-            <span className="tabular-nums is-negative">
-              −Rp {fmt(activeCycle?.expensesOther ?? 0)}
+              −Rp {fmt(cycleEndingRetail)}
             </span>
           </div>
         )}

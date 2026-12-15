@@ -48,13 +48,17 @@ export function hasDayInInterval(startDateStr: string, endDateStr: string, targe
 
 export interface StoreFinancialSummary {
   engineOutput: EngineOutput;
+  /** Total unit seluruh stok yang tersedia/masuk pada periode berjalan (pcs) */
+  totalStockUnits: number;
+  /** Potensi Jual total stock pada periode yang berjalan */
+  totalStockRetailPotential: number;
   /** Nilai penjualan dari cek sisa stok (Sebelum diskon) */
   grossSales: { min: number; max: number };
   /** Penjualan setelah diskon: Σ terjual × harga jual − Diskon */
   untungKotor: { min: number; max: number };
-  /** Omzet Bersih / Setoran Seharusnya = barangTerjual + pemasukan - biayaOperasional - diskonManual - barangRusak - sisaBarang */
+  /** Omzet Bersih Toko = Potensi Jual total stock pada periode berjalan + Pemasukan - Biaya Operasional - Barang Rusak - Diskon - Barang Sisa */
   omzetBersih: { min: number; max: number };
-  /** Saldo Akhir Toko = omzetBersih - setoranMitra (bisa positif/surplus atau negatif/minus) */
+  /** Saldo Akhir Toko = Potensi Jual total stock pada periode berjalan + Pemasukan - Biaya Operasional - Barang Rusak - Diskon - Barang Sisa */
   saldoAkhirToko: number;
   /** Total potongan diskon hari tertentu */
   discountTotal: { min: number; max: number };
@@ -91,7 +95,7 @@ export interface StoreFinancialSummary {
   netAfterOpsAndDamage: number;
   /** Kelebihan setoran dari target setoran (bersifat informasional saja, tidak mengurangi siklus berikutnya) */
   depositSurplus: number;
-  /** Saldo Akhir Toko (signed: omzetBersih − setoranMitra) */
+  /** Saldo Akhir Toko (sama dengan Omzet Bersih pada rumus periode berjalan) */
   untungBersih: { min: number; max: number } | null;
   netProfit: { min: number; max: number } | null;
   /** Setoran yang harus diserahkan pada siklus berjalan (tanpa membawa selisih periode/siklus sebelumnya). */
@@ -158,7 +162,7 @@ export interface BuildEngineInputOptions {
   skipSanitize?: boolean;
 }
 
-function findActiveCutoffClosedPeriod(
+export function findActiveCutoffClosedPeriod(
   closedPeriods: readonly ClosedPeriodRecord[] | undefined,
   asOfMs: number
 ): ClosedPeriodRecord | null {
@@ -175,7 +179,7 @@ function findActiveCutoffClosedPeriod(
   return prior.length > 0 ? prior[prior.length - 1] : null;
 }
 
-function slicePayloadWindow(
+export function slicePayloadWindow(
   payload: TokoSakalaPayload,
   minExclusiveMs: number,
   maxInclusiveMs: number
@@ -616,20 +620,22 @@ export function runStoreFinancialEngine(
     });
   });
 
+  const totalStockUnits = engineOutput.totals.totalStockUnits;
+  const totalStockRetailPotential = engineOutput.totals.totalStockRetailPotential;
   const sisaBarangRetail = totalRetailInventoryValue;
 
-  // Aturan 1: omzetBersih = barangTerjual + pemasukan - biayaOperasional - diskonManual - barangRusak - sisaBarang
-  // (tanpa mengurangi diskon dua kali)
+  // Rumus baru:
+  // Omzet Bersih Toko & Saldo Akhir Toko = Potensi Jual total stock pada periode berjalan + Pemasukan - Biaya Operasional - Barang Rusak - Diskon - Barang Sisa
   const omzetBersih = {
     min:
-      grossSales.min +
+      totalStockRetailPotential +
       otherIncomeTotal -
       expensesOperational -
       discountTotal.max -
       damageLossRetailTotal -
       sisaBarangRetail,
     max:
-      grossSales.max +
+      totalStockRetailPotential +
       otherIncomeTotal -
       expensesOperational -
       discountTotal.min -
@@ -643,11 +649,10 @@ export function runStoreFinancialEngine(
 
   const totalDeposits = engineOutput.totals.totalDeposits;
 
-  // Aturan 3: saldoAkhirToko = omzetBersih - setoranMitra (bisa positif/surplus maupun negatif/minus)
-  const saldoAkhirToko = omzetBersih.min - totalDeposits;
+  const saldoAkhirToko = omzetBersih.min;
   const untungBersih = {
-    min: omzetBersih.min - totalDeposits,
-    max: omzetBersih.max - totalDeposits,
+    min: omzetBersih.min,
+    max: omzetBersih.max,
   };
 
   // Laba Kotor Operasional = Penjualan - Modal Terjual
@@ -711,8 +716,9 @@ export function runStoreFinancialEngine(
       postDepEndingRetail += p.availableUnits * (sellingPriceById.get(p.productId) ?? 0);
     });
     // postDepEngine.totals.expenses sudah mencakup biaya operasional & kategori DISKON pada jendela pasca-setoran
+    const postDepStockRetailPotential = postDepEngine.totals.totalStockRetailPotential;
     const postDepOmzet =
-      postDepEngine.totals.salesRevenue.min +
+      postDepStockRetailPotential +
       postDepEngine.totals.otherIncome -
       postDepEngine.totals.expenses -
       postDepEngine.totals.damageLossRetail -
@@ -807,6 +813,8 @@ export function runStoreFinancialEngine(
 
   return {
     engineOutput,
+    totalStockUnits,
+    totalStockRetailPotential,
     grossSales,
     untungKotor,
     omzetBersih,
@@ -878,6 +886,8 @@ export function getProductAverageUnitCost(
 }
 
 export interface DateRangePeriodSummary {
+  totalStockUnits: number;
+  totalStockRetailPotential: number;
   untungKotor: { min: number; max: number };
   omzetBersih: { min: number; max: number };
   saldoAkhirToko: number;
@@ -907,7 +917,8 @@ export interface DateRangePeriodSummary {
 }
 
 /**
- * Menghitung ringkasan keuangan toko strictly untuk rentang waktu spesifik (Hari, Minggu, Bulan, Tahun).
+ * Menghitung ringkasan keuangan toko strictly untuk rentang waktu spesifik (Hari, Minggu, Bulan, Tahun)
+ * menggunakan satu sumber kebenaran mesin hitung `calculate()` dan batas isolasi `Tutup Periode`.
  */
 export function calculatePeriodSummary(
   payload: TokoSakalaPayload,
@@ -919,185 +930,206 @@ export function calculatePeriodSummary(
   const startMs = typeof startDate === 'string' ? Date.parse(startDate) : startDate.getTime();
   const endMs = typeof endDate === 'string' ? Date.parse(endDate) : endDate.getTime();
 
-  // 1. Setoran dalam rentang
-  const deps = (sanitized.deposits || []).filter((d) => {
-    const t = Date.parse(d.occurredAt);
-    return t >= startMs && t <= endMs;
-  });
-  const depositsCount = deps.length;
-  const depositsTotal = deps.reduce((sum, d) => {
-    const legacyDeposit = d as typeof d & { amount?: number };
-    return sum + (d.receivedAmount ?? legacyDeposit.amount ?? 0);
-  }, 0);
+  const emptySoldByProduct: Record<string, { soldUnits: number; grossSales: number; checkCount: number }> = {};
+  for (const prod of catalog) {
+    emptySoldByProduct[prod.id] = { soldUnits: 0, grossSales: 0, checkCount: 0 };
+  }
 
-  // 2. Biaya pengeluaran operasional & diskon (terkonsolidasi dalam Biaya / Pengeluaran) dalam rentang
-  const exps = (sanitized.expenses || []).filter((e) => {
-    const t = Date.parse(e.occurredAt);
-    return t >= startMs && t <= endMs;
-  });
-  const expensesOperational = exps
-    .filter((e) => e.expenseCategory !== 'DISKON')
-    .reduce((sum, e) => sum + e.amount, 0);
-  const manualDiscountFromExpenses = exps
-    .filter((e) => e.expenseCategory === 'DISKON')
-    .reduce((sum, e) => sum + e.amount, 0);
+  if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs < startMs) {
+    return {
+      totalStockUnits: 0,
+      totalStockRetailPotential: 0,
+      grossSales: { min: 0, max: 0 },
+      soldUnits: 0,
+      soldUnitsByProduct: emptySoldByProduct,
+      discountTotal: { min: 0, max: 0 },
+      manualDiscountTotal: 0,
+      untungKotor: { min: 0, max: 0 },
+      omzetBersih: { min: 0, max: 0 },
+      saldoAkhirToko: 0,
+      depositsCount: 0,
+      depositsTotal: 0,
+      expensesTotal: 0,
+      expensesOperational: 0,
+      expensesLaciTotal: 0,
+      otherIncomeTotal: 0,
+      ownerWithdrawalsTotal: 0,
+      cashInHandPure: 0,
+      purchasesTotal: 0,
+      purchasesFromSetoran: 0,
+      damageUnits: 0,
+      damageLossRetailTotal: 0,
+      sisaBarangUnits: 0,
+      sisaBarangRetail: 0,
+      netAfterOpsAndDamage: 0,
+      expectedDeposit: 0,
+      depositDiscrepancy: 0,
+      untungBersih: { min: 0, max: 0 },
+    };
+  }
+
+  // Isolasi Tutup Periode: abaikan transaksi di dalam/sebelum periode terkunci sebelumnya,
+  // hanya bawa stok fisik akhir sebagai stok awal periode aktif.
+  const cutoffClosed = findActiveCutoffClosedPeriod(sanitized.closedPeriods, endMs);
+  const cutoffMs = cutoffClosed ? Date.parse(cutoffClosed.periodEnd) : -Infinity;
+  const startFloorExclusiveMs = startMs - 1;
+  const effectiveExclusiveFloorMs = Number.isFinite(cutoffMs)
+    ? Math.max(cutoffMs, startFloorExclusiveMs)
+    : startFloorExclusiveMs;
+
+  if (endMs <= effectiveExclusiveFloorMs) {
+    return {
+      totalStockUnits: 0,
+      totalStockRetailPotential: 0,
+      grossSales: { min: 0, max: 0 },
+      soldUnits: 0,
+      soldUnitsByProduct: emptySoldByProduct,
+      discountTotal: { min: 0, max: 0 },
+      manualDiscountTotal: 0,
+      untungKotor: { min: 0, max: 0 },
+      omzetBersih: { min: 0, max: 0 },
+      saldoAkhirToko: 0,
+      depositsCount: 0,
+      depositsTotal: 0,
+      expensesTotal: 0,
+      expensesOperational: 0,
+      expensesLaciTotal: 0,
+      otherIncomeTotal: 0,
+      ownerWithdrawalsTotal: 0,
+      cashInHandPure: 0,
+      purchasesTotal: 0,
+      purchasesFromSetoran: 0,
+      damageUnits: 0,
+      damageLossRetailTotal: 0,
+      sisaBarangUnits: 0,
+      sisaBarangRetail: 0,
+      netAfterOpsAndDamage: 0,
+      expectedDeposit: 0,
+      depositDiscrepancy: 0,
+      untungBersih: { min: 0, max: 0 },
+    };
+  }
+
+  let cutoffPools: InitialProductPool[] | undefined;
+  if (Number.isFinite(cutoffMs)) {
+    const preCutoffEngine = calculate(
+      buildEngineInputFromPayload(sanitized, catalog, new Date(cutoffMs).toISOString(), {
+        skipSanitize: true,
+      })
+    );
+    cutoffPools = extractInitialPoolsFromEngine(preCutoffEngine);
+  }
+
+  let preStartPools: InitialProductPool[] | undefined = cutoffPools;
+  if (effectiveExclusiveFloorMs > cutoffMs) {
+    const preStartPayload = slicePayloadWindow(sanitized, cutoffMs, effectiveExclusiveFloorMs);
+    const preStartEngine = calculate(
+      buildEngineInputFromPayload(
+        preStartPayload,
+        catalog,
+        new Date(effectiveExclusiveFloorMs).toISOString(),
+        {
+          initialPools: cutoffPools,
+          skipSanitize: true,
+        }
+      )
+    );
+    preStartPools = extractInitialPoolsFromEngine(preStartEngine);
+  }
+
+  const rangePayload = slicePayloadWindow(sanitized, effectiveExclusiveFloorMs, endMs);
+  const rangeEngine = calculate(
+    buildEngineInputFromPayload(rangePayload, catalog, new Date(endMs).toISOString(), {
+      initialPools: preStartPools,
+      skipSanitize: true,
+    })
+  );
+
+  const deps = rangePayload.deposits || [];
+  const depositsCount = deps.length;
+  const depositsTotal = rangeEngine.totals.totalDeposits;
+
+  const exps = rangePayload.expenses || [];
+  const manualDiscountTotal = computeDiscountInWindow(
+    sanitized,
+    catalog,
+    effectiveExclusiveFloorMs,
+    endMs
+  ).min;
+  const expensesOperational = Math.max(0, rangeEngine.totals.expenses - manualDiscountTotal);
   const expensesLaciTotal = exps
     .filter((e) => e.sourceMoney === 'LACI' || String(e.sourceMoney) === 'STORE')
     .reduce((sum, e) => sum + e.amount, 0);
+  const expensesTotal = expensesOperational + manualDiscountTotal;
 
-  // 3. Pemasukan lain dalam rentang
-  const incs = (sanitized.otherIncomes || []).filter((i) => {
-    const t = Date.parse(i.occurredAt);
-    return t >= startMs && t <= endMs;
-  });
-  const otherIncomeTotal = incs.reduce((sum, i) => sum + i.totalAmount, 0);
+  const otherIncomeTotal = rangeEngine.totals.otherIncome;
+  const ownerWithdrawalsTotal = (rangePayload.ownerWithdrawals || []).reduce(
+    (sum, w) => sum + w.amount,
+    0
+  );
 
-  // 3b. Pengambilan pribadi (prive) dalam rentang
-  const ownerWithdrawalsTotal = (sanitized.ownerWithdrawals || []).reduce((sum, w) => {
-    const t = Date.parse(w.occurredAt);
-    return t >= startMs && t <= endMs ? sum + w.amount : sum;
-  }, 0);
-
-  // 3c. Belanja / modal dalam rentang
   let purchasesTotal = 0;
   let purchasesFromSetoran = 0;
-  (sanitized.purchaseRecords || []).forEach((p) => {
-    const t = Date.parse(p.occurredAt);
-    if (t >= startMs && t <= endMs) {
-      purchasesTotal += p.totalCost;
-      if (p.sourceMoney === 'SETORAN' || String(p.sourceMoney) === 'STORE') {
-        purchasesFromSetoran += p.totalCost;
-      }
+  (rangePayload.purchaseRecords || []).forEach((p) => {
+    purchasesTotal += p.totalCost;
+    if (p.sourceMoney === 'SETORAN' || String(p.sourceMoney) === 'STORE') {
+      purchasesFromSetoran += p.totalCost;
     }
   });
 
-  // 4. Penjualan, Barang Rusak (Harga Jual), Diskon & Sisa Barang dalam rentang
-  let rangeGrossSales = 0;
-  let rangeSoldUnits = 0;
-  const rangeDiscountMin = manualDiscountFromExpenses;
-  const rangeDiscountMax = manualDiscountFromExpenses;
-  let rangeDamageUnits = 0;
-  let rangeDamageLossRetail = 0;
+  const sellingPriceById = new Map(catalog.map((c) => [c.id, c.sellingPricePerUnit]));
+  const rangeProdById = new Map(rangeEngine.products.map((p) => [p.productId, p]));
+  const checkCountById = new Map<string, number>();
+  (rangePayload.stockMovements || []).forEach((m) => {
+    if (m.type === 'CHECK_ADJUSTMENT') {
+      checkCountById.set(m.productId, (checkCountById.get(m.productId) ?? 0) + 1);
+    }
+  });
+
   let sisaBarangUnits = 0;
   let sisaBarangRetail = 0;
-  const soldUnitsByProduct: Record<string, { soldUnits: number; grossSales: number; checkCount: number }> = {};
+  rangeEngine.products.forEach((p) => {
+    sisaBarangUnits += p.availableUnits;
+    sisaBarangRetail += p.availableUnits * (sellingPriceById.get(p.productId) ?? 0);
+  });
 
-  const purchaseMatchPool = new Map<string, number>();
-  for (const pr of sanitized.purchaseRecords || []) {
-    const key = `${pr.productId}|${Date.parse(pr.occurredAt)}|${pr.packs * pr.unitsPerPack}`;
-    purchaseMatchPool.set(key, (purchaseMatchPool.get(key) || 0) + 1);
-  }
-
+  const soldUnitsByProduct: Record<
+    string,
+    { soldUnits: number; grossSales: number; checkCount: number }
+  > = {};
   catalog.forEach((prod) => {
-    const prodsPurchases = (sanitized.purchaseRecords || []).filter((p) => p.productId === prod.id);
-
-    let available = 0;
-    let baselineSeen = false;
-    let prodSoldInRange = 0;
-    let prodGrossSalesInRange = 0;
-    let prodChecksInRange = 0;
-
-    type MovEv = { time: number; type: string; qty: number; occurredAt: string };
-    const movs: MovEv[] = [];
-
-    prodsPurchases.forEach((p) => {
-      movs.push({
-        time: Date.parse(p.occurredAt),
-        type: 'purchase',
-        qty: p.packs * p.unitsPerPack,
-        occurredAt: p.occurredAt,
-      });
-    });
-
-    (sanitized.stockMovements || [])
-      .filter((m) => m.productId === prod.id)
-      .forEach((m) => {
-        if (m.type === 'IN_PURCHASE') {
-          const key = `${m.productId}|${Date.parse(m.occurredAt)}|${m.quantity}`;
-          const matched = purchaseMatchPool.get(key) || 0;
-          if (matched > 0) {
-            purchaseMatchPool.set(key, matched - 1);
-            return;
-          }
-        }
-        movs.push({
-          time: Date.parse(m.occurredAt),
-          type: m.type,
-          qty: m.quantity,
-          occurredAt: m.occurredAt,
-        });
-      });
-
-    movs.sort((a, b) => a.time - b.time);
-
-    for (const ev of movs) {
-      if (ev.time > endMs) break;
-
-      if (ev.type === 'purchase' || ev.type === 'IN_PURCHASE') {
-        available += ev.qty;
-        baselineSeen = true;
-      } else if (ev.type === 'LOSS_DAMAGE' || ev.type === 'LOSS_UNKNOWN') {
-        const lost = Math.min(available, Math.max(0, ev.qty));
-        available = Math.max(0, available - ev.qty);
-        if (ev.type === 'LOSS_DAMAGE' && ev.time >= startMs && ev.time <= endMs) {
-          rangeDamageUnits += lost;
-          rangeDamageLossRetail += lost * prod.sellingPricePerUnit;
-        }
-      } else if (ev.type === 'CHECK_ADJUSTMENT') {
-        const inRange = ev.time >= startMs && ev.time <= endMs;
-        if (inRange) prodChecksInRange += 1;
-        if (!baselineSeen && prodsPurchases.every((p) => Date.parse(p.occurredAt) > ev.time)) {
-          baselineSeen = true;
-          available = ev.qty;
-        } else {
-          baselineSeen = true;
-          const sold = Math.max(0, available - ev.qty);
-          available = ev.qty;
-
-          if (inRange) {
-            const saleVal = sold * prod.sellingPricePerUnit;
-            rangeSoldUnits += sold;
-            rangeGrossSales += saleVal;
-            prodSoldInRange += sold;
-            prodGrossSalesInRange += saleVal;
-          }
-        }
-      }
-    }
-
-    sisaBarangUnits += available;
-    sisaBarangRetail += available * prod.sellingPricePerUnit;
-
+    const pRes = rangeProdById.get(prod.id);
     soldUnitsByProduct[prod.id] = {
-      soldUnits: prodSoldInRange,
-      grossSales: prodGrossSalesInRange,
-      checkCount: prodChecksInRange,
+      soldUnits: pRes?.unitsSold ?? 0,
+      grossSales: pRes?.salesRevenue.min ?? 0,
+      checkCount: checkCountById.get(prod.id) ?? 0,
     };
   });
 
-  const grossSales = { min: rangeGrossSales, max: rangeGrossSales };
-  const discountTotal = { min: rangeDiscountMin, max: rangeDiscountMax };
-  const manualDiscountTotal = discountTotal.min;
-
-  // Gabungkan diskon manual ke biaya operasional / pengeluaran
-  const expensesTotal = expensesOperational + manualDiscountTotal;
+  const totalStockUnits = rangeEngine.totals.totalStockUnits;
+  const totalStockRetailPotential = rangeEngine.totals.totalStockRetailPotential;
+  const grossSales = rangeEngine.totals.salesRevenue;
+  const discountTotal = { min: manualDiscountTotal, max: manualDiscountTotal };
+  const rangeDamageUnits = rangeEngine.totals.damageUnits;
+  const rangeDamageLossRetail = rangeEngine.totals.damageLossRetail;
 
   const untungKotor = {
     min: Math.max(0, grossSales.min - discountTotal.max),
     max: Math.max(0, grossSales.max - discountTotal.min),
   };
 
-  // Aturan 1: omzetBersih = barangTerjual + pemasukan - biayaOperasional - diskonManual - barangRusak - sisaBarang
+  // Rumus baru:
+  // Omzet Bersih Toko & Saldo Akhir Toko = Potensi Jual total stock pada periode berjalan + Pemasukan - Biaya Operasional - Barang Rusak - Diskon - Barang Sisa
   const omzetBersih = {
     min:
-      grossSales.min +
+      totalStockRetailPotential +
       otherIncomeTotal -
       expensesOperational -
       discountTotal.max -
       rangeDamageLossRetail -
       sisaBarangRetail,
     max:
-      grossSales.max +
+      totalStockRetailPotential +
       otherIncomeTotal -
       expensesOperational -
       discountTotal.min -
@@ -1105,11 +1137,10 @@ export function calculatePeriodSummary(
       sisaBarangRetail,
   };
 
-  // Aturan 3: saldoAkhirToko = omzetBersih - setoranMitra (bisa positif/surplus maupun negatif/minus)
-  const saldoAkhirToko = omzetBersih.min - depositsTotal;
+  const saldoAkhirToko = omzetBersih.min;
   const untungBersih = {
-    min: omzetBersih.min - depositsTotal,
-    max: omzetBersih.max - depositsTotal,
+    min: omzetBersih.min,
+    max: omzetBersih.max,
   };
 
   const expectedDeposit = Math.max(0, omzetBersih.min);
@@ -1118,8 +1149,10 @@ export function calculatePeriodSummary(
   const cashInHandPure = depositsTotal - ownerWithdrawalsTotal;
 
   return {
+    totalStockUnits,
+    totalStockRetailPotential,
     grossSales,
-    soldUnits: rangeSoldUnits,
+    soldUnits: rangeEngine.totals.unitsSold,
     soldUnitsByProduct,
     discountTotal,
     manualDiscountTotal,
@@ -1146,3 +1179,183 @@ export function calculatePeriodSummary(
     untungBersih,
   };
 }
+
+/**
+ * Mencari mutasi `IN_PURCHASE` yang berpasangan tepat dengan catatan belanja (`PurchaseRecord`)
+ * menggunakan aturan pasangan mesin hitung (`productId|occurredAt|packs*unitsPerPack`).
+ */
+export function findPairedPurchaseMovement<
+  T extends { id: string; productId: string; occurredAt: string; type: string; quantity: number }
+>(
+  stockMovements: readonly T[] | undefined,
+  purchase: { productId: string; occurredAt: string; packs: number; unitsPerPack: number }
+): T | null {
+  const targetMs = Date.parse(purchase.occurredAt);
+  const targetQty = purchase.packs * purchase.unitsPerPack;
+  if (!Number.isFinite(targetMs) || targetQty <= 0) return null;
+  return (
+    (stockMovements || []).find(
+      (m) =>
+        m.type === 'IN_PURCHASE' &&
+        m.productId === purchase.productId &&
+        Date.parse(m.occurredAt) === targetMs &&
+        m.quantity === targetQty
+    ) ?? null
+  );
+}
+
+export interface StockCheckContext {
+  isOpeningStock: boolean;
+  availableBeforeCheck: number;
+  observedUnits: number;
+  soldUnits: number;
+  sellingPricePerUnit: number;
+}
+
+/**
+ * Menghitung konteks stok tepat sebelum satu catatan `CHECK_ADJUSTMENT` dievaluasi oleh engine `calculate()`,
+ * termasuk pembelian/restok/rusak yang terjadi pada milidetik yang sama.
+ */
+export function getStockCheckContext(
+  payload: TokoSakalaPayload,
+  catalog: CatalogProduct[],
+  stockCheckMovementId: string
+): StockCheckContext | null {
+  const movement = (payload.stockMovements || []).find(
+    (m) => m.id === stockCheckMovementId && m.type === 'CHECK_ADJUSTMENT'
+  );
+  if (!movement) return null;
+
+  const { sanitized } = sanitizePayloadForCalculation(payload, catalog);
+  const checkMs = Date.parse(movement.occurredAt);
+  if (!Number.isFinite(checkMs)) return null;
+
+  const cutoffClosed = findActiveCutoffClosedPeriod(sanitized.closedPeriods, checkMs);
+  const cutoffMs = cutoffClosed ? Date.parse(cutoffClosed.periodEnd) : -Infinity;
+
+  let initialPools: InitialProductPool[] | undefined;
+  let windowPayload = sanitized;
+  if (Number.isFinite(cutoffMs) && checkMs > cutoffMs) {
+    const preEngine = calculate(
+      buildEngineInputFromPayload(sanitized, catalog, new Date(cutoffMs).toISOString(), { skipSanitize: true })
+    );
+    initialPools = extractInitialPoolsFromEngine(preEngine);
+    windowPayload = slicePayloadWindow(sanitized, cutoffMs, checkMs);
+  } else {
+    windowPayload = slicePayloadWindow(sanitized, -Infinity, checkMs);
+  }
+
+  const engineInput = buildEngineInputFromPayload(windowPayload, catalog, movement.occurredAt, {
+    initialPools,
+    skipSanitize: true,
+  });
+
+  const idx = engineInput.events.findIndex((ev) => ev.id === stockCheckMovementId);
+  if (idx === -1) return null;
+
+  const targetEv = engineInput.events[idx];
+  const sellingPricePerUnit = catalog.find((c) => c.id === movement.productId)?.sellingPricePerUnit ?? 0;
+
+  if (targetEv.type === 'opening_stock') {
+    return {
+      isOpeningStock: true,
+      availableBeforeCheck: 0,
+      observedUnits: targetEv.units,
+      soldUnits: 0,
+      sellingPricePerUnit,
+    };
+  }
+
+  if (targetEv.type !== 'stock_check') return null;
+
+  const priorOutput = calculate({
+    ...engineInput,
+    events: engineInput.events.slice(0, idx),
+  });
+  const availableBeforeCheck =
+    priorOutput.products.find((p) => p.productId === movement.productId)?.availableUnits ?? 0;
+  const soldUnits =
+    targetEv.observedUnits <= availableBeforeCheck
+      ? Math.max(0, availableBeforeCheck - targetEv.observedUnits)
+      : 0;
+
+  return {
+    isOpeningStock: false,
+    availableBeforeCheck,
+    observedUnits: targetEv.observedUnits,
+    soldUnits,
+    sellingPricePerUnit,
+  };
+}
+
+/**
+ * Menyinkronkan catatan `salesRecords` hasil hitung cek stok (`isCalculatedFromStockCheck`)
+ * pada periode terbuka untuk satu produk setelah koreksi jumlah belanja atau cek stok sebelumnya.
+ */
+export function syncOpenProductDerivedSales(
+  payload: TokoSakalaPayload,
+  catalog: CatalogProduct[],
+  productId: string,
+  excludeMovementId?: string
+): {
+  salesRecords: TokoSakalaPayload['salesRecords'];
+  updatedSaleIds: string[];
+} {
+  const closedPeriods = payload.closedPeriods || [];
+  const isClosed = (iso: string) => {
+    const t = Date.parse(iso);
+    if (!Number.isFinite(t)) return false;
+    return closedPeriods.some((cp) => {
+      const s = Date.parse(cp.periodStart);
+      const e = Date.parse(cp.periodEnd);
+      return Number.isFinite(s) && Number.isFinite(e) && t >= s && t <= e;
+    });
+  };
+
+  const openDerivedByKey = new Map<string, TokoSakalaPayload['salesRecords'][number]>();
+  for (const sale of payload.salesRecords || []) {
+    if (
+      sale.productId === productId &&
+      sale.isCalculatedFromStockCheck !== false &&
+      !isClosed(sale.occurredAt)
+    ) {
+      openDerivedByKey.set(`${sale.productId}|${sale.occurredAt}`, sale);
+    }
+  }
+
+  if (openDerivedByKey.size === 0) {
+    return { salesRecords: payload.salesRecords, updatedSaleIds: [] };
+  }
+
+  const updatesBySaleId = new Map<string, TokoSakalaPayload['salesRecords'][number]>();
+  for (const mov of payload.stockMovements || []) {
+    if (mov.productId !== productId || mov.type !== 'CHECK_ADJUSTMENT' || mov.id === excludeMovementId) {
+      continue;
+    }
+    if (isClosed(mov.occurredAt)) continue;
+    const existingSale = openDerivedByKey.get(`${mov.productId}|${mov.occurredAt}`);
+    if (!existingSale) continue;
+
+    const ctx = getStockCheckContext(payload, catalog, mov.id);
+    if (!ctx) continue;
+    const nextSoldUnits = ctx.isOpeningStock ? 0 : ctx.soldUnits;
+    const nextTotalSalesValue = nextSoldUnits * existingSale.unitSellingPrice;
+    if (nextSoldUnits !== existingSale.soldUnits || nextTotalSalesValue !== existingSale.totalSalesValue) {
+      updatesBySaleId.set(existingSale.id, {
+        ...existingSale,
+        soldUnits: nextSoldUnits,
+        totalSalesValue: nextTotalSalesValue,
+      });
+    }
+  }
+
+  if (updatesBySaleId.size === 0) {
+    return { salesRecords: payload.salesRecords, updatedSaleIds: [] };
+  }
+
+  return {
+    salesRecords: (payload.salesRecords || []).map((s) => updatesBySaleId.get(s.id) ?? s),
+    updatedSaleIds: Array.from(updatesBySaleId.keys()),
+  };
+}
+

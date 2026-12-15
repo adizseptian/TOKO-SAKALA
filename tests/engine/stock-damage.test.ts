@@ -36,10 +36,10 @@ describe("barang rusak stock integrity", () => {
     expect(summary.stockByProduct.get("mie")?.availableUnits).toBe(71);
     expect(summary.damageLossTotal).toBe(4000);
     expect(summary.expectedDeposit).toBe(0);
-    // omzetBersih = -7.000 (rusak 1 pcs) - 497.000 (sisa 71 pcs) = -504.000
-    expect(summary.omzetBersih.min).toBe(-504000);
-    expect(summary.labaSetelahModal?.min).toBe(-504000);
-    expect(summary.labaSetelahModalDanRusak?.min).toBe(-508000);
+    // Potensi stok 72*7000 (504.000) - 7.000 (rusak 1 pcs) - 497.000 (sisa 71 pcs) = 0
+    expect(summary.omzetBersih.min).toBe(0);
+    expect(summary.labaSetelahModal?.min).toBe(0);
+    expect(summary.labaSetelahModalDanRusak?.min).toBe(-4000);
   });
 
   it("counts legacy IN_PURCHASE movements without inventing a modal", () => {

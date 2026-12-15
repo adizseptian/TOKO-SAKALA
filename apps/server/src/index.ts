@@ -1,5 +1,5 @@
 import "dotenv/config";
-import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { access, readFile, stat } from "node:fs/promises";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
@@ -8,6 +8,11 @@ import { brotliCompressSync, constants as zlibConstants, gzipSync } from "node:z
 import { neon } from "@neondatabase/serverless";
 import { BatchInputSchema, EventInputSchema, ReceiptOcrRequestSchema, type EventInput } from "./contracts.js";
 import { InMemoryLedgerStore, type StoredEventRow } from "./inMemoryLedger.js";
+import {
+  computeCanonicalEventSha256,
+  validateStockHardConstraints,
+  type StockLedgerRow,
+} from "./ledgerValidation.js";
 import {
   ReceiptOcrUpstreamError,
   analyzeReceiptHybrid,
@@ -162,10 +167,6 @@ async function readJsonBody(request: IncomingMessage, maxBytes: number): Promise
   } catch {
     throw new Error("INVALID_JSON");
   }
-}
-
-async function sha256(value: string): Promise<string> {
-  return createHash("sha256").update(value, "utf8").digest("hex");
 }
 
 function integrityErrorCode(message: string): string | null {
@@ -458,13 +459,13 @@ async function handleBatchEvents(request: IncomingMessage, res: ServerResponse):
       occurredPrecision: event.occurredPrecision,
       idempotencyKey: event.idempotencyKey,
       payload: event.payload,
-      payloadSha256: await sha256(JSON.stringify({
+      payloadSha256: await computeCanonicalEventSha256({
         kind: event.kind,
         occurredAt: event.occurredAt,
         occurredPrecision: event.occurredPrecision,
         payload: event.payload,
         supersedesEventId: event.supersedesEventId ?? null,
-      })),
+      }),
       supersedesEventId: event.supersedesEventId ?? null,
     })));
 
@@ -546,9 +547,31 @@ async function handleEvents(request: IncomingMessage, res: ServerResponse, url: 
         WHERE s.store_key = ${STORE_KEY} AND e.seq > ${afterSeq}
         ORDER BY e.seq ASC LIMIT ${limit}
       ` as unknown as Array<Record<string, unknown>>;
+      const rowsWithChecksum = await Promise.all(
+        rows.map(async (row) => {
+          const occurredIso =
+            row.occurred_at instanceof Date
+              ? row.occurred_at.toISOString()
+              : typeof row.occurred_at === "string"
+                ? row.occurred_at
+                : null;
+          const payloadSha256 = await computeCanonicalEventSha256({
+            kind: String(row.kind || ""),
+            occurredAt: occurredIso,
+            occurredPrecision: String(row.occurred_precision || "NOT_APPLICABLE"),
+            payload: row.payload,
+            supersedesEventId: row.supersedes_event_id ? String(row.supersedes_event_id) : null,
+          });
+          return {
+            ...row,
+            occurred_at: occurredIso,
+            payload_sha256: payloadSha256,
+          };
+        }),
+      );
       return json(res, 200, {
         ok: true,
-        events: rows,
+        events: rowsWithChecksum,
         nextAfterSeq: rows.length ? Number(rows[rows.length - 1].seq) : afterSeq,
       });
     }
@@ -562,13 +585,13 @@ async function handleEvents(request: IncomingMessage, res: ServerResponse, url: 
     const checked = EventInputSchema.safeParse(parsed);
     if (!checked.success) return json(res, 422, { ok: false, error: "VALIDATION_FAILED", details: checked.error.flatten() });
     const input = checked.data;
-    const payloadHash = await sha256(JSON.stringify({
+    const payloadHash = await computeCanonicalEventSha256({
       kind: input.kind,
       occurredAt: input.occurredAt,
       occurredPrecision: input.occurredPrecision,
       payload: input.payload,
       supersedesEventId: input.supersedesEventId ?? null,
-    }));
+    });
 
     if (!sql) {
       const stockCheck = validateStockHardConstraints(memoryLedger.readEvents(0, 100_000), [input]);

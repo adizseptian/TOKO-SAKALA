@@ -100,13 +100,16 @@ describe("TOKO MODE shared interaction contract", () => {
 
   it("links each new correction to an active immutable source event", () => {
     const panel = readFileSync(resolve(process.cwd(), "apps/web/src/components/PeriodManagementPanel.tsx"), "utf8");
+    const helpers = readFileSync(resolve(process.cwd(), "packages/core/src/domain/correction-helpers.ts"), "utf8");
     const resolver = readFileSync(resolve(process.cwd(), "packages/core/src/domain/correction-source.ts"), "utf8");
     expect(panel).toContain("findActiveCorrectionSourceEvent");
-    expect(panel).toContain("sourceEventId: sourceEvent.id");
-    expect(panel).toContain("sourceSeq: sourceEvent.seq");
+    expect(panel).toContain("buildImmutableCorrectionSubmission");
     expect(panel).toContain("Referensi sumber tidak tersedia");
-    expect(panel).toContain("relatedSourceEventIds");
     expect(panel).toContain("!sourceEvent");
+    expect(helpers).toContain("findActiveCorrectionSourceEvent");
+    expect(helpers).toContain("sourceEventId: sourceEvent.id");
+    expect(helpers).toContain("sourceSeq: sourceEvent.seq");
+    expect(helpers).toContain("relatedSourceEventIds");
     expect(resolver).toContain("supersedes_event_id");
   });
 
@@ -182,10 +185,16 @@ describe("TOKO MODE shared interaction contract", () => {
     expect(appSource).toContain("stockActionLabel");
   });
 
-  it("keeps discount stock counts whole-number and within calculated sales", () => {
-    expect(appSource).toContain('step="1"');
-    expect(appSource).toContain("discountSoldVal > calculatedSoldUnits");
-    expect(appSource).toContain("tidak boleh melebihi");
+  it("consolidates manual discounts inside Biaya / Pengeluaran without weekday locks", () => {
+    const catatSource = readFileSync(
+      resolve(process.cwd(), "apps/web/src/components/ui/CatatBottomSheet.tsx"),
+      "utf8",
+    );
+    expect(appSource).toContain("expenseCategory === 'DISKON'");
+    expect(appSource).toContain("Diskon");
+    expect(catatSource).toContain("expenseCategory === 'DISKON'");
+    expect(catatSource).toContain("Hari Diskon (Opsional · Berlaku Kapan Saja)");
+    expect(appSource).not.toContain("perforated-ticket-row");
   });
 
   it("keeps high-frequency screen labels on the 12px readability token", () => {

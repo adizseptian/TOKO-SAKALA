@@ -177,10 +177,10 @@ describe('FASE 1 Formula & Decision Lock — Business Invariants', () => {
     expect(summaryUnknown.netProfit).toBeNull();
     expect(summaryUnknown.depositCertainty).toBe('PASTI');
     expect(summaryUnknown.depositReviewReason).toBeNull();
-    // 12.000 terjual - 2.000 rusak - 6.000 sisa (3 pcs) = 4.000
-    expect(summaryUnknown.omzetBersih.min).toBe(4000);
-    expect(summaryUnknown.cumulativeExpectedDeposit).toBe(4000);
-    expect(summaryUnknown.remainingDeposit).toBe(4000);
+    // 20.000 potensi stok - 2.000 rusak - 6.000 sisa (3 pcs) = 12.000
+    expect(summaryUnknown.omzetBersih.min).toBe(12000);
+    expect(summaryUnknown.cumulativeExpectedDeposit).toBe(12000);
+    expect(summaryUnknown.remainingDeposit).toBe(12000);
     expect(summaryUnknown.cumulativeExpectedDeposit).toBe(summaryKnown.cumulativeExpectedDeposit);
 
     // Unchecked product still flags depositCertainty
@@ -192,7 +192,7 @@ describe('FASE 1 Formula & Decision Lock — Business Invariants', () => {
     expect(uncheckedSummary.depositCertainty).toBe('PERLU_DIPERIKSA');
     expect(uncheckedSummary.depositReviewReason).toBe('Cek sisa belum lengkap');
 
-    // Unfilled discount day still flags depositCertainty
+    // Consolidated DISKON expense keeps depositCertainty PASTI without blocking stock checks
     const prodDiscount = makeProduct({
       id: 'mie-disc',
       name: 'Mie Jumat',
@@ -220,15 +220,26 @@ describe('FASE 1 Formula & Decision Lock — Business Invariants', () => {
             type: 'CHECK_ADJUSTMENT',
             quantity: 6,
             unit: 'Dus',
-            discountSoldUnits: null,
+          },
+        ],
+        expenses: [
+          {
+            id: 'exp-disc-fri',
+            occurredAt: '2026-10-09T18:05:00.000Z',
+            description: 'Diskon Mie Jumat',
+            amount: 1000,
+            sourceMoney: 'LACI',
+            expenseCategory: 'DISKON',
+            discountDay: 'Jumat',
           },
         ],
       }),
       [prodDiscount],
       '2026-10-09T23:59:59.000Z',
     );
-    expect(discountSummary.depositCertainty).toBe('PERLU_DIPERIKSA');
-    expect(discountSummary.depositReviewReason).toBe('Perlu diperiksa (diskon hari tertentu)');
+    expect(discountSummary.depositCertainty).toBe('PASTI');
+    expect(discountSummary.hasDiscountReview).toBe(false);
+    expect(discountSummary.discountTotal).toEqual({ min: 1000, max: 1000 });
 
     // STOCK_EXCESS still flags depositCertainty
     const excessSummary = runStoreFinancialEngine(
@@ -303,7 +314,7 @@ describe('FASE 1 Formula & Decision Lock — Business Invariants', () => {
         },
       ],
       stockMovements: [
-        // Jumat check with explicit 4 discounted units sold (total sold = 24 - 14 = 10 pcs)
+        // Check stock (total sold = 24 - 14 = 10 pcs)
         {
           id: 'chk-1',
           occurredAt: '2026-10-09T18:00:00.000Z', // Friday
@@ -311,7 +322,6 @@ describe('FASE 1 Formula & Decision Lock — Business Invariants', () => {
           type: 'CHECK_ADJUSTMENT',
           quantity: 14,
           unit: 'Dus (24 pcs)',
-          discountSoldUnits: 4,
         },
         // 2 damaged units logged afterward -> must reduce inventory & labaSetelahModalDanRusak, NOT expectedDeposit
         {
@@ -330,6 +340,15 @@ describe('FASE 1 Formula & Decision Lock — Business Invariants', () => {
           description: 'Plastik',
           amount: 5000,
           sourceMoney: 'LACI',
+        },
+        {
+          id: 'exp-disc',
+          occurredAt: '2026-10-09T18:05:00.000Z',
+          description: 'Diskon Jumat',
+          amount: 2000,
+          sourceMoney: 'LACI',
+          expenseCategory: 'DISKON',
+          discountDay: 'Jumat',
         },
       ],
       otherIncomes: [
@@ -360,17 +379,18 @@ describe('FASE 1 Formula & Decision Lock — Business Invariants', () => {
     expect(summary.grossSales).toEqual({ min: 35000, max: 35000 });
     expect(summary.discountTotal).toEqual({ min: 2000, max: 2000 });
     expect(summary.untungKotor).toEqual({ min: 33000, max: 33000 });
-    // omzetBersih = 35.000 + 6.000 - 5.000 - 2.000 - 7.000 (rusak) - 42.000 (sisa 12 pcs) = -15.000
-    expect(summary.omzetBersih).toEqual({ min: -15000, max: -15000 });
-    // saldoAkhirToko = omzetBersih (-15.000) - setoranMitra (20.000) = -35.000
-    expect(summary.untungBersih).toEqual({ min: -35000, max: -35000 });
-    expect(summary.cumulativeExpectedDeposit).toBe(0);
+    // omzetBersih = 84.000 (potensi stok 24 pcs * 3.500) + 6.000 - 5.000 - 2.000 - 7.000 (rusak) - 42.000 (sisa 12 pcs) = 34.000
+    expect(summary.omzetBersih).toEqual({ min: 34000, max: 34000 });
+    // saldoAkhirToko & untungBersih sama dengan omzetBersih (34.000)
+    expect(summary.untungBersih).toEqual({ min: 34000, max: 34000 });
+    expect(summary.saldoAkhirToko).toBe(34000);
+    expect(summary.cumulativeExpectedDeposit).toBe(34000);
     expect(summary.totalDeposits).toBe(20000);
     // Selisih tidak terbawa ke siklus berikutnya
     expect(summary.runningExpectedDeposit).toBe(0);
     expect(summary.depositDiscrepancy).toBe(-14000);
     expect(summary.damageLossTotal).toBe(5000); // 2 pcs * 2500 cost
-    expect(summary.labaSetelahModalDanRusak?.min).toBe(-15000 - 25000 - 5000);
+    expect(summary.labaSetelahModalDanRusak?.min).toBe(34000 - 25000 - 5000);
     expect(getProductAverageUnitCost('mie', payload, catalog)).toBe(2500);
 
     const period = calculatePeriodSummary(payload, catalog, '2026-10-09T00:00:00.000Z', '2026-10-09T23:59:59.000Z');
@@ -524,7 +544,7 @@ describe('FASE 1 Formula & Decision Lock — Business Invariants', () => {
     expect(afterRestock.engineSummary.stockByProduct.get('a')?.availableUnits).toBe(38);
   });
 
-  it('values damaged goods at selling price even when optional modal is empty and detects Friday promo on Sunday first check', () => {
+  it('values damaged goods at selling price even when optional modal is empty and reconciles DISKON expenses cleanly', () => {
     const miePromo = makeProduct({
       id: 'mie-promo',
       name: 'Indomie Goreng Promo',
@@ -552,9 +572,8 @@ describe('FASE 1 Formula & Decision Lock — Business Invariants', () => {
           occurredAt: '2026-10-11T17:00:00.000Z', // Sunday
           productId: 'mie-promo',
           type: 'CHECK_ADJUSTMENT',
-          quantity: 14, // 10 pcs sold between Thu..Sun (covers Friday!)
+          quantity: 14, // 10 pcs sold between Thu..Sun
           unit: 'pcs',
-          discountSoldUnits: null,
         },
         {
           id: 'dmg-sun',
@@ -567,26 +586,33 @@ describe('FASE 1 Formula & Decision Lock — Business Invariants', () => {
       ],
     });
 
-    const reviewSummary = runStoreFinancialEngine(
+    const baseSummary = runStoreFinancialEngine(
       baseThursdayToSunday,
       catalog,
       '2026-10-11T23:59:59.000Z',
     );
-    expect(reviewSummary.depositCertainty).toBe('PERLU_DIPERIKSA');
-    expect(reviewSummary.depositReviewReason).toBe('Perlu diperiksa (diskon hari tertentu)');
+    expect(baseSummary.depositCertainty).toBe('PASTI');
+    expect(baseSummary.hasDiscountReview).toBe(false);
     // Even without modal, damaged goods are valued at 4 * 4000 = 16000 retail while modal loss stays 0
-    expect(reviewSummary.damageUnits).toBe(4);
-    expect(reviewSummary.damageLossRetailTotal).toBe(16000);
-    expect(reviewSummary.damageLossTotal).toBe(0);
-    // Range accounts for possible 0..10 discounted pcs on Friday
-    expect(reviewSummary.discountTotal).toEqual({ min: 0, max: 5000 });
+    expect(baseSummary.damageUnits).toBe(4);
+    expect(baseSummary.damageLossRetailTotal).toBe(16000);
+    expect(baseSummary.damageLossTotal).toBe(0);
+    expect(baseSummary.discountTotal).toEqual({ min: 0, max: 0 });
 
-    // Confirming 6 discounted units sold on Friday resolves discount exact and keeps deposit PASTI despite null modal
+    // Recording a Rp 3.000 DISKON expense resolves discount exact and keeps deposit PASTI despite null modal
     const confirmedPayload: TokoSakalaPayload = {
       ...baseThursdayToSunday,
-      stockMovements: baseThursdayToSunday.stockMovements.map((m) =>
-        m.id === 'chk-sun' ? { ...m, discountSoldUnits: 6 } : m,
-      ),
+      expenses: [
+        {
+          id: 'exp-disc-sun',
+          occurredAt: '2026-10-11T18:05:00.000Z',
+          description: 'Diskon Promo',
+          amount: 3000,
+          sourceMoney: 'LACI',
+          expenseCategory: 'DISKON',
+          discountDay: 'Jumat',
+        },
+      ],
       deposits: [
         {
           id: 'dep-surplus',
@@ -606,12 +632,13 @@ describe('FASE 1 Formula & Decision Lock — Business Invariants', () => {
     expect(confirmedSummary.depositCertainty).toBe('PASTI');
     expect(confirmedSummary.grossSales).toEqual({ min: 40000, max: 40000 });
     expect(confirmedSummary.discountTotal).toEqual({ min: 3000, max: 3000 });
-    // omzetBersih = 40.000 - 3.000 - 16.000 - 40.000 (sisa 10 pcs) = -19.000; saldoAkhirToko = -19.000 - 50.000 = -69.000
-    expect(confirmedSummary.omzetBersih).toEqual({ min: -19000, max: -19000 });
-    expect(confirmedSummary.untungBersih).toEqual({ min: -69000, max: -69000 });
-    expect(confirmedSummary.cumulativeExpectedDeposit).toBe(0);
-    expect(confirmedSummary.depositSurplus).toBe(50000);
-    expect(confirmedSummary.netAfterOpsAndDamage).toBe(0);
+    // omzetBersih = 96.000 (potensi stok 24 pcs * 4.000) - 3.000 - 16.000 - 40.000 (sisa 10 pcs) = 37.000; saldoAkhirToko = 37.000
+    expect(confirmedSummary.omzetBersih).toEqual({ min: 37000, max: 37000 });
+    expect(confirmedSummary.untungBersih).toEqual({ min: 37000, max: 37000 });
+    expect(confirmedSummary.saldoAkhirToko).toBe(37000);
+    expect(confirmedSummary.cumulativeExpectedDeposit).toBe(37000);
+    expect(confirmedSummary.depositSurplus).toBe(13000);
+    expect(confirmedSummary.netAfterOpsAndDamage).toBe(37000);
     expect(confirmedSummary.netProfit).toBeNull(); // optional modal unknown
   });
 });

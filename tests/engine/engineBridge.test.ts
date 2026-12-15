@@ -99,9 +99,9 @@ describe('TOKO SAKALA Engine Bridge', () => {
     expect(summary.expensesTotal).toBe(10000);
     // Laba bersih = Laba kotor (60.000 - 48.000 = 12.000) - Biaya (10.000) = Rp 2.000
     expect(summary.netProfit?.min).toBe(2000);
-    // omzetBersih = 60.000 - 10.000 - 60.000 (sisa 20 pcs) = -10.000 -> expectedDeposit = 0
-    expect(summary.omzetBersih.min).toBe(-10000);
-    expect(summary.saldoAkhirToko).toBe(-10000);
-    expect(summary.expectedDeposit).toBe(0);
+    // omzetBersih = 120.000 (40 pcs * 3.000) - 10.000 - 60.000 (sisa 20 pcs) = 50.000
+    expect(summary.omzetBersih.min).toBe(50000);
+    expect(summary.saldoAkhirToko).toBe(50000);
+    expect(summary.expectedDeposit).toBe(50000);
   });
 });
