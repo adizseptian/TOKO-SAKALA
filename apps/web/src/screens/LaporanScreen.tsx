@@ -1,6 +1,7 @@
-import { lazy, Suspense, useState, type Dispatch, type SetStateAction } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import {
   AlertTriangle,
+  ArrowLeft,
   Calendar,
   ChevronDown,
   ChevronLeft,
@@ -19,10 +20,13 @@ import type { DateRangePeriodSummary, StoreFinancialSummary } from '@/engine/v1/
 import type { ClosedPeriodRecord, TokoSakalaPayload } from '@/storage';
 import { MoneyDisplay } from '@/components/ui/MoneyDisplay';
 import { ScrollReveal } from '@/components/ui/ScrollMotion';
+import { scrollToTopSafe } from '@/utils/motion';
+import type { SetoranScreenProps } from '@/screens/SetoranScreen';
 import {
   handleRoleButtonKeyDown,
   type DetailModalState,
   type ProductItem,
+  type UnifiedHistoryItem,
 } from '@/screens/appShared';
 
 const ReportsChartCard = lazy(() =>
@@ -31,10 +35,15 @@ const ReportsChartCard = lazy(() =>
 const PeriodManagementPanel = lazy(() =>
   import('@/components/PeriodManagementPanel').then((m) => ({ default: m.PeriodManagementPanel }))
 );
+const SetoranScreen = lazy(() =>
+  import('@/screens/SetoranScreen').then((m) => ({ default: m.SetoranScreen }))
+);
 
 export interface LaporanScreenProps {
-  laporanTab: 'RINGKASAN' | 'KELOLA';
-  setLaporanTab: Dispatch<SetStateAction<'RINGKASAN' | 'KELOLA'>>;
+  laporanTab: 'RINGKASAN' | 'SETORAN_MITRA';
+  setLaporanTab: Dispatch<SetStateAction<'RINGKASAN' | 'SETORAN_MITRA'>>;
+  showTutupKoreksi?: boolean;
+  setShowTutupKoreksi?: Dispatch<SetStateAction<boolean>>;
   ringkasanPeriod: 'HARI' | 'MINGGU' | 'BULAN' | 'TAHUN';
   setRingkasanPeriod: Dispatch<SetStateAction<'HARI' | 'MINGGU' | 'BULAN' | 'TAHUN'>>;
   ringkasanAnchorDate: string;
@@ -49,11 +58,13 @@ export interface LaporanScreenProps {
   ringkasanRange?: { start: string; end: string };
   ringkasanData: DateRangePeriodSummary;
   laporanAsOfEngine: StoreFinancialSummary;
+  historyInLaporanRange: UnifiedHistoryItem[];
   privacyHidden: boolean;
   serverDataLoaded: boolean;
   hasRecordedStock: (productId: string) => boolean;
   handleShareReport: () => void | Promise<void>;
   onOpenExport?: () => void;
+  onNavigateToRiwayat?: () => void;
   setDetailModal: Dispatch<SetStateAction<DetailModalState | null>>;
   executeSaveTransaction: (
     nextPayload: TokoSakalaPayload,
@@ -63,6 +74,7 @@ export interface LaporanScreenProps {
   onPeriodClosed?: (closedPeriod: ClosedPeriodRecord) => void;
   onNavigateToStockCheck?: () => void;
   forensicReport?: ForensicAuditReport;
+  setoranProps?: Omit<SetoranScreenProps, 'onOpenTutupKoreksi' | 'tutupKoreksiButtonRef'>;
 }
 
 const fmtIdr = (value: number) => new Intl.NumberFormat('id-ID').format(Math.round(value));
@@ -70,6 +82,8 @@ const fmtIdr = (value: number) => new Intl.NumberFormat('id-ID').format(Math.rou
 export function LaporanScreen({
   laporanTab,
   setLaporanTab,
+  showTutupKoreksi,
+  setShowTutupKoreksi,
   ringkasanPeriod,
   setRingkasanPeriod,
   ringkasanAnchorDate,
@@ -84,19 +98,63 @@ export function LaporanScreen({
   ringkasanRange,
   ringkasanData,
   laporanAsOfEngine,
+  historyInLaporanRange,
   privacyHidden,
   serverDataLoaded,
   hasRecordedStock,
   handleShareReport,
   onOpenExport,
+  onNavigateToRiwayat,
   setDetailModal,
   executeSaveTransaction,
   onPeriodClosed,
   onNavigateToStockCheck,
   forensicReport,
+  setoranProps,
 }: LaporanScreenProps) {
   const [showModalDivision, setShowModalDivision] = useState(false);
   const [showForensicSection, setShowForensicSection] = useState(false);
+  const [showAllRangeTransactions, setShowAllRangeTransactions] = useState(false);
+  const [internalShowTutupKoreksi, setInternalShowTutupKoreksi] = useState(false);
+  const tutupKoreksiTriggerRef = useRef<HTMLButtonElement | null>(null);
+
+  const isTutupKoreksiOpen = showTutupKoreksi ?? internalShowTutupKoreksi;
+  const updateShowTutupKoreksi = (next: boolean) => {
+    if (setShowTutupKoreksi) {
+      setShowTutupKoreksi(next);
+    } else {
+      setInternalShowTutupKoreksi(next);
+    }
+  };
+
+  const openTutupKoreksi = () => {
+    updateShowTutupKoreksi(true);
+    scrollToTopSafe();
+  };
+
+  const closeTutupKoreksi = () => {
+    updateShowTutupKoreksi(false);
+    scrollToTopSafe();
+    if (typeof window !== 'undefined') {
+      window.requestAnimationFrame(() => {
+        tutupKoreksiTriggerRef.current?.focus();
+      });
+    }
+  };
+
+  useEffect(() => {
+    if (laporanTab !== 'SETORAN_MITRA' || !isTutupKoreksiOpen || typeof window === 'undefined') {
+      return undefined;
+    }
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      if (document.querySelector('[role="dialog"]')) return;
+      event.preventDefault();
+      closeTutupKoreksi();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  });
 
   const rangeStartMs = ringkasanRange ? Date.parse(ringkasanRange.start) : null;
   const rangeEndMs = ringkasanRange ? Date.parse(ringkasanRange.end) : null;
@@ -112,24 +170,30 @@ export function LaporanScreen({
     hasKnownCogs && laporanAsOfEngine.labaSetelahModal ? laporanAsOfEngine.labaSetelahModal : null;
 
   return (
-    <div className="screen-reveal" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-      {/* Sub-tab Laporan: Ringkasan vs Tutup & Koreksi */}
+    <div className="screen-reveal" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+      {/* Sub-tab Laporan: Ringkasan vs Setoran Mitra */}
       <div className="segmented-tabs-bar" style={{ gridTemplateColumns: '1fr 1fr', marginBottom: 0 }}>
         <button
           type="button"
           className={`segmented-tab-btn ${laporanTab === 'RINGKASAN' ? 'active' : ''}`}
           aria-pressed={laporanTab === 'RINGKASAN'}
-          onClick={() => setLaporanTab('RINGKASAN')}
+          onClick={() => {
+            updateShowTutupKoreksi(false);
+            setLaporanTab('RINGKASAN');
+          }}
         >
           Ringkasan
         </button>
         <button
           type="button"
-          className={`segmented-tab-btn ${laporanTab === 'KELOLA' ? 'active' : ''}`}
-          aria-pressed={laporanTab === 'KELOLA'}
-          onClick={() => setLaporanTab('KELOLA')}
+          className={`segmented-tab-btn ${laporanTab === 'SETORAN_MITRA' ? 'active' : ''}`}
+          aria-pressed={laporanTab === 'SETORAN_MITRA'}
+          onClick={() => {
+            updateShowTutupKoreksi(false);
+            setLaporanTab('SETORAN_MITRA');
+          }}
         >
-          Tutup &amp; Koreksi
+          Setoran Mitra
         </button>
       </div>
 
@@ -211,8 +275,9 @@ export function LaporanScreen({
                   formula: 'Murni transaksi Mitra ↔ Owner, terpisah dari analisa modal',
                   rows: [
                     { label: 'Potensi jual total stok', value: 'Stok berjalan pada periode × harga jual satuan' },
-                    { label: 'Omzet bersih & Saldo Akhir Toko', value: 'Potensi jual total stok + Pemasukan − Biaya − Diskon manual − Rusak − Sisa' },
-                    { label: 'Diskon manual', value: 'Ditampilkan terpisah dan mengurangi Omzet Bersih serta Saldo Akhir Toko' },
+                    { label: 'Omzet bersih', value: 'Potensi jual total stok + Pemasukan − Biaya − Diskon manual − Rusak − Sisa' },
+                    { label: 'Saldo Akhir Toko', value: 'Omzet bersih − Setoran mitra (boleh positif maupun minus)' },
+                    { label: 'Diskon manual', value: 'Ditampilkan terpisah; dihitung dari Biaya / Pengeluaran (berlaku kapan saja)' },
                     { label: 'Uang Kas di Tangan', value: 'Setoran mitra − pengambilan pribadi (prive)' },
                     { label: 'Tutup & Selisih Periode', value: 'Selesai per siklus/periode, tidak terbawa ke periode berikutnya' },
                   ],
@@ -257,7 +322,7 @@ export function LaporanScreen({
               tabIndex={0}
               onClick={() => setDetailModal({
                 title: 'Saldo Akhir Toko',
-                formula: 'Potensi jual total stok + Pemasukan − Biaya operasional − Diskon manual − Barang rusak − Sisa barang',
+                formula: 'Omzet bersih − Setoran mitra',
                 rows: [
                   { label: 'Potensi jual total stok', value: `+Rp ${fmtIdr(ringkasanData.totalStockRetailPotential)}` },
                   ...(ringkasanData.otherIncomeTotal > 0
@@ -271,22 +336,24 @@ export function LaporanScreen({
                     ? [{ label: 'Barang rusak', value: `-Rp ${fmtIdr(ringkasanData.damageLossRetailTotal)}`, isNegative: true }]
                     : []),
                   { label: 'Sisa barang', value: `-Rp ${fmtIdr(ringkasanData.sisaBarangRetail)}`, isNegative: ringkasanData.sisaBarangRetail > 0 },
-                  { label: 'Saldo Akhir Toko (sama dengan Omzet Bersih)', value: `Rp ${fmtIdr(ringkasanData.saldoAkhirToko)}`, isHighlight: true, isNegative: ringkasanData.saldoAkhirToko < 0 },
+                  { label: 'Omzet bersih', value: `Rp ${fmtIdr(ringkasanData.omzetBersih.min)}` },
+                  { label: 'Setoran mitra (periode)', value: `-Rp ${fmtIdr(ringkasanData.depositsTotal)}`, isNegative: ringkasanData.depositsTotal > 0 },
+                  { label: 'Saldo Akhir Toko (Omzet − Setoran)', value: `${ringkasanData.saldoAkhirToko < 0 ? '−' : ''}Rp ${fmtIdr(Math.abs(ringkasanData.saldoAkhirToko))}`, isHighlight: true, isNegative: ringkasanData.saldoAkhirToko < 0 },
                 ],
-                note: 'Saldo akhir toko mengikuti rumus periode berjalan dan tidak terbawa ke periode berikutnya.',
+                note: 'Saldo akhir toko = Omzet bersih − Setoran mitra (boleh positif maupun minus) dan tidak terbawa ke periode berikutnya.',
               })}
               style={{ cursor: 'pointer' }}
             >
               <div className="laporan-hero-top">
                 <span className="laporan-hero-label" style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                  <TrendingUp size={13} strokeWidth={1.75} color="var(--green)" />
+                  <TrendingUp size={13} strokeWidth={1.75} color={ringkasanData.saldoAkhirToko < 0 ? 'var(--red)' : 'var(--green)'} />
                   <span>Saldo Akhir Toko</span>
                 </span>
                 <span className={`laporan-hero-badge ${laporanAsOfEngine.depositCertainty === 'PASTI' ? 'success' : 'warning'}`}>
                   {laporanAsOfEngine.depositCertainty === 'PASTI' ? 'Pasti' : 'Perlu cek'}
                 </span>
               </div>
-              <div className={`laporan-hero-val ${ringkasanData.saldoAkhirToko >= 0 ? 'green' : ''}`}>
+              <div className={`laporan-hero-val ${ringkasanData.saldoAkhirToko > 0 ? 'green' : ringkasanData.saldoAkhirToko < 0 ? 'red' : ''}`}>
                 {!privacyHidden && ringkasanData.omzetBersih.min !== ringkasanData.omzetBersih.max ? '≈ ' : ''}
                 <MoneyDisplay amount={ringkasanData.saldoAkhirToko} size="lg" privacyHidden={privacyHidden} />
               </div>
@@ -296,7 +363,7 @@ export function LaporanScreen({
                 </span>
                 <span aria-hidden="true">·</span>
                 <span>
-                  Biaya: <strong><MoneyDisplay amount={-ringkasanData.expensesOperational} size="sm" privacyHidden={privacyHidden} /></strong>
+                  Setoran: <strong><MoneyDisplay amount={ringkasanData.depositsTotal} size="sm" privacyHidden={privacyHidden} /></strong>
                 </span>
               </div>
             </div>
@@ -580,13 +647,37 @@ export function LaporanScreen({
               </div>
             </button>
 
+            {/* Setoran Mitra (Periode) */}
+            <button
+              type="button"
+              className="laporan-row-btn"
+              onClick={() => setDetailModal({
+                title: 'Setoran Mitra (Periode)',
+                formula: 'Total setoran mitra pada rentang periode terpilih',
+                rows: [
+                  { label: 'Omzet bersih', value: `Rp ${fmtIdr(ringkasanData.omzetBersih.min)}` },
+                  { label: 'Setoran mitra (periode)', value: `−Rp ${fmtIdr(ringkasanData.depositsTotal)}`, isNegative: ringkasanData.depositsTotal > 0 },
+                  { label: 'Saldo Akhir Toko (Omzet − Setoran)', value: `${ringkasanData.saldoAkhirToko < 0 ? '−' : ''}Rp ${fmtIdr(Math.abs(ringkasanData.saldoAkhirToko))}`, isHighlight: true, isNegative: ringkasanData.saldoAkhirToko < 0 },
+                ],
+                note: 'Mengurangi Saldo Akhir Toko pada periode berjalan. Selisih setoran tidak terbawa ke periode berikutnya.',
+              })}
+            >
+              <span className="laporan-row-name">Setoran Mitra (Periode)</span>
+              <div className="laporan-row-value-group">
+                <span className={`laporan-row-num ${ringkasanData.depositsTotal > 0 ? 'blue' : 'muted'}`}>
+                  <MoneyDisplay amount={ringkasanData.depositsTotal > 0 ? -ringkasanData.depositsTotal : 0} size="sm" privacyHidden={privacyHidden} />
+                </span>
+                <ChevronRight size={14} className="laporan-row-chevron" aria-hidden="true" />
+              </div>
+            </button>
+
             {/* Saldo Akhir Toko Row */}
             <button
               type="button"
               className="laporan-row-btn highlight-row"
               onClick={() => setDetailModal({
                 title: 'Saldo Akhir Toko',
-                formula: 'Potensi jual total stok + Pemasukan − Biaya operasional − Diskon manual − Barang rusak − Sisa barang',
+                formula: 'Omzet bersih − Setoran mitra',
                 rows: [
                   { label: 'Potensi jual total stok', value: `+Rp ${fmtIdr(ringkasanData.totalStockRetailPotential)}` },
                   { label: 'Pemasukan tambahan', value: `+Rp ${fmtIdr(ringkasanData.otherIncomeTotal)}` },
@@ -594,9 +685,11 @@ export function LaporanScreen({
                   { label: 'Diskon manual', value: `-Rp ${fmtIdr(ringkasanData.discountTotal.max)}`, isNegative: ringkasanData.discountTotal.max > 0 },
                   { label: 'Barang rusak', value: `-Rp ${fmtIdr(ringkasanData.damageLossRetailTotal)}`, isNegative: ringkasanData.damageLossRetailTotal > 0 },
                   { label: 'Sisa barang', value: `-Rp ${fmtIdr(ringkasanData.sisaBarangRetail)}`, isNegative: ringkasanData.sisaBarangRetail > 0 },
-                  { label: 'Saldo Akhir Toko', value: `Rp ${fmtIdr(ringkasanData.saldoAkhirToko)}`, isHighlight: true, isNegative: ringkasanData.saldoAkhirToko < 0 },
+                  { label: 'Omzet bersih', value: `Rp ${fmtIdr(ringkasanData.omzetBersih.min)}` },
+                  { label: 'Setoran mitra (periode)', value: `-Rp ${fmtIdr(ringkasanData.depositsTotal)}`, isNegative: ringkasanData.depositsTotal > 0 },
+                  { label: 'Saldo Akhir Toko (Omzet − Setoran)', value: `${ringkasanData.saldoAkhirToko < 0 ? '−' : ''}Rp ${fmtIdr(Math.abs(ringkasanData.saldoAkhirToko))}`, isHighlight: true, isNegative: ringkasanData.saldoAkhirToko < 0 },
                 ],
-                note: 'Saldo akhir toko sama dengan omzet bersih toko sesuai rumus periode berjalan.',
+                note: 'Saldo akhir toko = Omzet bersih − Setoran mitra (boleh positif maupun minus) dan tidak terbawa ke periode berikutnya.',
               })}
             >
               <span className="laporan-row-name bold" style={{ fontSize: '13px' }}>Saldo Akhir Toko</span>
@@ -627,7 +720,7 @@ export function LaporanScreen({
                 title: 'Setoran Seharusnya',
                 formula: 'Potensi jual total stok + Pemasukan − Biaya operasional − Diskon manual − Barang rusak − Sisa barang',
                 rows: [
-                  { label: 'Omzet bersih & Saldo akhir toko', value: `Rp ${fmtIdr(ringkasanData.omzetBersih.min)}` },
+                  { label: 'Omzet bersih (target periode)', value: `Rp ${fmtIdr(ringkasanData.omzetBersih.min)}` },
                   { label: 'Setoran seharusnya (periode)', value: `Rp ${fmtIdr(ringkasanData.expectedDeposit)}`, isHighlight: true },
                   { label: 'Sisa kewajiban siklus aktif', value: `Rp ${fmtIdr(laporanAsOfEngine.remainingDeposit)}` },
                 ],
@@ -968,6 +1061,103 @@ export function LaporanScreen({
           </div>
           </ScrollReveal>
 
+          {/* SLAB 4: Transaksi Periode Terpilih (Strictly scoped & excluding closed periods) */}
+          <ScrollReveal yOffset={12}>
+            <section className="laporan-group-slab" aria-label="Transaksi periode terpilih">
+              <div className="laporan-group-head">
+                <h3 className="laporan-group-title">4. Transaksi Periode Terpilih</h3>
+                <span className="laporan-group-tag tabular-nums">
+                  {historyInLaporanRange.length} catatan
+                </span>
+              </div>
+              <p style={{ margin: '10px 18px 8px', fontSize: '12px', color: 'var(--muted)', lineHeight: 1.45 }}>
+                Hanya menampilkan catatan pada rentang {laporanPeriodCapsuleLabel} (di luar periode yang sudah ditutup).
+              </p>
+
+              {historyInLaporanRange.length === 0 ? (
+                <div style={{ padding: '14px 18px 18px', fontSize: '12.5px', color: 'var(--muted)' }}>
+                  Belum ada transaksi pada rentang waktu ini.
+                </div>
+              ) : (
+                <>
+                  {(showAllRangeTransactions ? historyInLaporanRange : historyInLaporanRange.slice(0, 8)).map((item) => {
+                    const timeFormatted = Number.isFinite(item.timeMs)
+                      ? new Intl.DateTimeFormat('id-ID', {
+                          day: 'numeric',
+                          month: 'short',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        }).format(new Date(item.timeMs))
+                      : '';
+                    const isExpenseLike =
+                      item.type === 'biaya' || item.type === 'prive' || item.type === 'rusak' || item.type === 'belanja';
+                    const isPositiveLike =
+                      item.type === 'jasa' || item.type === 'setoran' || item.type === 'cek stok';
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        className="laporan-row-btn"
+                        onClick={() =>
+                          setDetailModal({
+                            title: item.detailTitle,
+                            formula: item.detailFormula || 'Catatan transaksi periode terpilih',
+                            rows: item.detailRows,
+                            note: item.detailNote,
+                          })
+                        }
+                      >
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                          <span className="laporan-row-name" style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {item.summary}
+                          </span>
+                          <span className="tabular-nums" style={{ fontSize: '12px', color: 'var(--muted)', display: 'block', marginTop: '2px' }}>
+                            {item.typeLabel}{timeFormatted ? ` · ${timeFormatted}` : ''}
+                          </span>
+                        </div>
+                        <div className="laporan-row-value-group">
+                          <span className={`laporan-row-num ${isExpenseLike ? 'red' : isPositiveLike ? 'green' : ''}`}>
+                            {privacyHidden && item.nominal > 0 ? 'Rp ••••••' : item.nominalText}
+                          </span>
+                          <ChevronRight size={14} className="laporan-row-chevron" aria-hidden="true" />
+                        </div>
+                      </button>
+                    );
+                  })}
+
+                  {(historyInLaporanRange.length > 8 || onNavigateToRiwayat) && (
+                    <div className="laporan-range-tx-footer">
+                      {historyInLaporanRange.length > 8 && (
+                        <button
+                          type="button"
+                          className="laporan-bagikan-btn"
+                          style={{ minHeight: '44px' }}
+                          onClick={() => setShowAllRangeTransactions((prev) => !prev)}
+                        >
+                          <span>
+                            {showAllRangeTransactions
+                              ? 'Ringkas daftar'
+                              : `Lihat semua (${historyInLaporanRange.length})`}
+                          </span>
+                        </button>
+                      )}
+                      {onNavigateToRiwayat && (
+                        <button
+                          type="button"
+                          className="laporan-bagikan-btn"
+                          style={{ minHeight: '44px' }}
+                          onClick={onNavigateToRiwayat}
+                        >
+                          <span>Buka Riwayat →</span>
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </>
+              )}
+            </section>
+          </ScrollReveal>
+
           {forensicReport && (
             <ScrollReveal>
               <div className="laporan-group-slab">
@@ -1042,20 +1232,43 @@ export function LaporanScreen({
             </ScrollReveal>
           )}
         </>
-      ) : (
+      ) : isTutupKoreksiOpen || !setoranProps ? (
         <ScrollReveal yOffset={10}>
-          <Suspense fallback={<div className="bento-card sakala-skeleton" style={{ minHeight: '180px' }} aria-hidden="true" />}>
-            <PeriodManagementPanel
-              payload={docPayload}
-              ledgerEvents={ledgerEvents}
-              catalog={catalogList}
-              serverDataLoaded={serverDataLoaded}
-              onSave={executeSaveTransaction}
-              onPeriodClosed={onPeriodClosed}
-              onNavigateToStockCheck={onNavigateToStockCheck}
-            />
-          </Suspense>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            {setoranProps && (
+              <div className="laporan-subview-bar">
+                <button
+                  type="button"
+                  className="laporan-subview-back-btn"
+                  onClick={closeTutupKoreksi}
+                >
+                  <ArrowLeft size={16} strokeWidth={2} aria-hidden="true" />
+                  <span>Kembali ke Setoran Mitra</span>
+                </button>
+                <span className="laporan-subview-badge">Tutup dan Koreksi</span>
+              </div>
+            )}
+            <Suspense fallback={<div className="bento-card sakala-skeleton" style={{ minHeight: '180px' }} aria-hidden="true" />}>
+              <PeriodManagementPanel
+                payload={docPayload}
+                ledgerEvents={ledgerEvents}
+                catalog={catalogList}
+                serverDataLoaded={serverDataLoaded}
+                onSave={executeSaveTransaction}
+                onPeriodClosed={onPeriodClosed}
+                onNavigateToStockCheck={onNavigateToStockCheck}
+              />
+            </Suspense>
+          </div>
         </ScrollReveal>
+      ) : (
+        <Suspense fallback={<div className="bento-card sakala-skeleton" style={{ minHeight: '260px' }} aria-hidden="true" />}>
+          <SetoranScreen
+            {...setoranProps}
+            onOpenTutupKoreksi={openTutupKoreksi}
+            tutupKoreksiButtonRef={tutupKoreksiTriggerRef}
+          />
+        </Suspense>
       )}
     </div>
   );

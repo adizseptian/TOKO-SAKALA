@@ -238,9 +238,9 @@ describe('Forensic Regression Suite — 6 Core Business Cases', () => {
         {
           id: 'dep-1',
           occurredAt: '2026-12-09T20:00:00.000Z',
-          expectedAmount: 60000,
-          receivedAmount: 72000, // Setor lebih 12.000 -> saldoAkhirToko = -12.000
-          discrepancy: 12000,
+          expectedAmount: 80000,
+          receivedAmount: 72000, // saldoAkhirToko = 80.000 - 72.000 = +8.000
+          discrepancy: -8000,
         },
       ],
     };
@@ -255,12 +255,31 @@ describe('Forensic Regression Suite — 6 Core Business Cases', () => {
     expect(summary.manualDiscountTotal).toBe(6000);
     expect(summary.expensesTotal).toBe(10000); // Digabung ke Biaya/Pengeluaran
     expect(summary.omzetBersih.min).toBe(80000);
-    expect(summary.saldoAkhirToko).toBe(80000);
+    expect(summary.saldoAkhirToko).toBe(8000);
 
     // Parity dengan calculatePeriodSummary
     expect(period.omzetBersih.min).toBe(summary.omzetBersih.min);
     expect(period.saldoAkhirToko).toBe(summary.saldoAkhirToko);
     expect(period.expensesTotal).toBe(summary.expensesTotal);
+
+    // Jika setoran mitra melebihi omzet bersih (92.000 > 80.000), saldoAkhirToko boleh minus (-12.000)
+    const overpaySummary = runStoreFinancialEngine(
+      {
+        ...payload,
+        deposits: [
+          {
+            id: 'dep-over',
+            occurredAt: '2026-12-09T20:00:00.000Z',
+            expectedAmount: 80000,
+            receivedAmount: 92000,
+            discrepancy: 12000,
+          },
+        ],
+      },
+      catalog,
+      '2026-12-09T23:59:59.999Z'
+    );
+    expect(overpaySummary.saldoAkhirToko).toBe(-12000);
   });
 
   it('Kasus 3: isolates Tutup Periode cycles so prior shortages/surpluses never carry forward into active deposit cycles', () => {

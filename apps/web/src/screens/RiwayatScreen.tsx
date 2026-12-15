@@ -250,8 +250,9 @@ export function RiwayatScreen({
           ) : riwayatViewMode === 'kartu' ? (
             <ScrollReveal className="home-activity-card riwayat-unified-list" yOffset={10}>
               {paginatedItems.map((item) => {
+                const isLockedByPeriod = Boolean(item.isLockedByPeriod);
                 const voidTarget: HistoryCancellationTarget | null =
-                  item.rawId && item.recordType
+                  !isLockedByPeriod && item.rawId && item.recordType
                     ? { id: item.rawId, recordType: item.recordType }
                     : null;
                 const isChecked = selectedRiwayatIds.has(item.id);
@@ -296,13 +297,15 @@ export function RiwayatScreen({
                           formula: item.detailFormula || '',
                           rows: item.detailRows,
                           note: item.detailNote,
-                          correctionTarget: item.correctionTarget,
-                          cancelEntryAction: voidTarget
-                            ? {
-                                label: 'Hapus Riwayat Catatan',
-                                onTrigger: () => requestVoidHistoryTargets([voidTarget], item.summary),
-                              }
-                            : item.cancelEntryAction,
+                          correctionTarget: isLockedByPeriod ? undefined : item.correctionTarget,
+                          cancelEntryAction: isLockedByPeriod
+                            ? undefined
+                            : voidTarget
+                              ? {
+                                  label: 'Hapus Riwayat Catatan',
+                                  onTrigger: () => requestVoidHistoryTargets([voidTarget], item.summary),
+                                }
+                              : item.cancelEntryAction,
                         });
                       }}
                       onKeyDown={handleRoleButtonKeyDown}
@@ -349,6 +352,21 @@ export function RiwayatScreen({
                           >
                             {item.typeLabel}
                           </span>
+                          {isLockedByPeriod && (
+                            <span
+                              className="tag-chip-contoh"
+                              style={{
+                                fontSize: '12px',
+                                fontWeight: 700,
+                                padding: '2px 7px',
+                                borderRadius: '6px',
+                                border: '1px solid var(--border-hairline)',
+                                color: 'var(--muted)',
+                              }}
+                            >
+                              Terkunci
+                            </span>
+                          )}
                           {item.isSample && (
                             <span className="tag-chip-contoh" style={{
                               fontSize: '12px',
@@ -436,7 +454,7 @@ export function RiwayatScreen({
             </ScrollReveal>
           ) : (
             <ScrollReveal yOffset={10}>
-              <div className="riwayat-table-wrap" data-lenis-prevent>
+              <div className="riwayat-table-wrap">
                 <table className="riwayat-table">
                   <colgroup>
                     <col className="riwayat-table-col-time" />

@@ -30,11 +30,13 @@ const OPERATIONAL_QUICK_PRESETS = [
   'Kantong Plastik',
   'Listrik / Token',
   'Gas Elpiji',
+  'Diskon',
   'Parkir / Kurir',
   'Kebersihan',
 ] as const;
 
 const DISCOUNT_QUICK_PRESETS = [
+  'Diskon',
   'Diskon Pelanggan',
   'Promo Harian',
   'Potongan Nota',
@@ -271,17 +273,31 @@ export function BiayaScreen({
                 {expenseCategory === 'DISKON' ? 'Pilih Cepat Diskon' : 'Pilih Cepat'}
               </span>
               <div className="template-chip-row" style={{ marginBottom: 0 }}>
-                {(expenseCategory === 'DISKON' ? DISCOUNT_QUICK_PRESETS : OPERATIONAL_QUICK_PRESETS).map((preset) => (
-                  <button
-                    key={preset}
-                    type="button"
-                    className={`template-chip-btn ${expenseName === preset ? 'active' : ''}`}
-                    aria-pressed={expenseName === preset}
-                    onClick={() => setExpenseName(preset)}
-                  >
-                    {preset}
-                  </button>
-                ))}
+                {(expenseCategory === 'DISKON' ? DISCOUNT_QUICK_PRESETS : OPERATIONAL_QUICK_PRESETS).map((preset) => {
+                  const isActivePreset =
+                    preset === 'Diskon'
+                      ? expenseCategory === 'DISKON' && (expenseName === 'Diskon' || !expenseName.trim())
+                      : expenseName === preset;
+                  return (
+                    <button
+                      key={preset}
+                      type="button"
+                      className={`template-chip-btn ${isActivePreset ? 'active' : ''}`}
+                      aria-pressed={isActivePreset}
+                      onClick={() => {
+                        if (preset === 'Diskon') {
+                          setExpenseCategory('DISKON');
+                        } else if (expenseCategory === 'DISKON' && (OPERATIONAL_QUICK_PRESETS as readonly string[]).includes(preset)) {
+                          setExpenseCategory('OPERASIONAL');
+                          setExpenseDiscountDay(null);
+                        }
+                        setExpenseName(preset);
+                      }}
+                    >
+                      {preset}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 

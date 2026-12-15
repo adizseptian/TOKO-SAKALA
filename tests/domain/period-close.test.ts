@@ -89,14 +89,14 @@ describe("flexible period close, carryover, deletion logging, and post-close und
 
     // Potensi jual total stok: mie 24 * 5000 (120k) + teh 12 * 4000 (48k) = 168.000
     // Sales: mie 10 * 5000 (50k) + teh 12 * 4000 (48k) = 98.000
-    // + other income 7.000 - expense 5.000 - sisa barang 70.000 = 100.000 omzetBersih / expectedDeposit / finalCashBalance
-    // deposited 85.000 => depositDiscrepancy = 85.000 - 100.000 = -15.000 (SHORTAGE 15.000)
+    // + other income 7.000 - expense 5.000 - sisa barang 70.000 = 100.000 omzetBersih / expectedDeposit
+    // deposited 85.000 => depositDiscrepancy = 85.000 - 100.000 = -15.000 (SHORTAGE 15.000); finalCashBalance = 100.000 - 85.000 = 15.000
     expect(preview.snapshot.totalSales).toBe(98000);
     expect(preview.snapshot.expectedDeposit).toBe(100000);
     expect(preview.snapshot.totalDeposits).toBe(85000);
     expect(preview.snapshot.varianceStatus).toBe("SHORTAGE");
     expect(preview.snapshot.varianceAmount).toBe(15000);
-    expect(preview.snapshot.finalCashBalance).toBe(100000);
+    expect(preview.snapshot.finalCashBalance).toBe(15000);
     expect(preview.snapshot.carryoverStockUnits).toBe(14);
     expect(preview.snapshot.carryoverRetailValue).toBe(70000);
     expect(preview.snapshot.isLocked).toBe(true);

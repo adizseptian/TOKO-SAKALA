@@ -408,8 +408,8 @@ export function buildDepositCycles(
     const priorShortageCarried = 0;
     const priorSurplusCredit = 0;
 
-    // Rumus baru:
-    // omzetBersih & saldoAkhirToko = Potensi Jual total stock pada periode berjalan + Pemasukan - Biaya Operasional - Barang Rusak - Diskon - Barang Sisa
+    // Rumus inti:
+    // omzetBersih = Potensi Jual total stock pada periode berjalan + Pemasukan - Biaya Operasional - Barang Rusak - Diskon - Barang Sisa
     const omzetBersih =
       totalCycleRetailPotential +
       otherIncomeTotal -
@@ -422,7 +422,8 @@ export function buildDepositCycles(
     const netAfterOpsAndDamage = expectedDeposit;
     const receivedAmount = deposit ? deposit.receivedAmount : null;
 
-    const saldoAkhirToko = omzetBersih;
+    // saldoAkhirToko = omzetBersih - setoranMitra (boleh positif/surplus maupun negatif/minus)
+    const saldoAkhirToko = omzetBersih - (receivedAmount ?? 0);
 
     const discrepancy = deposit && receivedAmount !== null ? receivedAmount - expectedDeposit : null;
     const surplusAmount = discrepancy !== null && discrepancy > 0 ? discrepancy : 0;

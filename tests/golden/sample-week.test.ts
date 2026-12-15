@@ -48,9 +48,9 @@ describe('UJI OTOMATIS DATA CONTOH 1 MINGGU PENUH (26 OKT – 1 NOV 2026)', () =
     expect(summaryP1.totalDeposits).toBe(1660500);
     // Selisih = 0
     expect(summaryP1.depositDiscrepancy).toBe(0);
-    // Omzet bersih & Saldo Akhir Toko = Potensi stok + 48.000 - 37.000 - 2.957.500 (sisa) = 1.660.500
+    // Omzet bersih = Potensi stok + 48.000 - 37.000 - 2.957.500 (sisa) = 1.660.500; Saldo Akhir Toko = 1.660.500 - 1.660.500 = 0
     expect(summaryP1.omzetBersih.min).toBe(1660500);
-    expect(summaryP1.saldoAkhirToko).toBe(1660500);
+    expect(summaryP1.saldoAkhirToko).toBe(0);
     expect(summaryP1.untungBersih?.min).toBe(1660500);
 
     // Detail per barang di Periode 1:
@@ -78,7 +78,7 @@ describe('UJI OTOMATIS DATA CONTOH 1 MINGGU PENUH (26 OKT – 1 NOV 2026)', () =
     expect(summaryP2Range.expensesOperational).toBe(41000); // 8.000 + 15.000 + 6.000 + 12.000
     expect(summaryP2Range.expensesTotal).toBe(59000); // 41.000 + 18.000 diskon manual
     expect(summaryP2Range.omzetBersih.min).toBe(2060100);
-    expect(summaryP2Range.saldoAkhirToko).toBe(2060100);
+    expect(summaryP2Range.saldoAkhirToko).toBe(-7000);
     expect(summaryP2Range.untungBersih.min).toBe(2060100);
     expect(summaryP2Range.depositsTotal).toBe(2067100);
 
@@ -121,9 +121,9 @@ describe('UJI OTOMATIS DATA CONTOH 1 MINGGU PENUH (26 OKT – 1 NOV 2026)', () =
     expect(summaryAll.expensesTotal).toBe(106000);
     // Pemasukan jasa 132.000
     expect(summaryAll.otherIncomeTotal).toBe(132000);
-    // Omzet bersih & Saldo Akhir Toko = Potensi stok (3.704.600 terjual + 16.500 rusak + 3.161.900 sisa = 6.883.000) + 132.000 - 88.000 - 18.000 - 16.500 - 3.161.900 = 3.730.600
+    // Omzet bersih = 3.730.600; Saldo Akhir Toko = 3.730.600 - 3.727.600 (setoran mitra) = 3.000
     expect(summaryAll.omzetBersih.min).toBe(3730600);
-    expect(summaryAll.saldoAkhirToko).toBe(3730600);
+    expect(summaryAll.saldoAkhirToko).toBe(3000);
     expect(summaryAll.untungBersih?.min).toBe(3730600);
 
     // Uang di tangan = Setoran diterima (3.727.600) − Belanja dari setoran (1.780.600) − Pengambilan pribadi (100.000) = 1.847.000

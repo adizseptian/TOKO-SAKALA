@@ -57,7 +57,6 @@ export function ResponsiveSheetImpl({
         <Drawer.Content
           className="vaul-sheet-content"
           style={contentStyle}
-          data-lenis-prevent
           onPointerDownOutside={(event) => {
             const target = event.target as HTMLElement | null;
             if (target?.closest('[data-sonner-toaster], [data-sonner-toast]')) {
@@ -95,7 +94,7 @@ export function ResponsiveSheetImpl({
             </button>
           </div>
 
-          <div className="vaul-sheet-body" data-lenis-prevent>{children}</div>
+          <div className="vaul-sheet-body">{children}</div>
 
           {footer && <div className="vaul-sheet-footer">{footer}</div>}
         </Drawer.Content>

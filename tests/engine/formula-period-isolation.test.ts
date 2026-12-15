@@ -98,7 +98,7 @@ describe('Mandatory 6-term omzetBersih, signed saldoAkhirToko, cycle & Tutup Per
     // sisaBarang = 20.000
     // omzetBersih = saldoAkhirToko = 100.000 + 10.000 - 6.000 - 4.000 - 10.000 - 20.000 = 70.000
 
-    // Scenario A: Mitra setor 50.000 -> omzetBersih & saldoAkhirToko tetap 70.000 (setoran informasional, tidak dikurangkan)
+    // Scenario A: Mitra setor 50.000 -> omzetBersih 70.000, saldoAkhirToko = 70.000 - 50.000 = 20.000
     const surplusPayload: TokoSakalaPayload = {
       ...basePayload,
       deposits: [
@@ -121,9 +121,9 @@ describe('Mandatory 6-term omzetBersih, signed saldoAkhirToko, cycle & Tutup Per
     expect(surplusSummary.damageLossRetailTotal).toBe(10000);
     expect(surplusSummary.sisaBarangRetail).toBe(20000);
     expect(surplusSummary.omzetBersih.min).toBe(70000);
-    expect(surplusSummary.saldoAkhirToko).toBe(70000);
+    expect(surplusSummary.saldoAkhirToko).toBe(20000);
 
-    // Scenario B: Mitra kurang setor (setor 25.000) -> omzetBersih & saldoAkhirToko tetap 70.000
+    // Scenario B: Mitra setor 25.000 -> omzetBersih tetap 70.000, saldoAkhirToko = 70.000 - 25.000 = 45.000
     const shortagePayload: TokoSakalaPayload = {
       ...basePayload,
       deposits: [
@@ -138,7 +138,24 @@ describe('Mandatory 6-term omzetBersih, signed saldoAkhirToko, cycle & Tutup Per
     };
     const shortageSummary = runStoreFinancialEngine(shortagePayload, catalog, '2026-12-07T23:59:59.999Z');
     expect(shortageSummary.omzetBersih.min).toBe(70000);
-    expect(shortageSummary.saldoAkhirToko).toBe(70000);
+    expect(shortageSummary.saldoAkhirToko).toBe(45000);
+
+    // Scenario C: Mitra lebih setor 90.000 -> saldoAkhirToko boleh minus (-20.000)
+    const overpayPayload: TokoSakalaPayload = {
+      ...basePayload,
+      deposits: [
+        {
+          id: 'dep-over',
+          occurredAt: '2026-12-07T20:00:00.000Z',
+          expectedAmount: 70000,
+          receivedAmount: 90000,
+          discrepancy: 20000,
+        },
+      ],
+    };
+    const overpaySummary = runStoreFinancialEngine(overpayPayload, catalog, '2026-12-07T23:59:59.999Z');
+    expect(overpaySummary.omzetBersih.min).toBe(70000);
+    expect(overpaySummary.saldoAkhirToko).toBe(-20000);
   });
 
   it('does NOT carry forward mitra deposit surplus or shortage across deposit cycles or after Tutup Periode', () => {
@@ -189,7 +206,8 @@ describe('Mandatory 6-term omzetBersih, signed saldoAkhirToko, cycle & Tutup Per
     const cycles = buildDepositCycles(payload, catalog, '2026-12-02T23:59:59.999Z');
     expect(cycles).toHaveLength(2);
     expect(cycles[0].discrepancy).toBe(20000);
-    // Cycle 2 must NOT subtract cycle 1's +20.000 surplus
+    expect(cycles[0].saldoAkhirToko).toBe(-20000);
+    // Cycle 2 must NOT subtract cycle 1's +20.000 surplus or inherit its negative saldoAkhirToko
     expect(cycles[1].priorSurplusCredit).toBe(0);
     expect(cycles[1].priorShortageCarried).toBe(0);
     expect(cycles[1].omzetBersih).toBe(50000);

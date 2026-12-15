@@ -100,14 +100,15 @@ const EXPENSE_PRESETS = [
   'Kantong Plastik',
   'Listrik / Token',
   'Gas Elpiji',
+  'Diskon',
   'Es Batu',
   'Bensin Kurir',
   'Kebersihan',
-  'Air Galon',
   'Servis / Alat',
 ];
 
 const DISCOUNT_PRESETS = [
+  'Diskon',
   'Diskon Pelanggan',
   'Promo Harian',
   'Potongan Nota',
@@ -516,7 +517,7 @@ export function CatatBottomSheet({
       <div className="catat-sheet-stack">
         {/* 5 Segmented Mode Tabs with shared-layout sliding pill */}
         <LayoutGroup id="catat-mode-tabs">
-          <div className="catat-mode-tabs" data-lenis-prevent-horizontal role="tablist" aria-label="Jenis pencatatan transaksi">
+          <div className="catat-mode-tabs" role="tablist" aria-label="Jenis pencatatan transaksi">
             {tabs.map(({ id, label, Icon }) => {
               const active = mode === id;
               return (
@@ -1022,7 +1023,7 @@ export function CatatBottomSheet({
                 {expenseCategory === 'DISKON' && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                     <span className="catat-section-kicker">Hari Diskon (Opsional · Berlaku Kapan Saja)</span>
-                    <div className="template-chip-row" data-lenis-prevent-horizontal style={{ marginBottom: 0 }}>
+                    <div className="template-chip-row" style={{ marginBottom: 0 }}>
                       <button
                         type="button"
                         className={`template-chip-btn ${expenseDiscountDay === null ? 'active' : ''}`}
@@ -1080,7 +1081,12 @@ export function CatatBottomSheet({
                         type="button"
                         className={`catat-quick-tile ${isSel ? 'active' : ''}`}
                         aria-pressed={isSel}
-                        onClick={() => setExpenseTitle(preset)}
+                        onClick={() => {
+                          if (preset === 'Diskon') {
+                            setExpenseCategory('DISKON');
+                          }
+                          setExpenseTitle(preset);
+                        }}
                       >
                         <span
                           className="catat-quick-tile-icon"
@@ -1249,7 +1255,7 @@ export function CatatBottomSheet({
         </div>
 
         {/* Clickable Note Templates per active mode */}
-        <div className="template-chip-row" data-lenis-prevent-horizontal style={{ marginBottom: 0 }}>
+        <div className="template-chip-row" style={{ marginBottom: 0 }}>
           {(mode === 'BELANJA'
             ? ['Nota supplier', 'Belanja rutin', 'Bayar tunai']
             : mode === 'BIAYA'

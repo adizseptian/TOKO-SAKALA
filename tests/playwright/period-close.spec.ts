@@ -204,12 +204,13 @@ test.describe("Flexible Period Close (Tutup Periode)", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await setupAuthenticatedMockPeriodStore(page, capturedBatches);
 
-    // Wait for home navigation and open Laporan -> Tutup & Koreksi
+    // Wait for home navigation and open Laporan -> Setoran Mitra -> Tutup dan Koreksi
     const bottomNav = page.getByRole("navigation", { name: "Navigasi Bawah" });
     await expect(bottomNav).toBeVisible({ timeout: 10_000 });
     await bottomNav.getByRole("button", { name: /Laporan/i }).click();
 
-    await page.getByRole("button", { name: /Tutup & Koreksi/i }).click();
+    await page.locator("#main").getByRole("button", { name: /^Setoran Mitra$/i }).click();
+    await page.getByRole("button", { name: /Tutup dan Koreksi/i }).click();
     await expect(page.getByRole("heading", { name: "Tutup Periode" })).toBeVisible();
 
     await page.getByLabel("Mulai periode").fill("2026-12-01T00:00");
@@ -236,7 +237,7 @@ test.describe("Flexible Period Close (Tutup Periode)", () => {
     expect(closedEvent!.payload.varianceAmount).toBe(5_000);
     expect(closedEvent!.payload.varianceNote).toBe("Kurang Rp 5.000 dibayar mitra Senin");
     expect(closedEvent!.payload.carryoverStockUnits).toBe(25);
-    expect(closedEvent!.payload.finalCashBalance).toBe(137_500);
+    expect(closedEvent!.payload.finalCashBalance).toBe(5_000);
 
     // Peak-end card + expandable Periode Ditutup card are visible
     await expect(page.getByText("Periode Berhasil Dikunci")).toBeVisible();
@@ -245,9 +246,8 @@ test.describe("Flexible Period Close (Tutup Periode)", () => {
     await lockedTrigger.click();
     await expect(page.getByText("Kurang Rp 5.000 dibayar mitra Senin")).toBeVisible();
 
-    // Check Setoran screen shows prior variance + note cleanly separated from current sales
-    await bottomNav.getByRole("button", { name: "Kelola" }).click();
-    await page.getByRole("button", { name: /Setoran & Tutup Kas/i }).first().click();
+    // Return via "Kembali ke Setoran Mitra" and verify Setoran shows prior variance + note
+    await page.getByRole("button", { name: /Kembali ke Setoran Mitra/i }).click();
     const varianceCard = page.locator('section[aria-label="Status setoran periode sebelumnya"]');
     await expect(varianceCard).toBeVisible();
     await expect(varianceCard).toContainText("Kurang Setor");
@@ -283,7 +283,8 @@ test.describe("Flexible Period Close (Tutup Periode)", () => {
           : page.getByRole("navigation", { name: "Navigasi Bawah" });
       await expect(nav).toBeVisible({ timeout: 10_000 });
       await nav.getByRole("button", { name: /Laporan/i }).click();
-      await page.getByRole("button", { name: /Tutup & Koreksi/i }).click();
+      await page.locator("#main").getByRole("button", { name: /^Setoran Mitra$/i }).click();
+      await page.getByRole("button", { name: /Tutup dan Koreksi/i }).click();
       await expect(page.getByRole("heading", { name: "Tutup Periode" })).toBeVisible();
 
       const overflow = await page.evaluate(() => ({
@@ -526,7 +527,8 @@ test.describe("Flexible Period Close (Tutup Periode)", () => {
     const bottomNav = page.getByRole("navigation", { name: "Navigasi Bawah" });
     await expect(bottomNav).toBeVisible({ timeout: 10_000 });
     await bottomNav.getByRole("button", { name: /Laporan/i }).click();
-    await page.getByRole("button", { name: /Tutup & Koreksi/i }).click();
+    await page.locator("#main").getByRole("button", { name: /^Setoran Mitra$/i }).click();
+    await page.getByRole("button", { name: /Tutup dan Koreksi/i }).click();
 
     await page.getByLabel("Mulai periode").fill("2026-12-01T00:00");
     await page.getByLabel("Akhir periode").fill("2026-12-05T23:00");

@@ -75,7 +75,6 @@ export function ModalForm({
         <motion.div
           key="modal-form-backdrop"
           className="modal-backdrop"
-          data-lenis-prevent
           role="dialog"
           aria-modal="true"
           aria-labelledby={ariaLabelledBy}
@@ -97,7 +96,6 @@ export function ModalForm({
           <motion.div
             ref={modalRef}
             className="form-card modal-sheet-card"
-            data-lenis-prevent
             style={{ maxWidth }}
             initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 14, scale: 0.985 }}
             animate={

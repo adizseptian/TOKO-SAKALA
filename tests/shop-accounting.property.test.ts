@@ -190,7 +190,7 @@ describe('TOKO-SAKALA Accounting Property-Based Invariants', () => {
           expect(summary.omzetBersih.min).toBe(
             summary.totalStockRetailPotential - opsExpense - discountAmount - remaining * sellingPricePerUnit
           );
-          expect(summary.saldoAkhirToko).toBe(summary.omzetBersih.min);
+          expect(summary.saldoAkhirToko).toBe(summary.omzetBersih.min - summary.totalDeposits);
           expect(summary.hasDiscountReview).toBe(false);
           expect(summary.certainty).toBe('PASTI');
         }

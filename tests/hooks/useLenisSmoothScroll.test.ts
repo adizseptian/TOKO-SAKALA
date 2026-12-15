@@ -1,67 +1,35 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-  getActiveLenisController,
-  prefersReducedMotion,
-  registerLenisController,
-  scrollToTopSafe,
-  unregisterLenisController,
-  type LenisScrollController,
-} from '@/utils/motion';
+import { prefersReducedMotion, scrollToTopSafe } from '@/utils/motion';
 
-describe('Lenis motion controller & scrollToTopSafe integration', () => {
+function collectSourceFiles(dir: string, acc: string[] = []): string[] {
+  if (!existsSync(dir)) return acc;
+  for (const entry of readdirSync(dir)) {
+    if (entry === 'node_modules' || entry === 'dist' || entry === '.git') continue;
+    const full = join(dir, entry);
+    const st = statSync(full);
+    if (st.isDirectory()) {
+      collectSourceFiles(full, acc);
+    } else if (/\.(ts|tsx|js|jsx|css|html)$/.test(entry)) {
+      acc.push(full);
+    }
+  }
+  return acc;
+}
+
+describe('Native scroll & prefers-reduced-motion compliance (zero Lenis)', () => {
   afterEach(() => {
-    unregisterLenisController();
     vi.unstubAllGlobals();
   });
 
-  it('registers and unregisters active Lenis controller without clobbering newer instances', () => {
-    const first: LenisScrollController = { scrollTo: vi.fn() };
-    const second: LenisScrollController = { scrollTo: vi.fn() };
-
-    registerLenisController(first);
-    expect(getActiveLenisController()).toBe(first);
-
-    registerLenisController(second);
-    expect(getActiveLenisController()).toBe(second);
-
-    // Unregistering a stale reference leaves the active controller intact
-    unregisterLenisController(first);
-    expect(getActiveLenisController()).toBe(second);
-
-    unregisterLenisController(second);
-    expect(getActiveLenisController()).toBeNull();
-  });
-
-  it('routes scrollToTopSafe to Lenis and respects prefers-reduced-motion', () => {
-    const scrollTo = vi.fn();
-    registerLenisController({ scrollTo });
-
-    vi.stubGlobal('window', {
-      matchMedia: vi.fn().mockReturnValue({ matches: false }),
-      scrollTo: vi.fn(),
-    });
-    expect(prefersReducedMotion()).toBe(false);
-    scrollToTopSafe();
-    expect(scrollTo).toHaveBeenCalledWith(0, { immediate: false });
-
-    scrollTo.mockClear();
-    vi.stubGlobal('window', {
-      matchMedia: vi.fn().mockReturnValue({ matches: true }),
-      scrollTo: vi.fn(),
-    });
-    expect(prefersReducedMotion()).toBe(true);
-    scrollToTopSafe();
-    expect(scrollTo).toHaveBeenCalledWith(0, { immediate: true });
-  });
-
-  it('falls back cleanly to window.scrollTo when Lenis is inactive or disabled by reduced motion', () => {
+  it('uses native window.scrollTo cleanly and respects prefers-reduced-motion', () => {
     const windowScrollTo = vi.fn();
     vi.stubGlobal('window', {
       matchMedia: vi.fn().mockReturnValue({ matches: false }),
       scrollTo: windowScrollTo,
     });
+    expect(prefersReducedMotion()).toBe(false);
     scrollToTopSafe();
     expect(windowScrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' });
 
@@ -70,46 +38,33 @@ describe('Lenis motion controller & scrollToTopSafe integration', () => {
       matchMedia: vi.fn().mockReturnValue({ matches: true }),
       scrollTo: windowScrollTo,
     });
+    expect(prefersReducedMotion()).toBe(true);
     scrollToTopSafe();
     expect(windowScrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'auto' });
   });
 
-  it('enforces Lenis lifecycle cleanup, touch-only compositor guard, reduced-motion guard, and genuine scroll isolation', () => {
-    const hookSrc = readFileSync(resolve(process.cwd(), 'apps/web/src/hooks/useLenisSmoothScroll.ts'), 'utf8');
-    expect(hookSrc).toContain('respectReducedMotion: true');
-    expect(hookSrc).toContain('syncTouch: false');
-    expect(hookSrc).toContain('lerp: 0.12');
-    expect(hookSrc).toContain('isTouchOnlyViewport');
-    expect(hookSrc).toContain("!data.event.type.startsWith('touch')");
-    expect(hookSrc).toContain("addEventListener('change'");
-    expect(hookSrc).toContain('lenis.destroy()');
-    expect(hookSrc).toContain('lenis.stop()');
-    expect(hookSrc).toContain('lenis.start()');
+  it('forbids Lenis dependency, hooks, data-lenis-prevent attributes, and .lenis CSS anywhere in apps/packages', () => {
+    const root = process.cwd();
+    const pkg = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8')) as {
+      dependencies?: Record<string, string>;
+      devDependencies?: Record<string, string>;
+    };
+    expect(pkg.dependencies?.lenis).toBeUndefined();
+    expect(pkg.devDependencies?.lenis).toBeUndefined();
+    expect(existsSync(resolve(root, 'apps/web/src/hooks/useLenisSmoothScroll.ts'))).toBe(false);
 
-    const guardedFiles = [
-      'apps/web/src/components/ResponsiveSheetImpl.tsx',
-      'apps/web/src/components/ModalForm.tsx',
-      'apps/web/src/components/FilterBottomSheet.tsx',
-      'apps/web/src/components/micro/SearchableCombobox.tsx',
-      'apps/web/src/components/PeriodManagementPanel.tsx',
-      'apps/web/src/screens/RiwayatScreen.tsx',
-      'apps/web/src/screens/AppModals.tsx',
+    const files = [
+      ...collectSourceFiles(resolve(root, 'apps')),
+      ...collectSourceFiles(resolve(root, 'packages')),
     ];
-    for (const rel of guardedFiles) {
-      const src = readFileSync(resolve(process.cwd(), rel), 'utf8');
-      expect(src).toContain('data-lenis-prevent');
+    for (const file of files) {
+      const content = readFileSync(file, 'utf8');
+      expect(content, `${file} must not reference lenis`).not.toMatch(/\blenis\b/i);
+      expect(content, `${file} must not contain data-lenis-prevent`).not.toContain('data-lenis-prevent');
     }
 
-    // Non-scrolling main-page containers must NOT block Lenis wheel smoothing
-    const berandaSrc = readFileSync(resolve(process.cwd(), 'apps/web/src/screens/BerandaScreen.tsx'), 'utf8');
-    const stokSrc = readFileSync(resolve(process.cwd(), 'apps/web/src/screens/StokScreen.tsx'), 'utf8');
-    expect(berandaSrc).not.toContain('data-lenis-prevent');
-    expect(stokSrc).not.toContain('data-lenis-prevent');
-
-    const cssSrc = readFileSync(resolve(process.cwd(), 'apps/web/src/styles.css'), 'utf8');
-    expect(cssSrc).toContain('html.lenis');
-    expect(cssSrc).toContain('scroll-behavior: auto;');
-    expect(cssSrc).toContain('[data-lenis-prevent]');
+    const cssSrc = readFileSync(resolve(root, 'apps/web/src/styles.css'), 'utf8');
+    expect(cssSrc).toContain('prefers-reduced-motion: reduce');
     expect(cssSrc).toContain('overscroll-behavior: contain');
   });
 });

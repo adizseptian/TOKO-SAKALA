@@ -624,8 +624,8 @@ export function runStoreFinancialEngine(
   const totalStockRetailPotential = engineOutput.totals.totalStockRetailPotential;
   const sisaBarangRetail = totalRetailInventoryValue;
 
-  // Rumus baru:
-  // Omzet Bersih Toko & Saldo Akhir Toko = Potensi Jual total stock pada periode berjalan + Pemasukan - Biaya Operasional - Barang Rusak - Diskon - Barang Sisa
+  // Rumus inti:
+  // Omzet Bersih Toko = Potensi Jual total stock pada periode berjalan + Pemasukan - Biaya Operasional - Barang Rusak - Diskon - Barang Sisa
   const omzetBersih = {
     min:
       totalStockRetailPotential +
@@ -649,7 +649,8 @@ export function runStoreFinancialEngine(
 
   const totalDeposits = engineOutput.totals.totalDeposits;
 
-  const saldoAkhirToko = omzetBersih.min;
+  // Saldo Akhir Toko = Omzet Bersih - Setoran Mitra (boleh positif/surplus maupun negatif/minus)
+  const saldoAkhirToko = omzetBersih.min - totalDeposits;
   const untungBersih = {
     min: omzetBersih.min,
     max: omzetBersih.max,
@@ -1118,8 +1119,8 @@ export function calculatePeriodSummary(
     max: Math.max(0, grossSales.max - discountTotal.min),
   };
 
-  // Rumus baru:
-  // Omzet Bersih Toko & Saldo Akhir Toko = Potensi Jual total stock pada periode berjalan + Pemasukan - Biaya Operasional - Barang Rusak - Diskon - Barang Sisa
+  // Rumus inti:
+  // Omzet Bersih Toko = Potensi Jual total stock pada periode berjalan + Pemasukan - Biaya Operasional - Barang Rusak - Diskon - Barang Sisa
   const omzetBersih = {
     min:
       totalStockRetailPotential +
@@ -1137,7 +1138,8 @@ export function calculatePeriodSummary(
       sisaBarangRetail,
   };
 
-  const saldoAkhirToko = omzetBersih.min;
+  // Saldo Akhir Toko = Omzet Bersih - Setoran Mitra (boleh positif/surplus maupun negatif/minus)
+  const saldoAkhirToko = omzetBersih.min - depositsTotal;
   const untungBersih = {
     min: omzetBersih.min,
     max: omzetBersih.max,

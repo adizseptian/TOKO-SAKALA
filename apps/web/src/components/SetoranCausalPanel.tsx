@@ -288,14 +288,26 @@ export function SetoranCausalPanel({
         )}
 
         {activeCycle && (
-          <div className="setoran-ledger-row">
-            <div className="setoran-ledger-meta">
-              <span>Omzet bersih / Saldo akhir toko</span>
+          <>
+            <div className="setoran-ledger-row">
+              <div className="setoran-ledger-meta">
+                <span>Omzet bersih siklus</span>
+              </div>
+              <strong className={`tabular-nums ${activeCycle.omzetBersih < 0 ? 'is-negative' : 'is-positive'}`}>
+                {activeCycle.omzetBersih < 0 ? `−Rp ${fmt(Math.abs(activeCycle.omzetBersih))}` : `Rp ${fmt(activeCycle.omzetBersih)}`}
+              </strong>
             </div>
-            <strong className={`tabular-nums ${activeCycle.saldoAkhirToko < 0 ? 'is-negative' : 'is-positive'}`}>
-              {activeCycle.saldoAkhirToko < 0 ? `−Rp ${fmt(Math.abs(activeCycle.saldoAkhirToko))}` : `Rp ${fmt(activeCycle.saldoAkhirToko)}`}
-            </strong>
-          </div>
+            {activeCycle.receivedAmount !== null && (
+              <div className="setoran-ledger-row">
+                <div className="setoran-ledger-meta">
+                  <span>Saldo akhir toko (Omzet − Setoran)</span>
+                </div>
+                <strong className={`tabular-nums ${activeCycle.saldoAkhirToko < 0 ? 'is-negative' : 'is-positive'}`}>
+                  {activeCycle.saldoAkhirToko < 0 ? `−Rp ${fmt(Math.abs(activeCycle.saldoAkhirToko))}` : `Rp ${fmt(activeCycle.saldoAkhirToko)}`}
+                </strong>
+              </div>
+            )}
+          </>
         )}
       </div>
 
@@ -383,15 +395,20 @@ export function SetoranCausalPanel({
 
             <div className="quick-chips-row" style={{ marginBottom: '8px' }}>
               {(expCategory === 'DISKON'
-                ? ['Diskon Pelanggan', 'Promo Harian', 'Potongan Nota']
-                : ['Kantong kresek', 'Listrik / Token', 'Gas / Es batu']
+                ? ['Diskon', 'Diskon Pelanggan', 'Promo Harian', 'Potongan Nota']
+                : ['Kantong kresek', 'Listrik / Token', 'Gas Elpiji', 'Diskon']
               ).map((preset) => (
                 <button
                   key={preset}
                   type="button"
                   className={`quick-chip-btn ${expDesc === preset ? 'active' : ''}`}
                   aria-pressed={expDesc === preset}
-                  onClick={() => setExpDesc(preset)}
+                  onClick={() => {
+                    if (preset === 'Diskon') {
+                      setExpCategory('DISKON');
+                    }
+                    setExpDesc(preset);
+                  }}
                 >
                   {preset}
                 </button>

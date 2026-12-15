@@ -40,7 +40,8 @@ describe("cash-only period reconciliation", () => {
     expect(summary.expensesLaciTotal).toBe(5000);
     // omzetBersih = 168.000 (24 pcs * 7000) + 3.000 - 7.000 - 5.000 - 0 - 28.000 (sisa 4 pcs) = 131.000
     expect(summary.expectedDeposit).toBe(131000);
-    expect(summary.saldoAkhirToko).toBe(131000);
+    // saldoAkhirToko = 131.000 - 10.000 setoran mitra = 121.000
+    expect(summary.saldoAkhirToko).toBe(121000);
     expect(summary.depositsTotal).toBe(10000);
     expect(summary.depositDiscrepancy).toBe(-121000);
     expect(summary.soldUnits).toBe(20);

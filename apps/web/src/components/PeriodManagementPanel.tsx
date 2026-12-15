@@ -872,8 +872,9 @@ export function PeriodManagementPanel({
                 <div><span style={labelStyle}>Diskon manual</span><strong style={{ color: summary.discountTotal.max > 0 ? "var(--red)" : "var(--ink)" }}>{summary.discountTotal.max > 0 ? money(-summary.discountTotal.max) : money(0)}</strong></div>
                 <div><span style={labelStyle}>Barang rusak</span><strong style={{ color: summary.damageLossRetailTotal > 0 ? "var(--red)" : "var(--ink)" }}>{summary.damageLossRetailTotal > 0 ? money(-summary.damageLossRetailTotal) : money(0)}</strong></div>
                 <div><span style={labelStyle}>Sisa barang</span><strong style={{ color: summary.sisaBarangRetail > 0 ? "var(--red)" : "var(--ink)" }}>{summary.sisaBarangRetail > 0 ? money(-summary.sisaBarangRetail) : money(0)}</strong></div>
-                <div><span style={labelStyle}>Omzet bersih &amp; Saldo akhir toko</span><strong>{money(summary.saldoAkhirToko)}</strong></div>
+                <div><span style={labelStyle}>Omzet bersih</span><strong>{money(summary.omzetBersih.min)}</strong></div>
                 <div><span style={labelStyle}>Setoran diterima</span><strong>{money(summary.depositsTotal)}</strong></div>
+                <div><span style={labelStyle}>Saldo akhir toko (Omzet − Setoran)</span><strong style={{ color: summary.saldoAkhirToko < 0 ? "var(--red)" : "var(--ink)" }}>{money(summary.saldoAkhirToko)}</strong></div>
               </div>
             )}
           </div>
@@ -1650,7 +1651,7 @@ export function PeriodManagementPanel({
                 Belum ada catatan jenis ini pada rentang waktu terpilih.
               </div>
             ) : (
-              <div className="period-target-list" data-lenis-prevent role="listbox" aria-label="Pilih catatan yang dikoreksi">
+              <div className="period-target-list" role="listbox" aria-label="Pilih catatan yang dikoreksi">
                 {availableTargets.map((item) => {
                   const selected = targetId === item.id;
                   return (

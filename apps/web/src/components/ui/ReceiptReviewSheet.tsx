@@ -840,7 +840,7 @@ export function ReceiptReviewSheet({
               const firstFlagged = firstFlaggedIndex >= 0 ? draft.items[firstFlaggedIndex] : null;
               return (
                 <div className="receipt-filter-bar" role="region" aria-label="Filter baris nota">
-                  <div className="receipt-filter-pills" data-lenis-prevent-horizontal>
+                  <div className="receipt-filter-pills">
                     <button
                       type="button"
                       className={`receipt-filter-chip ${itemViewFilter === 'ALL' ? 'active' : ''}`}
@@ -1143,7 +1143,7 @@ export function ReceiptReviewSheet({
                           <span className="field-label" style={{ fontSize: '12px', display: 'block', marginBottom: '6px' }}>
                             Kategori (6 Opsi Baku)
                           </span>
-                          <div className="receipt-mini-chip-row" data-lenis-prevent-horizontal>
+                          <div className="receipt-mini-chip-row">
                             {PRODUCT_CATEGORIES.map((cat: ProductCategory) => {
                               const active = item.kategori === cat;
                               return (
@@ -1175,7 +1175,7 @@ export function ReceiptReviewSheet({
                       <span className="field-label" style={{ fontSize: '12px', display: 'block', marginBottom: '6px' }}>
                         Klasifikasi Kemasan (7 Opsi Baku)
                       </span>
-                      <div className="receipt-mini-chip-row" data-lenis-prevent-horizontal>
+                      <div className="receipt-mini-chip-row">
                         {RECEIPT_PACKAGING_OPTIONS.map((opt) => {
                           const active = item.kemasanPreset === opt.label;
                           return (

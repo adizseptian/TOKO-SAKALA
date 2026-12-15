@@ -153,10 +153,11 @@ test.describe("Data Consistency & Responsive TemporalHeadlineBar", () => {
     const omzetRow = page.locator(".laporan-row-btn", { hasText: "Omzet Bersih" });
     await expect(omzetRow).toContainText(/Rp\s*0/);
     await omzetRow.click();
-    await expect(page.getByText("Lihat rincian barang (1 item)")).toBeVisible();
-    await page.getByRole("button", { name: /Lihat rincian barang/ }).click();
-    await expect(page.getByText("Mie Sukses Rendang & Ayam Kecap")).toBeVisible();
-    await expect(page.getByText("Gorio Rio")).toHaveCount(0);
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByText("Lihat rincian barang (1 item)")).toBeVisible();
+    await dialog.getByRole("button", { name: /Lihat rincian barang/ }).click();
+    await expect(dialog.getByText("Mie Sukses Rendang & Ayam Kecap", { exact: true })).toBeVisible();
+    await expect(dialog.getByText("Gorio Rio")).toHaveCount(0);
   });
 
   test("keeps TemporalHeadlineBar date readable and zero horizontal overflow across 320px-1440px in RIWAYAT mode", async ({ page }) => {

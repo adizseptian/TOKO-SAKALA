@@ -381,9 +381,9 @@ describe('FASE 1 Formula & Decision Lock — Business Invariants', () => {
     expect(summary.untungKotor).toEqual({ min: 33000, max: 33000 });
     // omzetBersih = 84.000 (potensi stok 24 pcs * 3.500) + 6.000 - 5.000 - 2.000 - 7.000 (rusak) - 42.000 (sisa 12 pcs) = 34.000
     expect(summary.omzetBersih).toEqual({ min: 34000, max: 34000 });
-    // saldoAkhirToko & untungBersih sama dengan omzetBersih (34.000)
     expect(summary.untungBersih).toEqual({ min: 34000, max: 34000 });
-    expect(summary.saldoAkhirToko).toBe(34000);
+    // saldoAkhirToko = omzetBersih (34.000) - totalDeposits (20.000) = 14.000
+    expect(summary.saldoAkhirToko).toBe(14000);
     expect(summary.cumulativeExpectedDeposit).toBe(34000);
     expect(summary.totalDeposits).toBe(20000);
     // Selisih tidak terbawa ke siklus berikutnya
@@ -632,10 +632,10 @@ describe('FASE 1 Formula & Decision Lock — Business Invariants', () => {
     expect(confirmedSummary.depositCertainty).toBe('PASTI');
     expect(confirmedSummary.grossSales).toEqual({ min: 40000, max: 40000 });
     expect(confirmedSummary.discountTotal).toEqual({ min: 3000, max: 3000 });
-    // omzetBersih = 96.000 (potensi stok 24 pcs * 4.000) - 3.000 - 16.000 - 40.000 (sisa 10 pcs) = 37.000; saldoAkhirToko = 37.000
+    // omzetBersih = 96.000 (potensi stok 24 pcs * 4.000) - 3.000 - 16.000 - 40.000 (sisa 10 pcs) = 37.000; saldoAkhirToko = 37.000 - 50.000 = -13.000
     expect(confirmedSummary.omzetBersih).toEqual({ min: 37000, max: 37000 });
     expect(confirmedSummary.untungBersih).toEqual({ min: 37000, max: 37000 });
-    expect(confirmedSummary.saldoAkhirToko).toBe(37000);
+    expect(confirmedSummary.saldoAkhirToko).toBe(-13000);
     expect(confirmedSummary.cumulativeExpectedDeposit).toBe(37000);
     expect(confirmedSummary.depositSurplus).toBe(13000);
     expect(confirmedSummary.netAfterOpsAndDamage).toBe(37000);

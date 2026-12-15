@@ -387,7 +387,7 @@ export function AppModals(props: AppModalsProps) {
               ) : undefined
             }
           >
-            <div className="bento-peek-list" data-lenis-prevent>
+            <div className="bento-peek-list">
               {peekRows.length === 0 ? (
                 <p style={{ margin: 0, fontSize: '13px', color: 'var(--muted)', padding: '12px 0' }}>
                   Belum ada barang dalam kategori ini pada waktu terpilih.
@@ -686,8 +686,20 @@ export function AppModals(props: AppModalsProps) {
             </strong>
           </div>
           <div className="summary-box-row" style={{ paddingTop: '8px', borderTop: '1px solid var(--border-hairline)' }}>
-            <span style={{ fontWeight: 700 }}>Omzet Bersih &amp; Saldo Akhir Toko:</span>
-            <strong className="tabular-nums" style={{ fontSize: '15px', color: storeSummary.saldoAkhirToko < 0 ? 'var(--red)' : 'var(--blue)' }}>
+            <span style={{ fontWeight: 700 }}>Omzet Bersih Periode:</span>
+            <strong className="tabular-nums" style={{ fontSize: '15px', color: storeSummary.omzetBersih.min < 0 ? 'var(--red)' : 'var(--blue)' }}>
+              = {storeSummary.omzetBersih.min < 0 ? '−' : ''}Rp {new Intl.NumberFormat('id-ID').format(Math.abs(storeSummary.omzetBersih.min))}
+            </strong>
+          </div>
+          <div className="summary-box-row">
+            <span>7. Setoran mitra tercatat:</span>
+            <strong className="tabular-nums" style={{ color: 'var(--red)' }}>
+              -Rp {new Intl.NumberFormat('id-ID').format(storeSummary.totalDeposits)}
+            </strong>
+          </div>
+          <div className="summary-box-row">
+            <span style={{ fontWeight: 700 }}>Saldo Akhir Toko (Omzet − Setoran):</span>
+            <strong className="tabular-nums" style={{ fontSize: '15px', color: storeSummary.saldoAkhirToko < 0 ? 'var(--red)' : 'var(--green)' }}>
               = {storeSummary.saldoAkhirToko < 0 ? '−' : ''}Rp {new Intl.NumberFormat('id-ID').format(Math.abs(storeSummary.saldoAkhirToko))}
             </strong>
           </div>

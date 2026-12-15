@@ -29,6 +29,7 @@ export interface UnifiedHistoryItem {
   recordType?: HistoryRecordKind;
   correctionTarget?: { type: CorrectionType; targetId: string; title: string };
   cancelEntryAction?: { label: string; onTrigger: () => void };
+  isLockedByPeriod?: boolean;
   isSample?: boolean;
   time: string;
   timeMs: number;
