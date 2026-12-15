@@ -3484,9 +3484,11 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
     const summaryText = [
       `Laporan Toko Sakala (${laporanPeriodCapsuleLabel})`,
       `• Potensi Jual Total Stok: ${fmt(ringkasanData.totalStockRetailPotential)}`,
-      `• Barang Terjual (Kotor): ${fmt(ringkasanData.grossSales.min)}`,
       `• Pemasukan Lain: ${fmt(ringkasanData.otherIncomeTotal)}`,
-      `• Biaya Operasional (+ Diskon Manual): ${fmt(ringkasanData.expensesTotal)}`,
+      `• Biaya Operasional: ${fmt(ringkasanData.expensesOperational)}`,
+      ...(ringkasanData.discountTotal.max > 0
+        ? [`• Diskon Manual: ${fmt(ringkasanData.discountTotal.max)}`]
+        : []),
       ...(ringkasanData.damageUnits > 0
         ? [`• Barang Rusak (${ringkasanData.damageUnits} pcs): ${fmt(ringkasanData.damageLossRetailTotal)}`]
         : []),
@@ -5057,7 +5059,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                       : []),
                     { label: 'Biaya operasional', value: `-Rp ${fmt(ringkasanData.expensesOperational)}`, isNegative: ringkasanData.expensesOperational > 0 },
                     ...(ringkasanData.discountTotal.max > 0
-                      ? [{ label: 'Diskon manual (masuk biaya)', value: `-Rp ${fmt(ringkasanData.discountTotal.max)}`, isNegative: true }]
+                      ? [{ label: 'Diskon manual', value: `-Rp ${fmt(ringkasanData.discountTotal.max)}`, isNegative: true }]
                       : []),
                     ...(ringkasanData.damageLossRetailTotal > 0
                       ? [{ label: 'Barang rusak', value: `-Rp ${fmt(ringkasanData.damageLossRetailTotal)}`, isNegative: true }]
@@ -5306,7 +5308,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                       { label: 'Sisa barang', value: `-Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.sisaBarangRetail)}`, isNegative: ringkasanData.sisaBarangRetail > 0 },
                       { label: 'Omzet bersih & Saldo akhir toko', value: `Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.omzetBersih.min)}`, isHighlight: true, isNegative: ringkasanData.omzetBersih.min < 0 },
                     ],
-                    note: 'Sama dengan Saldo Akhir Toko periode berjalan dan menjadi acuan Setoran Seharusnya (diskon manual sudah masuk biaya pengeluaran).',
+                    note: 'Sama dengan Saldo Akhir Toko periode berjalan dan menjadi acuan Setoran Seharusnya.',
                   })}
                 >
                   <span className="pastel-bento-icon-pill is-indigo">
@@ -5324,28 +5326,23 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                   className="pastel-bento-card tone-2"
                   onClick={() => setDetailModal({
                     title: 'Biaya Operasional',
-                    formula: 'Pengeluaran operasional toko (laci + luar laci) + Diskon manual',
+                    formula: 'Pengeluaran operasional toko (laci + luar laci)',
                     rows: [
                       { label: 'Biaya dari uang laci', value: `Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.expensesLaciTotal)}` },
                       { label: 'Biaya luar laci / pribadi', value: `Rp ${new Intl.NumberFormat('id-ID').format(Math.max(0, ringkasanData.expensesOperational - ringkasanData.expensesLaciTotal))}` },
-                      ...(ringkasanData.manualDiscountTotal > 0
-                        ? [{ label: 'Diskon manual (masuk biaya)', value: `Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.manualDiscountTotal)}` }]
-                        : []),
-                      { label: 'Total biaya & pengeluaran', value: `Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.expensesTotal)}`, isHighlight: true },
+                      { label: 'Total biaya operasional', value: `Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.expensesOperational)}`, isHighlight: true },
                     ],
-                    note: 'Diskon yang diisi manual otomatis digabung ke biaya operasional. Modal pembelian barang dipisahkan di menu Laporan.',
+                    note: 'Hanya menampilkan biaya operasional toko (tanpa diskon manual). Modal pembelian barang dipisahkan di menu Laporan.',
                   })}
                 >
                   <span className="pastel-bento-icon-pill is-rose">
-                    <KPIStateIcon kind="expense" active={ringkasanData.expensesTotal > 0} />
+                    <KPIStateIcon kind="expense" active={ringkasanData.expensesOperational > 0} />
                   </span>
                   <span className="pastel-bento-label">Biaya Operasional</span>
                   <div className="pastel-bento-value">
-                    <MoneyDisplay amount={ringkasanData.expensesTotal} size="lg" privacyHidden={privacyHidden} />
+                    <MoneyDisplay amount={ringkasanData.expensesOperational} size="lg" privacyHidden={privacyHidden} />
                   </div>
-                  <span className="pastel-bento-sub">
-                    {ringkasanData.manualDiscountTotal > 0 ? 'Termasuk diskon manual' : 'Operasional toko'}
-                  </span>
+                  <span className="pastel-bento-sub">Operasional toko</span>
                 </button>
 
                 <button
@@ -7312,7 +7309,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                           { label: 'Potensi jual total stok', value: `+Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.totalStockRetailPotential)}` },
                           { label: 'Pemasukan tambahan', value: `+Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.otherIncomeTotal)}` },
                           { label: 'Biaya operasional', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.expensesOperational)}`, isNegative: storeSummary.expensesOperational > 0 },
-                          { label: 'Diskon manual (masuk biaya)', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.discountTotal.max)}`, isNegative: storeSummary.discountTotal.max > 0 },
+                          { label: 'Diskon manual', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.discountTotal.max)}`, isNegative: storeSummary.discountTotal.max > 0 },
                           { label: 'Barang rusak', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.damageLossRetailTotal)}`, isNegative: storeSummary.damageLossRetailTotal > 0 },
                           { label: 'Sisa barang', value: `-Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.sisaBarangRetail)}`, isNegative: storeSummary.sisaBarangRetail > 0 },
                           { label: 'Omzet bersih & Saldo akhir toko', value: `${storeSummary.saldoAkhirToko < 0 ? '−' : ''}Rp ${new Intl.NumberFormat('id-ID').format(Math.abs(storeSummary.saldoAkhirToko))}`, isHighlight: true, isNegative: storeSummary.saldoAkhirToko < 0 },

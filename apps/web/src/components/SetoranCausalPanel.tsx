@@ -257,7 +257,7 @@ export function SetoranCausalPanel({
         {cycleDiscountMax > 0 && (
           <div className="setoran-ledger-row is-info">
             <div className="setoran-ledger-meta">
-              <span>Diskon manual (masuk pengeluaran)</span>
+              <span>Diskon manual</span>
             </div>
             <span className="tabular-nums is-negative">
               −Rp {fmt(cycleDiscountMax)}

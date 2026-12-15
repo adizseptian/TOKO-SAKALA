@@ -145,13 +145,14 @@ test.describe("Data Consistency & Responsive TemporalHeadlineBar", () => {
     await expect(page.getByRole("tab", { name: /Katalog \(1\)/ })).toBeVisible();
     await expect(page.getByText("1 jenis")).toBeVisible();
 
-    // Go to Laporan -> Penjualan Kotor must be Rp 0 (no phantom 12 or 72 pcs from STOCK_EXCESS)
+    // Go to Laporan -> Penjualan Kotor must be removed, and Omzet Bersih breakdown must show no phantom Mie sales
     await page.getByRole("button", { name: "Laporan", exact: true }).click();
     await page.getByRole("button", { name: "Bulan", exact: true }).click();
-    const salesRow = page.locator(".laporan-row-btn", { hasText: "Penjualan Kotor" });
-    await expect(salesRow).toContainText(/Rp\s*0/);
+    await expect(page.locator(".laporan-row-btn", { hasText: "Penjualan Kotor" })).toHaveCount(0);
 
-    await salesRow.click();
+    const omzetRow = page.locator(".laporan-row-btn", { hasText: "Omzet Bersih" });
+    await expect(omzetRow).toContainText(/Rp\s*0/);
+    await omzetRow.click();
     await expect(page.getByText("Lihat rincian barang (1 item)")).toBeVisible();
     await page.getByRole("button", { name: /Lihat rincian barang/ }).click();
     await expect(page.getByText("Mie Sukses Rendang & Ayam Kecap")).toBeVisible();

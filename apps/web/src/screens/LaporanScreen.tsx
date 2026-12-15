@@ -212,7 +212,7 @@ export function LaporanScreen({
                   rows: [
                     { label: 'Potensi jual total stok', value: 'Stok berjalan pada periode × harga jual satuan' },
                     { label: 'Omzet bersih & Saldo Akhir Toko', value: 'Potensi jual total stok + Pemasukan − Biaya − Diskon manual − Rusak − Sisa' },
-                    { label: 'Diskon manual', value: 'Digabung ke biaya operasional / pengeluaran' },
+                    { label: 'Diskon manual', value: 'Ditampilkan terpisah dan mengurangi Omzet Bersih serta Saldo Akhir Toko' },
                     { label: 'Uang Kas di Tangan', value: 'Setoran mitra − pengambilan pribadi (prive)' },
                     { label: 'Tutup & Selisih Periode', value: 'Selesai per siklus/periode, tidak terbawa ke periode berikutnya' },
                   ],
@@ -265,7 +265,7 @@ export function LaporanScreen({
                     : []),
                   { label: 'Biaya operasional', value: `-Rp ${fmtIdr(ringkasanData.expensesOperational)}`, isNegative: ringkasanData.expensesOperational > 0 },
                   ...(ringkasanData.discountTotal.max > 0
-                    ? [{ label: 'Diskon manual (masuk biaya)', value: `-Rp ${fmtIdr(ringkasanData.discountTotal.max)}`, isNegative: true }]
+                    ? [{ label: 'Diskon manual', value: `-Rp ${fmtIdr(ringkasanData.discountTotal.max)}`, isNegative: true }]
                     : []),
                   ...(ringkasanData.damageLossRetailTotal > 0
                     ? [{ label: 'Barang rusak', value: `-Rp ${fmtIdr(ringkasanData.damageLossRetailTotal)}`, isNegative: true }]
@@ -296,7 +296,7 @@ export function LaporanScreen({
                 </span>
                 <span aria-hidden="true">·</span>
                 <span>
-                  Biaya: <strong><MoneyDisplay amount={-ringkasanData.expensesTotal} size="sm" privacyHidden={privacyHidden} /></strong>
+                  Biaya: <strong><MoneyDisplay amount={-ringkasanData.expensesOperational} size="sm" privacyHidden={privacyHidden} /></strong>
                 </span>
               </div>
             </div>
@@ -382,80 +382,13 @@ export function LaporanScreen({
               </div>
             </button>
 
-            {/* Penjualan (range-scoped) */}
-            <button
-              type="button"
-              className="laporan-row-btn"
-              onClick={() => {
-                const breakdown = catalogList
-                  .filter(
-                    (item) =>
-                      item.active !== false ||
-                      hasRecordedStock(item.id) ||
-                      Boolean(ringkasanData.soldUnitsByProduct[item.id]?.soldUnits) ||
-                      Boolean(ringkasanData.soldUnitsByProduct[item.id]?.checkCount)
-                  )
-                  .map((item) => {
-                    const prodRange = ringkasanData.soldUnitsByProduct[item.id];
-                    const sold = prodRange?.soldUnits || 0;
-                    const checkCount = prodRange?.checkCount || 0;
-                    const prodGross = prodRange?.grossSales || 0;
-                    const hasStock = hasRecordedStock(item.id);
-
-                  let calculation = 'Belum dicek';
-                  let total = 'Belum dicek';
-
-                  if (!hasStock && checkCount === 0) {
-                    calculation = 'Belum dicek';
-                    total = 'Belum dicek';
-                  } else if (sold === 0 && checkCount === 0) {
-                    calculation = 'Tidak ada penjualan pada periode ini';
-                    total = 'Rp 0';
-                  } else if (checkCount === 1 && sold === 0) {
-                    calculation = '1× cek fisik, 0 pcs terjual';
-                    total = 'Rp 0';
-                  } else {
-                    calculation = `terjual ${sold} pcs × Rp ${fmtIdr(item.sellingPricePerUnit)}`;
-                    total = `Rp ${fmtIdr(prodGross)}`;
-                  }
-
-                  return {
-                    name: item.name,
-                    calculation,
-                    total,
-                  };
-                });
-
-                setDetailModal({
-                  title: 'Penjualan',
-                  formula: 'Σ (terjual pada periode × harga jual)',
-                  rows: [
-                    { label: 'Total unit terjual', value: `${ringkasanData.soldUnits} pcs` },
-                    { label: 'Penjualan terhitung', value: `Rp ${fmtIdr(ringkasanData.grossSales.min)}`, isHighlight: true },
-                  ],
-                  note: 'Dihitung murni dari selisih cek sisa fisik barang pada rentang waktu yang dipilih.',
-                  showItemsLink: breakdown.length > 0,
-                  itemsBreakdown: breakdown,
-                });
-              }}
-            >
-              <span className="laporan-row-name">Penjualan Kotor</span>
-              <div className="laporan-row-value-group">
-                <span className="laporan-row-num">
-                  {!privacyHidden && ringkasanData.grossSales.min !== ringkasanData.grossSales.max ? '≈ ' : ''}
-                  <MoneyDisplay amount={ringkasanData.grossSales.min} size="sm" privacyHidden={privacyHidden} />
-                </span>
-                <ChevronRight size={14} className="laporan-row-chevron" aria-hidden="true" />
-              </div>
-            </button>
-
-            {/* Diskon Manual (Digabung ke Pengeluaran) */}
+            {/* Diskon Manual */}
             {ringkasanData.discountTotal.max > 0 && (
               <button
                 type="button"
                 className="laporan-row-btn"
                 onClick={() => setDetailModal({
-                  title: 'Diskon Manual (Masuk Pengeluaran)',
+                  title: 'Diskon Manual',
                   formula: 'Σ (catatan diskon di Biaya / Pengeluaran)',
                   rows: [
                     {
@@ -466,10 +399,10 @@ export function LaporanScreen({
                       isHighlight: true,
                     },
                   ],
-                  note: 'Diskon manual dicatat di menu Biaya / Pengeluaran (berlaku kapan saja, pilihan hari opsional) dan digabung ke biaya operasional tanpa pengurangan ganda.',
+                  note: 'Diskon manual dicatat di menu Biaya / Pengeluaran (berlaku kapan saja, pilihan hari opsional) dan ditampilkan terpisah dari biaya operasional.',
                 })}
               >
-                <span className="laporan-row-name">Diskon Manual (Masuk Biaya)</span>
+                <span className="laporan-row-name">Diskon Manual</span>
                 <div className="laporan-row-value-group">
                   <span className="laporan-row-num red">
                     <MoneyDisplay amount={-ringkasanData.discountTotal.max} size="sm" privacyHidden={privacyHidden} />
@@ -479,27 +412,25 @@ export function LaporanScreen({
               </button>
             )}
 
-            {/* Biaya Toko (Operasional + Diskon Manual) */}
+            {/* Biaya Operasional Murni */}
             <button
               type="button"
               className="laporan-row-btn"
               onClick={() => setDetailModal({
-                title: 'Biaya Operasional & Diskon Manual',
-                formula: 'Biaya operasional toko + Diskon manual',
+                title: 'Biaya Operasional',
+                formula: 'Biaya dari laci kasir + Biaya luar laci / pribadi',
                 rows: [
                   { label: 'Biaya dari laci kasir', value: `Rp ${fmtIdr(ringkasanData.expensesLaciTotal)}` },
-                  { label: 'Biaya lain / pribadi', value: `Rp ${fmtIdr(Math.max(0, ringkasanData.expensesOperational - ringkasanData.expensesLaciTotal))}` },
-                  ...(ringkasanData.manualDiscountTotal > 0
-                    ? [{ label: 'Diskon manual (digabung)', value: `Rp ${fmtIdr(ringkasanData.manualDiscountTotal)}` }]
-                    : []),
-                  { label: 'Total biaya & pengeluaran', value: `Rp ${fmtIdr(ringkasanData.expensesTotal)}`, isHighlight: true },
+                  { label: 'Biaya luar laci / pribadi', value: `Rp ${fmtIdr(Math.max(0, ringkasanData.expensesOperational - ringkasanData.expensesLaciTotal))}` },
+                  { label: 'Total biaya operasional', value: `Rp ${fmtIdr(ringkasanData.expensesOperational)}`, isHighlight: true },
                 ],
+                note: 'Menampilkan biaya operasional toko saja. Diskon manual ditampilkan pada baris tersendiri.',
               })}
             >
-              <span className="laporan-row-name">Biaya Operasional (+ Diskon)</span>
+              <span className="laporan-row-name">Biaya Operasional</span>
               <div className="laporan-row-value-group">
-                <span className={`laporan-row-num ${ringkasanData.expensesTotal > 0 ? 'red' : 'muted'}`}>
-                  <MoneyDisplay amount={ringkasanData.expensesTotal > 0 ? -ringkasanData.expensesTotal : 0} size="sm" privacyHidden={privacyHidden} />
+                <span className={`laporan-row-num ${ringkasanData.expensesOperational > 0 ? 'red' : 'muted'}`}>
+                  <MoneyDisplay amount={ringkasanData.expensesOperational > 0 ? -ringkasanData.expensesOperational : 0} size="sm" privacyHidden={privacyHidden} />
                 </span>
                 <ChevronRight size={14} className="laporan-row-chevron" aria-hidden="true" />
               </div>
@@ -582,19 +513,62 @@ export function LaporanScreen({
             <button
               type="button"
               className="laporan-row-btn highlight-row"
-              onClick={() => setDetailModal({
-                title: 'Omzet Bersih / Setoran Seharusnya',
-                formula: 'Potensi jual total stok + Pemasukan − Biaya operasional − Diskon manual − Barang rusak − Sisa barang',
-                rows: [
-                  { label: 'Potensi jual total stok', value: `+Rp ${fmtIdr(ringkasanData.totalStockRetailPotential)}` },
-                  { label: 'Pemasukan tambahan', value: `+Rp ${fmtIdr(ringkasanData.otherIncomeTotal)}` },
-                  { label: 'Biaya operasional', value: `-Rp ${fmtIdr(ringkasanData.expensesOperational)}`, isNegative: ringkasanData.expensesOperational > 0 },
-                  { label: 'Diskon manual', value: `-Rp ${fmtIdr(ringkasanData.discountTotal.max)}`, isNegative: ringkasanData.discountTotal.max > 0 },
-                  { label: 'Barang rusak', value: `-Rp ${fmtIdr(ringkasanData.damageLossRetailTotal)}`, isNegative: ringkasanData.damageLossRetailTotal > 0 },
-                  { label: 'Sisa barang', value: `-Rp ${fmtIdr(ringkasanData.sisaBarangRetail)}`, isNegative: ringkasanData.sisaBarangRetail > 0 },
-                  { label: 'Omzet Bersih', value: `Rp ${fmtIdr(ringkasanData.omzetBersih.min)}`, isHighlight: true, isNegative: ringkasanData.omzetBersih.min < 0 },
-                ],
-              })}
+              onClick={() => {
+                const breakdown = catalogList
+                  .filter(
+                    (item) =>
+                      item.active !== false ||
+                      hasRecordedStock(item.id) ||
+                      Boolean(ringkasanData.soldUnitsByProduct[item.id]?.soldUnits) ||
+                      Boolean(ringkasanData.soldUnitsByProduct[item.id]?.checkCount)
+                  )
+                  .map((item) => {
+                    const prodRange = ringkasanData.soldUnitsByProduct[item.id];
+                    const sold = prodRange?.soldUnits || 0;
+                    const checkCount = prodRange?.checkCount || 0;
+                    const prodGross = prodRange?.grossSales || 0;
+                    const hasStock = hasRecordedStock(item.id);
+
+                    let calculation = 'Belum dicek';
+                    let total = 'Belum dicek';
+
+                    if (!hasStock && checkCount === 0) {
+                      calculation = 'Belum dicek';
+                      total = 'Belum dicek';
+                    } else if (sold === 0 && checkCount === 0) {
+                      calculation = 'Tidak ada penjualan pada periode ini';
+                      total = 'Rp 0';
+                    } else if (checkCount === 1 && sold === 0) {
+                      calculation = '1× cek fisik, 0 pcs terjual';
+                      total = 'Rp 0';
+                    } else {
+                      calculation = `terjual ${sold} pcs × Rp ${fmtIdr(item.sellingPricePerUnit)}`;
+                      total = `Rp ${fmtIdr(prodGross)}`;
+                    }
+
+                    return {
+                      name: item.name,
+                      calculation,
+                      total,
+                    };
+                  });
+
+                setDetailModal({
+                  title: 'Omzet Bersih / Setoran Seharusnya',
+                  formula: 'Potensi jual total stok + Pemasukan − Biaya operasional − Diskon manual − Barang rusak − Sisa barang',
+                  rows: [
+                    { label: 'Potensi jual total stok', value: `+Rp ${fmtIdr(ringkasanData.totalStockRetailPotential)}` },
+                    { label: 'Pemasukan tambahan', value: `+Rp ${fmtIdr(ringkasanData.otherIncomeTotal)}` },
+                    { label: 'Biaya operasional', value: `-Rp ${fmtIdr(ringkasanData.expensesOperational)}`, isNegative: ringkasanData.expensesOperational > 0 },
+                    { label: 'Diskon manual', value: `-Rp ${fmtIdr(ringkasanData.discountTotal.max)}`, isNegative: ringkasanData.discountTotal.max > 0 },
+                    { label: 'Barang rusak', value: `-Rp ${fmtIdr(ringkasanData.damageLossRetailTotal)}`, isNegative: ringkasanData.damageLossRetailTotal > 0 },
+                    { label: 'Sisa barang', value: `-Rp ${fmtIdr(ringkasanData.sisaBarangRetail)}`, isNegative: ringkasanData.sisaBarangRetail > 0 },
+                    { label: 'Omzet Bersih', value: `Rp ${fmtIdr(ringkasanData.omzetBersih.min)}`, isHighlight: true, isNegative: ringkasanData.omzetBersih.min < 0 },
+                  ],
+                  showItemsLink: breakdown.length > 0,
+                  itemsBreakdown: breakdown,
+                });
+              }}
             >
               <span className="laporan-row-name bold">Omzet Bersih</span>
               <div className="laporan-row-value-group">

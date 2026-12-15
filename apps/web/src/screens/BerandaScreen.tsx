@@ -221,7 +221,7 @@ export function BerandaScreen({
               : []),
             { label: 'Biaya operasional', value: `-Rp ${fmt(ringkasanData.expensesOperational)}`, isNegative: ringkasanData.expensesOperational > 0 },
             ...(ringkasanData.discountTotal.max > 0
-              ? [{ label: 'Diskon manual (masuk biaya)', value: `-Rp ${fmt(ringkasanData.discountTotal.max)}`, isNegative: true }]
+              ? [{ label: 'Diskon manual', value: `-Rp ${fmt(ringkasanData.discountTotal.max)}`, isNegative: true }]
               : []),
             ...(ringkasanData.damageLossRetailTotal > 0
               ? [{ label: 'Barang rusak', value: `-Rp ${fmt(ringkasanData.damageLossRetailTotal)}`, isNegative: true }]
@@ -481,28 +481,23 @@ export function BerandaScreen({
           className="pastel-bento-card tone-2"
           onClick={() => setDetailModal({
             title: 'Biaya Operasional',
-            formula: 'Biaya operasional toko + Diskon manual',
+            formula: 'Biaya dari uang laci + Biaya luar laci / pribadi',
             rows: [
               { label: 'Biaya dari uang laci', value: `Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.expensesLaciTotal)}` },
               { label: 'Biaya luar laci / pribadi', value: `Rp ${new Intl.NumberFormat('id-ID').format(Math.max(0, ringkasanData.expensesOperational - ringkasanData.expensesLaciTotal))}` },
-              ...(ringkasanData.manualDiscountTotal > 0
-                ? [{ label: 'Diskon manual (masuk pengeluaran)', value: `Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.manualDiscountTotal)}` }]
-                : []),
-              { label: 'Total biaya & pengeluaran', value: `Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.expensesTotal)}`, isHighlight: true },
+              { label: 'Total biaya operasional', value: `Rp ${new Intl.NumberFormat('id-ID').format(ringkasanData.expensesOperational)}`, isHighlight: true },
             ],
-            note: 'Diskon manual digabungkan ke biaya operasional / pengeluaran. Modal pembelian barang dipisahkan di menu Laporan.',
+            note: 'Hanya menampilkan biaya operasional toko. Diskon manual dicatat dan ditampilkan terpisah.',
           })}
         >
           <span className="pastel-bento-icon-pill is-rose">
-            <KPIStateIcon kind="expense" active={ringkasanData.expensesTotal > 0} />
+            <KPIStateIcon kind="expense" active={ringkasanData.expensesOperational > 0} />
           </span>
           <span className="pastel-bento-label">Biaya Operasional</span>
           <div className="pastel-bento-value">
-            <MoneyDisplay amount={ringkasanData.expensesTotal} size="lg" privacyHidden={privacyHidden} />
+            <MoneyDisplay amount={ringkasanData.expensesOperational} size="lg" privacyHidden={privacyHidden} />
           </div>
-          <span className="pastel-bento-sub">
-            {ringkasanData.manualDiscountTotal > 0 ? 'Termasuk diskon manual' : 'Operasional toko'}
-          </span>
+          <span className="pastel-bento-sub">Operasional toko</span>
         </button>
 
         <button

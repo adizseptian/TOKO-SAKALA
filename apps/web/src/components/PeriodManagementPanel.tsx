@@ -869,7 +869,7 @@ export function PeriodManagementPanel({
                 <div><span style={labelStyle}>Potensi jual total stok</span><strong>{money(summary.totalStockRetailPotential)}</strong></div>
                 <div><span style={labelStyle}>Pemasukan lain</span><strong>{money(summary.otherIncomeTotal)}</strong></div>
                 <div><span style={labelStyle}>Biaya operasional</span><strong style={{ color: summary.expensesOperational > 0 ? "var(--red)" : "var(--ink)" }}>{summary.expensesOperational > 0 ? money(-summary.expensesOperational) : money(0)}</strong></div>
-                <div><span style={labelStyle}>Diskon manual (masuk biaya)</span><strong style={{ color: summary.discountTotal.max > 0 ? "var(--red)" : "var(--ink)" }}>{summary.discountTotal.max > 0 ? money(-summary.discountTotal.max) : money(0)}</strong></div>
+                <div><span style={labelStyle}>Diskon manual</span><strong style={{ color: summary.discountTotal.max > 0 ? "var(--red)" : "var(--ink)" }}>{summary.discountTotal.max > 0 ? money(-summary.discountTotal.max) : money(0)}</strong></div>
                 <div><span style={labelStyle}>Barang rusak</span><strong style={{ color: summary.damageLossRetailTotal > 0 ? "var(--red)" : "var(--ink)" }}>{summary.damageLossRetailTotal > 0 ? money(-summary.damageLossRetailTotal) : money(0)}</strong></div>
                 <div><span style={labelStyle}>Sisa barang</span><strong style={{ color: summary.sisaBarangRetail > 0 ? "var(--red)" : "var(--ink)" }}>{summary.sisaBarangRetail > 0 ? money(-summary.sisaBarangRetail) : money(0)}</strong></div>
                 <div><span style={labelStyle}>Omzet bersih &amp; Saldo akhir toko</span><strong>{money(summary.saldoAkhirToko)}</strong></div>

@@ -668,7 +668,7 @@ export function AppModals(props: AppModalsProps) {
             </strong>
           </div>
           <div className="summary-box-row">
-            <span>4. Diskon manual (masuk biaya):</span>
+            <span>4. Diskon manual:</span>
             <strong className="tabular-nums" style={{ color: 'var(--red)' }}>
               -Rp {new Intl.NumberFormat('id-ID').format(storeSummary.discountTotal.max)}
             </strong>

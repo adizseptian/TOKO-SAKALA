@@ -74,7 +74,7 @@ export function DepositReceiptSheet({
         : '',
       receipt.otherIncomeTotal ? `Pemasukan Lain: +Rp ${fmt(receipt.otherIncomeTotal)}` : '',
       receipt.expensesLaci ? `Biaya Laci: -Rp ${fmt(receipt.expensesLaci)}` : '',
-      receipt.discountManual ? `Diskon Manual (Masuk Biaya): -Rp ${fmt(receipt.discountManual)}` : '',
+      receipt.discountManual ? `Diskon Manual: -Rp ${fmt(receipt.discountManual)}` : '',
       receipt.sisaBarangRetail ? `Sisa Barang: -Rp ${fmt(receipt.sisaBarangRetail)}` : '',
       receipt.omzetBersih !== undefined ? `Omzet Bersih / Seharusnya: ${receipt.omzetBersih < 0 ? '-' : ''}Rp ${fmt(receipt.omzetBersih)}` : '',
       `Uang Siap Setoran: Rp ${fmt(receipt.expectedAmount)}`,
@@ -160,7 +160,7 @@ export function DepositReceiptSheet({
           )}
           {receipt.discountManual !== undefined && receipt.discountManual > 0 && (
             <div className="deposit-receipt-row">
-              <span>Diskon manual (masuk biaya)</span>
+              <span>Diskon manual</span>
               <MoneyDisplay amount={-receipt.discountManual} size="sm" />
             </div>
           )}
