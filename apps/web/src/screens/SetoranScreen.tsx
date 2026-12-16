@@ -1,4 +1,4 @@
-import { lazy, Suspense, type Dispatch, type PointerEvent as ReactPointerEvent, type ReactNode, type Ref, type SetStateAction, type TouchEvent as ReactTouchEvent } from 'react';
+import { lazy, Suspense, useRef, useState, type Dispatch, type PointerEvent as ReactPointerEvent, type ReactNode, type Ref, type SetStateAction, type TouchEvent as ReactTouchEvent } from 'react';
 import {
   Calendar,
   CheckCircle2,
@@ -122,7 +122,7 @@ export interface SetoranScreenProps {
     label: string,
     occurredAt: string
   ) => void;
-  handleSaveDeposit: () => void;
+  handleSaveDeposit: () => void | Promise<void>;
   setActiveReceiptData: (data: DepositReceiptData | null) => void;
   setShowReceiptSheet: (open: boolean) => void;
   onOpenReviewChecklist?: () => void;
@@ -169,6 +169,22 @@ export function SetoranScreen({
   tutupKoreksiButtonRef,
   showToast,
 }: SetoranScreenProps) {
+  const depositLockRef = useRef(false);
+  const [submittingDeposit, setSubmittingDeposit] = useState(false);
+
+  const onSaveDepositSafe = async () => {
+    if (depositLockRef.current || !serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing || receivedAmountInput === null) {
+      return;
+    }
+    depositLockRef.current = true;
+    setSubmittingDeposit(true);
+    try {
+      await handleSaveDeposit();
+    } finally {
+      depositLockRef.current = false;
+      setSubmittingDeposit(false);
+    }
+  };
   const setoranNominalHoldGestures = useNativeGestures({
     onHold: () => {
       const targetNominal = receivedAmountInput ?? expectedAmount;
@@ -228,8 +244,9 @@ export function SetoranScreen({
   const cycleByDepositId = new Map(
     depositCycles.filter((c) => Boolean(c.depositId)).map((c) => [c.depositId as string, c])
   );
+  const depositBusy = syncStatus.isSyncing || submittingDeposit;
   const canConfirmDeposit =
-    serverDataLoaded && syncStatus.isOnline && !syncStatus.isSyncing && isCashCounted;
+    serverDataLoaded && syncStatus.isOnline && !depositBusy && isCashCounted;
   const awaitingInitialSalesCheck =
     needsSalesCheckBeforeDeposit && expectedAmount === 0 && actualReceived === 0;
   const closedDepositNotice = getLatestClosedPeriodDepositNotice(docPayload);
@@ -763,9 +780,9 @@ export function SetoranScreen({
                 : 'Geser untuk Simpan Setoran'
             }
             busyLabel="Menyimpan Setoran..."
-            isBusy={syncStatus.isSyncing}
+            isBusy={depositBusy}
             disabled={!canConfirmDeposit}
-            onConfirm={handleSaveDeposit}
+            onConfirm={onSaveDepositSafe}
           />
         </Suspense>
 
@@ -773,11 +790,12 @@ export function SetoranScreen({
           <button
             type="button"
             className="btn-subtle-save"
+            aria-busy={depositBusy}
             disabled={!canConfirmDeposit}
-            onClick={handleSaveDeposit}
+            onClick={onSaveDepositSafe}
           >
-            <InteractiveSaveIcon size={15} active={syncStatus.isSyncing} />
-            <span>Simpan Setoran Langsung</span>
+            <InteractiveSaveIcon size={15} active={depositBusy} />
+            <span>{depositBusy ? 'Menyimpan...' : 'Simpan Setoran Langsung'}</span>
           </button>
         )}
       </div>
@@ -794,7 +812,7 @@ export function SetoranScreen({
                 setRiwayatFilter('setoran');
                 navigateToScreen('riwayat');
               }}
-              style={{ fontSize: '12px', fontWeight: 800, color: 'var(--blue)', minHeight: '44px', padding: '0 4px' }}
+              style={{ fontSize: '12px', fontWeight: 600, color: 'var(--blue)', minHeight: '44px', padding: '0 4px' }}
             >
               Lihat Semua →
             </button>
@@ -843,9 +861,9 @@ export function SetoranScreen({
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
-                    gap: '10px',
-                    padding: '10px 12px',
-                    borderRadius: '14px',
+                    gap: '12px',
+                    padding: '12px 14px',
+                    borderRadius: '16px',
                     background: 'var(--paper)',
                     border: '1px solid var(--border-hairline)',
                   }}

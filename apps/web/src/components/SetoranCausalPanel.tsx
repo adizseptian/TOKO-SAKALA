@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   ArrowUpRight,
@@ -88,11 +88,16 @@ export function SetoranCausalPanel({
   const [expSource, setExpSource] = useState<'LACI' | 'PRIBADI'>('LACI');
   const [expCategory, setExpCategory] = useState<'OPERASIONAL' | 'DISKON'>('OPERASIONAL');
   const [expDiscountDay, setExpDiscountDay] = useState<CausalWeekday | null>(null);
+  const [submittingExpense, setSubmittingExpense] = useState(false);
 
   // Inline Pemasukan / Jasa Draft
   const [incName, setIncName] = useState('');
   const [incNominalStr, setIncNominalStr] = useState('');
   const [incQty, setIncQty] = useState(1);
+  const [submittingIncome, setSubmittingIncome] = useState(false);
+
+  const expenseLockRef = useRef(false);
+  const incomeLockRef = useRef(false);
 
   const cycleRetailPotential = activeCycle?.totalCycleRetailPotential ?? storeSummary.totalStockRetailPotential;
   const cycleExpenses = activeCycle?.expensesList ?? [];
@@ -155,39 +160,55 @@ export function SetoranCausalPanel({
   }, [activeDrawer, incNominalStr, incQty, incName, docPayload, catalog]);
 
   const handleSubmitExpense = async () => {
+    if (expenseLockRef.current || !canMutate || isSyncing) return;
     const trimmed = expDesc.trim();
     const amount = parseRupiahDigits(expAmountStr);
     if (!trimmed || amount <= 0) return;
-    const ok = await onQuickSaveExpense({
-      description: trimmed,
-      amount,
-      sourceMoney: expSource,
-      expenseCategory: expCategory,
-      discountDay: expCategory === 'DISKON' ? expDiscountDay : null,
-    });
-    if (ok) {
-      setExpDesc('');
-      setExpAmountStr('');
-      setExpCategory('OPERASIONAL');
-      setExpDiscountDay(null);
-      setActiveDrawer('NONE');
+    expenseLockRef.current = true;
+    setSubmittingExpense(true);
+    try {
+      const ok = await onQuickSaveExpense({
+        description: trimmed,
+        amount,
+        sourceMoney: expSource,
+        expenseCategory: expCategory,
+        discountDay: expCategory === 'DISKON' ? expDiscountDay : null,
+      });
+      if (ok) {
+        setExpDesc('');
+        setExpAmountStr('');
+        setExpCategory('OPERASIONAL');
+        setExpDiscountDay(null);
+        setActiveDrawer('NONE');
+      }
+    } finally {
+      expenseLockRef.current = false;
+      setSubmittingExpense(false);
     }
   };
 
   const handleSubmitIncome = async () => {
+    if (incomeLockRef.current || !canMutate || isSyncing) return;
     const trimmed = incName.trim();
     const nominal = parseRupiahDigits(incNominalStr);
     if (!trimmed || nominal <= 0) return;
-    const ok = await onQuickSaveIncome({
-      name: trimmed,
-      nominal,
-      quantity: Math.max(1, incQty),
-    });
-    if (ok) {
-      setIncName('');
-      setIncNominalStr('');
-      setIncQty(1);
-      setActiveDrawer('NONE');
+    incomeLockRef.current = true;
+    setSubmittingIncome(true);
+    try {
+      const ok = await onQuickSaveIncome({
+        name: trimmed,
+        nominal,
+        quantity: Math.max(1, incQty),
+      });
+      if (ok) {
+        setIncName('');
+        setIncNominalStr('');
+        setIncQty(1);
+        setActiveDrawer('NONE');
+      }
+    } finally {
+      incomeLockRef.current = false;
+      setSubmittingIncome(false);
     }
   };
 
@@ -395,7 +416,7 @@ export function SetoranCausalPanel({
 
             <div className="quick-chips-row" style={{ marginBottom: '8px' }}>
               {(expCategory === 'DISKON'
-                ? ['Diskon', 'Diskon Pelanggan', 'Promo Harian', 'Potongan Nota']
+                ? ['Diskon', 'Diskon Gas / Token', 'Diskon Pelanggan', 'Promo Harian', 'Potongan Nota']
                 : ['Kantong kresek', 'Listrik / Token', 'Gas Elpiji', 'Diskon']
               ).map((preset) => (
                 <button
@@ -438,7 +459,7 @@ export function SetoranCausalPanel({
                     </button>
                   ))}
                 </div>
-                <span style={{ fontSize: '11.5px', color: 'var(--muted)' }}>
+                <span style={{ fontSize: '12px', color: 'var(--muted)', display: 'block' }}>
                   Pilih hari penanda (opsional · diskon berlaku kapan saja).
                 </span>
               </div>
@@ -520,12 +541,13 @@ export function SetoranCausalPanel({
             <button
               type="button"
               className="btn btn-primary"
-              disabled={!canMutate || isSyncing || !expDesc.trim() || parseRupiahDigits(expAmountStr) <= 0}
+              aria-busy={isSyncing || submittingExpense}
+              disabled={!canMutate || isSyncing || submittingExpense || !expDesc.trim() || parseRupiahDigits(expAmountStr) <= 0}
               onClick={handleSubmitExpense}
-              style={{ width: '100%', minHeight: '48px', fontSize: '14px', fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
+              style={{ width: '100%', minHeight: '48px', fontSize: '14px', fontWeight: 600, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
             >
-              <InteractiveSaveIcon size={17} active={isSyncing} />
-              <span>{isSyncing ? 'Menyimpan...' : 'Simpan Biaya ke Setoran'}</span>
+              <InteractiveSaveIcon size={17} active={isSyncing || submittingExpense} />
+              <span>{isSyncing || submittingExpense ? 'Menyimpan...' : 'Simpan Biaya ke Setoran'}</span>
             </button>
           </motion.div>
         )}
@@ -633,12 +655,13 @@ export function SetoranCausalPanel({
             <button
               type="button"
               className="btn btn-primary"
-              disabled={!canMutate || isSyncing || !incName.trim() || parseRupiahDigits(incNominalStr) <= 0}
+              aria-busy={isSyncing || submittingIncome}
+              disabled={!canMutate || isSyncing || submittingIncome || !incName.trim() || parseRupiahDigits(incNominalStr) <= 0}
               onClick={handleSubmitIncome}
-              style={{ width: '100%', minHeight: '48px', fontSize: '14px', fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
+              style={{ width: '100%', minHeight: '48px', fontSize: '14px', fontWeight: 600, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
             >
-              <InteractiveSaveIcon size={17} active={isSyncing} />
-              <span>{isSyncing ? 'Menyimpan...' : 'Simpan Pemasukan ke Setoran'}</span>
+              <InteractiveSaveIcon size={17} active={isSyncing || submittingIncome} />
+              <span>{isSyncing || submittingIncome ? 'Menyimpan...' : 'Simpan Pemasukan ke Setoran'}</span>
             </button>
           </motion.div>
         )}

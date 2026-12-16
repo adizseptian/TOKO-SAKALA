@@ -666,6 +666,7 @@ a {
 .main-content {
   width: 100%;
   max-width: 480px;
+  min-width: 0;
   margin: 0 auto;
   padding: 0 16px calc(96px + env(safe-area-inset-bottom, 0px));
   flex: 1;
@@ -721,7 +722,6 @@ a {
   letter-spacing: -0.02em;
   line-height: 1.2;
   color: var(--ink);
-  text-transform: uppercase;
 }
 
 .mobile-brand-sub {
@@ -833,8 +833,8 @@ a {
 
 .intro-greeting h1 {
   font-size: clamp(24px, 6vw, 28px);
-  font-weight: 950;
-  letter-spacing: -0.04em;
+  font-weight: 800;
+  letter-spacing: -0.03em;
   line-height: 1.15;
 }
 
@@ -1262,8 +1262,8 @@ a {
 .form-card {
   background: var(--paper);
   border: 1px solid var(--border-hairline);
-  border-radius: var(--radius);
-  padding: 16px;
+  border-radius: 20px;
+  padding: 18px;
   box-shadow: var(--shadow);
   margin-top: 14px;
 }
@@ -1286,6 +1286,7 @@ a {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-width: 0;
 }
 
 .field-label {
@@ -1323,9 +1324,9 @@ a {
 
 .summary-box-title {
   font-size: 12px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--muted);
   margin-bottom: 10px;
 }
 
@@ -1428,8 +1429,8 @@ a {
 .stock-check-list {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin-bottom: 12px;
+  gap: 14px;
+  margin-bottom: 14px;
 }
 
 .stock-check-list:last-child {
@@ -1440,13 +1441,14 @@ a {
 .stock-check-card {
   background: var(--paper);
   border: 1px solid var(--border-hairline);
-  border-radius: 16px;
+  border-radius: 18px;
   padding: 16px;
   box-shadow: var(--shadow);
   position: relative;
   transition: transform 160ms var(--ease-out), border-color 160ms ease;
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 
 /* TIER 1: Header Row (Product Identity) */
@@ -2704,8 +2706,8 @@ a {
 .laporan-hero-deck {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 12px;
-  margin-bottom: 16px;
+  gap: 14px;
+  margin-bottom: 18px;
 }
 
 @media (min-width: 640px) {
@@ -2718,11 +2720,12 @@ a {
   background: var(--paper);
   border: 1px solid var(--rim-light);
   border-radius: 24px;
-  padding: 18px;
+  padding: 20px;
   box-shadow: var(--bento-shadow);
   position: relative;
   overflow: hidden;
   box-sizing: border-box;
+  min-width: 0;
 }
 
 .laporan-hero-top {
@@ -2804,11 +2807,12 @@ a {
   border-radius: 24px;
   box-shadow: var(--bento-shadow);
   overflow: hidden;
-  margin-bottom: 14px;
+  margin-bottom: 16px;
+  min-width: 0;
 }
 
 .laporan-group-head {
-  padding: 13px 18px;
+  padding: 14px 18px;
   background: var(--surface-subtle);
   border-bottom: 1px solid var(--border-hairline);
   display: flex;
@@ -2819,7 +2823,7 @@ a {
 
 .laporan-group-title {
   font-size: 14px;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.015em;
   color: var(--ink);
   margin: 0;
@@ -2838,14 +2842,14 @@ a {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 13px 18px;
+  padding: 14px 18px;
   background: transparent;
   border: none;
   border-bottom: 1px solid var(--border-hairline);
   cursor: pointer;
   text-align: left;
   transition: background-color 160ms ease;
-  min-height: 46px;
+  min-height: 48px;
   box-sizing: border-box;
 }
 
@@ -3058,11 +3062,10 @@ a {
 
 .settings-section-label {
   font-size: 12px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   color: var(--muted);
-  margin: 4px 0 6px 4px;
+  margin: 6px 0 8px 4px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -4809,7 +4812,8 @@ a {
 .onboarding-card-title {
   margin: 0 0 4px;
   font-size: 16px;
-  font-weight: 900;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   line-height: 1.25;
   color: var(--ink);
 }
@@ -4839,7 +4843,7 @@ a {
 
 .onboarding-steps strong {
   font-size: 12.5px;
-  font-weight: 850;
+  font-weight: 700;
   color: var(--ink);
 }
 
@@ -6732,9 +6736,8 @@ a,
 
 .filter-sheet-label {
   font-size: 12px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   color: var(--muted);
   margin-bottom: 8px;
 }
@@ -7419,7 +7422,8 @@ button,
 .setoran-target-row.chromatic-pocket-card .slip-target-amount {
   color: #ffffff;
   font-size: 21px;
-  font-weight: 950;
+  font-weight: 800;
+  letter-spacing: -0.025em;
   text-shadow: 0 1px 2px rgba(15, 23, 42, 0.25);
 }
 
@@ -7563,15 +7567,15 @@ button,
 /* CONSOLIDATED SETORAN ↔ BIAYA CAUSAL PANEL                */
 /* ======================================================== */
 .setoran-causal-panel {
-  margin: 0 0 12px;
-  padding: 14px;
-  border-radius: 16px;
+  margin: 0 0 14px;
+  padding: 16px;
+  border-radius: 20px;
   background: var(--paper);
   border: 1px solid var(--border-hairline);
   box-shadow: var(--shadow);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   min-width: 0;
 }
 
@@ -7795,10 +7799,10 @@ button,
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
   flex-wrap: wrap;
-  padding: 9px 11px;
-  border-radius: 12px;
+  padding: 11px 13px;
+  border-radius: 14px;
   background: var(--surface-subtle);
   border: 1px solid var(--border-hairline);
   min-width: 0;
@@ -7807,14 +7811,14 @@ button,
 .recorded-entry-meta {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
   min-width: 0;
   flex: 1 1 160px;
 }
 
 .recorded-entry-meta strong {
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ink);
   word-break: break-word;
 }
@@ -7854,8 +7858,8 @@ button,
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  padding: 12px 14px;
-  border-radius: 16px;
+  padding: 14px 16px;
+  border-radius: 20px;
   background: var(--paper);
   border: 1px solid var(--border-hairline);
   box-shadow: var(--shadow);
@@ -7879,9 +7883,7 @@ button,
 
 .biaya-causal-kicker {
   font-size: 12px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
+  font-weight: 600;
   color: var(--muted);
 }
 
@@ -18389,9 +18391,142 @@ html {
 @media (prefers-reduced-motion: reduce) {
   .ux-progress-fill,
   .receipt-filter-chip,
-  .receipt-jump-btn {
+  .receipt-jump-btn,
+  .home-priority-cta,
+  .home-hero-cta,
+  .home-quick-pill-featured,
+  .home-quick-pill-surface,
+  .home-quick-pill-icon,
+  .pastel-bento-card,
+  .btn,
+  .iconbtn,
+  .back-button,
+  .add-circle-btn,
+  .sakala-trash-lid,
+  .swipe-action-btn,
+  .stock-inline-price-btn,
+  .stock-status-pill,
+  .btn-subtle-save,
+  .quick-nominal-chip,
+  .period-target-btn,
+  .modal-sheet-card,
+  .detail-modal-sheet,
+  .modal-backdrop .form-card,
+  .modal-backdrop .executive-modal-box {
     transition: none !important;
+    animation: none !important;
+    transform: none !important;
   }
 }
+
+/* ============================================================================
+   NETWORK RECOVERY STRIP & EDITORIAL RIWAYAT METADATA & 320PX SAFETY
+   ============================================================================ */
+.network-recovery-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 11px 14px;
+  margin: 10px 0 12px;
+  border-radius: 16px;
+  background: var(--paper);
+  border: 1px solid var(--rim-light);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  min-width: 0;
+}
+
+.network-recovery-bar.is-error {
+  border-color: rgba(190, 18, 60, 0.28);
+  background: var(--red-pale);
+}
+
+.network-recovery-bar.is-slow {
+  border-color: rgba(180, 83, 9, 0.28);
+  background: var(--amber-pale);
+}
+
+.network-recovery-copy {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 180px;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.network-recovery-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid var(--rim-light);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.riwayat-meta-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  margin-bottom: 5px;
+  min-width: 0;
+}
+
+.riwayat-type-tag {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 8px;
+}
+
+.riwayat-meta-inline {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.riwayat-audit-tag {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 8px;
+}
+
+@media (max-width: 359px) {
+  .main-content {
+    padding-inline: 12px;
+  }
+
+  .laporan-top-panel,
+  .period-bento-card {
+    padding: 14px 12px;
+    border-radius: 20px;
+  }
+
+  .laporan-group-head,
+  .laporan-row-btn {
+    padding-inline: 14px;
+  }
+
+  .period-date-grid,
+  .period-metric-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 
 

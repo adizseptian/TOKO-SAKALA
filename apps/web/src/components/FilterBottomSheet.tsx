@@ -53,7 +53,7 @@ export function FilterBottomSheet({
       zIndex={zIndex}
       snapPoints={snapPoints}
     >
-      <div className="filter-sheet-sections" data-lenis-prevent>
+      <div className="filter-sheet-sections">
         {statusOptions && statusOptions.length > 0 && onSelectStatus && (
           <div className="filter-sheet-section">
             <div className="filter-sheet-label">{statusTitle}</div>

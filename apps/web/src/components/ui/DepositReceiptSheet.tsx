@@ -121,7 +121,7 @@ export function DepositReceiptSheet({
       description={`Setoran ke-${receipt.depositNumber} • ${formattedDate}`}
       snapPoints={[0.78, 1]}
     >
-      <div className="deposit-receipt-paper" data-lenis-prevent>
+      <div className="deposit-receipt-paper">
         <div className="deposit-receipt-head">
           <div>
             <div className="deposit-receipt-brand">

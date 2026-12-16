@@ -41,7 +41,6 @@ export function LeafTabs<T extends string>({
   return (
     <div
       className={`${isTime ? 'time-filter-bar leaf-tabs-time' : 'segmented-tabs-bar leaf-tabs-segmented'} ${className}`.trim()}
-      data-lenis-prevent-horizontal
       role="tablist"
       aria-label={ariaLabel}
     >

@@ -6,11 +6,11 @@ import './styles.css';
 import { useNativeGestures } from '@/hooks/useNativeGestures';
 import { appQueryClient, TOKO_LEDGER_QUERY_KEY } from '@/lib/queryClient';
 import {
-  ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Calendar,
+  ChevronLeft, ChevronRight, ChevronDown, ChevronUp,
   Package, Wallet, ArrowLeft, SlidersHorizontal, Plus,
   Check, ArrowRight,
   Database, ShieldCheck, History,
-  CheckCircle2, Undo2,
+  Undo2,
   FileDown, Pencil, Coins,
   Boxes,
   CheckSquare, Square,
@@ -776,6 +776,24 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
     };
   }, []);
 
+  const [loadingSlow, setLoadingSlow] = useState(false);
+  useEffect(() => {
+    if (serverDataLoaded) {
+      setLoadingSlow(false);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setLoadingSlow(true);
+    }, 2500);
+    return () => window.clearTimeout(timer);
+  }, [serverDataLoaded]);
+
+  const sampleLoadLockRef = useRef(false);
+  const cartSaveLockRef = useRef(false);
+  const productSaveLockRef = useRef(false);
+  const stockCheckLockRef = useRef(false);
+  const withdrawalLockRef = useRef(false);
+
   useEffect(() => {
     if (catalogList.length > 0 && !catalogList.some(product => product.id === selectedProduct.id)) {
       setSelectedProduct(catalogList[0]);
@@ -1311,11 +1329,17 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
   }, [docPayload]);
 
   const handleLoadSampleData = async () => {
-    const { seedSampleData } = await import('@/storage/sampleData');
-    const nextPayload = seedSampleData(docPayload);
-    const ok = await executeSaveTransaction(nextPayload, 'Data contoh');
-    if (ok) {
-      showToast('Data contoh 1 minggu (25 barang) berhasil dimuat!');
+    if (sampleLoadLockRef.current || isSavingRef.current) return;
+    sampleLoadLockRef.current = true;
+    try {
+      const { seedSampleData } = await import('@/storage/sampleData');
+      const nextPayload = seedSampleData(docPayload);
+      const ok = await executeSaveTransaction(nextPayload, 'Data contoh');
+      if (ok) {
+        showToast('Data contoh 1 minggu (25 barang) berhasil dimuat!');
+      }
+    } finally {
+      sampleLoadLockRef.current = false;
     }
   };
 
@@ -1940,6 +1964,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
   };
 
   const handleSaveAllCartPurchases = async () => {
+    if (cartSaveLockRef.current || isSavingRef.current) return;
     if (purchaseCart.length === 0) return;
     const hasZero = purchaseCart.some((c) => c.totalCost <= 0);
     if (hasZero) {
@@ -1954,58 +1979,63 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
       return;
     }
 
-    let totalPieces = 0;
-    const newPurchases: PurchaseRecord[] = [];
-    const newMovements: StockMovementRecord[] = [];
+    cartSaveLockRef.current = true;
+    try {
+      let totalPieces = 0;
+      const newPurchases: PurchaseRecord[] = [];
+      const newMovements: StockMovementRecord[] = [];
 
-    purchaseCart.forEach((c, idx) => {
-      const prod = catalogList.find((p) => p.id === c.productId);
-      const isKemasan = c.unit !== 'pcs';
-      const unitsPerPack = isKemasan ? (c.unitsPerPack ?? prod?.packSize ?? 1) : 1;
-      const packLabel = c.packTypeLabel ?? (prod ? extractPackUnitLabel(prod.unit) : 'kemasan');
-      const pieces = c.qty * unitsPerPack;
-      totalPieces += pieces;
+      purchaseCart.forEach((c, idx) => {
+        const prod = catalogList.find((p) => p.id === c.productId);
+        const isKemasan = c.unit !== 'pcs';
+        const unitsPerPack = isKemasan ? (c.unitsPerPack ?? prod?.packSize ?? 1) : 1;
+        const packLabel = c.packTypeLabel ?? (prod ? extractPackUnitLabel(prod.unit) : 'kemasan');
+        const pieces = c.qty * unitsPerPack;
+        totalPieces += pieces;
 
-      newPurchases.push({
-        id: `purch-${Date.now()}-${idx}-${Math.random().toString(36).substring(2, 6)}`,
-        occurredAt: nowIso,
-        productId: c.productId,
-        packs: c.qty,
-        unitsPerPack,
-        totalCost: c.totalCost,
-        sourceMoney: c.sourceMoney,
+        newPurchases.push({
+          id: `purch-${Date.now()}-${idx}-${Math.random().toString(36).substring(2, 6)}`,
+          occurredAt: nowIso,
+          productId: c.productId,
+          packs: c.qty,
+          unitsPerPack,
+          totalCost: c.totalCost,
+          sourceMoney: c.sourceMoney,
+        });
+
+        newMovements.push({
+          id: `mov-${Date.now()}-${idx}-${Math.random().toString(36).substring(2, 6)}`,
+          occurredAt: nowIso,
+          productId: c.productId,
+          type: 'IN_PURCHASE',
+          quantity: pieces,
+          unit: 'pcs',
+          notes: `Belanja ${c.qty} ${isKemasan ? `${packLabel} (@${unitsPerPack} pcs)` : 'pcs'}`,
+        });
       });
 
-      newMovements.push({
-        id: `mov-${Date.now()}-${idx}-${Math.random().toString(36).substring(2, 6)}`,
-        occurredAt: nowIso,
-        productId: c.productId,
-        type: 'IN_PURCHASE',
-        quantity: pieces,
-        unit: 'pcs',
-        notes: `Belanja ${c.qty} ${isKemasan ? `${packLabel} (@${unitsPerPack} pcs)` : 'pcs'}`,
-      });
-    });
+      const nextPayload: TokoSakalaPayload = {
+        ...docPayload,
+        purchaseRecords: [...newPurchases, ...docPayload.purchaseRecords],
+        stockMovements: [...newMovements, ...docPayload.stockMovements],
+      };
 
-    const nextPayload: TokoSakalaPayload = {
-      ...docPayload,
-      purchaseRecords: [...newPurchases, ...docPayload.purchaseRecords],
-      stockMovements: [...newMovements, ...docPayload.stockMovements],
-    };
-
-    const dateSuffix = purchaseDateTab === 'HARI_INI' ? '' : ` (${purchaseDateShortLabel})`;
-    const ok = await executeSaveTransaction(nextPayload, `${purchaseCart.length} belanja tersimpan${dateSuffix}`);
-    if (ok) {
-      showToast(`${purchaseCart.length} belanja tersimpan${dateSuffix} · +${totalPieces} pcs`);
-      setPurchaseCart([]);
-      setSelectedCartIds(new Set());
-      setCatatMultiSelect(false);
-      setCatatAsOfIso(null);
-      setOpenedCardId(null);
-      setShowCartSheet(false);
-      setPurchaseDateTab('HARI_INI');
-      setPurchaseDateKey(toLocalDateKey());
-      navigateToScreen('beranda', { replace: true });
+      const dateSuffix = purchaseDateTab === 'HARI_INI' ? '' : ` (${purchaseDateShortLabel})`;
+      const ok = await executeSaveTransaction(nextPayload, `${purchaseCart.length} belanja tersimpan${dateSuffix}`);
+      if (ok) {
+        showToast(`${purchaseCart.length} belanja tersimpan${dateSuffix} · +${totalPieces} pcs`);
+        setPurchaseCart([]);
+        setSelectedCartIds(new Set());
+        setCatatMultiSelect(false);
+        setCatatAsOfIso(null);
+        setOpenedCardId(null);
+        setShowCartSheet(false);
+        setPurchaseDateTab('HARI_INI');
+        setPurchaseDateKey(toLocalDateKey());
+        navigateToScreen('beranda', { replace: true });
+      }
+    } finally {
+      cartSaveLockRef.current = false;
     }
   };
 
@@ -2356,6 +2386,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
   };
 
   const handleSaveProduct = async (afterSave: 'stay' | 'catat' = 'stay') => {
+    if (productSaveLockRef.current || isSavingRef.current) return;
     const trimmedName = newProdName.trim();
     if (!trimmedName) {
       showToast('Nama produk tidak boleh kosong.');
@@ -2541,32 +2572,37 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
       stockMovements: [...openingMovement, ...(docPayload.stockMovements || [])],
     };
 
-    const ok = await executeSaveTransaction(
-      nextPayload,
-      editingProductId
-        ? stockDeltaOnEdit !== 0
-          ? `Produk ${trimmedName} diperbarui (stok ${stockDeltaOnEdit > 0 ? `+${stockDeltaOnEdit}` : stockDeltaOnEdit} pcs)`
-          : `Produk ${trimmedName} berhasil diperbarui`
-        : isReceiptPurchaseSave
-        ? `Produk ${trimmedName} & belanja nota (+${totalUnitsFromPacks} pcs) tersimpan`
-        : initialStockUnits > 0
-        ? `Produk ${trimmedName} & stok awal ${initialStockUnits} pcs tersimpan`
-        : `Produk ${trimmedName} berhasil didaftarkan`
-    );
-    if (ok) {
-      if (editingProductId && stockDeltaOnEdit !== 0) {
-        setStockCounts((prev) => {
-          const next = { ...prev };
-          delete next[savedProduct.id];
-          return next;
-        });
+    productSaveLockRef.current = true;
+    try {
+      const ok = await executeSaveTransaction(
+        nextPayload,
+        editingProductId
+          ? stockDeltaOnEdit !== 0
+            ? `Produk ${trimmedName} diperbarui (stok ${stockDeltaOnEdit > 0 ? `+${stockDeltaOnEdit}` : stockDeltaOnEdit} pcs)`
+            : `Produk ${trimmedName} berhasil diperbarui`
+          : isReceiptPurchaseSave
+          ? `Produk ${trimmedName} & belanja nota (+${totalUnitsFromPacks} pcs) tersimpan`
+          : initialStockUnits > 0
+          ? `Produk ${trimmedName} & stok awal ${initialStockUnits} pcs tersimpan`
+          : `Produk ${trimmedName} berhasil didaftarkan`
+      );
+      if (ok) {
+        if (editingProductId && stockDeltaOnEdit !== 0) {
+          setStockCounts((prev) => {
+            const next = { ...prev };
+            delete next[savedProduct.id];
+            return next;
+          });
+        }
+        resetProductModalFields();
+        setShowAddProductModal(false);
+        setSelectedProduct(savedProduct);
+        if (afterSave === 'catat') {
+          openCatatForProduct(savedProduct);
+        }
       }
-      resetProductModalFields();
-      setShowAddProductModal(false);
-      setSelectedProduct(savedProduct);
-      if (afterSave === 'catat') {
-        openCatatForProduct(savedProduct);
-      }
+    } finally {
+      productSaveLockRef.current = false;
     }
   };
 
@@ -2613,6 +2649,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
     entries: Array<[string, number | null]>,
     options?: { singleItemToast?: boolean }
   ) => {
+    if (stockCheckLockRef.current || isSavingRef.current) return;
     const nowIso = new Date().toISOString();
     if (entries.length === 0) {
       showToast('Belum ada item sisa fisik yang diisi untuk disimpan.');
@@ -2709,66 +2746,71 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
       salesRecords: [...newSales, ...docPayload.salesRecords],
     };
 
-    const ok = await executeSaveTransaction(
-      nextPayload,
-      itemsCounted === 1 && lastSingleSummary
-        ? lastSingleSummary.sold > 0
-          ? lastSingleSummary.price > 0
-            ? `Tersimpan · ${lastSingleSummary.name} terjual ${lastSingleSummary.sold} pcs (+Rp ${new Intl.NumberFormat('id-ID').format(lastSingleSummary.revenue)})`
-            : `Tersimpan · ${lastSingleSummary.name} terjual ${lastSingleSummary.sold} pcs (isi harga jual agar nominal Rp muncul)`
-          : lastSingleSummary.isInitial
-          ? `Tersimpan · Stok awal ${lastSingleSummary.name}: ${lastSingleSummary.physical} pcs`
-          : `Tersimpan · ${lastSingleSummary.name} pas (${lastSingleSummary.physical} pcs)`
-        : `Pemeriksaan sisa stok (${itemsCounted} barang)`
-    );
+    stockCheckLockRef.current = true;
+    try {
+      const ok = await executeSaveTransaction(
+        nextPayload,
+        itemsCounted === 1 && lastSingleSummary
+          ? lastSingleSummary.sold > 0
+            ? lastSingleSummary.price > 0
+              ? `Tersimpan · ${lastSingleSummary.name} terjual ${lastSingleSummary.sold} pcs (+Rp ${new Intl.NumberFormat('id-ID').format(lastSingleSummary.revenue)})`
+              : `Tersimpan · ${lastSingleSummary.name} terjual ${lastSingleSummary.sold} pcs (isi harga jual agar nominal Rp muncul)`
+            : lastSingleSummary.isInitial
+            ? `Tersimpan · Stok awal ${lastSingleSummary.name}: ${lastSingleSummary.physical} pcs`
+            : `Tersimpan · ${lastSingleSummary.name} pas (${lastSingleSummary.physical} pcs)`
+          : `Pemeriksaan sisa stok (${itemsCounted} barang)`
+      );
 
-    if (ok) {
-      const savedIds = new Set(entries.map(([pId]) => pId));
+      if (ok) {
+        const savedIds = new Set(entries.map(([pId]) => pId));
 
-      // Bersihkan draft yang sudah tersimpan agar tidak memunculkan tombol simpan ganda
-      setStockCounts((prev) => {
-        const next = { ...prev };
-        savedIds.forEach((pId) => {
-          delete next[pId];
+        // Bersihkan draft yang sudah tersimpan agar tidak memunculkan tombol simpan ganda
+        setStockCounts((prev) => {
+          const next = { ...prev };
+          savedIds.forEach((pId) => {
+            delete next[pId];
+          });
+          return next;
         });
-        return next;
-      });
 
-      const newlyChecked = new Set(checkedTodayIds);
-      savedIds.forEach((pId) => newlyChecked.add(pId));
-      setCheckedTodayIds(newlyChecked);
+        const newlyChecked = new Set(checkedTodayIds);
+        savedIds.forEach((pId) => newlyChecked.add(pId));
+        setCheckedTodayIds(newlyChecked);
 
-      if (!options?.singleItemToast && itemsCounted > 1) {
-        let notes = '';
-        if (openingStockCount > 0) {
-          notes = `${openingStockCount} barang disimpan sebagai stok awal. Penjualan mulai dihitung pada cek berikutnya.${totalPcsSold > 0 ? ` ${totalPcsSold} pcs terjual dari barang lain.` : ''}`;
-        } else if (totalPcsSold > 0) {
-          notes = `${totalPcsSold} pcs terjual dihitung otomatis dari selisih catatan dan fisik.`;
-        } else {
-          notes = 'Sisa fisik sesuai atau lebih besar dari catatan. Tidak ada penjualan yang dihitung.';
+        if (!options?.singleItemToast && itemsCounted > 1) {
+          let notes = '';
+          if (openingStockCount > 0) {
+            notes = `${openingStockCount} barang disimpan sebagai stok awal. Penjualan mulai dihitung pada cek berikutnya.${totalPcsSold > 0 ? ` ${totalPcsSold} pcs terjual dari barang lain.` : ''}`;
+          } else if (totalPcsSold > 0) {
+            notes = `${totalPcsSold} pcs terjual dihitung otomatis dari selisih catatan dan fisik.`;
+          } else {
+            notes = 'Sisa fisik sesuai atau lebih besar dari catatan. Tidak ada penjualan yang dihitung.';
+          }
+
+          const freshSummary = runStoreFinancialEngine(nextPayload, catalogList);
+          setSaveResultModal({
+            isOpen: true,
+            title: 'Hasil Cek Sisa Stok Disimpan',
+            itemsChecked: itemsCounted,
+            unitsSold: totalPcsSold,
+            salesRevenue: totalSalesRevenue,
+            cogsKnown: totalCogs,
+            grossProfit: totalSalesRevenue - totalCogs,
+            certainty: freshSummary.certainty,
+            notes,
+          });
         }
 
-        const freshSummary = runStoreFinancialEngine(nextPayload, catalogList);
-        setSaveResultModal({
-          isOpen: true,
-          title: 'Hasil Cek Sisa Stok Disimpan',
-          itemsChecked: itemsCounted,
-          unitsSold: totalPcsSold,
-          salesRevenue: totalSalesRevenue,
-          cogsKnown: totalCogs,
-          grossProfit: totalSalesRevenue - totalCogs,
-          certainty: freshSummary.certainty,
-          notes,
-        });
+        if (typeof window !== 'undefined') {
+          window.history.replaceState(
+            { screen: 'stok', committed: 'stock_check' },
+            '',
+            window.location.pathname + window.location.search
+          );
+        }
       }
-
-      if (typeof window !== 'undefined') {
-        window.history.replaceState(
-          { screen: 'stok', committed: 'stock_check' },
-          '',
-          window.location.pathname + window.location.search
-        );
-      }
+    } finally {
+      stockCheckLockRef.current = false;
     }
   };
 
@@ -3147,6 +3189,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
   };
 
   const handleSaveWithdrawal = async () => {
+    if (withdrawalLockRef.current || isSavingRef.current) return;
     const nominal = parseRupiahInput(withdrawAmountStr);
     if (nominal <= 0) {
       showToast('Nominal pengambilan harus lebih besar dari Rp 0.');
@@ -3160,26 +3203,31 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
       return;
     }
 
-    const newWd: OwnerWithdrawalRecord = {
-      id: `wd-${Date.now()}`,
-      occurredAt: nowIso,
-      amount: nominal,
-      notes: withdrawNote.trim() || 'Pengambilan pemilik',
-    };
+    withdrawalLockRef.current = true;
+    try {
+      const newWd: OwnerWithdrawalRecord = {
+        id: `wd-${Date.now()}`,
+        occurredAt: nowIso,
+        amount: nominal,
+        notes: withdrawNote.trim() || 'Pengambilan pemilik',
+      };
 
-    const nextPayload: TokoSakalaPayload = {
-      ...docPayload,
-      ownerWithdrawals: [newWd, ...(docPayload.ownerWithdrawals || [])],
-    };
+      const nextPayload: TokoSakalaPayload = {
+        ...docPayload,
+        ownerWithdrawals: [newWd, ...(docPayload.ownerWithdrawals || [])],
+      };
 
-    const ok = await executeSaveTransaction(
-      nextPayload,
-      `Ambil Uang Pribadi: Rp ${new Intl.NumberFormat('id-ID').format(nominal)}`
-    );
-    if (ok) {
-      setShowWithdrawModal(false);
-      setWithdrawAmountStr('');
-      setWithdrawNote('');
+      const ok = await executeSaveTransaction(
+        nextPayload,
+        `Ambil Uang Pribadi: Rp ${new Intl.NumberFormat('id-ID').format(nominal)}`
+      );
+      if (ok) {
+        setShowWithdrawModal(false);
+        setWithdrawAmountStr('');
+        setWithdrawNote('');
+      }
+    } finally {
+      withdrawalLockRef.current = false;
     }
   };
 
@@ -3264,18 +3312,6 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
     showSavedChecksSheet ||
     showDepositNoteInput ||
     showTimelineSheet
-  );
-
-  const isAnyOverlayOpen = Boolean(
-    anyAppModalFlagOpen ||
-    showCatatSheet ||
-    showReceiptSheet ||
-    showNotificationsSheet ||
-    showReviewChecklistSheet ||
-    exportSheetMode !== null ||
-    showReceiptReviewSheet ||
-    selectedCatalogProductDetail ||
-    quickPriceTarget
   );
 
   useEffect(() => {
@@ -4877,6 +4913,35 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
           );
         })()}
 
+        {(!syncStatus.isOnline || Boolean(syncStatus.lastError) || (loadingSlow && !serverDataLoaded)) && (
+          <div
+            className={`network-recovery-bar ${!syncStatus.isOnline || syncStatus.lastError ? 'is-error' : 'is-slow'}`}
+            role="status"
+            aria-live="polite"
+          >
+            <span className="network-recovery-copy">
+              <AlertCircle size={16} aria-hidden="true" style={{ flexShrink: 0 }} />
+              <span>
+                {!syncStatus.isOnline
+                  ? 'Koneksi terputus — transaksi baru butuh koneksi internet.'
+                  : syncStatus.lastError
+                  ? syncStatus.lastError
+                  : 'Memuat data toko agak lambat — tunggu sebentar atau muat ulang.'}
+              </span>
+            </span>
+            <button
+              type="button"
+              className="network-recovery-btn"
+              onClick={handleManualRefresh}
+              disabled={syncStatus.isSyncing}
+              aria-busy={syncStatus.isSyncing}
+            >
+              <RefreshCw size={14} className={syncStatus.isSyncing ? 'is-spinning' : ''} aria-hidden="true" />
+              <span>{syncStatus.isSyncing ? 'Memuat...' : 'Muat Ulang'}</span>
+            </button>
+          </div>
+        )}
+
         {/* ======================================================== */}
         {/* SCREEN 1: BERANDA (LUXURY BENTO)                         */}
         {/* ======================================================== */}
@@ -5511,7 +5576,14 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
         {currentScreen === 'catat' && (
           <div style={{ paddingBottom: purchaseCart.length > 0 ? 'calc(144px + env(safe-area-inset-bottom, 0px))' : '24px' }}>
 
-            {activeCatalogList.length === 0 ? (
+            {!serverDataLoaded ? (
+              <div aria-busy="true" aria-label="Memuat daftar belanja" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <div className="sakala-skeleton sakala-skeleton-card" style={{ minHeight: '72px' }} />
+                <div className="sakala-skeleton sakala-skeleton-row" style={{ height: '76px' }} />
+                <div className="sakala-skeleton sakala-skeleton-row" style={{ height: '76px' }} />
+                <div className="sakala-skeleton sakala-skeleton-row" style={{ height: '76px' }} />
+              </div>
+            ) : activeCatalogList.length === 0 ? (
               <OnboardingEmptyCard
                 onAddFirstProduct={openAddProductModal}
                 onLoadSampleData={handleLoadSampleData}
@@ -6125,7 +6197,14 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
         {/* ======================================================== */}
         {currentScreen === 'stok' && (
           <div>
-            {activeCatalogList.length === 0 ? (
+            {!serverDataLoaded ? (
+              <div aria-busy="true" aria-label="Memuat katalog dan stok" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <div className="sakala-skeleton sakala-skeleton-card" style={{ minHeight: '72px' }} />
+                <div className="sakala-skeleton sakala-skeleton-row" style={{ height: '76px' }} />
+                <div className="sakala-skeleton sakala-skeleton-row" style={{ height: '76px' }} />
+                <div className="sakala-skeleton sakala-skeleton-row" style={{ height: '76px' }} />
+              </div>
+            ) : activeCatalogList.length === 0 ? (
               inactiveCatalogList.length > 0 ? (
                 <div className="katalog-archive-notice">
                   <Package size={34} strokeWidth={1.6} color="var(--blue)" />
@@ -6151,7 +6230,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                       type="button"
                       className="btn btn-paper"
                       onClick={openAddProductModal}
-                      style={{ minHeight: '44px', fontSize: '12.5px', fontWeight: 800 }}
+                      style={{ minHeight: '44px', fontSize: '12.5px', fontWeight: 600 }}
                     >
                       + Tambah Produk Baru
                     </button>
@@ -7364,7 +7443,13 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
         {/* ======================================================== */}
         {currentScreen === 'barang' && (
           <div className="screen-reveal">
-            {activeCatalogList.length === 0 && katalogStockFilter !== 'NONAKTIF' ? (
+            {!serverDataLoaded ? (
+              <div aria-busy="true" aria-label="Memuat katalog produk" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <div className="sakala-skeleton sakala-skeleton-card" style={{ minHeight: '72px' }} />
+                <div className="sakala-skeleton sakala-skeleton-row" style={{ height: '76px' }} />
+                <div className="sakala-skeleton sakala-skeleton-row" style={{ height: '76px' }} />
+              </div>
+            ) : activeCatalogList.length === 0 && katalogStockFilter !== 'NONAKTIF' ? (
               inactiveCatalogList.length > 0 ? (
                 <div className="katalog-archive-notice">
                   <Package size={34} strokeWidth={1.6} color="var(--blue)" />
@@ -7387,7 +7472,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                       type="button"
                       className="btn btn-paper"
                       onClick={openAddProductModal}
-                      style={{ minHeight: '44px', fontSize: '12.5px', fontWeight: 800 }}
+                      style={{ minHeight: '44px', fontSize: '12.5px', fontWeight: 600 }}
                     >
                       + Tambah Produk Baru
                     </button>
@@ -8060,10 +8145,10 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
             onClick={() => setShowCartSheet(true)}
           >
             <div className="cart-sticky-top">
-              <span style={{ fontSize: '12.5px', fontWeight: 800 }}>
+              <span style={{ fontSize: '12.5px', fontWeight: 600 }}>
                 {purchaseCart.length} barang
               </span>
-              <span style={{ fontSize: '14px', fontWeight: 800, color: 'var(--ink)', fontVariantNumeric: 'tabular-nums' }}>
+              <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--ink)', fontVariantNumeric: 'tabular-nums' }}>
                 Rp{new Intl.NumberFormat('id-ID').format(cartTotalCost)}
               </span>
             </div>
@@ -8076,6 +8161,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
             className="btn btn-primary"
             onClick={handleSaveAllCartPurchases}
             disabled={!serverDataLoaded || !syncStatus.isOnline}
+            aria-busy={syncStatus.isSyncing}
             style={{
               height: '44px',
               padding: '0 14px',
@@ -8091,7 +8177,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
             }}
           >
             <InteractiveSaveIcon size={16} active={syncStatus.isSyncing} />
-            <span>Simpan semua</span>
+            <span>{syncStatus.isSyncing ? 'Menyimpan...' : 'Simpan semua'}</span>
           </button>
         </div>
       )}

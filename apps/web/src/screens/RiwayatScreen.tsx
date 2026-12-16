@@ -239,10 +239,17 @@ export function RiwayatScreen({
           )}
 
           {/* Content: Kartu vs Tabel */}
-          {filteredSortedHistory.length === 0 ? (
+          {!serverDataLoaded ? (
+            <div className="form-card" aria-busy="true" aria-label="Memuat riwayat transaksi" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div className="sakala-skeleton sakala-skeleton-row" style={{ height: '64px' }} />
+              <div className="sakala-skeleton sakala-skeleton-row" style={{ height: '64px' }} />
+              <div className="sakala-skeleton sakala-skeleton-row" style={{ height: '64px' }} />
+              <div className="sakala-skeleton sakala-skeleton-row" style={{ height: '64px' }} />
+            </div>
+          ) : filteredSortedHistory.length === 0 ? (
             <div className="form-card" style={{ textAlign: 'center', padding: '32px 16px' }}>
               <History size={28} color="var(--muted)" style={{ margin: '0 auto 8px', opacity: 0.5 }} />
-              <p style={{ fontSize: '14px', fontWeight: 800, margin: '0 0 4px 0' }}>Belum ada catatan</p>
+              <p style={{ fontSize: '14px', fontWeight: 700, margin: '0 0 4px 0' }}>Belum ada catatan</p>
               <p style={{ fontSize: '12px', color: 'var(--muted)', margin: 0 }}>
                 Tidak ada catatan yang cocok dengan filter atau pencarian ini.
               </p>
@@ -332,9 +339,9 @@ export function RiwayatScreen({
                         </span>
                       )}
                       <div style={{ flex: 1, minWidth: 0, marginRight: '10px' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px', flexWrap: 'wrap' }}>
+                        <div className="riwayat-meta-line">
                           <span
-                            className={
+                            className={`riwayat-type-tag ${
                               item.type === 'belanja' ? 'tag-chip-belanja' :
                               item.type === 'cek stok' ? 'tag-chip-stok' :
                               item.type === 'setoran' ? 'tag-chip-setoran' :
@@ -342,50 +349,24 @@ export function RiwayatScreen({
                               item.type === 'koreksi' ? 'tag-chip-koreksi' :
                               item.type === 'prive' ? 'tag-chip-prive' :
                               item.type === 'rusak' ? 'tag-chip-rusak' : 'tag-chip-neutral'
-                            }
-                            style={{
-                              fontSize: '12px',
-                              fontWeight: 700,
-                              padding: '2px 8px',
-                              borderRadius: '8px',
-                            }}
+                            }`}
                           >
                             {item.typeLabel}
                           </span>
                           {isLockedByPeriod && (
-                            <span
-                              className="tag-chip-contoh"
-                              style={{
-                                fontSize: '12px',
-                                fontWeight: 700,
-                                padding: '2px 7px',
-                                borderRadius: '6px',
-                                border: '1px solid var(--border-hairline)',
-                                color: 'var(--muted)',
-                              }}
-                            >
-                              Terkunci
-                            </span>
+                            <span className="riwayat-meta-inline">· Terkunci</span>
                           )}
                           {item.isSample && (
-                            <span className="tag-chip-contoh" style={{
-                              fontSize: '12px',
-                              fontWeight: 700,
-                              padding: '2px 7px',
-                              borderRadius: '6px',
-                              border: '1px solid var(--border-hairline)',
-                            }}>
-                              Contoh
-                            </span>
+                            <span className="riwayat-meta-inline">· Contoh</span>
                           )}
+                          <span className="riwayat-meta-inline tabular-nums">
+                            · {new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(item.time))}
+                          </span>
                           {item.forensicFlag && (
                             <span
+                              className="riwayat-audit-tag"
                               style={{
-                                fontSize: '11.5px',
-                                fontWeight: 700,
-                                padding: '2px 7px',
-                                borderRadius: '6px',
-                                background: item.forensicFlag.severity === 'CRITICAL' ? 'rgba(220, 38, 38, 0.12)' : 'rgba(217, 119, 6, 0.14)',
+                                background: item.forensicFlag.severity === 'CRITICAL' ? 'var(--red-pale)' : 'var(--amber-pale)',
                                 color: item.forensicFlag.severity === 'CRITICAL' ? 'var(--red)' : 'var(--amber)',
                               }}
                               title={item.forensicFlag.message}
@@ -393,11 +374,8 @@ export function RiwayatScreen({
                               {item.forensicFlag.quarantined ? 'Dikarantina' : 'Perlu Audit'}
                             </span>
                           )}
-                          <span style={{ fontSize: '12px', color: 'var(--muted)' }}>
-                            {new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(item.time))}
-                          </span>
                         </div>
-                        <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--ink)', lineHeight: 1.35 }}>
+                        <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--ink)', lineHeight: 1.4 }}>
                           {item.summary}
                         </div>
                       </div>
@@ -517,24 +495,18 @@ export function RiwayatScreen({
                                 {item.typeLabel}
                               </span>
                               {item.isSample && (
-                                <span className="tag-chip-contoh" style={{
-                                  fontSize: '12px',
-                                  fontWeight: 700,
-                                  padding: '1px 6px',
-                                  borderRadius: '6px',
-                                  border: '1px solid var(--border-hairline)',
-                                }}>
+                                <span className="riwayat-meta-inline">
                                   Contoh
                                 </span>
                               )}
                               {item.forensicFlag && (
                                 <span
                                   style={{
-                                    fontSize: '11px',
+                                    fontSize: '12px',
                                     fontWeight: 700,
-                                    padding: '1px 6px',
+                                    padding: '2px 6px',
                                     borderRadius: '6px',
-                                    background: item.forensicFlag.severity === 'CRITICAL' ? 'rgba(220, 38, 38, 0.12)' : 'rgba(217, 119, 6, 0.14)',
+                                    background: item.forensicFlag.severity === 'CRITICAL' ? 'var(--red-pale)' : 'var(--amber-pale)',
                                     color: item.forensicFlag.severity === 'CRITICAL' ? 'var(--red)' : 'var(--amber)',
                                   }}
                                 >
@@ -581,7 +553,7 @@ export function RiwayatScreen({
                   type="button"
                   className="btn btn-paper"
                   onClick={() => setRiwayatPageSize((prev) => prev + 20)}
-                  style={{ width: '100%', height: '44px', fontWeight: 800, marginTop: '8px' }}
+                  style={{ width: '100%', height: '44px', fontWeight: 600, marginTop: '8px' }}
                 >
                   Muat 20 lagi ({filteredSortedHistory.length - riwayatPageSize} tersisa)
                 </button>

@@ -43,7 +43,7 @@ export function PackTypePickerSheet({
       title="Pilih Jenis Kemasan"
       description="Pilih kemasan nota belanja, lalu sesuaikan jumlah isi per kemasannya."
     >
-      <div className="pack-picker-grid" data-lenis-prevent>
+      <div className="pack-picker-grid">
         {PACK_TYPE_OPTIONS.map((opt) => {
           const isSelected = selectedPackType.toLowerCase() === opt.label.toLowerCase();
           const units =
