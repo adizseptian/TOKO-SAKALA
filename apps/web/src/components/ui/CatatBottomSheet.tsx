@@ -485,13 +485,16 @@ export function CatatBottomSheet({
     damageAvail,
   ]);
 
+  const formattedAmount = numericAmount > 0 ? fmtId(numericAmount) : '';
+  const nominalLengthClass =
+    formattedAmount.length >= 12
+      ? 'is-very-long-amount'
+      : formattedAmount.length >= 9
+      ? 'is-long-amount'
+      : '';
+
   const stickyFooter = (
     <div className="catat-sticky-footer">
-      {mode === 'RUSAK' && (
-        <p className="catat-footer-micro-note">
-          Mengurangi stok fisik &amp; dicatat sebagai rugi modal di Laporan (tidak memotong tagihan setoran kasir).
-        </p>
-      )}
       {submitReadinessHint && (
         <p className="ux-readiness-hint" role="status">
           {submitReadinessHint}
@@ -580,9 +583,9 @@ export function CatatBottomSheet({
                       type="text"
                       inputMode="numeric"
                       aria-label={mode === 'PEMASUKAN' ? 'Nominal per kali pemasukan' : 'Nominal transaksi'}
-                      className="catat-nominal-input tabular-nums"
+                      className={`catat-nominal-input tabular-nums ${nominalLengthClass}`.trim()}
                       placeholder="0"
-                      value={numericAmount > 0 ? fmtId(numericAmount) : ''}
+                      value={formattedAmount}
                       onChange={(e) => setAmountStr(e.target.value.replace(/\D/g, ''))}
                     />
                   </div>
@@ -999,6 +1002,9 @@ export function CatatBottomSheet({
                         );
                       })}
                     </div>
+                    <p className="catat-footer-micro-note" style={{ textAlign: 'left', marginTop: '2px' }}>
+                      Mengurangi stok fisik &amp; dicatat sebagai rugi modal di Laporan (tidak memotong tagihan setoran kasir).
+                    </p>
                   </div>
                 )}
               </>

@@ -556,9 +556,9 @@ export function CatatScreen({
                     )}
 
                     {/* Switch cepat Kemasan vs Eceran Pcs */}
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
                       <label style={{ fontSize: '12px', fontWeight: 700 }}>Mode Hitung</label>
-                      <div style={{ display: 'flex', gap: '6px' }}>
+                      <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                         <button
                           type="button"
                           className={`filter-chip ${cardDraftUnit === 'kemasan' ? 'active' : ''}`}
@@ -622,9 +622,9 @@ export function CatatScreen({
                     </div>
 
                     {/* 4. Baris Sumber uang */}
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
                       <label style={{ fontSize: '12px', fontWeight: 700 }}>Sumber uang</label>
-                      <div style={{ display: 'flex', gap: '6px' }}>
+                      <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                         <button
                           type="button"
                           className={`filter-chip ${cardDraftSourceMoney === 'SETORAN' ? 'active' : ''}`}

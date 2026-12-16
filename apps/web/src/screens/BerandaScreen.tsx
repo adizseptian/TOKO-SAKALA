@@ -264,7 +264,6 @@ export function BerandaScreen({
                   )}
                   <span>{heroStatusLabel}</span>
                 </span>
-                <span className="platinum-capsule-divider" aria-hidden="true" />
                 <button
                   type="button"
                   className="home-hero-eye-btn"
@@ -335,8 +334,6 @@ export function BerandaScreen({
                   />
                 </strong>
               </button>
-
-              <span className="home-hero-ledger-divider" aria-hidden="true" />
 
               <button
                 type="button"

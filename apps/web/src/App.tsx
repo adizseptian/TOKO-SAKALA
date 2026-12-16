@@ -5110,7 +5110,6 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                       )}
                       <span>{heroStatusLabel}</span>
                     </span>
-                    <span className="platinum-capsule-divider" aria-hidden="true" />
                     <button
                       type="button"
                       className="home-hero-eye-btn"
@@ -5187,8 +5186,6 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                       />
                     </strong>
                   </button>
-
-                  <span className="home-hero-ledger-divider" aria-hidden="true" />
 
                   <button
                     type="button"
@@ -5999,9 +5996,9 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                       )}
 
                       {/* Switch cepat Kemasan vs Eceran Pcs */}
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
                         <label style={{ fontSize: '12px', fontWeight: 700 }}>Mode Hitung</label>
-                        <div style={{ display: 'flex', gap: '6px' }}>
+                        <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                           <button
                             type="button"
                             className={`filter-chip ${cardDraftUnit === 'kemasan' ? 'active' : ''}`}
@@ -6065,9 +6062,9 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                       </div>
 
                       {/* 4. Baris Sumber uang */}
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
                         <label style={{ fontSize: '12px', fontWeight: 700 }}>Sumber uang</label>
-                        <div style={{ display: 'flex', gap: '6px' }}>
+                        <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                           <button
                             type="button"
                             className={`filter-chip ${cardDraftSourceMoney === 'SETORAN' ? 'active' : ''}`}
