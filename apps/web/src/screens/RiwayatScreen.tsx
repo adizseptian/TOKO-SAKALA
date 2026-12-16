@@ -179,26 +179,27 @@ export function RiwayatScreen({
                 aria-expanded={showForensicDetails}
                 style={{
                   width: '100%',
+                  minHeight: '44px',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   gap: '10px',
                   background: 'transparent',
                   border: 0,
-                  padding: 0,
+                  padding: '2px 0',
                   textAlign: 'left',
                   cursor: 'pointer',
                   color: 'var(--ink)',
                 }}
               >
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: '12.5px', fontWeight: 700 }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: '12.5px', fontWeight: 600 }}>
                   <AlertTriangle size={15} color={forensicReport.criticalCount > 0 ? 'var(--red)' : 'var(--amber)'} aria-hidden="true" />
                   <span>
                     Audit Forensik: {forensicReport.findings.length} temuan
                     {forensicReport.quarantinedCount > 0 ? ` (${forensicReport.quarantinedCount} dikarantina)` : ''}
                   </span>
                 </span>
-                <span style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 700 }}>
+                <span style={{ fontSize: '12px', color: 'var(--brand-tint-text)', fontWeight: 600 }}>
                   {showForensicDetails ? 'Tutup' : 'Lihat'}
                 </span>
               </button>
@@ -424,7 +425,7 @@ export function RiwayatScreen({
                   type="button"
                   className="btn btn-paper"
                   onClick={() => setRiwayatPageSize((prev) => prev + 20)}
-                  style={{ width: '100%', height: '44px', fontWeight: 700, marginTop: '8px' }}
+                  style={{ width: '100%', minHeight: '44px', fontWeight: 600, marginTop: '8px' }}
                 >
                   Muat 20 lagi ({filteredSortedHistory.length - riwayatPageSize} tersisa)
                 </button>
@@ -441,11 +442,11 @@ export function RiwayatScreen({
                     <col className="riwayat-table-col-nominal" />
                   </colgroup>
                   <thead>
-                    <tr style={{ position: 'sticky', top: 0, background: 'var(--paper)', borderBottom: '1px solid var(--border-hairline)', zIndex: 2 }}>
-                      <th style={{ textAlign: 'left', fontWeight: 700 }}>Waktu</th>
-                      <th style={{ textAlign: 'left', fontWeight: 700 }}>Jenis</th>
-                      <th style={{ textAlign: 'left', fontWeight: 700 }}>Ringkas</th>
-                      <th style={{ textAlign: 'right', fontWeight: 700 }}>Nilai</th>
+                    <tr className="riwayat-table-head-row">
+                      <th style={{ textAlign: 'left' }}>Waktu</th>
+                      <th style={{ textAlign: 'left' }}>Jenis</th>
+                      <th style={{ textAlign: 'left' }}>Ringkas</th>
+                      <th style={{ textAlign: 'right' }}>Nilai</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -458,6 +459,7 @@ export function RiwayatScreen({
                       return (
                         <tr
                           key={item.id}
+                          className="riwayat-table-row"
                           onClick={() => setDetailModal({
                             title: item.detailTitle,
                             formula: item.detailFormula || '',
@@ -466,16 +468,15 @@ export function RiwayatScreen({
                             correctionTarget: item.correctionTarget,
                             cancelEntryAction: item.cancelEntryAction,
                           })}
-                          style={{ borderBottom: '1px solid var(--border-hairline)', cursor: 'pointer' }}
                         >
-                          <td style={{ color: 'var(--muted)', fontSize: '12px', lineHeight: 1.25 }}>
-                            <span style={{ display: 'block', fontWeight: 600 }}>{dateStr}</span>
+                          <td className="riwayat-table-time-cell">
+                            <span style={{ display: 'block', fontWeight: 600, color: 'var(--ink)' }}>{dateStr}</span>
                             <span>{clockStr}</span>
                           </td>
                           <td>
                             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '3px' }}>
                               <span
-                                className={
+                                className={`riwayat-type-tag ${
                                   item.type === 'belanja' ? 'tag-chip-belanja' :
                                   item.type === 'cek stok' ? 'tag-chip-stok' :
                                   item.type === 'setoran' ? 'tag-chip-setoran' :
@@ -483,14 +484,8 @@ export function RiwayatScreen({
                                   item.type === 'koreksi' ? 'tag-chip-koreksi' :
                                   item.type === 'prive' ? 'tag-chip-prive' :
                                   item.type === 'rusak' ? 'tag-chip-rusak' : 'tag-chip-neutral'
-                                }
-                                style={{
-                                  fontSize: '12px',
-                                  fontWeight: 700,
-                                  padding: '2px 7px',
-                                  borderRadius: '6px',
-                                  whiteSpace: 'nowrap',
-                                }}
+                                }`}
+                                style={{ whiteSpace: 'nowrap' }}
                               >
                                 {item.typeLabel}
                               </span>
@@ -501,11 +496,8 @@ export function RiwayatScreen({
                               )}
                               {item.forensicFlag && (
                                 <span
+                                  className="riwayat-audit-tag"
                                   style={{
-                                    fontSize: '12px',
-                                    fontWeight: 700,
-                                    padding: '2px 6px',
-                                    borderRadius: '6px',
                                     background: item.forensicFlag.severity === 'CRITICAL' ? 'var(--red-pale)' : 'var(--amber-pale)',
                                     color: item.forensicFlag.severity === 'CRITICAL' ? 'var(--red)' : 'var(--amber)',
                                   }}

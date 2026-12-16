@@ -353,46 +353,17 @@ export function SetoranScreen({
         {closedDepositNotice && (
           <section
             aria-label="Status setoran periode sebelumnya"
-            style={{
-              marginBottom: '12px',
-              padding: '12px',
-              borderRadius: '14px',
-              border:
-                closedDepositNotice.varianceStatus === 'SHORTAGE'
-                  ? '1px solid rgba(220, 38, 38, 0.25)'
-                  : closedDepositNotice.varianceStatus === 'SURPLUS'
-                  ? '1px solid rgba(37, 99, 235, 0.22)'
-                  : '1px solid rgba(22, 163, 74, 0.22)',
-              background:
-                closedDepositNotice.varianceStatus === 'SHORTAGE'
-                  ? 'var(--red-pale)'
-                  : closedDepositNotice.varianceStatus === 'SURPLUS'
-                  ? 'var(--blue-pale)'
-                  : 'var(--green-pale)',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '4px',
-            }}
+            className={`setoran-closed-notice ${
+              closedDepositNotice.varianceStatus === 'SHORTAGE'
+                ? 'is-shortage'
+                : closedDepositNotice.varianceStatus === 'SURPLUS'
+                ? 'is-surplus'
+                : 'is-settled'
+            }`}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-              <strong style={{ fontSize: '12.5px', color: 'var(--ink)' }}>
-                Status Setoran Periode Sebelumnya
-              </strong>
-              <span
-                style={{
-                  fontSize: '12px',
-                  fontWeight: 700,
-                  padding: '2px 8px',
-                  borderRadius: '8px',
-                  background: 'var(--paper)',
-                  color:
-                    closedDepositNotice.varianceStatus === 'SHORTAGE'
-                      ? 'var(--red)'
-                      : closedDepositNotice.varianceStatus === 'SURPLUS'
-                      ? 'var(--blue)'
-                      : 'var(--green)',
-                }}
-              >
+            <div className="setoran-closed-notice-head">
+              <strong>Status Setoran Periode Sebelumnya</strong>
+              <span className="setoran-closed-badge">
                 {closedDepositNotice.varianceStatus === 'SHORTAGE'
                   ? 'Kurang Setor'
                   : closedDepositNotice.varianceStatus === 'SURPLUS'
@@ -400,7 +371,7 @@ export function SetoranScreen({
                   : 'Selesai'}
               </span>
             </div>
-            <div className="tabular-nums" style={{ fontSize: '12px', color: 'var(--ink)', lineHeight: 1.45 }}>
+            <div className="tabular-nums setoran-closed-notice-body">
               Periode <strong>{closedDepositNotice.periodLabel}</strong>:{' '}
               {closedDepositNotice.varianceStatus === 'SHORTAGE'
                 ? `kurang setor ${privacyHidden ? 'Rp ••••••' : `Rp ${new Intl.NumberFormat('id-ID').format(closedDepositNotice.varianceAmount)}`} (riwayat periode tertutup · tidak terbawa ke siklus baru).`
@@ -409,7 +380,7 @@ export function SetoranScreen({
                 : 'setoran lunas sesuai target.'}
             </div>
             {closedDepositNotice.varianceNote && (
-              <div style={{ fontSize: '12px', color: 'var(--muted)', lineHeight: 1.4 }}>
+              <div className="setoran-closed-notice-note">
                 Catatan selisih: {closedDepositNotice.varianceNote}
               </div>
             )}
@@ -746,7 +717,7 @@ export function SetoranScreen({
                   <button
                     type="button"
                     className="btn btn-paper"
-                    style={{ alignSelf: 'flex-start', minHeight: '44px', padding: '0 12px', fontSize: '12px', fontWeight: 700 }}
+                    style={{ alignSelf: 'flex-start', minHeight: '44px', padding: '0 12px', fontSize: '12px', fontWeight: 600 }}
                     onClick={() => {
                       setStokTab('CEK');
                       navigateToScreen('stok');
@@ -808,16 +779,16 @@ export function SetoranScreen({
             <span>Riwayat Setoran Terakhir</span>
             <button
               type="button"
+              className="home-activity-link"
               onClick={() => {
                 setRiwayatFilter('setoran');
                 navigateToScreen('riwayat');
               }}
-              style={{ fontSize: '12px', fontWeight: 600, color: 'var(--blue)', minHeight: '44px', padding: '0 4px' }}
             >
               Lihat Semua →
             </button>
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+          <div className="setoran-recent-group bento-card">
             {sortedDeposits.slice(0, 3).map((dep, idx) => {
               const matchedCycle = cycleByDepositId.get(dep.id);
               const authExpected = matchedCycle?.expectedDeposit ?? dep.expectedAmount;
@@ -856,23 +827,10 @@ export function SetoranScreen({
                   })
                 }
               >
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '12px',
-                    padding: '12px 14px',
-                    borderRadius: '16px',
-                    background: 'var(--paper)',
-                    border: '1px solid var(--border-hairline)',
-                  }}
-                >
-                  <div style={{ minWidth: 0, flex: 1 }}>
-                    <strong style={{ fontSize: '13px', display: 'block' }}>
-                      Setoran #{depositNum}
-                    </strong>
-                    <span className="tabular-nums" style={{ fontSize: '12px', color: 'var(--muted)' }}>
+                <div className="setoran-recent-row">
+                  <div className="setoran-recent-meta">
+                    <strong>Setoran #{depositNum}</strong>
+                    <span className="tabular-nums">
                       {new Intl.DateTimeFormat('id-ID', {
                         day: 'numeric',
                         month: 'short',
@@ -881,16 +839,14 @@ export function SetoranScreen({
                       }).format(new Date(dep.occurredAt))}
                     </span>
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+                  <div className="setoran-recent-right">
                     <div style={{ textAlign: 'right' }}>
-                      <strong className="tabular-nums" style={{ fontSize: '13.5px', display: 'block' }}>
+                      <strong className="tabular-nums setoran-recent-amount">
                         <MoneyDisplay amount={dep.receivedAmount} size="sm" privacyHidden={privacyHidden} />
                       </strong>
                       <span
-                        className="tabular-nums"
+                        className="tabular-nums setoran-recent-diff"
                         style={{
-                          fontSize: '12px',
-                          fontWeight: 700,
                           color: authDiscrepancy === 0 ? 'var(--green)' : authDiscrepancy < 0 ? 'var(--red)' : 'var(--blue)',
                         }}
                       >
@@ -903,9 +859,8 @@ export function SetoranScreen({
                     </div>
                     <button
                       type="button"
-                      className="btn btn-paper"
+                      className="setoran-receipt-btn"
                       aria-label={`Buka struk Setoran #${depositNum}`}
-                      style={{ minHeight: '44px', padding: '0 10px', fontSize: '12px', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}
                       onClick={(e) => {
                         e.stopPropagation();
                         setActiveReceiptData(

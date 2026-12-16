@@ -4958,8 +4958,10 @@ a {
   overflow: auto;
   max-height: 480px;
   border: 1px solid var(--border-hairline);
-  border-radius: 14px;
+  border-radius: 18px;
   background: var(--paper);
+  box-shadow: var(--shadow);
+  overscroll-behavior: contain;
 }
 
 .riwayat-table {
@@ -4971,8 +4973,14 @@ a {
 
 .riwayat-table th,
 .riwayat-table td {
-  padding: 10px 8px;
+  padding: 12px 10px;
   vertical-align: middle;
+}
+
+.riwayat-table th {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
 }
 
 .riwayat-table-col-time {
@@ -7798,7 +7806,16 @@ button,
 .setoran-causal-entry-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 0;
+}
+
+.recorded-entry-group {
+  border-radius: 16px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-hairline);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
 
 .recorded-entry-row {
@@ -7807,11 +7824,16 @@ button,
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  padding: 11px 13px;
-  border-radius: 14px;
-  background: var(--surface-subtle);
-  border: 1px solid var(--border-hairline);
+  padding: 12px 14px;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--border-hairline);
+  border-radius: 0;
   min-width: 0;
+}
+
+.recorded-entry-row:last-child {
+  border-bottom: none;
 }
 
 .recorded-entry-meta {
@@ -7843,18 +7865,18 @@ button,
   min-height: 44px;
   padding: 6px 12px;
   border-radius: 11px;
-  border: 1px solid rgba(190, 18, 60, 0.28);
+  border: 1px solid rgba(190, 18, 60, 0.22);
   background: var(--red-pale);
   color: var(--red);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
   flex-shrink: 0;
 }
 
 [data-theme="obsidian"] .recorded-entry-cancel-btn,
 [data-theme="dark"] .recorded-entry-cancel-btn {
-  border-color: rgba(251, 113, 133, 0.35);
+  border-color: rgba(251, 113, 133, 0.30);
 }
 
 /* BIAYA <-> SETORAN CAUSAL BRIDGE BANNER */
@@ -11423,7 +11445,7 @@ body {
 
 .home-today-title {
   font-size: 17px;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--ink);
   letter-spacing: -0.02em;
 }
@@ -11563,7 +11585,7 @@ body {
 
 .home-activity-count-meta {
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--muted);
   line-height: 1;
 }
@@ -12750,6 +12772,21 @@ body {
   align-items: end;
 }
 
+.reports-chart-columns.is-yearly {
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+}
+
+@media (max-width: 479px) {
+  .reports-chart-columns.is-yearly {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(38px, 1fr);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    padding-bottom: 4px;
+  }
+}
+
 .reports-chart-col {
   min-height: 132px;
   padding: 6px 2px 4px;
@@ -12762,7 +12799,7 @@ body {
   justify-content: flex-end;
   gap: 8px;
   cursor: pointer;
-  transition: transform 140ms var(--ease-out);
+  transition: transform 140ms var(--ease-out), background-color 160ms ease, border-color 160ms ease;
 }
 
 .reports-chart-col:active {
@@ -12770,8 +12807,8 @@ body {
 }
 
 .reports-chart-col.active {
-  background: transparent;
-  border-color: transparent;
+  background: var(--brand-tint);
+  border-color: var(--soft-active-border);
 }
 
 .reports-chart-bar-pair {
@@ -12810,11 +12847,12 @@ body {
   font-size: 12px;
   font-weight: 500;
   color: var(--muted);
+  white-space: nowrap;
 }
 
 .reports-chart-col.active .reports-chart-month-label {
-  color: var(--ink);
-  font-weight: 800;
+  color: var(--brand-tint-text);
+  font-weight: 700;
 }
 
 .reports-chart-legend {
@@ -13441,7 +13479,7 @@ body {
 .laporan-laba-title {
   margin: 0;
   font-size: 17px;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--ink);
 }
@@ -13450,10 +13488,11 @@ body {
   min-height: 44px;
   padding: 0 12px;
   border-radius: 999px;
-  background: transparent;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-hairline);
   color: var(--brand-tint-text);
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 12.5px;
+  font-weight: 600;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -13628,11 +13667,14 @@ body {
     margin-bottom: 0;
   }
   .home-hero-cta {
-    height: 28px;
-    min-height: 28px;
+    height: 32px;
+    min-height: 32px;
     padding: 0 10px;
     font-size: 12px;
     border-radius: 999px;
+  }
+  .home-hero-cta::after {
+    inset: -8px -4px;
   }
   .home-hero-footer-bar {
     padding-top: 8px;
@@ -14330,13 +14372,14 @@ button.setoran-readiness-pill:active {
   background: var(--surface-subtle);
   color: var(--ink);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .setoran-causal-toolbar .setoran-causal-inline-chip.active {
   background: var(--soft-active-bg);
   border-color: var(--soft-active-border);
   color: var(--soft-active-fg);
+  font-weight: 700;
 }
 
 .setoran-causal-toolbar .setoran-causal-inline-chip.is-count {
@@ -14366,7 +14409,7 @@ button.setoran-readiness-pill:active {
   padding: 0 12px;
   border-radius: 12px;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--muted);
   background: var(--surface-subtle);
   border: 1px solid var(--border-hairline);
@@ -17185,7 +17228,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 
 .period-card-title {
   font-size: 16px;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.02em;
   margin: 0;
 }
@@ -17202,7 +17245,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   align-items: center;
   gap: 5px;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   padding: 6px 10px;
   border-radius: 999px;
   flex-shrink: 0;
@@ -17243,7 +17286,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   border: 1px solid var(--rim-light);
   color: var(--ink);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -17254,6 +17297,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   background: var(--brand-tint);
   color: var(--brand-tint-text);
   border-color: var(--soft-active-border);
+  font-weight: 700;
 }
 
 .period-optional-box {
@@ -17296,7 +17340,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 
 .period-metric-val {
   font-size: 15px;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--ink);
 }
 
@@ -17315,13 +17359,13 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   width: 100%;
   min-height: 44px;
   margin-top: 10px;
-  background: transparent;
-  border: 1px dashed var(--rim-light);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-hairline);
   border-radius: 12px;
   padding: 8px 12px;
   font-size: 12px;
-  font-weight: 700;
-  color: var(--muted);
+  font-weight: 600;
+  color: var(--ink);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -17513,12 +17557,26 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   flex-shrink: 0;
 }
 
-.period-closed-item {
+.period-closed-group {
+  border-radius: 16px;
   border: 1px solid var(--border-hairline);
-  border-radius: 14px;
   background: var(--canvas);
-  padding: 10px 12px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.period-closed-item {
+  border: none;
+  border-bottom: 1px solid var(--border-hairline);
+  border-radius: 0;
+  background: transparent;
+  padding: 12px 14px;
   font-size: 12px;
+}
+
+.period-closed-item:last-child {
+  border-bottom: none;
 }
 
 .period-closed-trigger {
@@ -18534,5 +18592,213 @@ html {
   }
 }
 
+/* ============================================================================
+   FINAL iOS / APP STORE INSET GROUPED LISTS, NOTICE & LEDGER POLISH
+   ============================================================================ */
+.setoran-closed-notice {
+  margin-bottom: 14px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
 
+.setoran-closed-notice.is-shortage {
+  border: 1px solid rgba(220, 38, 38, 0.24);
+  background: var(--red-pale);
+}
 
+.setoran-closed-notice.is-surplus {
+  border: 1px solid rgba(37, 99, 235, 0.22);
+  background: var(--blue-pale);
+}
+
+.setoran-closed-notice.is-settled {
+  border: 1px solid rgba(22, 163, 74, 0.22);
+  background: var(--green-pale);
+}
+
+.setoran-closed-notice-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.setoran-closed-notice-head strong {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.setoran-closed-badge {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--paper);
+}
+
+.setoran-closed-notice.is-shortage .setoran-closed-badge { color: var(--red); }
+.setoran-closed-notice.is-surplus .setoran-closed-badge { color: var(--blue); }
+.setoran-closed-notice.is-settled .setoran-closed-badge { color: var(--green); }
+
+.setoran-closed-notice-body {
+  font-size: 12px;
+  color: var(--ink);
+  line-height: 1.45;
+}
+
+.setoran-closed-notice-note {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.setoran-recent-group {
+  border-radius: 20px;
+  background: var(--paper);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--bento-shadow);
+  overflow: hidden;
+}
+
+.setoran-recent-group .swipe-card-shell:not(:last-child) {
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.setoran-recent-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 15px;
+  background: var(--paper);
+}
+
+.setoran-recent-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.setoran-recent-meta strong {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+  display: block;
+}
+
+.setoran-recent-meta span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.setoran-recent-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.setoran-recent-amount {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink);
+  display: block;
+}
+
+.setoran-recent-diff {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.setoran-receipt-btn {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border-hairline);
+  background: var(--surface-subtle);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+}
+
+.riwayat-table-head-row {
+  position: sticky;
+  top: 0;
+  background: var(--surface-subtle);
+  border-bottom: 1px solid var(--border-hairline);
+  z-index: 2;
+}
+
+.riwayat-table-row {
+  border-bottom: 1px solid var(--border-hairline);
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+.riwayat-table-row:last-child {
+  border-bottom: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .riwayat-table-row:hover {
+    background: var(--surface-subtle);
+  }
+}
+
+.riwayat-table-time-cell {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.laporan-forensic-list {
+  padding: 0 18px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.laporan-forensic-finding {
+  padding: 11px 13px;
+  border-radius: 14px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-hairline);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.laporan-forensic-finding-title {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.laporan-forensic-finding-title.is-critical {
+  color: var(--red);
+}
+
+.laporan-forensic-finding-msg {
+  color: var(--muted);
+  margin-top: 3px;
+}
+
+.period-step-pill {
+  font-weight: 600;
+}
+
+.period-peak-title {
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .riwayat-table-row {
+    transition: none !important;
+  }
+}

@@ -202,7 +202,7 @@ export function BiayaScreen({
   );
 
   return (
-    <div className="screen-reveal" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+    <div className="screen-reveal" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
       {/* Live Causal Bridge Banner linking Biaya & Pemasukan directly to Setoran */}
       <div className="biaya-causal-banner" role="region" aria-label="Dampak langsung ke setoran mitra">
         <div className="biaya-causal-metrics">
@@ -278,7 +278,7 @@ export function BiayaScreen({
 
           {/* Entry Form */}
           <ScrollReveal yOffset={10}>
-          <div className="form-card" style={{ padding: '18px' }}>
+          <div className="form-card" style={{ padding: '20px' }}>
             <div style={{ marginBottom: '14px' }}>
               <span className="field-label" style={{ display: 'block', marginBottom: '6px', fontWeight: 600 }}>
                 Jenis Pengeluaran
@@ -481,11 +481,11 @@ export function BiayaScreen({
             </button>
 
             {sortedExpenses.length > 0 && (
-              <div style={{ marginTop: '16px', borderTop: '1px solid var(--border-hairline)', paddingTop: '12px' }}>
-                <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--muted)', display: 'block', marginBottom: '8px' }}>
+              <div style={{ marginTop: '18px', borderTop: '1px solid var(--border-hairline)', paddingTop: '14px' }}>
+                <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--muted)', display: 'block', marginBottom: '10px' }}>
                   Biaya &amp; Diskon Tercatat ({sortedExpenses.length})
                 </span>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <div className="recorded-entry-group">
                   {sortedExpenses.map((exp) => {
                     const isClosed = Boolean(findClosedPeriodForDate(docPayload.closedPeriods, exp.occurredAt));
                     const isDiscount = exp.expenseCategory === 'DISKON';
@@ -535,33 +535,33 @@ export function BiayaScreen({
       ) : (
         <>
           {/* Section Pemasukan Lain */}
-          <div className="biaya-hero-summary">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-              <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--muted)' }}>
+          <div className="biaya-hero-summary" style={{ marginBottom: 0 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', gap: '8px' }}>
+              <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--muted)' }}>
                 Akumulasi Pemasukan Lain
               </span>
               <strong style={{ fontSize: '18px', fontWeight: 700, color: 'var(--green)', fontVariantNumeric: 'tabular-nums' }}>
                 +Rp {new Intl.NumberFormat('id-ID').format(storeSummary.otherIncomeTotal)}
               </strong>
             </div>
-            <p style={{ margin: 0, fontSize: '12px', color: 'var(--muted)', lineHeight: 1.4 }}>
+            <p style={{ margin: 0, fontSize: '12px', color: 'var(--muted)', lineHeight: 1.45 }}>
               Jasa seduh mie, titipan barang, atau komisi sampingan yang menambah Saldo Akhir Toko dan Setoran Mitra.
             </p>
           </div>
 
           {/* Inline 1-Step Entry Form */}
           <ScrollReveal yOffset={10}>
-          <div className="form-card" style={{ padding: '18px' }}>
+          <div className="form-card" style={{ padding: '20px' }}>
             <div style={{ marginBottom: '14px' }}>
               <span className="field-label" style={{ display: 'block', marginBottom: '6px', fontWeight: 600 }}>
                 Pilih Cepat
               </span>
-              <div className="quick-chips-row">
+              <div className="template-chip-row" style={{ marginBottom: 0 }}>
                 {['Jasa seduh mie', 'Titip jual', 'Kardus / Kemasan', 'Komisi'].map((preset) => (
                   <button
                     key={preset}
                     type="button"
-                    className={`quick-chip-btn ${otherIncomeName === preset ? 'active' : ''}`}
+                    className={`template-chip-btn ${otherIncomeName === preset ? 'active' : ''}`}
                     aria-pressed={otherIncomeName === preset}
                     onClick={() => setOtherIncomeName(preset)}
                   >
@@ -665,11 +665,11 @@ export function BiayaScreen({
             </button>
 
             {sortedOtherIncomes.length > 0 && (
-              <div style={{ marginTop: '16px', borderTop: '1px solid var(--border-hairline)', paddingTop: '12px' }}>
-                <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--muted)', display: 'block', marginBottom: '8px' }}>
+              <div style={{ marginTop: '18px', borderTop: '1px solid var(--border-hairline)', paddingTop: '14px' }}>
+                <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--muted)', display: 'block', marginBottom: '10px' }}>
                   Pemasukan Tercatat ({sortedOtherIncomes.length})
                 </span>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <div className="recorded-entry-group">
                   {sortedOtherIncomes.map((inc) => {
                     const isClosed = Boolean(findClosedPeriodForDate(docPayload.closedPeriods, inc.occurredAt));
                     const dateStr = new Intl.DateTimeFormat('id-ID', {

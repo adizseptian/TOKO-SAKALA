@@ -414,7 +414,7 @@ export function SetoranCausalPanel({
               </button>
             </div>
 
-            <div className="quick-chips-row" style={{ marginBottom: '8px' }}>
+            <div className="template-chip-row" style={{ marginBottom: '8px' }}>
               {(expCategory === 'DISKON'
                 ? ['Diskon', 'Diskon Gas / Token', 'Diskon Pelanggan', 'Promo Harian', 'Potongan Nota']
                 : ['Kantong kresek', 'Listrik / Token', 'Gas Elpiji', 'Diskon']
@@ -422,7 +422,7 @@ export function SetoranCausalPanel({
                 <button
                   key={preset}
                   type="button"
-                  className={`quick-chip-btn ${expDesc === preset ? 'active' : ''}`}
+                  className={`template-chip-btn ${expDesc === preset ? 'active' : ''}`}
                   aria-pressed={expDesc === preset}
                   onClick={() => {
                     if (preset === 'Diskon') {
@@ -438,10 +438,10 @@ export function SetoranCausalPanel({
 
             {expCategory === 'DISKON' && (
               <div style={{ marginBottom: '8px' }}>
-                <div className="quick-chips-row" style={{ marginBottom: '4px' }}>
+                <div className="template-chip-row" style={{ marginBottom: '4px' }}>
                   <button
                     type="button"
-                    className={`quick-chip-btn ${expDiscountDay === null ? 'active' : ''}`}
+                    className={`template-chip-btn ${expDiscountDay === null ? 'active' : ''}`}
                     aria-pressed={expDiscountDay === null}
                     onClick={() => setExpDiscountDay(null)}
                   >
@@ -451,7 +451,7 @@ export function SetoranCausalPanel({
                     <button
                       key={day}
                       type="button"
-                      className={`quick-chip-btn ${expDiscountDay === day ? 'active' : ''}`}
+                      className={`template-chip-btn ${expDiscountDay === day ? 'active' : ''}`}
                       aria-pressed={expDiscountDay === day}
                       onClick={() => setExpDiscountDay(day)}
                     >
@@ -578,12 +578,12 @@ export function SetoranCausalPanel({
               </button>
             </div>
 
-            <div className="quick-chips-row" style={{ marginBottom: '8px' }}>
+            <div className="template-chip-row" style={{ marginBottom: '8px' }}>
               {['Jasa seduh mie', 'Titip jual', 'Komisi'].map((preset) => (
                 <button
                   key={preset}
                   type="button"
-                  className={`quick-chip-btn ${incName === preset ? 'active' : ''}`}
+                  className={`template-chip-btn ${incName === preset ? 'active' : ''}`}
                   aria-pressed={incName === preset}
                   onClick={() => setIncName(preset)}
                 >
@@ -672,7 +672,7 @@ export function SetoranCausalPanel({
         {operationalEntryCount > 0 && showCycleItems && (
           <motion.div
             key="causal-entry-list"
-            className="setoran-causal-entry-list"
+            className="setoran-causal-entry-list recorded-entry-group"
             initial={{ opacity: 0, y: prefersReduced ? 0 : -6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: prefersReduced ? 0 : -4, transition: getExitTransition(prefersReduced) }}

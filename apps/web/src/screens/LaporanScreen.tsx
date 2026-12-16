@@ -1216,23 +1216,16 @@ export function LaporanScreen({
                       </button>
                     </div>
                     {showForensicSection && (
-                      <div style={{ padding: '0 18px 16px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      <div className="laporan-forensic-list">
                         {forensicReport.findings.map((finding) => (
                           <div
                             key={finding.id}
-                            style={{
-                              padding: '10px 12px',
-                              borderRadius: '12px',
-                              background: 'var(--surface-subtle)',
-                              border: '1px solid var(--border-hairline)',
-                              fontSize: '12px',
-                              lineHeight: 1.4,
-                            }}
+                            className="laporan-forensic-finding"
                           >
-                            <div style={{ fontWeight: 700, color: finding.severity === 'CRITICAL' ? 'var(--red)' : 'var(--ink)' }}>
+                            <div className={`laporan-forensic-finding-title ${finding.severity === 'CRITICAL' ? 'is-critical' : ''}`}>
                               [{finding.code}] {finding.title}{finding.quarantined ? ' (Dikarantina)' : ''}
                             </div>
-                            <div style={{ color: 'var(--muted)', marginTop: '3px' }}>{finding.message}</div>
+                            <div className="laporan-forensic-finding-msg">{finding.message}</div>
                           </div>
                         ))}
                       </div>

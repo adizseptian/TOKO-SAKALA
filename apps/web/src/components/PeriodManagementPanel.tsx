@@ -602,7 +602,7 @@ export function PeriodManagementPanel({
   const labelStyle: React.CSSProperties = {
     display: "block",
     fontSize: "12px",
-    fontWeight: 700,
+    fontWeight: 600,
     marginBottom: "6px",
     color: "var(--muted)",
   };
@@ -1124,7 +1124,7 @@ export function PeriodManagementPanel({
             </h3>
             <span style={{ fontSize: "12px", color: "var(--muted)", fontWeight: 600 }}>Terkunci</span>
           </div>
-          <div style={{ display: "grid", gap: "8px" }}>
+          <div className="period-closed-group">
             {closedPeriods
               .slice()
               .sort((a, b) => Date.parse(b.periodEnd) - Date.parse(a.periodEnd))
@@ -1312,7 +1312,7 @@ export function PeriodManagementPanel({
         {/* Manual Selection Toolbar */}
         {filteredGroups.length > 0 && (
           <div className="archive-select-bar">
-            <span style={{ fontSize: "12px", fontWeight: 700, color: "var(--muted)" }}>
+            <span style={{ fontSize: "12px", fontWeight: 600, color: "var(--muted)" }}>
               {filteredGroups.length} item tampil · {selectedDeletionIds.length} terpilih manual
             </span>
             <div style={{ display: "flex", gap: "6px" }}>
@@ -1551,7 +1551,7 @@ export function PeriodManagementPanel({
               <div style={{ marginTop: "8px", padding: "10px 12px", borderRadius: "12px", background: "var(--canvas)", border: "1px solid var(--border-hairline)", display: "grid", gap: "8px", fontSize: "12px" }}>
                 {periodAuditLogs.slice(0, auditLimit).map(audit => (
                   <div key={audit.id} style={{ paddingBottom: "8px", borderBottom: "1px solid var(--border-hairline)" }}>
-                    <div style={{ fontWeight: 700 }}>
+                    <div style={{ fontWeight: 600 }}>
                       {audit.action === "UNDO_RESTORE"
                         ? "Dipulihkan (Undo)"
                         : audit.action === "REDO_DELETE"

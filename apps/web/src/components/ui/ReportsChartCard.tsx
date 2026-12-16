@@ -206,8 +206,8 @@ export function ReportsChartCard({
 
       <div className="reports-chart-bars-area" role="group" aria-label="Perbandingan omzet bersih dan saldo akhir toko pada rentang waktu terpilih">
         <div
-          className="reports-chart-columns"
-          style={{ gridTemplateColumns: `repeat(${Math.max(1, chartData.length)}, minmax(0, 1fr))` }}
+          className={`reports-chart-columns ${chartData.length > 7 ? 'is-yearly' : ''}`}
+          style={chartData.length <= 7 ? { gridTemplateColumns: `repeat(${Math.max(1, chartData.length)}, minmax(0, 1fr))` } : undefined}
         >
           {chartData.map((datum, idx) => {
             const isSelected = idx === safeIndex;
