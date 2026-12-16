@@ -4394,7 +4394,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                 setStockIntelBucket(null);
                 setKatalogPage(1);
               }}
-              style={{ minHeight: '44px', fontSize: '12px', fontWeight: 800, padding: '4px 14px', marginTop: '4px' }}
+              style={{ minHeight: '44px', fontSize: '12px', fontWeight: 600, padding: '4px 14px', marginTop: '4px' }}
             >
               {isViewingArchive
                 ? 'Kembali ke Produk Aktif'
@@ -4476,16 +4476,17 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                           {!isInactive && isRestockedItem && (
                             <span className="intel-restok-badge">+Restok</span>
                           )}
-                          {prod.isSample && (
-                            <span className="tag-chip-contoh" style={{ fontSize: '12px', fontWeight: 700, padding: '1px 6px', borderRadius: '6px', flexShrink: 0 }}>
-                              Contoh
-                            </span>
-                          )}
                         </div>
                         <div className="stock-product-specs">
                           <span>{prod.category}</span>
                           <span style={{ opacity: 0.4 }}>·</span>
                           <span>{unitClean}</span>
+                          {prod.isSample && (
+                            <>
+                              <span style={{ opacity: 0.4 }}>·</span>
+                              <span>Contoh</span>
+                            </>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -4578,7 +4579,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                         type="button"
                         className="btn btn-paper"
                         onClick={() => setKatalogPage((p) => Math.min(totalPages, p + 1))}
-                        style={{ minHeight: '44px', padding: '0 14px', fontSize: '12px', fontWeight: 800 }}
+                        style={{ minHeight: '44px', padding: '0 14px', fontSize: '12px', fontWeight: 600 }}
                       >
                         Muat Berikutnya
                       </button>
@@ -6472,8 +6473,8 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                             background: pct === 100 ? 'var(--green)' : 'var(--cta-accent)',
                           }}
                         />
-                        <span className="tabular-nums" style={{ fontSize: '12.5px', fontWeight: 800, color: 'var(--ink)' }}>
-                          {doneCount}/{totalCount} dicek
+                        <span className="tabular-nums" style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--ink)' }}>
+                          {doneCount} dari {totalCount} dicek · {pct}%
                         </span>
                       </span>
 
@@ -6593,7 +6594,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                         }
                         setStokPage(1);
                       }}
-                      style={{ minHeight: '44px', fontSize: '12px', fontWeight: 800, padding: '4px 14px', marginTop: '4px' }}
+                      style={{ minHeight: '44px', fontSize: '12px', fontWeight: 600, padding: '4px 14px', marginTop: '4px' }}
                     >
                       {onlyHiddenByEmptyStock ? 'Tampilkan Stok Habis' : 'Reset Filter Pencarian'}
                     </button>
@@ -6863,7 +6864,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                                   <span>Terjual {previewSold} pcs</span>
                                 </span>
                                 {item.sellingPricePerUnit > 0 ? (
-                                  <span style={{ color: 'var(--green)', fontWeight: 800 }}>
+                                  <span style={{ color: 'var(--green)', fontWeight: 700 }}>
                                     +Rp {new Intl.NumberFormat('id-ID').format(previewRevenue)}
                                   </span>
                                 ) : (
@@ -6931,7 +6932,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                               type="button"
                               className="btn btn-paper"
                               onClick={() => setStockCounts(prev => ({ ...prev, [item.id]: currentAvailable }))}
-                              style={{ minHeight: '44px', padding: '0 12px', fontSize: '12px', fontWeight: 800 }}
+                              style={{ minHeight: '44px', padding: '0 12px', fontSize: '12px', fontWeight: 600 }}
                             >
                               Pas ({currentAvailable})
                             </button>
@@ -7539,17 +7540,17 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
 
             {/* SEKSI 2: STATUS DATA TOKO */}
             <div>
-              <div className="settings-section-label"><span>Status Data</span><span style={{ fontSize: '12px', fontWeight: 700, textTransform: 'none', letterSpacing: 0 }}>{syncStatus.isOnline ? 'Online' : 'Offline'}</span></div>
+              <div className="settings-section-label"><span>Status Data</span><span style={{ fontSize: '12px', fontWeight: 600, textTransform: 'none', letterSpacing: 0 }}>{syncStatus.isOnline ? 'Online' : 'Offline'}</span></div>
               <div className="menu-inset-group" style={{ marginBottom: 0 }}>
                 <div className="settings-row-item">
                   <div className="menu-inset-icon emerald"><Database size={18} /></div>
                   <div className="menu-inset-text">
                     <span className="menu-inset-title">Data toko</span>
-                    <span className="menu-inset-meta">
+                    <span className="menu-inset-meta tabular-nums">
                       {!syncStatus.isOnline
                         ? 'Koneksi terputus · transaksi belum dapat disimpan'
                         : serverDataLoaded
-                        ? 'Siap digunakan · data toko berhasil dimuat'
+                        ? `Siap digunakan · ${activeCatalogList.length} produk · ${ledgerEvents.length} catatan`
                         : syncStatus.isSyncing
                         ? 'Menghubungkan dan memuat data...'
                         : syncStatus.lastError
@@ -7560,7 +7561,13 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                 </div>
                 <div style={{ padding: '12px 16px', fontSize: '12px', lineHeight: 1.5, color: 'var(--muted)' }}>
                   {serverDataLoaded
-                    ? 'Semua perubahan disimpan online dan langsung terverifikasi.'
+                    ? ledgerChecksumStatus === 'CORRUPT'
+                      ? 'Perlu pemeriksaan integritas catatan di menu Riwayat atau Laporan.'
+                      : forensicReport.findings.length > 0
+                      ? `Semua perubahan disimpan online · ${forensicReport.findings.length} catatan audit perlu ditinjau di Riwayat.`
+                      : ledgerChecksumStatus === 'VALID'
+                      ? 'Semua perubahan disimpan online dan pemeriksaan integritas catatan aman.'
+                      : 'Semua perubahan disimpan online tanpa catatan janggal.'
                     : 'Memerlukan koneksi internet untuk mencatat transaksi.'}
                 </div>
               </div>
@@ -7622,8 +7629,14 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                 <div className="settings-row-item">
                   <div className="menu-inset-icon dark"><ShieldCheck size={18} /></div>
                   <div className="menu-inset-text">
-                    <span className="menu-inset-title">Sesi pemilik aktif</span>
-                    <span className="menu-inset-meta">Sesi berakhir otomatis setelah masa berlaku keamanan habis</span>
+                    <span className="menu-inset-title">
+                      {ownerAuthPreviewMode ? 'Sesi pemilik aktif (mode pratinjau)' : 'Sesi pemilik aktif'}
+                    </span>
+                    <span className="menu-inset-meta">
+                      {ownerAuthPreviewMode
+                        ? 'Berjalan dalam mode pratinjau; autentikasi penuh aktif di server utama'
+                        : 'Sesi berakhir otomatis setelah masa berlaku keamanan habis'}
+                    </span>
                   </div>
                   <button type="button" className="btn btn-paper" onClick={handleOwnerLogout}
                     disabled={!syncStatus.isOnline}

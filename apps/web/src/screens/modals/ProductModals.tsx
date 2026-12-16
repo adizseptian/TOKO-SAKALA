@@ -292,7 +292,7 @@ export function ProductModals({
           };
 
           return (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
               {!editingProductId && onReceiptScanInAddProduct && (
                 <ReceiptScanTrigger
                   compact
@@ -301,6 +301,11 @@ export function ProductModals({
                   onScanResult={onReceiptScanInAddProduct}
                   onError={showToast}
                 />
+              )}
+              {!editingProductId && (
+                <p style={{ margin: 0, fontSize: '12px', color: 'var(--muted)', lineHeight: 1.4 }}>
+                  Lengkapi 5 langkah ringkas di bawah ini (kolom wajib bertanda *).
+                </p>
               )}
 
               {!editingProductId && receiptSingleImageDraft?.previewObjectUrl && (
@@ -791,7 +796,7 @@ export function ProductModals({
                       ? requestArchiveProducts([editingProd.id], editingProd.name)
                       : requestReactivateProducts([editingProd.id], editingProd.name)
                   }
-                  style={{ minHeight: '44px', fontSize: '12px', fontWeight: 700 }}
+                  style={{ minHeight: '44px', fontSize: '12px', fontWeight: 600 }}
                 >
                   {isProdActive ? 'Nonaktifkan Sementara' : 'Aktifkan Kembali'}
                 </button>
@@ -800,7 +805,7 @@ export function ProductModals({
                   className="btn btn-paper katalog-danger-remove-btn"
                   disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing || impact.hasClosedPeriodHistory}
                   onClick={() => requestRemoveProducts([editingProd.id], editingProd.name)}
-                  style={{ minHeight: '44px', fontSize: '12px', fontWeight: 700 }}
+                  style={{ minHeight: '44px', fontSize: '12px', fontWeight: 600 }}
                 >
                   <Trash2 size={14} />
                   <span>{impact.hasClosedPeriodHistory ? 'Terkunci Periode' : 'Hapus Produk'}</span>

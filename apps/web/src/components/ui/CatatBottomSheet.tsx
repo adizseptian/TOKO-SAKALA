@@ -1222,13 +1222,13 @@ export function CatatBottomSheet({
         {/* 2-Column Tanggal & Catatan */}
         <div className="catat-meta-pair">
           <div className="catat-meta-field">
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px' }}>
               <label htmlFor="catat-sheet-date">Tanggal</label>
               <div className="quick-date-chip-bar">
                 <button
                   type="button"
                   className={`quick-nominal-chip ${dateKey === toLocalDateKey() ? 'active' : ''}`}
-                  style={{ minHeight: '28px', padding: '2px 8px', fontSize: '11.5px' }}
+                  style={{ minHeight: '44px', padding: '4px 12px', fontSize: '12px' }}
                   onClick={() => setDateKey(toLocalDateKey())}
                 >
                   Hari ini
@@ -1236,7 +1236,7 @@ export function CatatBottomSheet({
                 <button
                   type="button"
                   className={`quick-nominal-chip ${dateKey === getYesterdayLocalKey() ? 'active' : ''}`}
-                  style={{ minHeight: '28px', padding: '2px 8px', fontSize: '11.5px' }}
+                  style={{ minHeight: '44px', padding: '4px 12px', fontSize: '12px' }}
                   onClick={() => setDateKey(getYesterdayLocalKey())}
                 >
                   Kemarin

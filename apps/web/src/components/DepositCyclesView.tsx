@@ -104,7 +104,7 @@ export function DepositCyclesView({
                 <span className="cycle-card-date">
                   {cycle.isCurrent
                     ? `Sejak ${formatCycleDate(cycle.startAt)}`
-                    : `${formatCycleDate(cycle.startAt)} → ${formatCycleDate(cycle.endAt)}`}
+                    : `${formatCycleDate(cycle.startAt)} – ${formatCycleDate(cycle.endAt)}`}
                 </span>
               </div>
               <span className={`cycle-status-badge ${statusClass}`}>{statusLabel}</span>
@@ -122,15 +122,15 @@ export function DepositCyclesView({
               )}
 
               <div className="cycle-flow-row">
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '4px 6px', flexWrap: 'wrap' }}>
                   <span className="cycle-flow-label">
                     {cycle.cycleNumber === 1 ? 'Belanja barang' : 'Belanja / Refill'}
                   </span>
-                  {cycle.newProductsCount > 0 && (
-                    <span className="cycle-tag-new">{cycle.newProductsCount} Barang Baru</span>
-                  )}
-                  {cycle.refillProductsCount > 0 && (
-                    <span className="cycle-tag-refill">{cycle.refillProductsCount} Restok</span>
+                  {(cycle.newProductsCount > 0 || cycle.refillProductsCount > 0) && (
+                    <span className="cycle-meta-inline tabular-nums">
+                      {cycle.newProductsCount > 0 ? `· ${cycle.newProductsCount} baru` : ''}
+                      {cycle.refillProductsCount > 0 ? ` · ${cycle.refillProductsCount} restok` : ''}
+                    </span>
                   )}
                 </div>
                 <strong className="cycle-flow-val">
@@ -317,11 +317,14 @@ export function DepositCyclesView({
                     <div className="cycle-detail-heading">Belanja &amp; barang baru masuk</div>
                     {cycle.purchases.map((p) => (
                       <div key={p.id} className="cycle-detail-item">
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap', minWidth: 0 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', minWidth: 0 }}>
                           <ProductSemanticIcon name={p.productName} size={14} />
                           <span>{p.productName}</span>
-                          {p.isNewProduct && <span className="cycle-tag-new">Barang Baru</span>}
-                          {p.isRefill && <span className="cycle-tag-refill">Restok</span>}
+                          {(p.isNewProduct || p.isRefill) && (
+                            <span className="cycle-meta-inline">
+                              · {p.isNewProduct ? 'Barang baru' : 'Restok'}
+                            </span>
+                          )}
                         </div>
                         <span className="tabular-nums">
                           +{fmt(p.totalUnits)} pcs · Nota Rp {fmt(p.totalCost)} · Jual Rp {fmt(p.retailValue)}
