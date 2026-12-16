@@ -5773,11 +5773,11 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                               <ProductSemanticIcon name={item.name} category={item.category} size={18} />
                             </div>
                             <div className="product-info-text" style={{ flex: 1, minWidth: 0 }}>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                                 <strong className="product-info-name" style={{ fontSize: '14px' }}>{item.name}</strong>
                                 {item.isSample && (
-                                  <span className="tag-chip-contoh" style={{ fontSize: '12px', fontWeight: 700, padding: '1px 6px', borderRadius: '6px', border: '1px solid var(--border-hairline)' }}>
-                                    Contoh
+                                  <span className="tag-chip-contoh" style={{ fontSize: '12px', fontWeight: 700 }}>
+                                    · Contoh
                                   </span>
                                 )}
                               </div>
@@ -5786,8 +5786,8 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                                   {unitClean} · {packageModal === null ? 'Modal belum diketahui' : `Modal kemasan Rp${new Intl.NumberFormat('id-ID').format(packageModal)}`}
                                 </span>
                                 {cartItem && (
-                                  <span className="tag-chip-stok tabular-nums" style={{ fontSize: '12px', fontWeight: 700, padding: '2px 8px', borderRadius: '999px', border: '1px solid var(--border-hairline)' }}>
-                                    ×{cartItem.qty} {cartItem.unit === 'pcs' ? 'Pcs' : (cartItem.packTypeLabel || packUnitName)} · +{cartItem.unit === 'pcs' ? cartItem.qty : cartItem.qty * (cartItem.unitsPerPack ?? item.packSize)} pcs · Rp{new Intl.NumberFormat('id-ID').format(cartItem.totalCost)}
+                                  <span className="tag-chip-stok tabular-nums" style={{ fontSize: '12px', fontWeight: 700 }}>
+                                    · ×{cartItem.qty} {cartItem.unit === 'pcs' ? 'Pcs' : (cartItem.packTypeLabel || packUnitName)} · +{cartItem.unit === 'pcs' ? cartItem.qty : cartItem.qty * (cartItem.unitsPerPack ?? item.packSize)} pcs · Rp{new Intl.NumberFormat('id-ID').format(cartItem.totalCost)}
                                   </span>
                                 )}
                               </div>
@@ -7322,18 +7322,15 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                   </span>
                 </div>
               </div>
-              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
-                <span className={`settings-status-dot ${syncStatus.isOnline ? 'ok' : 'idle'}`} />
-                <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--muted)' }}>
-                  Operasional
-                </span>
-              </div>
+              <span style={{ fontSize: '12px', fontWeight: 700, color: syncStatus.isOnline ? 'var(--green)' : 'var(--muted)', flexShrink: 0 }}>
+                Operasional
+              </span>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <div className="menu-inset-group kelola-menu-group">
               <button
                 type="button"
-                className="menu-inset-row bento-card kelola-bento-nav-row"
+                className="menu-inset-row kelola-bento-nav-row"
                 onClick={() => {
                   setStokTab('KATALOG');
                   navigateToScreen('stok');
@@ -7349,7 +7346,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
 
               <button
                 type="button"
-                className="menu-inset-row bento-card kelola-bento-nav-row"
+                className="menu-inset-row kelola-bento-nav-row"
                 onClick={() => navigateToScreen('setoran')}
               >
                 <div className="kelola-icon-plate tone-1"><Wallet size={19} /></div>
@@ -7362,7 +7359,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
 
               <button
                 type="button"
-                className="menu-inset-row bento-card kelola-bento-nav-row"
+                className="menu-inset-row kelola-bento-nav-row"
                 onClick={() => navigateToScreen('biaya')}
               >
                 <div className="kelola-icon-plate tone-2"><Receipt size={19} /></div>
@@ -7375,7 +7372,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
 
               <button
                 type="button"
-                className="menu-inset-row bento-card kelola-bento-nav-row"
+                className="menu-inset-row kelola-bento-nav-row"
                 onClick={() => {
                   if (catalogList.length === 0) {
                     showToast('Tambahkan barang dulu lewat katalog produk.');
@@ -7395,7 +7392,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
 
               <button
                 type="button"
-                className="menu-inset-row bento-card kelola-bento-nav-row"
+                className="menu-inset-row kelola-bento-nav-row"
                 onClick={() => navigateToScreen('riwayat')}
               >
                 <div className="kelola-icon-plate tone-4"><History size={19} /></div>
@@ -7408,7 +7405,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
 
               <button
                 type="button"
-                className="menu-inset-row bento-card kelola-bento-nav-row"
+                className="menu-inset-row kelola-bento-nav-row"
                 onClick={() => navigateToScreen('pengaturan')}
               >
                 <div className="kelola-icon-plate tone-1"><SlidersHorizontal size={19} /></div>
@@ -7659,10 +7656,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                       <Package size={18} />
                     </div>
                     <div className="menu-inset-text">
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <span className={`settings-status-dot ${sampleStats.count > 0 ? 'warn' : 'idle'}`} />
-                        <span className="menu-inset-title">Simulasi Toko 1 Minggu</span>
-                      </div>
+                      <span className="menu-inset-title">Simulasi Toko 1 Minggu</span>
                       <span className="menu-inset-meta">
                         {sampleStats.count > 0
                           ? `${sampleStats.count} rekaman (${sampleStats.products} barang · ${sampleStats.transactions} transaksi)`
@@ -8025,10 +8019,11 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                       {detailProd.name}
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', marginTop: '4px' }}>
-                      <span className={isProdActive ? 'tag-chip-stok' : 'tag-chip-contoh'} style={{ fontSize: '12px', padding: '2px 8px', borderRadius: '8px', fontWeight: 600 }}>
+                      <span className={isProdActive ? 'tag-chip-stok' : 'tag-chip-contoh'} style={{ fontSize: '12px', fontWeight: 700 }}>
                         {isProdActive ? 'Aktif' : 'Nonaktif'}
                       </span>
-                      <span className="tag-chip-neutral" style={{ fontSize: '12px', padding: '2px 8px', borderRadius: '8px', fontWeight: 600 }}>
+                      <span style={{ color: 'var(--muted)', fontSize: '12px' }} aria-hidden="true">·</span>
+                      <span className="tag-chip-neutral" style={{ fontSize: '12px', fontWeight: 600 }}>
                         Draft cek: {isFilled ? `${count} pcs` : 'Belum diisi'}
                       </span>
                     </div>

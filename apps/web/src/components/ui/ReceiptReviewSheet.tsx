@@ -10,7 +10,7 @@ import {
   PencilLine,
   Plus,
   RotateCw,
-  Sparkles,
+  ScanText,
   Store,
   WifiOff,
 } from 'lucide-react';
@@ -641,27 +641,27 @@ export function ReceiptReviewSheet({
                 <span className="receipt-provider-badge">
                   {draft.sourceProvider === 'ppocrv5' ? (
                     <>
-                      <Sparkles size={13} aria-hidden="true" />
+                      <ScanText size={14} aria-hidden="true" />
                       <span>PP-OCRv5</span>
                     </>
                   ) : draft.sourceProvider === 'hybrid' ? (
                     <>
-                      <Sparkles size={13} aria-hidden="true" />
+                      <ScanText size={14} aria-hidden="true" />
                       <span>Hybrid OCR</span>
                     </>
                   ) : draft.sourceProvider === 'ocrspace' ? (
                     <>
-                      <Sparkles size={13} aria-hidden="true" />
+                      <ScanText size={14} aria-hidden="true" />
                       <span>OCR.space</span>
                     </>
                   ) : draft.sourceProvider === 'gemini' ? (
                     <>
-                      <Sparkles size={13} aria-hidden="true" />
+                      <ScanText size={14} aria-hidden="true" />
                       <span>AI Gemini</span>
                     </>
                   ) : draft.sourceProvider === 'groq' ? (
                     <>
-                      <Sparkles size={13} aria-hidden="true" />
+                      <ScanText size={14} aria-hidden="true" />
                       <span>Groq AI</span>
                     </>
                   ) : isManualDraft ? (

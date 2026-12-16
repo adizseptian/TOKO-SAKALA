@@ -200,7 +200,7 @@ export function LedgerAndReviewModals({
                 </div>
               )}
               {saveResultModal.grossProfit !== undefined && saveResultModal.grossProfit !== null && saveResultModal.grossProfit > 0 && (
-                <div className="summary-box-row" style={{ paddingTop: '6px', borderTop: '1px dashed var(--line)' }}>
+                <div className="summary-box-row" style={{ paddingTop: '6px', borderTop: '1px solid var(--border-hairline)' }}>
                   <span style={{ fontWeight: 600 }}>Estimasi laba kotor:</span>
                   <strong className="tabular-nums" style={{ color: 'var(--green)', fontSize: '14px' }}>
                     +Rp {new Intl.NumberFormat('id-ID').format(saveResultModal.grossProfit)}
@@ -215,8 +215,6 @@ export function LedgerAndReviewModals({
                     style={{
                       fontSize: '12px',
                       fontWeight: 700,
-                      padding: '2px 8px',
-                      borderRadius: '8px',
                     }}
                   >
                     {saveResultModal.certainty === 'PASTI' ? 'Pasti' : 'Perlu Diperiksa'}

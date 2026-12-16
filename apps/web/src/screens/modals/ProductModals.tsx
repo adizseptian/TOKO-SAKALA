@@ -6,7 +6,7 @@ import {
   Loader2,
   Pencil,
   RotateCw,
-  Sparkles,
+  ScanText,
   Square,
   Store,
   Trash2,
@@ -399,7 +399,7 @@ export function ProductModals({
                       receiptSingleMeta.sourceProvider === 'groq' ||
                       receiptSingleMeta.sourceProvider === 'ocrspace' ? (
                         <>
-                          <Sparkles size={13} aria-hidden="true" />
+                          <ScanText size={14} aria-hidden="true" />
                           <span>
                             {receiptSingleMeta.sourceProvider === 'ppocrv5'
                               ? 'PP-OCRv5'
@@ -508,7 +508,7 @@ export function ProductModals({
                     </button>
                   ))}
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 12px', borderRadius: '14px', background: 'var(--surface-subtle)', border: '1px solid var(--border-hairline)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 12px', borderRadius: '14px', background: 'var(--surface-subtle)' }}>
                   <div className="product-medallion" style={{ width: '40px', height: '40px', borderRadius: '12px' }}>
                     <ProductSemanticIcon name={newProdName || newProdCategory} category={newProdCategory} size={20} />
                   </div>
@@ -970,7 +970,7 @@ export function ProductModals({
                       )}
                     </>
                   ) : (
-                    <div className="tag-chip-contoh" style={{ padding: '8px 10px', borderRadius: '8px', fontSize: '12px', lineHeight: 1.4 }}>
+                    <div style={{ padding: '10px 12px', borderRadius: '12px', background: 'var(--amber-pale)', color: 'var(--ink)', fontSize: '12px', lineHeight: 1.4 }}>
                       Stok tetap bertambah +{piecesToAdd} pcs, modalnya tetap dicatat belum diketahui tanpa memotong kas.
                     </div>
                   )}
@@ -1071,7 +1071,7 @@ export function ProductModals({
                 <span>Harga jual saat ini:</span>
                 <strong>Rp {new Intl.NumberFormat('id-ID').format(selectedProduct.sellingPricePerUnit)} / pcs</strong>
               </div>
-              <div className="summary-box-row" style={{ paddingTop: '6px', borderTop: '1px dashed var(--line)' }}>
+              <div className="summary-box-row" style={{ paddingTop: '6px', borderTop: '1px solid var(--border-hairline)' }}>
                 <span>Selisih jual dan modal saat ini:</span>
                 <strong style={{ color: currentMargin >= 0 ? 'var(--green)' : 'var(--red)' }}>
                   Rp {new Intl.NumberFormat('id-ID').format(currentMargin)} / pcs

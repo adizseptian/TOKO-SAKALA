@@ -1775,7 +1775,7 @@ a {
 }
 
 .damage-perforated-tear {
-  border-top: 1px dashed var(--border-soft);
+  border-top: 1px solid var(--border-hairline);
   margin: 14px 0;
   position: relative;
 }
@@ -2113,7 +2113,7 @@ a {
 .perforated-ticket-row {
   margin-top: 10px;
   padding-top: 10px;
-  border-top: 1px dashed var(--border-soft);
+  border-top: 1px solid var(--border-hairline);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -2171,7 +2171,7 @@ a {
   padding: 48px 24px;
   text-align: center;
   background: var(--paper);
-  border: 1px dashed var(--border-soft);
+  border: 1px solid var(--border-hairline);
   border-radius: 16px;
   margin: 16px 0 32px;
   display: flex;
@@ -2744,25 +2744,23 @@ a {
 
 .laporan-hero-badge {
   font-size: 12px;
-  font-weight: 600;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--surface-subtle);
-  color: var(--ink);
-  border: 1px solid var(--rim-light);
+  font-weight: 700;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  border: none;
   white-space: nowrap;
 }
 
 .laporan-hero-badge.success {
-  background: var(--green-pale);
+  background: transparent;
   color: var(--green);
-  border-color: rgba(4, 120, 87, 0.25);
 }
 
 .laporan-hero-badge.warning {
-  background: var(--amber-pale);
+  background: transparent;
   color: var(--amber);
-  border-color: rgba(180, 83, 9, 0.25);
 }
 
 .laporan-hero-val {
@@ -3087,17 +3085,8 @@ a {
 }
 
 .settings-status-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  display: inline-block;
-  flex-shrink: 0;
+  display: none;
 }
-
-.settings-status-dot.ok { background: var(--green); }
-.settings-status-dot.warn { background: var(--amber); }
-.settings-status-dot.err { background: var(--red); }
-.settings-status-dot.idle { background: var(--muted); }
 
 .settings-action-strip {
   display: flex;
@@ -3186,16 +3175,14 @@ a {
 
 [data-theme="obsidian"] .laporan-hero-badge.success,
 [data-theme="dark"] .laporan-hero-badge.success {
-  background: var(--green-pale);
+  background: transparent;
   color: var(--green);
-  border-color: rgba(74, 222, 128, 0.35);
 }
 
 [data-theme="obsidian"] .laporan-hero-badge.warning,
 [data-theme="dark"] .laporan-hero-badge.warning {
-  background: var(--amber-pale);
+  background: transparent;
   color: var(--amber);
-  border-color: rgba(251, 183, 36, 0.35);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -4883,34 +4870,34 @@ a {
   color: var(--ink);
 }
 
-/* Semantic History & Product Badges (Light + Dark safe) */
+/* Semantic History & Product Labels (Quiet Unboxed Ink, Light + Dark safe) */
 .tag-chip-belanja,
 .tag-chip-rusak {
-  background: var(--red-pale);
+  background: transparent;
   color: var(--red);
 }
 
 .tag-chip-stok {
-  background: var(--green-pale);
+  background: transparent;
   color: var(--green);
 }
 
 .tag-chip-setoran,
 .tag-chip-jasa {
-  background: var(--blue-pale);
+  background: transparent;
   color: var(--blue);
 }
 
 .tag-chip-koreksi,
 .tag-chip-prive,
 .tag-chip-contoh {
-  background: var(--amber-pale);
+  background: transparent;
   color: var(--amber);
 }
 
 .tag-chip-neutral {
-  background: var(--surface-inset);
-  color: var(--ink);
+  background: transparent;
+  color: var(--muted);
 }
 
 .riwayat-view-switch {
@@ -5045,7 +5032,7 @@ a {
 
 .diag-details {
   margin-top: 4px;
-  border-top: 1px dashed var(--border-soft);
+  border-top: 1px solid var(--border-hairline);
   padding-top: 8px;
 }
 
@@ -6907,13 +6894,14 @@ a,
 .intel-restok-badge {
   display: inline-flex;
   align-items: center;
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: var(--green-pale);
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--green);
-  border: 1px solid rgba(4, 120, 87, 0.28);
+  border: none;
   font-size: 12px;
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .intel-card-sub {
@@ -7650,7 +7638,7 @@ button,
 
 .setoran-causal-row.info-only {
   background: transparent;
-  border-style: dashed;
+  border: 1px solid var(--border-hairline);
   color: var(--muted);
   font-size: 12px;
 }
@@ -7783,7 +7771,7 @@ button,
   display: flex;
   flex-direction: column;
   gap: 8px;
-  border-top: 1px dashed var(--border-soft);
+  border-top: 1px solid var(--border-hairline);
   padding-top: 8px;
 }
 
@@ -7981,7 +7969,7 @@ button,
   flex-wrap: wrap;
   margin-top: 8px;
   padding-top: 8px;
-  border-top: 1px dashed var(--border-soft);
+  border-top: 1px solid var(--border-hairline);
 }
 
 .stok-card-last-check-info {
@@ -8048,11 +8036,11 @@ button,
 .katalog-inactive-badge {
   display: inline-flex;
   align-items: center;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--amber-pale);
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--amber);
-  border: 1px solid rgba(180, 83, 9, 0.25);
+  border: none;
   font-size: 12px;
   font-weight: 700;
   flex-shrink: 0;
@@ -9216,7 +9204,7 @@ button:active .sakala-trash-lid {
   min-width: 44px;
   min-height: 44px;
   padding: 0 11px;
-  border-radius: 999px;
+  border-radius: 10px;
   border: 1px solid var(--border-hairline);
   background: var(--surface-subtle);
   color: var(--ink);
@@ -9281,7 +9269,7 @@ button:active .sakala-trash-lid {
   gap: 10px;
   margin-top: 12px;
   padding-top: 12px;
-  border-top: 1px dashed var(--border-soft);
+  border-top: 1px solid var(--border-hairline);
   font-size: 12px;
   font-weight: 600;
 }
@@ -12892,7 +12880,7 @@ body {
   padding: 18px;
   border-radius: 22px;
   background: var(--paper);
-  border: 1px dashed var(--border-soft);
+  border: 1px solid var(--border-hairline);
 }
 
 .deposit-receipt-head {
@@ -12901,7 +12889,7 @@ body {
   justify-content: space-between;
   gap: 10px;
   padding-bottom: 12px;
-  border-bottom: 1px dashed var(--line);
+  border-bottom: 1px solid var(--border-hairline);
 }
 
 .deposit-receipt-head > div {
@@ -12926,18 +12914,18 @@ body {
 }
 
 .deposit-receipt-badge {
-  min-height: 28px;
-  padding: 4px 10px;
-  border-radius: 999px;
+  min-height: 24px;
+  padding: 0;
+  border-radius: 0;
   font-size: 12px;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
 }
 
-.deposit-receipt-badge.match { background: var(--green-pale); color: var(--green); }
-.deposit-receipt-badge.short { background: var(--red-pale); color: var(--red); }
-.deposit-receipt-badge.over { background: var(--amber-pale); color: var(--amber); }
+.deposit-receipt-badge.match { background: transparent; color: var(--green); }
+.deposit-receipt-badge.short { background: transparent; color: var(--red); }
+.deposit-receipt-badge.over { background: transparent; color: var(--amber); }
 
 .deposit-receipt-rows {
   display: flex;
@@ -12956,7 +12944,7 @@ body {
 
 .deposit-receipt-row.is-total {
   padding-top: 10px;
-  border-top: 1px dashed var(--line);
+  border-top: 1px solid var(--border-hairline);
   color: var(--ink);
   font-weight: 700;
 }
@@ -13181,14 +13169,22 @@ body {
   color: var(--muted);
 }
 
+.kelola-menu-group {
+  margin-bottom: 0;
+}
+
+.kelola-menu-group .menu-inset-row {
+  padding: 13px 16px;
+}
+
 .kelola-bento-nav-row {
-  border-radius: 22px !important;
+  border-radius: 0;
 }
 
 .kelola-icon-plate {
-  width: 44px;
-  height: 44px;
-  border-radius: 16px;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -15508,8 +15504,7 @@ button.setoran-readiness-pill:active {
   padding: 16px;
   border-radius: 18px;
   background: var(--paper);
-  border: 1px solid var(--rim-light);
-  box-shadow: inset 0 1px 0 var(--specular-top), var(--shadow);
+  border: 1px solid var(--border-hairline);
 }
 
 .receipt-header-card .biaya-source-btn {
@@ -15559,13 +15554,12 @@ button.setoran-readiness-pill:active {
 .receipt-sanity-badge {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  min-height: 30px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--amber-pale);
+  gap: 4px;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--amber);
-  border: 1px solid rgba(217, 119, 6, 0.28);
+  border: none;
   font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
@@ -15575,23 +15569,23 @@ button.setoran-readiness-pill:active {
   margin-left: auto;
   display: inline-flex;
   align-items: center;
-  padding: 3px 9px;
-  border-radius: 999px;
-  font-size: 11.5px;
+  padding: 0;
+  border-radius: 0;
+  font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
+  background: transparent;
+  border: none;
 }
 
 .receipt-review-chip.is-attention {
-  background: var(--amber-pale);
+  background: transparent;
   color: var(--amber);
-  border: 1px solid rgba(217, 119, 6, 0.3);
 }
 
 .receipt-review-chip.is-ready {
-  background: var(--green-pale);
+  background: transparent;
   color: var(--green);
-  border: 1px solid rgba(16, 185, 129, 0.25);
 }
 
 .receipt-sanity-note {
@@ -15618,14 +15612,12 @@ button.setoran-readiness-pill:active {
   padding: 16px;
   border-radius: 18px;
   background: var(--paper);
-  border: 1px solid var(--rim-light);
-  box-shadow: inset 0 1px 0 var(--specular-top), var(--shadow);
+  border: 1px solid var(--border-hairline);
   min-width: 0;
 }
 
 .receipt-item-card.is-needs-review {
   border-color: rgba(217, 119, 6, 0.55);
-  box-shadow: inset 0 1px 0 var(--specular-top), 0 0 0 1px rgba(217, 119, 6, 0.14), var(--shadow);
 }
 
 .receipt-item-top {
@@ -15867,8 +15859,7 @@ button.setoran-readiness-pill:active {
   padding: 8px 10px;
   border-radius: 16px;
   background: var(--paper);
-  border: 1px solid var(--rim-light);
-  box-shadow: inset 0 1px 0 var(--specular-top), var(--shadow);
+  border: 1px solid var(--border-hairline);
 }
 
 .receipt-memory-card .receipt-memory-banner {
@@ -15959,8 +15950,7 @@ button.setoran-readiness-pill:active {
   padding: 10px 12px;
   border-radius: 18px;
   background: var(--paper);
-  border: 1px solid var(--rim-light);
-  box-shadow: inset 0 1px 0 var(--specular-top), var(--shadow);
+  border: 1px solid var(--border-hairline);
 }
 
 .receipt-field-danger .field-input {
@@ -16053,13 +16043,13 @@ button.setoran-readiness-pill:active {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: var(--brand-tint);
-  border: 1px solid var(--soft-active-border);
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  border: none;
   color: var(--brand-tint-text);
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.2;
 }
 
@@ -17192,14 +17182,13 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 .laporan-subview-badge {
   display: inline-flex;
   align-items: center;
-  min-height: 30px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--brand-tint);
-  border: 1px solid var(--soft-active-border);
-  color: var(--brand-tint-text);
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  border: none;
+  color: var(--muted);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
 }
 
@@ -17690,7 +17679,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 .archive-empty-box {
   padding: 20px 14px;
   border-radius: 16px;
-  border: 1px dashed var(--rim-light);
+  border: 1px solid var(--border-hairline);
   background: var(--canvas);
   text-align: center;
   font-size: 12.5px;
@@ -17725,7 +17714,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 .archive-check-btn {
   width: 44px;
   height: 44px;
-  border-radius: 12px;
+  border-radius: 8px;
   border: 1.5px solid var(--rim-light);
   background: var(--paper);
   color: #ffffff;
@@ -17760,14 +17749,14 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 .archive-cat-badge {
   font-size: 12px;
   font-weight: 700;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--surface-subtle);
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--ink);
 }
 
 .archive-cat-badge.sale {
-  background: var(--green-pale);
+  background: transparent;
   color: var(--green);
 }
 
@@ -18146,7 +18135,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 .empty-state-box {
   padding: 20px 14px;
   border-radius: var(--radius-card);
-  border: 1px dashed var(--rim-light);
+  border: 1px solid var(--border-hairline);
   background: var(--paper);
   text-align: center;
   display: grid;
@@ -18443,9 +18432,9 @@ html {
 .stock-attention-badge {
   display: inline-flex;
   align-items: center;
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: var(--amber-pale);
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--amber);
   font-size: 12px;
   font-weight: 700;
@@ -18552,9 +18541,10 @@ html {
 
 .riwayat-type-tag {
   font-size: 12px;
-  font-weight: 600;
-  padding: 2px 8px;
-  border-radius: 8px;
+  font-weight: 700;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
 }
 
 .riwayat-meta-inline {
@@ -18566,8 +18556,9 @@ html {
 .riwayat-audit-tag {
   font-size: 12px;
   font-weight: 700;
-  padding: 2px 8px;
-  border-radius: 8px;
+  padding: 0;
+  border-radius: 0;
+  background: transparent !important;
 }
 
 @media (max-width: 359px) {
@@ -18635,10 +18626,10 @@ html {
 
 .setoran-closed-badge {
   font-size: 12px;
-  font-weight: 600;
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: var(--paper);
+  font-weight: 700;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
 }
 
 .setoran-closed-notice.is-shortage .setoran-closed-badge { color: var(--red); }
