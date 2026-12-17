@@ -1,10 +1,117 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { Component, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type FormEvent, type ReactNode } from 'react';
 import { ApiError, checkOwnerSessionStatus, createOwnerSession } from '@/api/authClient';
 import { OwnerOnboardingBento } from '@/components/OwnerOnboardingBento';
 import { AppSplashScreen } from '@/components/ui/AppSplashScreen';
+import { BerandaLoadingSkeleton } from '@/components/ui/BerandaLoadingSkeleton';
 import { SakalaBrandLogo } from '@/components/ui/SakalaBrandLogo';
+import { importWithRetry, isDynamicImportFetchError } from '@/lib/lazyWithRetry';
 
-const LazyAuthenticatedApp = lazy(() => import('../App'));
+let inFlightAppPromise: Promise<typeof import('../App')> | null = null;
+
+function AuthenticatedAppLoadFallback({
+  theme,
+  onRetry,
+}: {
+  theme: string;
+  onRetry: () => void;
+}) {
+  return (
+    <div className="auth-overlay" data-theme={theme}>
+      <div className="auth-card" role="alert">
+        <SakalaBrandLogo size="lg" className="auth-brand-lockup" subtitle="TOKO MODE" />
+        <h1 className="auth-title">Gagal memuat ruang toko</h1>
+        <p className="auth-desc">
+          Koneksi terputus sementara atau aplikasi baru saja diperbarui. Muat ulang halaman untuk melanjutkan.
+        </p>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: 'auto' }}>
+          <button
+            type="button"
+            className="auth-submit"
+            onClick={() => window.location.reload()}
+          >
+            Muat Ulang Halaman
+          </button>
+          <button
+            type="button"
+            className="auth-submit"
+            style={{
+              background: 'var(--soft-active-bg)',
+              color: 'var(--brand-tint-text)',
+              boxShadow: 'none',
+            }}
+            onClick={onRetry}
+          >
+            Coba Muat Ulang Komponen
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const loadAuthenticatedAppModule = (
+  theme: string,
+  onRetry: () => void,
+): Promise<{ default: ComponentType<AuthenticatedAppEntryProps> }> => {
+  if (!inFlightAppPromise) {
+    inFlightAppPromise = importWithRetry(() => import('../App'), '/src/App.tsx').catch((error) => {
+      inFlightAppPromise = null;
+      throw error;
+    });
+  }
+  return inFlightAppPromise.catch((error) => {
+    if (isDynamicImportFetchError(error)) {
+      const FallbackView: ComponentType<AuthenticatedAppEntryProps> = () => (
+        <AuthenticatedAppLoadFallback theme={theme} onRetry={onRetry} />
+      );
+      return { default: FallbackView };
+    }
+    throw error;
+  });
+};
+
+interface AuthenticatedAppEntryProps {
+  initialSessionChecked?: boolean;
+  initialAuthenticated?: boolean;
+  initialPreviewMode?: boolean;
+}
+
+interface BoundaryProps {
+  theme: string;
+  onRetry: () => void;
+  children: ReactNode;
+}
+
+interface BoundaryState {
+  hasError: boolean;
+}
+
+class AuthenticatedAppErrorBoundary extends Component<BoundaryProps, BoundaryState> {
+  state: BoundaryState = { hasError: false };
+
+  static getDerivedStateFromError(): BoundaryState {
+    return { hasError: true };
+  }
+
+  componentDidCatch(): void {
+    // Error is handled via recovery UI so the app does not crash with an unhandled screen error.
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <AuthenticatedAppLoadFallback
+          theme={this.props.theme}
+          onRetry={() => {
+            this.setState({ hasError: false });
+            this.props.onRetry();
+          }}
+        />
+      );
+    }
+    return this.props.children;
+  }
+}
 
 function readSavedTheme(): string {
   if (typeof window === 'undefined') return 'emerald';
@@ -24,13 +131,15 @@ function readSavedTheme(): string {
 
 function AuthTransitionFallback({ theme }: { theme: string }) {
   return (
-    <div className="auth-overlay" data-theme={theme}>
-      <div className="auth-card" aria-busy="true" aria-label="Membuka ruang kerja toko">
-        <SakalaBrandLogo size="lg" className="auth-brand-lockup" subtitle="TOKO MODE" />
-        <h1 className="auth-title">TOKO SAKALA</h1>
-        <p className="auth-desc">Menyiapkan catatan dan ringkasan toko Anda...</p>
+    <main
+      className="sakala-beranda-sk-fallback-shell"
+      data-theme={theme}
+      aria-label="Memuat beranda TOKO SAKALA"
+    >
+      <div className="sakala-beranda-sk-fallback-inner">
+        <BerandaLoadingSkeleton includeHeader />
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -44,6 +153,7 @@ export function OwnerAuthShell() {
   const [keyInput, setKeyInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [appRetryNonce, setAppRetryNonce] = useState(0);
   const preloadedAppRef = useRef(false);
 
   const handleSplashLeaving = useCallback(() => {
@@ -55,11 +165,31 @@ export function OwnerAuthShell() {
     setSplashDone(true);
   }, []);
 
-  const preloadAppBundle = () => {
+  const retryLoadAuthenticatedApp = useCallback(() => {
+    inFlightAppPromise = null;
+    preloadedAppRef.current = false;
+    setAppRetryNonce((n) => n + 1);
+  }, []);
+
+  const LazyAuthenticatedApp = useMemo(() => {
+    void appRetryNonce;
+    return lazy(() => loadAuthenticatedAppModule(theme, retryLoadAuthenticatedApp));
+  }, [theme, retryLoadAuthenticatedApp, appRetryNonce]);
+
+  const preloadAppBundle = useCallback(() => {
     if (preloadedAppRef.current) return;
     preloadedAppRef.current = true;
-    void import('../App');
-  };
+    if (!inFlightAppPromise) {
+      inFlightAppPromise = importWithRetry(() => import('../App'), '/src/App.tsx').catch((error) => {
+        inFlightAppPromise = null;
+        preloadedAppRef.current = false;
+        throw error;
+      });
+    }
+    void inFlightAppPromise.catch(() => {
+      preloadedAppRef.current = false;
+    });
+  }, []);
 
   useEffect(() => {
     if (typeof document !== 'undefined') {
@@ -91,7 +221,7 @@ export function OwnerAuthShell() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [preloadAppBundle]);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -135,13 +265,19 @@ export function OwnerAuthShell() {
   if (sessionChecked && authenticated) {
     return (
       <>
-        <Suspense fallback={<AuthTransitionFallback theme={theme} />}>
-          <LazyAuthenticatedApp
-            initialSessionChecked
-            initialAuthenticated
-            initialPreviewMode={previewMode}
-          />
-        </Suspense>
+        <AuthenticatedAppErrorBoundary
+          theme={theme}
+          onRetry={retryLoadAuthenticatedApp}
+        >
+          <Suspense fallback={<AuthTransitionFallback theme={theme} />}>
+            <LazyAuthenticatedApp
+              key={appRetryNonce}
+              initialSessionChecked
+              initialAuthenticated
+              initialPreviewMode={previewMode}
+            />
+          </Suspense>
+        </AuthenticatedAppErrorBoundary>
         {splashOverlay}
       </>
     );

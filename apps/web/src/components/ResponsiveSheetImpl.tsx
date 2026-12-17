@@ -43,10 +43,12 @@ export function ResponsiveSheetImpl({
   const bodyRef = useRef<HTMLDivElement>(null);
   const focusTimerRef = useRef<number | null>(null);
   const [kbMetrics, setKbMetrics] = useState<KeyboardViewportMetrics | null>(null);
+  const [hasActiveInputFocus, setHasActiveInputFocus] = useState(false);
 
   useEffect(() => {
     if (!open || typeof window === 'undefined') {
       setKbMetrics(null);
+      setHasActiveInputFocus(false);
       return;
     }
 
@@ -93,6 +95,7 @@ export function ResponsiveSheetImpl({
   const handleBodyFocusCapture = (event: FocusEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement | null;
     if (!target || !target.matches('input, textarea, select')) return;
+    setHasActiveInputFocus(true);
 
     const scrollTarget =
       target.closest<HTMLElement>('.catat-nominal-card, .catat-text-field-card, .catat-meta-field, .field-group') ??
@@ -114,6 +117,20 @@ export function ResponsiveSheetImpl({
 
     window.requestAnimationFrame(scrollFocusedIntoView);
     focusTimerRef.current = window.setTimeout(scrollFocusedIntoView, 160);
+  };
+
+  const handleBodyBlurCapture = () => {
+    window.requestAnimationFrame(() => {
+      const container = bodyRef.current;
+      const active = document.activeElement as HTMLElement | null;
+      const stillInInput = Boolean(
+        container &&
+          active &&
+          container.contains(active) &&
+          active.matches('input, textarea, select')
+      );
+      setHasActiveInputFocus(stillInInput);
+    });
   };
 
   const overlayStyle = zIndex ? { zIndex } : undefined;
@@ -193,7 +210,9 @@ export function ResponsiveSheetImpl({
           <div
             ref={bodyRef}
             className="vaul-sheet-body"
+            data-vaul-no-drag={hasActiveInputFocus ? 'true' : undefined}
             onFocusCapture={handleBodyFocusCapture}
+            onBlurCapture={handleBodyBlurCapture}
           >
             {children}
           </div>

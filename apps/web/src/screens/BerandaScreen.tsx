@@ -1,4 +1,5 @@
 import { lazy, Suspense, type Dispatch, type SetStateAction } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
 import {
   AlertTriangle,
   Boxes,
@@ -28,6 +29,7 @@ import type { BentoThemeId } from '@/components/ui/ThemeSelectorPanel';
 import { SwipeableItemCard } from '@/components/SwipeableItemCard';
 import { LeafTabs } from '@/components/micro/LeafTabs';
 import { BentoCardSkeleton } from '@/components/ui/BentoSkeleton';
+import { BerandaLoadingSkeleton } from '@/components/ui/BerandaLoadingSkeleton';
 import { MoneyDisplay } from '@/components/ui/MoneyDisplay';
 import { SolarCalendarIcon } from '@/components/icons/SolarIcons';
 import type { CatatSheetMode } from '@/components/ui/CatatBottomSheet';
@@ -35,6 +37,7 @@ import type { HistoryCancellationTarget } from '@/domain/ledger-void';
 import type { DateRangePeriodSummary, StoreFinancialSummary } from '@/engine/v1/engineBridge';
 import type { TokoSakalaPayload } from '@/storage';
 import { parseLocalDateKey } from '@/utils/localDate';
+import { getEnterTransition, getStaggerDelay } from '@/utils/motion';
 import type {
   DetailModalState,
   ProductItem,
@@ -108,6 +111,7 @@ export function BerandaScreen({
   setDetailModal,
   requestVoidHistoryTargets,
 }: BerandaScreenProps) {
+  const prefersReduced = Boolean(useReducedMotion());
   const activeCatalog = catalogList.filter((p) => p.active !== false);
   const recordedCount = activeCatalog.filter((p) => hasRecordedStock(p.id)).length;
   const totalCount = activeCatalog.length;
@@ -175,6 +179,10 @@ export function BerandaScreen({
         </button>
       </div>
 
+      {!serverDataLoaded ? (
+        <BerandaLoadingSkeleton />
+      ) : (
+        <>
       {catalogList.length === 0 && (
         <Suspense fallback={<BentoCardSkeleton minHeight={120} />}>
           <OnboardingEmptyCard
@@ -238,9 +246,12 @@ export function BerandaScreen({
         });
 
         return (
-          <section
+          <motion.section
             className={`home-priority-panel platinum-bank-card ${needsReview ? 'is-review' : hasOutstandingHandover ? 'is-pending' : 'is-clear'}`}
             aria-labelledby="home-priority-title"
+            initial={prefersReduced ? { opacity: 0.72 } : { opacity: 0, y: 10, scale: 0.985 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={getEnterTransition(prefersReduced, 0)}
           >
             <SakalaCardWaves />
 
@@ -359,12 +370,17 @@ export function BerandaScreen({
                 </strong>
               </button>
             </div>
-          </section>
+          </motion.section>
         );
       })()}
 
       {/* Stadium-Pill Operational Action Bar under Hero (spotlight strictly on urgent task) */}
-      <div className="home-quick-actions-row">
+      <motion.div
+        className="home-quick-actions-row"
+        initial={prefersReduced ? { opacity: 0.72 } : { opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={getEnterTransition(prefersReduced, getStaggerDelay(1, 4))}
+      >
         <button
           type="button"
           className={
@@ -407,10 +423,10 @@ export function BerandaScreen({
           <Receipt size={16} strokeWidth={2.1} aria-hidden="true" />
           <span>Biaya</span>
         </button>
-      </div>
+      </motion.div>
 
       {/* Section Header ("Hari ini") & 2x2 Bento Grid */}
-      <ScrollReveal yOffset={12}>
+      <ScrollReveal yOffset={10} staggerIndex={2} immediate>
       <div className="home-today-header">
         <h2 className="home-today-title">
           {ringkasanPeriod === 'HARI'
@@ -553,7 +569,7 @@ export function BerandaScreen({
       </ScrollReveal>
 
       {/* Aktivitas Terbaru (Single Card with Dividers + Swipe/Multi-Select Void) */}
-      <ScrollReveal yOffset={14} staggerIndex={1}>
+      <ScrollReveal yOffset={12} staggerIndex={3} immediate>
       <div className="home-activity-head">
         <div className="home-activity-title-group">
           <h3 className="home-activity-title">Aktivitas Terbaru</h3>
@@ -710,6 +726,8 @@ export function BerandaScreen({
         )}
       </div>
       </ScrollReveal>
+        </>
+      )}
     </div>
   );
 }

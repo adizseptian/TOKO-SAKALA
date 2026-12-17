@@ -4,7 +4,7 @@ import { createReadStream } from "node:fs";
 import { access, readFile, stat } from "node:fs/promises";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { extname, resolve, sep } from "node:path";
-import { brotliCompressSync, constants as zlibConstants, gzipSync } from "node:zlib";
+import { brotliCompressSync, constants as zlibConstants, createGzip, gzipSync } from "node:zlib";
 import { neon } from "@neondatabase/serverless";
 import { BatchInputSchema, EventInputSchema, ReceiptOcrRequestSchema } from "./contracts.js";
 import { InMemoryLedgerStore } from "./inMemoryLedger.js";
@@ -659,6 +659,169 @@ async function createViteController(): Promise<ViteController | null> {
   };
 }
 
+function appendVaryAcceptEncoding(res: ServerResponse): void {
+  const existing = res.getHeader("vary");
+  if (!existing) {
+    res.setHeader("vary", "Accept-Encoding");
+    return;
+  }
+  const list = (Array.isArray(existing) ? existing.join(",") : String(existing))
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+  if (!list.some((item) => item.toLowerCase() === "accept-encoding")) {
+    res.setHeader("vary", [...list, "Accept-Encoding"].join(", "));
+  }
+}
+
+function isCompressibleDevContentType(value: unknown): boolean {
+  const text = Array.isArray(value) ? value.join(",") : typeof value === "string" ? value : "";
+  return /\b(javascript|ecmascript|css|html|json|svg\+xml|typescript|text\/plain|manifest\+json)\b/i.test(text);
+}
+
+function serveViteWithCompression(
+  vite: ViteController,
+  request: IncomingMessage,
+  res: ServerResponse,
+  onFallback: () => void,
+): void {
+  const acceptEncoding = request.headers["accept-encoding"];
+  const rawEncoding = Array.isArray(acceptEncoding) ? acceptEncoding.join(",") : acceptEncoding || "";
+  const wantsGzip =
+    request.method === "GET" &&
+    !request.headers.range &&
+    /\bgzip\b/i.test(rawEncoding);
+
+  if (!wantsGzip) {
+    vite.middlewares(request, res, onFallback);
+    return;
+  }
+
+  const origWriteHead = res.writeHead.bind(res);
+  const origWrite = res.write.bind(res);
+  const origEnd = res.end.bind(res);
+
+  let decided = false;
+  let gzipStream: ReturnType<typeof createGzip> | null = null;
+
+  const restoreResponseMethods = () => {
+    res.writeHead = origWriteHead;
+    res.write = origWrite;
+    res.end = origEnd;
+  };
+
+  const decideCompression = (explicitStatusCode?: number) => {
+    if (decided) return;
+    decided = true;
+    const status = explicitStatusCode ?? res.statusCode ?? 200;
+    if (status < 200 || status === 204 || status === 304) return;
+    if (res.getHeader("content-encoding")) return;
+    if (!isCompressibleDevContentType(res.getHeader("content-type"))) return;
+
+    res.removeHeader("content-length");
+    appendVaryAcceptEncoding(res);
+    res.setHeader("content-encoding", "gzip");
+
+    const gz = createGzip({ level: 4 });
+    gzipStream = gz;
+    gz.on("data", (chunk: Buffer) => {
+      if (!origWrite(chunk)) {
+        gz.pause();
+      }
+    });
+    res.on("drain", () => {
+      gz.resume();
+    });
+    gz.on("end", () => {
+      origEnd();
+    });
+    res.on("close", () => {
+      gz.destroy();
+    });
+  };
+
+  res.writeHead = ((
+    statusCode: number,
+    statusMessageOrHeaders?: string | Record<string, unknown>,
+    maybeHeaders?: Record<string, unknown>,
+  ) => {
+    let statusMessage: string | undefined;
+    let headersObj: Record<string, unknown> | undefined;
+    if (typeof statusMessageOrHeaders === "string") {
+      statusMessage = statusMessageOrHeaders;
+      headersObj = maybeHeaders;
+    } else {
+      headersObj = statusMessageOrHeaders;
+    }
+    if (headersObj) {
+      for (const [key, value] of Object.entries(headersObj)) {
+        if (value !== undefined) {
+          res.setHeader(key, value as string | number | readonly string[]);
+        }
+      }
+    }
+    decideCompression(statusCode);
+    if (statusMessage !== undefined) {
+      return origWriteHead(statusCode, statusMessage);
+    }
+    return origWriteHead(statusCode);
+  }) as typeof res.writeHead;
+
+  res.write = ((
+    chunk: unknown,
+    encodingOrCb?: BufferEncoding | ((error?: Error | null) => void),
+    cb?: (error?: Error | null) => void,
+  ) => {
+    decideCompression();
+    if (!gzipStream) {
+      return origWrite(chunk as never, encodingOrCb as never, cb as never);
+    }
+    if (typeof encodingOrCb === "function") {
+      return gzipStream.write(chunk as never, encodingOrCb);
+    }
+    if (typeof encodingOrCb === "string") {
+      return gzipStream.write(chunk as never, encodingOrCb, cb);
+    }
+    return gzipStream.write(chunk as never, cb);
+  }) as typeof res.write;
+
+  res.end = ((
+    chunk?: unknown,
+    encodingOrCb?: BufferEncoding | (() => void),
+    cb?: () => void,
+  ) => {
+    if (!decided && (chunk === undefined || chunk === null || chunk === "")) {
+      decided = true;
+      return origEnd(chunk as never, encodingOrCb as never, cb as never);
+    }
+    decideCompression();
+    if (!gzipStream) {
+      return origEnd(chunk as never, encodingOrCb as never, cb as never);
+    }
+    const callback = typeof encodingOrCb === "function" ? encodingOrCb : cb;
+    if (callback) {
+      res.once("finish", callback);
+    }
+    if (chunk !== undefined && chunk !== null && chunk !== "") {
+      if (typeof encodingOrCb === "string") {
+        gzipStream.end(chunk as never, encodingOrCb);
+      } else {
+        gzipStream.end(chunk as never);
+      }
+    } else {
+      gzipStream.end();
+    }
+    return res;
+  }) as typeof res.end;
+
+  vite.middlewares(request, res, () => {
+    if (!res.headersSent && !decided) {
+      restoreResponseMethods();
+    }
+    onFallback();
+  });
+}
+
 let vitePromise: Promise<ViteController | null> | null = null;
 
 function getVitePromise(): Promise<ViteController | null> {
@@ -742,7 +905,7 @@ async function route(request: IncomingMessage, res: ServerResponse): Promise<voi
   if (process.env.NODE_ENV !== "production") {
     const vite = viteController ?? (await getVitePromise());
     if (vite) {
-      vite.middlewares(request, res, () => {
+      serveViteWithCompression(vite, request, res, () => {
         void serveStatic(request, res, url);
       });
       return;

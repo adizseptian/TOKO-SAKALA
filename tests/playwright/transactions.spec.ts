@@ -122,6 +122,8 @@ test.describe("TOKO SAKALA owner access shell", () => {
     await expect(splash).toBeVisible();
     await expect(splash.locator("pattern")).toHaveCount(0);
     await expect(splash.locator(".sakala-splash-aura")).toBeVisible();
+    await expect(splash.locator(".sakala-splash-ring")).toBeVisible();
+    await expect(splash.locator(".sakala-splash-track")).toBeVisible();
     await expect(splash.locator(".sakala-splash-crest")).toBeVisible();
 
     const backdropFilter = await splash.evaluate((el) => getComputedStyle(el).backdropFilter);
@@ -135,4 +137,160 @@ test.describe("TOKO SAKALA owner access shell", () => {
     // Mosaic tiles stay clean without leftover TOKO SAKALA brand text
     await expect(page.locator(".sakala-mosaic-stage").getByText("TOKO SAKALA")).toHaveCount(0);
   });
+
+  test("renders seamless Beranda loading skeleton across responsive widths before live data reveals", async ({ page }) => {
+    test.setTimeout(60_000);
+    await page.route("**/api/auth/session", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ ok: true, previewMode: false }),
+      });
+    });
+
+    let releaseEvents!: () => void;
+    let eventsGate = new Promise<void>((resolve) => {
+      releaseEvents = resolve;
+    });
+
+    await page.route("**/api/v1/events**", async (route) => {
+      await eventsGate;
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ events: [], nextAfterSeq: 0 }),
+      });
+    });
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+
+    const splash = page.locator(".sakala-splash");
+    if (await splash.isVisible().catch(() => false)) {
+      await splash.click({ timeout: 1500 }).catch(() => {});
+      await expect(splash).toBeHidden({ timeout: 2000 });
+    }
+
+    const skeleton = page.locator(".sakala-beranda-skeleton");
+    await expect(skeleton).toBeVisible({ timeout: 8000 });
+    await expect(skeleton.locator(".sakala-beranda-sk-hero")).toBeVisible();
+    await expect(skeleton.locator(".sakala-beranda-sk-action-pill")).toHaveCount(3);
+    await expect(skeleton.locator(".sakala-beranda-sk-bento-card")).toHaveCount(4);
+    await expect(skeleton.locator(".sakala-beranda-sk-activity-card")).toBeVisible();
+
+    for (const width of [320, 360, 390, 430, 768, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 844 });
+      const layoutMetrics = await page.evaluate(() => ({
+        docWidth: document.documentElement.scrollWidth,
+        bodyWidth: document.body.scrollWidth,
+        backdropFilter: getComputedStyle(document.querySelector(".sakala-beranda-skeleton")!).backdropFilter,
+      }));
+      expect(layoutMetrics.docWidth, `skeleton doc overflow at ${width}px`).toBeLessThanOrEqual(width);
+      expect(layoutMetrics.bodyWidth, `skeleton body overflow at ${width}px`).toBeLessThanOrEqual(width);
+      expect(layoutMetrics.backdropFilter === "none" || layoutMetrics.backdropFilter === "").toBe(true);
+    }
+
+    releaseEvents();
+    await expect(page.getByText("Saldo Akhir Toko")).toBeVisible({ timeout: 10000 });
+    await expect(skeleton).toBeHidden({ timeout: 5000 });
+    eventsGate = Promise.resolve();
+  });
+
+  test("recovers automatically from transient App.tsx dynamic import failures without uncaught errors", async ({ page }) => {
+    const uncaughtErrors: string[] = [];
+    page.on("pageerror", (err) => {
+      if (!err.message.includes("WebSocket")) {
+        uncaughtErrors.push(err.message);
+      }
+    });
+
+    await page.route("**/api/auth/session", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ ok: true, previewMode: false }),
+      });
+    });
+
+    await page.route("**/api/v1/events**", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ events: [], nextAfterSeq: 0 }),
+      });
+    });
+
+    let appFetchAttempts = 0;
+    await page.route(/\/src\/App\.tsx/, async (route) => {
+      appFetchAttempts += 1;
+      if (appFetchAttempts === 1) {
+        await route.abort("failed");
+        return;
+      }
+      await route.continue();
+    });
+
+    await page.goto("/");
+    const splash = page.locator(".sakala-splash");
+    if (await splash.isVisible().catch(() => false)) {
+      await splash.click({ timeout: 1500 }).catch(() => {});
+    }
+
+    await expect(page.getByText("Saldo Akhir Toko")).toBeVisible({ timeout: 10000 });
+    expect(appFetchAttempts).toBeGreaterThanOrEqual(2);
+    expect(uncaughtErrors).toEqual([]);
+  });
+
+  test("renders recovery UI without console error logs when all App.tsx retries fail, then recovers on manual retry", async ({ page }) => {
+    const unexpectedErrors: string[] = [];
+    page.on("pageerror", (err) => {
+      if (!err.message.includes("WebSocket")) unexpectedErrors.push(err.message);
+    });
+    page.on("console", (msg) => {
+      if (msg.type() === "error" && msg.text().includes("AuthenticatedAppErrorBoundary")) {
+        unexpectedErrors.push(msg.text());
+      }
+    });
+
+    await page.route("**/api/auth/session", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ ok: true, previewMode: false }),
+      });
+    });
+
+    await page.route("**/api/v1/events**", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ events: [], nextAfterSeq: 0 }),
+      });
+    });
+
+    let blockApp = true;
+    await page.route(/\/src\/App\.tsx/, async (route) => {
+      if (blockApp) {
+        await route.abort("failed");
+        return;
+      }
+      await route.continue();
+    });
+
+    await page.goto("/");
+    const splash = page.locator(".sakala-splash");
+    if (await splash.isVisible().catch(() => false)) {
+      await splash.click({ timeout: 1500 }).catch(() => {});
+    }
+
+    await expect(page.getByRole("heading", { name: "Gagal memuat ruang toko" })).toBeVisible({ timeout: 12000 });
+    expect(unexpectedErrors).toEqual([]);
+
+    blockApp = false;
+    await page.getByRole("button", { name: "Coba Muat Ulang Komponen" }).click();
+    await expect(page.getByText("Saldo Akhir Toko")).toBeVisible({ timeout: 10000 });
+    expect(unexpectedErrors).toEqual([]);
+  });
 });
+
+

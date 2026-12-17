@@ -8,9 +8,9 @@ export interface AppSplashScreenProps {
   onFinished?: () => void;
 }
 
-const MIN_SPLASH_MS = 1150;
-const FADE_OUT_MS = 420;
-const REDUCED_MOTION_MS = 280;
+const MIN_SPLASH_MS = 920;
+const FADE_OUT_MS = 360;
+const REDUCED_MOTION_MS = 220;
 
 export function AppSplashScreen({
   theme,
@@ -87,7 +87,11 @@ export function AppSplashScreen({
         <div className="sakala-splash-emblem-stage">
           <span className="sakala-splash-aura" aria-hidden="true" />
           <span className="sakala-splash-aura-accent" aria-hidden="true" />
+          <span className="sakala-splash-ring" aria-hidden="true" />
           <SakalaMonogramMark size={96} className="sakala-splash-crest" priority />
+        </div>
+        <div className="sakala-splash-track" aria-hidden="true">
+          <span className="sakala-splash-track-bar" />
         </div>
         <span className="sakala-sr-only">TOKO SAKALA</span>
       </div>

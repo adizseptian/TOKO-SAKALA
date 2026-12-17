@@ -273,4 +273,95 @@ test.describe("Max-spec SakalaToast and Date input geometry", () => {
     expect(obsidianMeta.iconColor).toBe("rgb(252, 211, 77)");
     expect(obsidianMeta.titleColor).toBe("rgb(248, 250, 252)");
   });
+
+  test("supports BELANJA compact 1-screen flow, session draft protection, 1-col meta-pair, and consolidated CatatScreen", async ({ page }) => {
+    await openAuthenticatedStore(page);
+
+    for (const width of [320, 390, 520]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.getByRole("button", { name: "Catat" }).click();
+
+      const selectedCard = page.locator(".catat-selected-product-card");
+      await expect(selectedCard).toBeVisible();
+      await expect(selectedCard).toContainText("Indomie Goreng");
+
+      // Check 1-column .catat-meta-pair up to 520px and .catat-date-row without inflating Tanggal label
+      const layoutMetrics = await page.evaluate(() => {
+        const metaPair = document.querySelector(".catat-meta-pair");
+        const dateLabel = document.querySelector('.catat-meta-field label[for="catat-sheet-date"]');
+        const dateInput = document.querySelector("#catat-sheet-date");
+        const chipBar = document.querySelector(".catat-date-row .quick-date-chip-bar");
+        const body = document.querySelector(".vaul-sheet-body");
+        const qtyInput = document.querySelector('input[aria-label="Jumlah beli"]');
+        const nomInput = document.querySelector('input[aria-label="Nominal transaksi"]');
+        const sourceBtn = Array.from(document.querySelectorAll("button")).find((b) =>
+          b.textContent?.includes("Uang Toko")
+        );
+        return {
+          cols: metaPair ? getComputedStyle(metaPair).gridTemplateColumns.split(" ").filter(Boolean).length : 0,
+          labelHeight: dateLabel ? dateLabel.getBoundingClientRect().height : 999,
+          dateWidth: dateInput ? dateInput.getBoundingClientRect().width : 0,
+          chipBarVisible: Boolean(chipBar && chipBar.getBoundingClientRect().height >= 44),
+          bodyTop: body ? body.getBoundingClientRect().top : 0,
+          bodyBottom: body ? body.getBoundingClientRect().bottom : 0,
+          prodBottom: document.querySelector(".catat-selected-product-card")?.getBoundingClientRect().bottom ?? 9999,
+          qtyBottom: qtyInput?.getBoundingClientRect().bottom ?? 9999,
+          nomBottom: nomInput?.getBoundingClientRect().bottom ?? 9999,
+          sourceBottom: sourceBtn?.getBoundingClientRect().bottom ?? 9999,
+          docOverflow: document.documentElement.scrollWidth,
+        };
+      });
+
+      expect(layoutMetrics.docOverflow, `no horizontal overflow at ${width}px`).toBeLessThanOrEqual(width);
+      expect(layoutMetrics.cols, `1-column .catat-meta-pair at ${width}px`).toBe(1);
+      expect(layoutMetrics.labelHeight, `Tanggal label stays compact at ${width}px`).toBeLessThan(26);
+      expect(layoutMetrics.dateWidth, `date input >= 180px at ${width}px`).toBeGreaterThanOrEqual(180);
+      expect(layoutMetrics.chipBarVisible, `quick date chips accessible at ${width}px`).toBe(true);
+      if (width >= 390) {
+        expect(layoutMetrics.sourceBottom, `core BELANJA controls fit in 1 screen at ${width}px`).toBeLessThanOrEqual(
+          layoutMetrics.bodyBottom + 24
+        );
+      }
+
+      // Swipe-down guard: focusing input sets data-vaul-no-drag="true" on .vaul-sheet-body
+      const nominalBox = page.getByRole("textbox", { name: "Nominal transaksi" });
+      await nominalBox.click();
+      await expect(page.locator(".vaul-sheet-body")).toHaveAttribute("data-vaul-no-drag", "true");
+
+      await page.keyboard.press("Escape");
+      await expect(selectedCard).toBeHidden();
+    }
+
+    // Verify "Ganti" toggle, draft persistence across accidental close, and explicit "Reset"
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole("button", { name: "Catat" }).click();
+    await page.getByRole("button", { name: "Ganti", exact: true }).click();
+    await expect(page.locator(".catat-belanja-picker-expanded")).toBeVisible();
+    await page.getByRole("button", { name: "Ringkas", exact: true }).click();
+    await expect(page.locator(".catat-selected-product-card")).toBeVisible();
+
+    const nominalBox = page.getByRole("textbox", { name: "Nominal transaksi" });
+    await nominalBox.fill("110000");
+    await page.locator("#catat-sheet-notes").fill("Nota grosir pagi");
+
+    // Accidental close via Escape -> reopen must preserve draft
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".catat-selected-product-card")).toBeHidden();
+    await page.getByRole("button", { name: "Catat" }).click();
+    await expect(page.getByRole("textbox", { name: "Nominal transaksi" })).toHaveValue("110.000");
+    await expect(page.locator("#catat-sheet-notes")).toHaveValue("Nota grosir pagi");
+    await expect(page.getByText("Draft tersimpan selama sesi")).toBeVisible();
+
+    // Explicit Reset clears the active draft
+    await page.getByRole("button", { name: "Reset form pencatatan" }).click();
+    await expect(page.getByRole("textbox", { name: "Nominal transaksi" })).toHaveValue("");
+    await expect(page.locator("#catat-sheet-notes")).toHaveValue("");
+    await expect(page.getByText("Draft tersimpan selama sesi")).toBeHidden();
+
+    // Consolidated CatatScreen route works when opening "Keranjang Banyak"
+    await page.getByRole("button", { name: /Keranjang Banyak/i }).click();
+    await expect(page.getByRole("heading", { name: /Pilih barang \(1\)/i })).toBeVisible({ timeout: 5000 });
+    await expect(page.locator("#prod-card-prod-indomie")).toBeVisible();
+  });
 });
+

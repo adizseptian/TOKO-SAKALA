@@ -13,9 +13,12 @@
   --cta-fg: #ffffff;
   --focus-ring: #064e3b;
   --soft-active-bg: #e7f5ef;
+  --surface-subtle: #f3efe8;
   --surface-inset: #e8e2d6;
   --border-hairline: rgba(15, 23, 42, 0.06);
   --border-soft: rgba(15, 23, 42, 0.14);
+  --rim-light: rgba(15, 23, 42, 0.06);
+  --specular-top: rgba(255, 255, 255, 0.72);
   --canvas-ambient-a: rgba(6, 78, 59, 0.11);
   --canvas-ambient-b: rgba(217, 155, 38, 0.10);
   --splash-aura-a: rgba(16, 185, 129, 0.42);
@@ -24,12 +27,20 @@
   --green: #047857;
   --red: #be123c;
   --hero-gradient: radial-gradient(circle at 72% 48%, rgba(28, 163, 108, 0.34) 0%, transparent 56%), linear-gradient(142deg, #04291c 0%, #0a5137 50%, #032116 100%);
+  --hero-rim: rgba(167, 243, 208, 0.22);
+  --hero-bevel: rgba(236, 253, 245, 0.28);
+  --hero-divider: rgba(255, 255, 255, 0.16);
+  --hero-pill-bg: rgba(4, 24, 17, 0.62);
   --hero-fg: #f8faf9;
   --hero-sub: #cbe2d8;
   --pastel-1: #dfefe6;
   --pastel-2: #f5e7df;
   --pastel-3: #f5ebd2;
   --pastel-4: #deeeed;
+  --pastel-1-end: #d4e8dd;
+  --pastel-2-end: #eddcd2;
+  --pastel-3-end: #efe1c1;
+  --pastel-4-end: #d2e6e4;
   --pastel-border: rgba(6, 78, 59, 0.11);
   --kpi-pill-1-bg: #cde4d7;
   --kpi-pill-1-fg: #064e3b;
@@ -39,7 +50,11 @@
   --kpi-pill-3-fg: #7c520d;
   --kpi-pill-4-bg: #cce2e0;
   --kpi-pill-4-fg: #0f4c4c;
+  --kpi-pill-border: rgba(6, 78, 59, 0.12);
+  --radius-hero: 22px;
+  --radius-card: 20px;
   --bento-shadow: 0 2px 6px rgba(15, 23, 42, 0.02), 0 14px 34px -10px rgba(15, 23, 42, 0.07);
+  --shadow: 0 2px 6px rgba(15, 23, 42, 0.02), 0 10px 24px -10px rgba(15, 23, 42, 0.06);
   --shadow-lg: 0 18px 36px -12px rgba(15, 23, 42, 0.18), 0 4px 10px rgba(15, 23, 42, 0.06);
   --font: "Onest", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
@@ -57,9 +72,11 @@
   --cta-fg: #ffffff;
   --focus-ring: #0f4c4c;
   --soft-active-bg: #e6f1f1;
+  --surface-subtle: #f7efe0;
   --surface-inset: #ebe2d2;
   --border-hairline: rgba(36, 23, 3, 0.07);
   --border-soft: rgba(36, 23, 3, 0.16);
+  --rim-light: rgba(36, 23, 3, 0.07);
   --canvas-ambient-a: rgba(223, 155, 36, 0.14);
   --canvas-ambient-b: rgba(15, 76, 76, 0.08);
   --splash-aura-a: rgba(223, 155, 36, 0.46);
@@ -67,12 +84,20 @@
   --splash-aura-c: rgba(245, 190, 79, 0.34);
   --green: #047857;
   --hero-gradient: radial-gradient(circle at 64% 46%, rgba(164, 118, 52, 0.28) 0%, transparent 56%), linear-gradient(142deg, #1d140c 0%, #372818 48%, #1f150c 100%);
+  --hero-rim: rgba(236, 210, 150, 0.26);
+  --hero-bevel: rgba(250, 240, 207, 0.32);
+  --hero-divider: rgba(248, 228, 184, 0.16);
+  --hero-pill-bg: rgba(34, 24, 14, 0.56);
   --hero-fg: #fbf4e4;
   --hero-sub: #e0d0b3;
   --pastel-1: #f8e8c6;
   --pastel-2: #f4e4dc;
   --pastel-3: #dfecec;
   --pastel-4: #e3eedf;
+  --pastel-1-end: #f2ddb4;
+  --pastel-2-end: #ebd5ca;
+  --pastel-3-end: #d2e3e3;
+  --pastel-4-end: #d6e6d1;
   --pastel-border: rgba(36, 23, 3, 0.10);
   --kpi-pill-1-bg: #edd6a7;
   --kpi-pill-1-fg: #4a3412;
@@ -82,6 +107,7 @@
   --kpi-pill-3-fg: #0f4c4c;
   --kpi-pill-4-bg: #cee0c7;
   --kpi-pill-4-fg: #064e3b;
+  --kpi-pill-border: rgba(36, 23, 3, 0.12);
   --bento-shadow: 0 2px 6px rgba(36, 23, 3, 0.02), 0 14px 34px -10px rgba(36, 23, 3, 0.07);
 }
 
@@ -98,9 +124,11 @@
   --cta-fg: #ffffff;
   --focus-ring: #5b38f5;
   --soft-active-bg: #eeebfa;
+  --surface-subtle: #eeebfa;
   --surface-inset: #e2ddf5;
   --border-hairline: rgba(24, 20, 43, 0.06);
   --border-soft: rgba(24, 20, 43, 0.14);
+  --rim-light: rgba(24, 20, 43, 0.06);
   --canvas-ambient-a: rgba(91, 56, 245, 0.12);
   --canvas-ambient-b: rgba(16, 185, 129, 0.08);
   --splash-aura-a: rgba(91, 56, 245, 0.40);
@@ -108,12 +136,20 @@
   --splash-aura-c: rgba(139, 92, 246, 0.32);
   --green: #047857;
   --hero-gradient: radial-gradient(circle at 64% 46%, rgba(124, 92, 214, 0.28) 0%, transparent 56%), linear-gradient(142deg, #170e28 0%, #2f1f4c 48%, #190f2b 100%);
+  --hero-rim: rgba(233, 210, 152, 0.24);
+  --hero-bevel: rgba(242, 238, 255, 0.28);
+  --hero-divider: rgba(235, 228, 255, 0.15);
+  --hero-pill-bg: rgba(26, 16, 44, 0.56);
   --hero-fg: #f8f6ff;
   --hero-sub: #d7cff2;
   --pastel-1: #e6e1fa;
   --pastel-2: #f7e3e7;
   --pastel-3: #f7ead3;
   --pastel-4: #ddf0e6;
+  --pastel-1-end: #dad3f6;
+  --pastel-2-end: #f0d4da;
+  --pastel-3-end: #efe0c2;
+  --pastel-4-end: #cfe8db;
   --pastel-border: rgba(91, 56, 245, 0.11);
   --kpi-pill-1-bg: #d3cbff;
   --kpi-pill-1-fg: #4926dc;
@@ -123,6 +159,7 @@
   --kpi-pill-3-fg: #92400e;
   --kpi-pill-4-bg: #c5e6d5;
   --kpi-pill-4-fg: #065f46;
+  --kpi-pill-border: rgba(24, 20, 43, 0.11);
   --bento-shadow: 0 2px 6px rgba(24, 20, 43, 0.02), 0 14px 34px -10px rgba(24, 20, 43, 0.07);
 }
 
@@ -142,9 +179,12 @@
   --cta-fg: #140f03;
   --focus-ring: #e5a93b;
   --soft-active-bg: #241d11;
+  --surface-subtle: #1b2230;
   --surface-inset: #232c3d;
   --border-hairline: rgba(255, 255, 255, 0.08);
   --border-soft: rgba(255, 255, 255, 0.16);
+  --rim-light: rgba(255, 255, 255, 0.08);
+  --specular-top: rgba(255, 255, 255, 0.07);
   --canvas-ambient-a: rgba(229, 169, 59, 0.14);
   --canvas-ambient-b: rgba(16, 185, 129, 0.09);
   --splash-aura-a: rgba(229, 169, 59, 0.38);
@@ -153,12 +193,20 @@
   --green: #34d399;
   --red: #fb7185;
   --hero-gradient: radial-gradient(circle at 64% 46%, rgba(229, 169, 59, 0.18) 0%, transparent 56%), linear-gradient(142deg, #0c1017 0%, #1c2432 48%, #0e131b 100%);
+  --hero-rim: rgba(229, 169, 59, 0.28);
+  --hero-bevel: rgba(255, 255, 255, 0.22);
+  --hero-divider: rgba(255, 255, 255, 0.13);
+  --hero-pill-bg: rgba(15, 20, 29, 0.62);
   --hero-fg: #f8fafc;
   --hero-sub: #cbd5e1;
   --pastel-1: #162336;
   --pastel-2: #2a1922;
   --pastel-3: #272013;
   --pastel-4: #122922;
+  --pastel-1-end: #111c2c;
+  --pastel-2-end: #21131b;
+  --pastel-3-end: #1e180e;
+  --pastel-4-end: #0e201b;
   --pastel-border: rgba(255, 255, 255, 0.10);
   --kpi-pill-1-bg: rgba(52, 211, 153, 0.16);
   --kpi-pill-1-fg: #6ee7b7;
@@ -168,7 +216,9 @@
   --kpi-pill-3-fg: #fcd34d;
   --kpi-pill-4-bg: rgba(16, 185, 129, 0.18);
   --kpi-pill-4-fg: #6ee7b7;
+  --kpi-pill-border: rgba(255, 255, 255, 0.12);
   --bento-shadow: 0 2px 8px rgba(0, 0, 0, 0.25), 0 16px 36px -10px rgba(0, 0, 0, 0.45);
+  --shadow: 0 4px 14px rgba(0, 0, 0, 0.32);
 }
 
 html,
@@ -434,7 +484,8 @@ body {
   position: relative;
   z-index: 2;
   display: grid;
-  place-items: center;
+  justify-items: center;
+  gap: 18px;
 }
 
 .sakala-splash-emblem-stage {
@@ -445,13 +496,13 @@ body {
   height: 112px;
   animation: sakala-splash-crest-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
   transition:
-    transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 360ms cubic-bezier(0.22, 1, 0.36, 1);
+    transform 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .sakala-splash.is-leaving .sakala-splash-emblem-stage {
   opacity: 0;
-  transform: translate3d(0, -36px, 0) scale(0.84);
+  transform: translate3d(0, -28px, 0) scale(0.88);
 }
 
 .sakala-splash-aura {
@@ -464,10 +515,10 @@ body {
   background:
     radial-gradient(circle at 36% 42%, var(--splash-aura-a) 0%, transparent 56%),
     radial-gradient(circle at 66% 58%, var(--splash-aura-b) 0%, transparent 58%);
-  animation: sakala-splash-aura-bloom 840ms cubic-bezier(0.22, 1, 0.36, 1) 220ms both;
+  animation: sakala-splash-aura-bloom 840ms cubic-bezier(0.22, 1, 0.36, 1) 180ms both;
   transition:
-    transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 340ms cubic-bezier(0.22, 1, 0.36, 1);
+    transform 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 300ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .sakala-splash-aura-accent {
@@ -482,16 +533,28 @@ body {
     var(--splash-aura-c) 0%,
     transparent 64%
   );
-  animation: sakala-splash-aura-accent-bloom 880ms cubic-bezier(0.22, 1, 0.36, 1) 280ms both;
+  animation: sakala-splash-aura-accent-bloom 880ms cubic-bezier(0.22, 1, 0.36, 1) 240ms both;
   transition:
-    transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 340ms cubic-bezier(0.22, 1, 0.36, 1);
+    transform 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sakala-splash-ring {
+  position: absolute;
+  inset: -6px;
+  border-radius: 30px;
+  border: 1.5px solid var(--splash-aura-a);
+  pointer-events: none;
+  opacity: 0;
+  animation: sakala-splash-ring-pulse 1100ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+  transition: opacity 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .sakala-splash.is-leaving .sakala-splash-aura,
-.sakala-splash.is-leaving .sakala-splash-aura-accent {
+.sakala-splash.is-leaving .sakala-splash-aura-accent,
+.sakala-splash.is-leaving .sakala-splash-ring {
   opacity: 0;
-  transform: scale(1.22);
+  transform: scale(1.2);
 }
 
 .sakala-splash-crest {
@@ -505,6 +568,32 @@ body {
   box-shadow: 0 12px 28px -10px rgba(5, 33, 19, 0.32);
 }
 
+.sakala-splash-track {
+  position: relative;
+  width: 68px;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--border-hairline);
+  overflow: hidden;
+  transition:
+    opacity 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sakala-splash.is-leaving .sakala-splash-track {
+  opacity: 0;
+  transform: translate3d(0, 6px, 0) scaleX(0.7);
+}
+
+.sakala-splash-track-bar {
+  display: block;
+  width: 44%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--brand-primary), var(--brand-accent));
+  animation: sakala-splash-track-sweep 960ms cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
 @media (max-width: 360px) {
   .sakala-splash-emblem-stage {
     width: 100px;
@@ -515,6 +604,10 @@ body {
     width: 88px;
     height: 88px;
     border-radius: 22px;
+  }
+
+  .sakala-splash-ring {
+    border-radius: 26px;
   }
 
   .sakala-splash-aura {
@@ -531,6 +624,30 @@ body {
   to {
     opacity: 1;
     transform: scale(1);
+  }
+}
+
+@keyframes sakala-splash-ring-pulse {
+  0% {
+    opacity: 0.65;
+    transform: scale(0.88);
+  }
+  70% {
+    opacity: 0.28;
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 0.14;
+    transform: scale(1.1);
+  }
+}
+
+@keyframes sakala-splash-track-sweep {
+  0% {
+    transform: translate3d(-115%, 0, 0);
+  }
+  100% {
+    transform: translate3d(255%, 0, 0);
   }
 }
 
@@ -567,14 +684,18 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .sakala-splash-emblem-stage,
   .sakala-splash-aura,
-  .sakala-splash-aura-accent {
+  .sakala-splash-aura-accent,
+  .sakala-splash-ring,
+  .sakala-splash-track-bar {
     animation: none;
   }
 
   .sakala-splash,
   .sakala-splash-emblem-stage,
   .sakala-splash-aura,
-  .sakala-splash-aura-accent {
+  .sakala-splash-aura-accent,
+  .sakala-splash-ring,
+  .sakala-splash-track {
     transition: opacity 60ms linear;
     transform: none;
   }
@@ -1204,5 +1325,568 @@ body {
     transition: none;
   }
 }
+
+/* ============================================================================
+   TOKO SAKALA — Luxury Bento Beranda Structural Loading Skeleton
+   Shared between OwnerAuthShell Suspense fallback and Beranda initial sync.
+   Zero-Blur Guarantee & compositor-only diagonal shimmer sweep.
+   ============================================================================ */
+
+.sakala-beranda-sk-fallback-shell {
+  min-height: 100dvh;
+  width: 100%;
+  background: var(--bg-canvas);
+  color: var(--ink);
+  font-family: var(--font);
+  box-sizing: border-box;
+  overflow-x: hidden;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.sakala-beranda-sk-fallback-inner {
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 0 16px calc(96px + env(safe-area-inset-bottom, 0px));
+  box-sizing: border-box;
+}
+
+@media (min-width: 390px) and (max-width: 759px) {
+  .sakala-beranda-sk-fallback-inner {
+    padding: 0 20px calc(96px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (min-width: 760px) {
+  .sakala-beranda-sk-fallback-inner {
+    max-width: 1080px;
+    padding: 24px 32px 64px;
+  }
+}
+
+.sakala-beranda-skeleton {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-x: hidden;
+  --sk-base: var(--surface-subtle);
+  --sk-sheen: rgba(255, 255, 255, 0.52);
+}
+
+[data-theme="obsidian"] .sakala-beranda-skeleton,
+[data-theme="dark"] .sakala-beranda-skeleton {
+  --sk-sheen: rgba(255, 255, 255, 0.08);
+}
+
+.sakala-beranda-sk-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.sakala-beranda-sk-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transform: translate3d(-115%, 0, 0);
+  background: linear-gradient(
+    108deg,
+    transparent 24%,
+    var(--sk-sheen) 48%,
+    transparent 74%
+  );
+  animation: sakala-sk-sweep 1.55s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.sakala-beranda-sk-shimmer.is-hero {
+  --sk-sheen: rgba(255, 255, 255, 0.14);
+}
+
+[data-theme="obsidian"] .sakala-beranda-sk-shimmer.is-hero,
+[data-theme="dark"] .sakala-beranda-sk-shimmer.is-hero {
+  --sk-sheen: rgba(255, 255, 255, 0.12);
+}
+
+.sakala-beranda-sk-shimmer.is-phase-1::after {
+  animation-delay: 70ms;
+}
+
+.sakala-beranda-sk-shimmer.is-phase-2::after {
+  animation-delay: 140ms;
+}
+
+.sakala-beranda-sk-shimmer.is-phase-3::after {
+  animation-delay: 210ms;
+}
+
+.sakala-beranda-sk-shimmer.is-phase-4::after {
+  animation-delay: 280ms;
+}
+
+.sakala-beranda-sk-header-group {
+  width: 100%;
+}
+
+.sakala-beranda-sk-greeting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  padding: 14px 0 10px;
+}
+
+.sakala-beranda-sk-greeting-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sakala-beranda-sk-avatar {
+  display: block;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--sk-base);
+  flex-shrink: 0;
+}
+
+.sakala-beranda-sk-greeting-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sakala-beranda-sk-line {
+  display: block;
+  border-radius: 999px;
+  background: var(--sk-base);
+}
+
+.sakala-beranda-sk-line.is-kicker {
+  width: 82px;
+  height: 11px;
+}
+
+.sakala-beranda-sk-line.is-brand {
+  width: 124px;
+  height: 17px;
+}
+
+.sakala-beranda-sk-bell {
+  display: block;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: var(--paper);
+  border: 1px solid var(--border-hairline);
+  flex-shrink: 0;
+}
+
+.sakala-beranda-sk-period-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.sakala-beranda-sk-period-tabs {
+  display: block;
+  flex: 1;
+  max-width: 244px;
+  height: 44px;
+  border-radius: 999px;
+  background: var(--paper);
+  border: 1px solid var(--border-hairline);
+}
+
+.sakala-beranda-sk-date-pill {
+  display: block;
+  width: 92px;
+  height: 44px;
+  border-radius: 999px;
+  background: var(--paper);
+  border: 1px solid var(--border-hairline);
+  flex-shrink: 0;
+}
+
+/* Band 1: Hero ATM Skeleton matching .home-priority-panel dimensions */
+.sakala-beranda-sk-hero {
+  width: 100%;
+  max-width: 340px;
+  aspect-ratio: 85.6 / 53.98;
+  min-height: 184px;
+  margin: 0 auto 14px;
+  padding: 15px 17px 13px;
+  border-radius: var(--radius-hero, 22px);
+  background: var(--hero-gradient);
+  border: 1px solid var(--hero-rim, rgba(255, 255, 255, 0.24));
+  box-shadow:
+    inset 0 1px 0 var(--hero-bevel, rgba(255, 255, 255, 0.30)),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.22),
+    0 14px 28px -12px rgba(15, 23, 42, 0.28);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+@media (min-width: 390px) {
+  .sakala-beranda-sk-hero {
+    max-width: 344px;
+    padding: 16px 18px 14px;
+  }
+}
+
+@media (min-width: 760px) {
+  .sakala-beranda-sk-hero {
+    max-width: 348px;
+    padding: 17px 20px 15px;
+  }
+}
+
+.sakala-beranda-sk-hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.sakala-beranda-sk-hero-issuer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sakala-beranda-sk-hero-block {
+  display: block;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.sakala-beranda-sk-hero-block.is-crest {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+}
+
+.sakala-beranda-sk-hero-block.is-issuer {
+  width: 84px;
+  height: 11px;
+}
+
+.sakala-beranda-sk-hero-block.is-status {
+  width: 98px;
+  height: 26px;
+  background: var(--hero-pill-bg, rgba(255, 255, 255, 0.16));
+}
+
+.sakala-beranda-sk-hero-stage {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.sakala-beranda-sk-hero-balance {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.sakala-beranda-sk-hero-block.is-label {
+  width: 94px;
+  height: 11px;
+}
+
+.sakala-beranda-sk-hero-block.is-amount {
+  width: 148px;
+  height: 26px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.sakala-beranda-sk-hero-block.is-cta {
+  width: 96px;
+  height: 30px;
+  flex-shrink: 0;
+}
+
+.sakala-beranda-sk-hero-footer {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--hero-divider, rgba(255, 255, 255, 0.16));
+}
+
+.sakala-beranda-sk-hero-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.sakala-beranda-sk-hero-meta.is-right {
+  align-items: flex-end;
+}
+
+.sakala-beranda-sk-hero-block.is-meta-label {
+  width: 72px;
+  height: 10px;
+}
+
+.sakala-beranda-sk-hero-block.is-meta-val {
+  width: 90px;
+  height: 14px;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+/* Band 2: Quick Actions 3-Pill Row Skeleton */
+.sakala-beranda-sk-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+
+.sakala-beranda-sk-action-pill {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 46px;
+  border-radius: 999px;
+  background: var(--paper);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow);
+}
+
+.sakala-beranda-sk-action-pill.is-featured {
+  flex: 1.15 1 0;
+  background: var(--soft-active-bg);
+  border-color: var(--pastel-border);
+}
+
+/* Band 3: Section Header + 2x2 Pastel Bento Grid Skeleton */
+.sakala-beranda-sk-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 4px 0 10px;
+}
+
+.sakala-beranda-sk-section-head.is-activity {
+  margin: 18px 0 10px;
+}
+
+.sakala-beranda-sk-line.is-section-title {
+  width: 76px;
+  height: 16px;
+}
+
+.sakala-beranda-sk-line.is-activity-title {
+  width: 128px;
+  height: 16px;
+}
+
+.sakala-beranda-sk-line.is-section-meta {
+  width: 72px;
+  height: 12px;
+}
+
+.sakala-beranda-sk-bento-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.sakala-beranda-sk-bento-card {
+  min-height: 124px;
+  border-radius: var(--radius-card, 20px);
+  padding: 14px 15px;
+  border: 1px solid var(--pastel-border, var(--rim-light));
+  box-shadow:
+    inset 0 1px 0 var(--specular-top, rgba(255, 255, 255, 0.6)),
+    var(--shadow);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+.sakala-beranda-sk-bento-card.tone-1 {
+  background: linear-gradient(158deg, var(--pastel-1) 0%, var(--pastel-1-end, var(--pastel-1)) 100%);
+}
+
+.sakala-beranda-sk-bento-card.tone-2 {
+  background: linear-gradient(158deg, var(--pastel-2) 0%, var(--pastel-2-end, var(--pastel-2)) 100%);
+}
+
+.sakala-beranda-sk-bento-card.tone-3 {
+  background: linear-gradient(158deg, var(--pastel-3) 0%, var(--pastel-3-end, var(--pastel-3)) 100%);
+}
+
+.sakala-beranda-sk-bento-card.tone-4 {
+  background: linear-gradient(158deg, var(--pastel-4) 0%, var(--pastel-4-end, var(--pastel-4)) 100%);
+}
+
+.sakala-beranda-sk-bento-icon {
+  display: block;
+  width: 38px;
+  height: 38px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.65);
+  border: 1px solid var(--kpi-pill-border, var(--rim-light));
+  margin-bottom: 12px;
+  flex-shrink: 0;
+}
+
+[data-theme="obsidian"] .sakala-beranda-sk-bento-icon,
+[data-theme="dark"] .sakala-beranda-sk-bento-icon {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.sakala-beranda-sk-bento-line {
+  display: block;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.09);
+}
+
+[data-theme="obsidian"] .sakala-beranda-sk-bento-line,
+[data-theme="dark"] .sakala-beranda-sk-bento-line {
+  background: rgba(255, 255, 255, 0.11);
+}
+
+.sakala-beranda-sk-bento-line.is-label {
+  width: 68%;
+  height: 11px;
+  margin-bottom: 7px;
+}
+
+.sakala-beranda-sk-bento-line.is-value {
+  width: 82%;
+  height: 18px;
+  border-radius: 6px;
+}
+
+.sakala-beranda-sk-bento-line.is-sub {
+  width: 58%;
+  height: 10px;
+  margin-top: auto;
+}
+
+/* Band 4: Aktivitas Terbaru Card Skeleton */
+.sakala-beranda-sk-activity-wrap {
+  width: 100%;
+}
+
+.sakala-beranda-sk-activity-card {
+  border-radius: 24px;
+  background: var(--paper);
+  border: 1px solid var(--rim-light, var(--border-hairline));
+  box-shadow: var(--bento-shadow);
+  overflow: hidden;
+}
+
+.sakala-beranda-sk-activity-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+}
+
+.sakala-beranda-sk-activity-row:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 56px;
+  right: 16px;
+  bottom: 0;
+  height: 1px;
+  background: var(--border-hairline);
+}
+
+.sakala-beranda-sk-activity-dot {
+  display: block;
+  width: 34px;
+  height: 34px;
+  border-radius: 12px;
+  background: var(--sk-base);
+  flex-shrink: 0;
+}
+
+.sakala-beranda-sk-activity-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sakala-beranda-sk-bento-line.is-row-title {
+  width: 64%;
+  height: 13px;
+}
+
+.sakala-beranda-sk-bento-line.is-row-meta {
+  width: 44%;
+  height: 10px;
+}
+
+.sakala-beranda-sk-bento-line.is-row-amount {
+  width: 68px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 359px) {
+  .sakala-beranda-sk-hero {
+    min-height: 184px;
+    padding: 14px 14px 12px;
+    border-radius: var(--radius-card, 20px);
+  }
+
+  .sakala-beranda-sk-hero-block.is-amount {
+    width: 120px;
+    height: 22px;
+  }
+
+  .sakala-beranda-sk-hero-block.is-cta {
+    width: 82px;
+    height: 28px;
+  }
+
+  .sakala-beranda-sk-actions {
+    gap: 6px;
+  }
+
+  .sakala-beranda-sk-bento-card {
+    padding: 14px 12px;
+    min-height: 132px;
+  }
+}
+
+@keyframes sakala-sk-sweep {
+  0% {
+    transform: translate3d(-115%, 0, 0);
+  }
+  100% {
+    transform: translate3d(115%, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sakala-beranda-sk-shimmer::after {
+    animation: none !important;
+    transform: none !important;
+    opacity: 0;
+  }
+}
+
 
 

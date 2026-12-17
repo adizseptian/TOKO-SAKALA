@@ -1,5 +1,6 @@
-import { lazy, Suspense, type Dispatch, type ReactNode, type SetStateAction } from 'react';
-import { CheckSquare, ChevronDown, Pencil, Plus, ReceiptText, SlidersHorizontal, Square } from 'lucide-react';
+import { Suspense, useDeferredValue, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
+import { CheckSquare, ChevronDown, Pencil, Plus, ReceiptText, SlidersHorizontal, Square, X } from 'lucide-react';
 import { ExpandableSearch } from '@/components/ExpandableSearch';
 import { SwipeableItemCard } from '@/components/SwipeableItemCard';
 import { TemporalHeadlineBar } from '@/components/TemporalHeadlineBar';
@@ -8,10 +9,12 @@ import { InteractiveDeleteIcon } from '@/components/icons/SolarIcons';
 import { ProductSemanticIcon } from '@/components/ui/animated-icons';
 import { BentoCardSkeleton } from '@/components/ui/BentoSkeleton';
 import { useNativeGestures } from '@/hooks/useNativeGestures';
+import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import { getProductAverageUnitCost } from '@/engine/v1/engineBridge';
 import { calculateCartRetailSummary, calculatePurchasePreview } from '@/engine/v1/purchase-preview';
 import type { TokoSakalaPayload } from '@/storage';
 import { extractPackUnitLabel, formatCatalogUnitDisplay } from '@/utils/catalogUnits';
+import { getEnterTransition, getStaggerDelay } from '@/utils/motion';
 import {
   formatRupiahInput,
   InfoButton,
@@ -22,10 +25,10 @@ import {
   type SyncStatusState,
 } from './appShared';
 
-const OnboardingEmptyCard = lazy(() =>
+const OnboardingEmptyCard = lazyWithRetry(() =>
   import('@/components/OnboardingEmptyCard').then((m) => ({ default: m.OnboardingEmptyCard }))
 );
-const CurrencyInput = lazy(() =>
+const CurrencyInput = lazyWithRetry(() =>
   import('@/components/micro/CurrencyInput').then((m) => ({ default: m.CurrencyInput }))
 );
 
@@ -78,8 +81,8 @@ export interface CatatScreenProps {
   catatSort: 'default' | 'alphabetical';
   catatSearch: string;
   setCatatSearch: Dispatch<SetStateAction<string>>;
-  catatSearchExpanded: boolean;
-  setCatatSearchExpanded: Dispatch<SetStateAction<boolean>>;
+  catatSearchExpanded?: boolean;
+  setCatatSearchExpanded?: Dispatch<SetStateAction<boolean>>;
   showCatatFilterSheet: boolean;
   setShowCatatFilterSheet: Dispatch<SetStateAction<boolean>>;
   catatMultiSelect: boolean;
@@ -87,7 +90,7 @@ export interface CatatScreenProps {
   selectedCartIds: Set<string>;
   setSelectedCartIds: Dispatch<SetStateAction<Set<string>>>;
   catatAsOfIso: string | null;
-  liveClockIso: string;
+  liveClockIso?: string;
   serverDataLoaded: boolean;
   syncStatus: SyncStatusState;
   setShowPackPickerSheet: Dispatch<SetStateAction<boolean>>;
@@ -156,12 +159,18 @@ export function CatatScreen({
   quickRemoveCartItemWithUndo,
   showToast,
 }: CatatScreenProps) {
+  const prefersReduced = Boolean(useReducedMotion());
+  const [localSearchExpanded, setLocalSearchExpanded] = useState(false);
+  const resolvedSearchExpanded = catatSearchExpanded ?? localSearchExpanded;
+  const resolvedSetSearchExpanded = setCatatSearchExpanded ?? setLocalSearchExpanded;
+  const deferredCatatSearch = useDeferredValue(catatSearch);
+
   const catatFilterCount =
     (catatCategory !== 'Semua' ? 1 : 0) +
     (catatSort !== 'default' ? 1 : 0);
 
   return (
-    <div style={{ paddingBottom: purchaseCart.length > 0 ? '96px' : '24px' }}>
+    <div style={{ paddingBottom: purchaseCart.length > 0 ? 'calc(144px + env(safe-area-inset-bottom, 0px))' : '24px' }}>
       {activeCatalogList.length === 0 ? (
         <Suspense fallback={<BentoCardSkeleton minHeight={120} />}>
           <OnboardingEmptyCard
@@ -183,36 +192,42 @@ export function CatatScreen({
 
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', gap: '8px', flexWrap: 'wrap' }}>
             <h2 style={{ fontSize: '16px', fontWeight: 700, margin: 0 }}>Pilih barang ({activeCatalogList.length})</h2>
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-              {onOpenReceiptScanner && (
-                <button
-                  type="button"
-                  className="btn btn-paper"
-                  onClick={onOpenReceiptScanner}
-                  style={{ minHeight: '44px', fontSize: '12px', padding: '6px 12px', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
-                >
-                  <ReceiptText size={14} aria-hidden="true" />
-                  <span>Baca Nota</span>
-                </button>
-              )}
-              <button
+            <div className="catat-screen-utility-row" role="group" aria-label="Aksi cepat katalog belanja">
+              <motion.button
                 type="button"
-                className="btn btn-paper"
+                className="catat-screen-utility-btn is-toko-green"
+                initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 6, scale: 0.97 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={getEnterTransition(prefersReduced, getStaggerDelay(0))}
+                whileTap={!prefersReduced ? { scale: 0.965 } : undefined}
                 onClick={openAddProductModal}
-                style={{ minHeight: '44px', fontSize: '12px', padding: '6px 12px', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
               >
-                <Plus size={14} />
+                <Plus size={15} strokeWidth={2.1} aria-hidden="true" />
                 <span>Produk Baru</span>
-              </button>
+              </motion.button>
+              {onOpenReceiptScanner && (
+                <motion.button
+                  type="button"
+                  className="catat-screen-utility-btn"
+                  initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 6, scale: 0.97 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  transition={getEnterTransition(prefersReduced, getStaggerDelay(1))}
+                  whileTap={!prefersReduced ? { scale: 0.965 } : undefined}
+                  onClick={onOpenReceiptScanner}
+                >
+                  <ReceiptText size={15} strokeWidth={1.85} aria-hidden="true" />
+                  <span>Baca Nota</span>
+                </motion.button>
+              )}
             </div>
           </div>
 
           {/* Compact Utility Bar: ExpandableSearch + Badge Filter + Multi-select */}
-          <div className={`native-utility-toolbar ${catatSearchExpanded ? 'is-search-expanded' : ''}`}>
+          <div className={`native-utility-toolbar ${resolvedSearchExpanded ? 'is-search-expanded' : ''}`}>
             <ExpandableSearch
               value={catatSearch}
               onChange={setCatatSearch}
-              onExpandedChange={setCatatSearchExpanded}
+              onExpandedChange={resolvedSetSearchExpanded}
               placeholder="Cari barang belanja..."
               ariaLabel="Cari barang belanja"
             />
@@ -248,17 +263,47 @@ export function CatatScreen({
 
           {/* Product Selection List with Inline Card Expansion & Structured Pack Calculator */}
           <div className="product-select-list" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            {activeCatalogList
-              .filter((p) => {
-                const matchCat = catatCategory === 'Semua' || p.category === catatCategory;
-                const matchQuery = p.name.toLowerCase().includes(catatSearch.toLowerCase());
-                return matchCat && matchQuery;
-              })
-              .sort((a, b) => {
-                if (catatSort === 'alphabetical') return a.name.localeCompare(b.name, 'id-ID');
-                return 0;
-              })
-              .map((item) => {
+            {(() => {
+              const filteredCatalog = activeCatalogList
+                .filter((p) => {
+                  const matchCat = catatCategory === 'Semua' || p.category === catatCategory;
+                  const matchQuery = p.name.toLowerCase().includes(deferredCatatSearch.toLowerCase());
+                  return matchCat && matchQuery;
+                })
+                .sort((a, b) => {
+                  if (catatSort === 'alphabetical') return a.name.localeCompare(b.name, 'id-ID');
+                  return 0;
+                });
+
+              if (filteredCatalog.length === 0) {
+                return (
+                  <div className="catat-empty-catalog-box">
+                    <span>Tidak ada barang yang cocok dengan pencarian atau filter saat ini.</span>
+                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', justifyContent: 'center' }}>
+                      {catatSearch.trim().length > 0 && (
+                        <button
+                          type="button"
+                          className="btn btn-paper"
+                          onClick={() => setCatatSearch('')}
+                        >
+                          Hapus Pencarian
+                        </button>
+                      )}
+                      {catatFilterCount > 0 && (
+                        <button
+                          type="button"
+                          className="btn btn-paper"
+                          onClick={() => setShowCatatFilterSheet(true)}
+                        >
+                          Ubah Filter
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              }
+
+              return filteredCatalog.map((item) => {
                 const isOpened = openedCardId === item.id;
                 const cartItem = purchaseCart.find((c) => c.productId === item.id);
                 const isKemasan = isOpened
@@ -434,7 +479,7 @@ export function CatatScreen({
                       <button
                         type="button"
                         onClick={() => setOpenedCardId(null)}
-                        aria-label="Tutup kartu"
+                        aria-label={`Tutup kartu ${item.name}`}
                         style={{
                           width: '44px',
                           height: '44px',
@@ -442,21 +487,20 @@ export function CatatScreen({
                           placeItems: 'center',
                           background: 'transparent',
                           border: 'none',
-                          fontSize: '16px',
-                          fontWeight: 700,
+                          color: 'var(--ink)',
                           cursor: 'pointer',
                         }}
                       >
-                        ✕
+                        <X size={18} strokeWidth={2.2} aria-hidden="true" />
                       </button>
                     </div>
 
                     {/* 1. Kemasan & Isi per Kemasan */}
                     <div className="pack-calc-grid">
                       <div>
-                        <label style={{ fontSize: '12px', fontWeight: 700, display: 'block', marginBottom: '4px' }}>
+                        <span style={{ fontSize: '12px', fontWeight: 700, display: 'block', marginBottom: '4px' }}>
                           Jenis Kemasan
-                        </label>
+                        </span>
                         <button
                           type="button"
                           className="pack-type-select-btn"
@@ -499,7 +543,7 @@ export function CatatScreen({
                     {/* 2. Jumlah Kemasan / Satuan */}
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
                       <div>
-                        <label style={{ fontSize: '12px', fontWeight: 700, display: 'block' }}>
+                        <label htmlFor={`qty-kemasan-${item.id}`} style={{ fontSize: '12px', fontWeight: 700, display: 'block' }}>
                           Jumlah ({cardDraftPackType})
                         </label>
                         <span className="tabular-nums" style={{ fontSize: '12px', fontWeight: 700, color: 'var(--green)' }}>
@@ -514,8 +558,12 @@ export function CatatScreen({
                           −
                         </HoldRepeatStepperButton>
                         <input
+                          id={`qty-kemasan-${item.id}`}
                           type="text"
                           inputMode="numeric"
+                          pattern="[0-9]*"
+                          aria-label={`Jumlah ${cardDraftPackType} untuk ${item.name}`}
+                          className="catat-screen-qty-input tabular-nums"
                           value={cardDraftQty === 0 ? '' : cardDraftQty}
                           onChange={(e) => {
                             const clean = e.target.value.replace(/\D/g, '');
@@ -527,18 +575,6 @@ export function CatatScreen({
                           }}
                           onBlur={() => {
                             if (cardDraftQty < 1) handleCardQtyChange(1, item);
-                          }}
-                          style={{
-                            width: '72px',
-                            height: '44px',
-                            border: 'none',
-                            borderRadius: '10px',
-                            textAlign: 'center',
-                            fontSize: '15px',
-                            fontWeight: 700,
-                            background: 'var(--surface-inset)',
-                            color: 'var(--ink)',
-                            fontVariantNumeric: 'tabular-nums',
                           }}
                         />
                         <HoldRepeatStepperButton
@@ -556,15 +592,15 @@ export function CatatScreen({
                     )}
 
                     {/* Switch cepat Kemasan vs Eceran Pcs */}
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <label style={{ fontSize: '12px', fontWeight: 700 }}>Mode Hitung</label>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
+                      <span style={{ fontSize: '12px', fontWeight: 700 }}>Mode Hitung</span>
                       <div style={{ display: 'flex', gap: '6px' }}>
                         <button
                           type="button"
                           className={`filter-chip ${cardDraftUnit === 'kemasan' ? 'active' : ''}`}
                           aria-pressed={cardDraftUnit === 'kemasan'}
                           onClick={() => handleCardUnitChange('kemasan', item)}
-                          style={{ minHeight: '40px', minWidth: '44px', padding: '4px 12px' }}
+                          style={{ minHeight: '44px', minWidth: '44px', padding: '4px 12px' }}
                         >
                           Kemasan ({cardDraftPackType})
                         </button>
@@ -573,7 +609,7 @@ export function CatatScreen({
                           className={`filter-chip ${cardDraftUnit === 'pcs' ? 'active' : ''}`}
                           aria-pressed={cardDraftUnit === 'pcs'}
                           onClick={() => handleCardUnitChange('pcs', item)}
-                          style={{ minHeight: '40px', minWidth: '44px', padding: '4px 12px' }}
+                          style={{ minHeight: '44px', minWidth: '44px', padding: '4px 12px' }}
                         >
                           Pcs
                         </button>
@@ -583,11 +619,12 @@ export function CatatScreen({
                     {/* 3. Baris Total nota */}
                     <div>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
-                        <label style={{ fontSize: '12px', fontWeight: 700 }}>Total nota</label>
+                        <label htmlFor={`cost-nota-${item.id}`} style={{ fontSize: '12px', fontWeight: 700 }}>Total nota</label>
                         <span style={{ fontSize: '12px', color: 'var(--muted)' }}>Awalan Rp</span>
                       </div>
-                      <Suspense fallback={<input type="text" inputMode="numeric" className="field-input tabular-nums" disabled placeholder="Contoh: Rp 240.000" />}>
+                      <Suspense fallback={<input id={`cost-nota-${item.id}`} type="text" inputMode="numeric" aria-label="Total nota" className="field-input tabular-nums" disabled placeholder="Contoh: Rp 240.000" />}>
                         <CurrencyInput
+                          id={`cost-nota-${item.id}`}
                           value={cardDraftCostStr.replace(/\D/g, '')}
                           prefix="Rp "
                           placeholder="Contoh: Rp 240.000"
@@ -605,6 +642,7 @@ export function CatatScreen({
                             key={presetAmt}
                             type="button"
                             className={`quick-nominal-chip ${totalCost === presetAmt ? 'active' : ''}`}
+                            aria-pressed={totalCost === presetAmt}
                             onClick={() => {
                               setCardDraftCostStr(formatRupiahInput(String(presetAmt)));
                               setCardValidationError(null);
@@ -622,15 +660,15 @@ export function CatatScreen({
                     </div>
 
                     {/* 4. Baris Sumber uang */}
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <label style={{ fontSize: '12px', fontWeight: 700 }}>Sumber uang</label>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
+                      <span style={{ fontSize: '12px', fontWeight: 700 }}>Sumber uang</span>
                       <div style={{ display: 'flex', gap: '6px' }}>
                         <button
                           type="button"
                           className={`filter-chip ${cardDraftSourceMoney === 'SETORAN' ? 'active' : ''}`}
                           aria-pressed={cardDraftSourceMoney === 'SETORAN'}
                           onClick={() => setCardDraftSourceMoney('SETORAN')}
-                          style={{ minHeight: '40px', padding: '4px 12px', fontSize: '12px' }}
+                          style={{ minHeight: '44px', padding: '4px 12px', fontSize: '12px' }}
                         >
                           Uang toko
                         </button>
@@ -639,7 +677,7 @@ export function CatatScreen({
                           className={`filter-chip ${cardDraftSourceMoney === 'PRIBADI' ? 'active' : ''}`}
                           aria-pressed={cardDraftSourceMoney === 'PRIBADI'}
                           onClick={() => setCardDraftSourceMoney('PRIBADI')}
-                          style={{ minHeight: '40px', padding: '4px 12px', fontSize: '12px' }}
+                          style={{ minHeight: '44px', padding: '4px 12px', fontSize: '12px' }}
                         >
                           Uang pribadi
                         </button>
@@ -742,7 +780,8 @@ export function CatatScreen({
                     )}
                   </div>
                 );
-              })}
+              });
+            })()}
           </div>
         </>
       )}

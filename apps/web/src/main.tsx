@@ -18,39 +18,54 @@ createRoot(rootElement).render(
 );
 
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    if (!import.meta.env.PROD) {
-      void navigator.serviceWorker
+  if (!import.meta.env.PROD) {
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    const cleanupPromises: Promise<unknown>[] = [
+      navigator.serviceWorker
         .getRegistrations()
         .then((registrations) => Promise.all(registrations.map((registration) => registration.unregister())))
-        .catch(() => undefined);
-      if ('caches' in window) {
-        void caches
+        .catch(() => undefined),
+    ];
+    if ('caches' in window) {
+      cleanupPromises.push(
+        caches
           .keys()
           .then((keys) =>
             Promise.all(
               keys.filter((key) => key.startsWith('toko-sakala-')).map((key) => caches.delete(key)),
             ),
           )
-          .catch(() => undefined);
-      }
-      return;
+          .catch(() => undefined),
+      );
     }
-
-    let refreshing = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (refreshing) return;
-      refreshing = true;
-      window.location.reload();
+    void Promise.all(cleanupPromises).then(() => {
+      if (!hadController) return;
+      try {
+        if (!window.sessionStorage.getItem('toko-sakala-dev-sw-cleaned')) {
+          window.sessionStorage.setItem('toko-sakala-dev-sw-cleaned', '1');
+          window.location.reload();
+        }
+      } catch {
+        // Ignore sessionStorage access restrictions
+      }
     });
-
-    void navigator.serviceWorker
-      .register('/service-worker.js', { updateViaCache: 'none' })
-      .then((registration) => {
-        void registration.update().catch(() => undefined);
-      })
-      .catch(() => {
-        // Installation is optional; transaction reads/writes still require the live API.
+  } else {
+    window.addEventListener('load', () => {
+      let refreshing = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (refreshing) return;
+        refreshing = true;
+        window.location.reload();
       });
-  });
+
+      void navigator.serviceWorker
+        .register('/service-worker.js', { updateViaCache: 'none' })
+        .then((registration) => {
+          void registration.update().catch(() => undefined);
+        })
+        .catch(() => {
+          // Installation is optional; transaction reads/writes still require the live API.
+        });
+    });
+  }
 }
