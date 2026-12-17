@@ -12179,8 +12179,44 @@ body {
   box-shadow: none;
 }
 
+.catat-nominal-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.catat-nominal-clear-btn {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 999px;
+  border: 1px solid var(--rim-light);
+  background: var(--paper);
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform 150ms var(--ease-out), background-color 150ms ease, color 150ms ease;
+}
+
+.catat-nominal-clear-btn:hover {
+  color: var(--ink);
+  background: var(--surface-subtle);
+}
+
+.catat-nominal-clear-btn:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.catat-nominal-clear-btn:active {
+  transform: scale(0.94);
+}
+
 .catat-thousand-pill {
-  min-width: 52px;
+  min-width: 54px;
   min-height: 44px;
   padding: 0 12px;
   border-radius: 999px;
@@ -12350,6 +12386,27 @@ body {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
+}
+
+.catat-all-cat-label-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  text-align: left;
+  gap: 1px;
+}
+
+.catat-selected-outside-note {
+  max-width: 100%;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--brand-tint-text);
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .catat-all-cat-icon {
@@ -12360,6 +12417,7 @@ body {
   color: var(--brand-tint-text);
   display: grid;
   place-items: center;
+  flex-shrink: 0;
 }
 
 .catat-count-badge {
@@ -12422,6 +12480,49 @@ body {
   font-size: 16px;
   font-weight: 700;
   color: var(--ink);
+}
+
+.catat-stepper-input {
+  width: 62px;
+  min-height: 44px;
+  height: 44px;
+  padding: 0 6px;
+  border: 1px solid var(--rim-light);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
+  outline: none;
+}
+
+.catat-stepper-input.is-damage,
+.catat-stepper-input.is-income {
+  width: 56px;
+}
+
+.catat-stepper-input:focus-visible {
+  border-color: var(--brand-primary);
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+.catat-stepper-input:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.catat-damage-qty-input-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.catat-damage-qty-unit {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
 }
 
 .catat-chip-pair {
@@ -13777,6 +13878,7 @@ body {
   .catat-damage-quick-btn,
   .catat-damage-reason-card,
   .searchable-combobox-option,
+  .catat-nominal-clear-btn,
   .catat-thousand-pill,
   .catat-qty-circle-btn,
   .catat-mini-step,

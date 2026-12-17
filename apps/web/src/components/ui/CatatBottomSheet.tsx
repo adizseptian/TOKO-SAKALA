@@ -15,6 +15,7 @@ import {
   Receipt,
   SearchX,
   ShoppingBag,
+  X,
 } from 'lucide-react';
 import type { CatalogProduct } from '@/engine/v1/engineBridge';
 import type { ClosedPeriodRecord } from '@/storage/types';
@@ -54,6 +55,7 @@ export interface CatatBottomSheetProps {
   catalog: CatalogProduct[];
   closedPeriods?: ClosedPeriodRecord[];
   stockByProduct?: Map<string, CatatProductStockInfo>;
+  productFrequency?: Record<string, number>;
   canMutate: boolean;
   isSyncing: boolean;
   onSaveQuickPurchase: (params: {
@@ -92,7 +94,13 @@ export interface CatatBottomSheetProps {
     notes: string;
     occurredAt: string;
   }) => Promise<boolean>;
-  onOpenFullShoppingCart: () => void;
+  onOpenFullShoppingCart: (draft?: {
+    productId: string;
+    qty: number;
+    unit: 'kemasan' | 'pcs';
+    totalCost: number;
+    sourceMoney: 'SETORAN' | 'PRIBADI';
+  }) => void;
   onOpenAddProduct: () => void;
   onOpenReceiptScanner?: () => void;
 }
@@ -101,7 +109,7 @@ const EXPENSE_PRESETS = [
   'Kantong Plastik',
   'Listrik / Token',
   'Gas Elpiji',
-  'Diskon',
+  'Air / Galon',
   'Es Batu',
   'Bensin Kurir',
   'Kebersihan',
@@ -150,6 +158,14 @@ const getYesterdayLocalKey = () => {
   return toLocalDateKey(d);
 };
 
+const createEmptyDraftsByMode = (): Record<CatatSheetMode, { amountStr: string; notes: string }> => ({
+  BELANJA: { amountStr: '', notes: '' },
+  BIAYA: { amountStr: '', notes: '' },
+  PEMASUKAN: { amountStr: '', notes: '' },
+  RUSAK: { amountStr: '', notes: '' },
+  PRIVE: { amountStr: '', notes: '' },
+});
+
 export function CatatBottomSheet({
   open,
   onOpenChange,
@@ -158,6 +174,7 @@ export function CatatBottomSheet({
   catalog,
   closedPeriods,
   stockByProduct,
+  productFrequency,
   canMutate,
   isSyncing,
   onSaveQuickPurchase,
@@ -171,9 +188,25 @@ export function CatatBottomSheet({
 }: CatatBottomSheetProps) {
   const prefersReduced = Boolean(useReducedMotion());
   const [mode, setMode] = useState<CatatSheetMode>(initialMode);
-  const [amountStr, setAmountStr] = useState('');
+  const [draftsByMode, setDraftsByMode] = useState<Record<CatatSheetMode, { amountStr: string; notes: string }>>(createEmptyDraftsByMode);
   const [dateKey, setDateKey] = useState(() => toLocalDateKey());
-  const [notes, setNotes] = useState('');
+
+  const amountStr = draftsByMode[mode].amountStr;
+  const notes = draftsByMode[mode].notes;
+
+  const setAmountStr = (next: string) => {
+    setDraftsByMode((prev) => ({
+      ...prev,
+      [mode]: { ...prev[mode], amountStr: next },
+    }));
+  };
+
+  const setNotes = (next: string) => {
+    setDraftsByMode((prev) => ({
+      ...prev,
+      [mode]: { ...prev[mode], notes: next },
+    }));
+  };
 
   const [selectedProductId, setSelectedProductId] = useState<string>('');
   const [purchaseQty, setPurchaseQty] = useState(1);
@@ -199,8 +232,7 @@ export function CatatBottomSheet({
     if (!justOpened) return;
 
     setMode(initialMode);
-    setAmountStr('');
-    setNotes('');
+    setDraftsByMode(createEmptyDraftsByMode());
     setDateKey(toLocalDateKey());
     setPurchaseQty(1);
     setDamageQty(1);
@@ -238,12 +270,18 @@ export function CatatBottomSheet({
         .sort((a, b) => {
           const aHas = (stockByProduct.get(a.id)?.availableUnits ?? 0) > 0 ? 1 : 0;
           const bHas = (stockByProduct.get(b.id)?.availableUnits ?? 0) > 0 ? 1 : 0;
-          return bHas - aHas;
+          if (bHas !== aHas) return bHas - aHas;
+          return (productFrequency?.[b.id] ?? 0) - (productFrequency?.[a.id] ?? 0);
         })
         .slice(0, 8);
     }
+    if (productFrequency) {
+      return [...catalog]
+        .sort((a, b) => (productFrequency[b.id] ?? 0) - (productFrequency[a.id] ?? 0))
+        .slice(0, 8);
+    }
     return catalog.slice(0, 8);
-  }, [catalog, mode, stockByProduct]);
+  }, [catalog, mode, stockByProduct, productFrequency]);
 
   const selectedProduct = useMemo(
     () => catalog.find((c) => c.id === selectedProductId) ?? catalog[0] ?? null,
@@ -274,8 +312,8 @@ export function CatatBottomSheet({
     ? (stockByProduct.get(selectedProduct.id)?.availableUnits ?? 0)
     : 0;
   const effectiveDamageQty = hasKnownStockMap
-    ? (damageAvail > 0 ? Math.min(Math.max(1, damageQty), damageAvail) : 0)
-    : Math.max(1, damageQty);
+    ? (damageAvail > 0 ? (damageQty <= 0 ? 0 : Math.min(damageQty, damageAvail)) : 0)
+    : Math.max(0, damageQty);
   const damageUnitCost = selectedProduct
     ? (stockByProduct?.get(selectedProduct.id)?.latestUnitCost
       ?? (selectedProduct.costPerPack !== null && selectedProduct.packSize > 0
@@ -289,6 +327,32 @@ export function CatatBottomSheet({
   const hasAnyAvailableStock = useMemo(
     () => !stockByProduct || catalog.some((p) => (stockByProduct.get(p.id)?.availableUnits ?? 0) > 0),
     [catalog, stockByProduct]
+  );
+
+  const belanjaComboboxOptions = useMemo(
+    () =>
+      catalog.map((p) => {
+        const prodAvail = stockByProduct?.get(p.id)?.availableUnits;
+        return {
+          value: p.id,
+          label: p.name,
+          meta: `${p.category || 'Toko'} · ${extractPackUnitLabel(p.unit)} (${Math.max(1, p.packSize)} pcs)`,
+          category: p.category,
+          iconName: p.name,
+          rightMeta:
+            typeof prodAvail === 'number'
+              ? `${prodAvail} pcs`
+              : p.sellingPricePerUnit > 0
+              ? `Rp ${fmtId(p.sellingPricePerUnit)}`
+              : undefined,
+        };
+      }),
+    [catalog, stockByProduct]
+  );
+
+  const selectedNotInFrequent = useMemo(
+    () => Boolean(selectedProduct) && !frequentProducts.some((p) => p.id === selectedProduct?.id),
+    [selectedProduct, frequentProducts]
   );
 
   const damageComboboxOptions = useMemo(
@@ -439,6 +503,7 @@ export function CatatBottomSheet({
     if (!closedDateCheck.ok) return null;
     if (mode === 'BELANJA') {
       if (!selectedProduct) return 'Pilih barang belanja terlebih dahulu';
+      if (purchaseQty < 1) return 'Isi jumlah barang minimal 1';
       if (numericAmount <= 0) return 'Isi total nota belanja (> Rp 0)';
       return null;
     }
@@ -449,12 +514,14 @@ export function CatatBottomSheet({
     }
     if (mode === 'PEMASUKAN') {
       if (!incomeTitle.trim()) return 'Isi nama pemasukan terlebih dahulu';
+      if (incomeQty < 1) return 'Isi jumlah kali minimal 1';
       if (numericAmount <= 0) return 'Isi nominal pemasukan (> Rp 0)';
       return null;
     }
     if (mode === 'RUSAK') {
       if (!selectedProduct) return 'Pilih barang rusak terlebih dahulu';
       if (hasKnownStockMap && damageAvail <= 0) return 'Stok barang ini sedang kosong (0 pcs)';
+      if (effectiveDamageQty < 1) return 'Isi jumlah barang rusak minimal 1 pcs';
       return null;
     }
     if (numericAmount <= 0) return 'Isi nominal prive (> Rp 0)';
@@ -466,6 +533,9 @@ export function CatatBottomSheet({
     closedDateCheck.ok,
     mode,
     selectedProduct,
+    purchaseQty,
+    incomeQty,
+    effectiveDamageQty,
     numericAmount,
     expenseTitle,
     expenseCategory,
@@ -575,14 +645,26 @@ export function CatatBottomSheet({
                       onChange={(e) => setAmountStr(e.target.value.replace(/\D/g, ''))}
                     />
                   </div>
-                  <button
-                    type="button"
-                    className="catat-thousand-pill"
-                    onClick={handleMultiplyThousand}
-                    aria-label="Tambah tiga nol ribuan"
-                  >
-                    000
-                  </button>
+                  <div className="catat-nominal-actions">
+                    {numericAmount > 0 && (
+                      <button
+                        type="button"
+                        className="catat-nominal-clear-btn"
+                        onClick={() => setAmountStr('')}
+                        aria-label="Hapus nominal"
+                      >
+                        <X size={15} strokeWidth={2.3} aria-hidden="true" />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="catat-thousand-pill"
+                      onClick={handleMultiplyThousand}
+                      aria-label="Tambah tiga nol ribuan (+000)"
+                    >
+                      +000
+                    </button>
+                  </div>
                 </div>
                 <div className="quick-nominal-row" role="group" aria-label="Pilih cepat nominal">
                   {(mode === 'PRIVE'
@@ -691,9 +773,41 @@ export function CatatBottomSheet({
                       >
                         −
                       </button>
-                      <span className="tabular-nums catat-damage-qty-readout">
-                        {effectiveDamageQty} pcs
-                      </span>
+                      <div className="catat-damage-qty-input-wrap">
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          pattern="[0-9]*"
+                          aria-label="Jumlah barang rusak (pcs)"
+                          className="catat-stepper-input is-damage tabular-nums"
+                          disabled={hasKnownStockMap && damageAvail <= 0}
+                          value={
+                            hasKnownStockMap && damageAvail <= 0
+                              ? 0
+                              : damageQty <= 0
+                              ? ''
+                              : effectiveDamageQty
+                          }
+                          onChange={(e) => {
+                            const clean = e.target.value.replace(/\D/g, '');
+                            if (clean === '') {
+                              setDamageQty(0);
+                              return;
+                            }
+                            const parsed = Number(clean);
+                            setDamageQty(
+                              hasKnownStockMap && damageAvail > 0
+                                ? Math.min(damageAvail, parsed)
+                                : Math.min(9999, parsed)
+                            );
+                          }}
+                          onBlur={() => {
+                            if (hasKnownStockMap && damageAvail <= 0) return;
+                            if (damageQty < 1) setDamageQty(1);
+                          }}
+                        />
+                        <span className="catat-damage-qty-unit" aria-hidden="true">pcs</span>
+                      </div>
                       <button
                         type="button"
                         className="catat-qty-circle-btn"
@@ -800,9 +914,53 @@ export function CatatBottomSheet({
                   </div>
                 )}
 
-                {/* Full-width Picker: Belanja -> Shopping Cart (+ Baca Nota), Rusak -> SearchableCombobox */}
+                {/* Full-width Picker: Belanja -> Baca Nota + In-sheet SearchableCombobox + Keranjang Banyak */}
                 {mode === 'BELANJA' ? (
                   <>
+                    {catalog.length > 0 && (
+                      <SearchableCombobox
+                        id="catat-belanja-prod"
+                        value={selectedProduct?.id || ''}
+                        onChange={(val) => {
+                          setSelectedProductId(val);
+                          setPurchaseQty(1);
+                        }}
+                        options={belanjaComboboxOptions}
+                        sheetTitle="Pilih Barang Belanja"
+                        sheetDescription="Cari dari seluruh katalog barang tanpa keluar dari form."
+                        searchPlaceholder="Cari nama atau kategori barang..."
+                        ariaLabel="Cari barang lain di katalog"
+                        zIndex={12080}
+                        renderTrigger={({ openPicker, isOpen }) => (
+                          <button
+                            id="catat-belanja-prod"
+                            type="button"
+                            className="catat-all-categories-pill"
+                            aria-haspopup="dialog"
+                            aria-expanded={isOpen}
+                            onClick={openPicker}
+                          >
+                            <span className="catat-all-cat-left">
+                              <span className="catat-all-cat-icon">
+                                <CategorySemanticIcon category="Semua" size={17} />
+                              </span>
+                              <span className="catat-all-cat-label-stack">
+                                <span>Cari semua barang di katalog</span>
+                                {selectedNotInFrequent && selectedProduct && (
+                                  <small className="catat-selected-outside-note">
+                                    Dipilih: {selectedProduct.name}
+                                  </small>
+                                )}
+                              </span>
+                            </span>
+                            <span className="catat-all-cat-right">
+                              <span className="catat-count-badge tabular-nums">{catalog.length}</span>
+                              <ChevronRight size={16} />
+                            </span>
+                          </button>
+                        )}
+                      />
+                    )}
                     {onOpenReceiptScanner && (
                       <button
                         type="button"
@@ -829,17 +987,26 @@ export function CatatBottomSheet({
                       className="catat-all-categories-pill"
                       onClick={() => {
                         onOpenChange(false);
-                        onOpenFullShoppingCart();
+                        onOpenFullShoppingCart(
+                          selectedProduct
+                            ? {
+                                productId: selectedProduct.id,
+                                qty: Math.max(1, purchaseQty),
+                                unit: purchaseUnit,
+                                totalCost: numericAmount,
+                                sourceMoney: purchaseSource,
+                              }
+                            : undefined
+                        );
                       }}
                     >
                       <span className="catat-all-cat-left">
                         <span className="catat-all-cat-icon">
-                          <CategorySemanticIcon category="Semua" size={17} />
+                          <ShoppingBag size={16} aria-hidden="true" />
                         </span>
-                        <span>Semua kategori &amp; keranjang banyak</span>
+                        <span>Buka keranjang banyak (multi-barang)</span>
                       </span>
                       <span className="catat-all-cat-right">
-                        <span className="catat-count-badge tabular-nums">{catalog.length}</span>
                         <ChevronRight size={16} />
                       </span>
                     </button>
@@ -872,7 +1039,14 @@ export function CatatBottomSheet({
                             <span className="catat-all-cat-icon">
                               <CategorySemanticIcon category="Semua" size={17} />
                             </span>
-                            <span>Cari dari semua barang di katalog</span>
+                            <span className="catat-all-cat-label-stack">
+                              <span>Cari dari semua barang di katalog</span>
+                              {selectedNotInFrequent && selectedProduct && (
+                                <small className="catat-selected-outside-note">
+                                  Dipilih: {selectedProduct.name}
+                                </small>
+                              )}
+                            </span>
                           </span>
                           <span className="catat-all-cat-right">
                             <span className="catat-count-badge tabular-nums">{catalog.length}</span>
@@ -896,7 +1070,21 @@ export function CatatBottomSheet({
                         >
                           −
                         </button>
-                        <span className="tabular-nums catat-mini-val">{purchaseQty}</span>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          pattern="[0-9]*"
+                          aria-label="Jumlah beli"
+                          className="catat-stepper-input tabular-nums"
+                          value={purchaseQty <= 0 ? '' : purchaseQty}
+                          onChange={(e) => {
+                            const clean = e.target.value.replace(/\D/g, '');
+                            setPurchaseQty(clean === '' ? 0 : Math.min(9999, Number(clean)));
+                          }}
+                          onBlur={() => {
+                            if (purchaseQty < 1) setPurchaseQty(1);
+                          }}
+                        />
                         <button
                           type="button"
                           className="catat-mini-step"
@@ -1004,6 +1192,9 @@ export function CatatBottomSheet({
                     onClick={() => {
                       setExpenseCategory('OPERASIONAL');
                       setExpenseDiscountDay(null);
+                      if (DISCOUNT_PRESETS.some((p) => p.toLowerCase() === expenseTitle.trim().toLowerCase())) {
+                        setExpenseTitle('');
+                      }
                     }}
                   >
                     Biaya Rutin
@@ -1014,7 +1205,12 @@ export function CatatBottomSheet({
                     aria-pressed={expenseCategory === 'DISKON'}
                     onClick={() => {
                       setExpenseCategory('DISKON');
-                      if (!expenseTitle.trim()) setExpenseTitle('Diskon Pelanggan');
+                      if (
+                        !expenseTitle.trim() ||
+                        EXPENSE_PRESETS.some((p) => p.toLowerCase() === expenseTitle.trim().toLowerCase())
+                      ) {
+                        setExpenseTitle('Diskon Pelanggan');
+                      }
                     }}
                   >
                     Diskon
@@ -1083,9 +1279,6 @@ export function CatatBottomSheet({
                         className={`catat-quick-tile ${isSel ? 'active' : ''}`}
                         aria-pressed={isSel}
                         onClick={() => {
-                          if (preset === 'Diskon') {
-                            setExpenseCategory('DISKON');
-                          }
                           setExpenseTitle(preset);
                         }}
                       >
@@ -1180,7 +1373,24 @@ export function CatatBottomSheet({
                       >
                         −
                       </button>
-                      <span className="tabular-nums catat-mini-val">{incomeQty}×</span>
+                      <div className="catat-damage-qty-input-wrap">
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          pattern="[0-9]*"
+                          aria-label="Jumlah kali pemasukan"
+                          className="catat-stepper-input is-income tabular-nums"
+                          value={incomeQty <= 0 ? '' : incomeQty}
+                          onChange={(e) => {
+                            const clean = e.target.value.replace(/\D/g, '');
+                            setIncomeQty(clean === '' ? 0 : Math.min(9999, Number(clean)));
+                          }}
+                          onBlur={() => {
+                            if (incomeQty < 1) setIncomeQty(1);
+                          }}
+                        />
+                        <span className="catat-damage-qty-unit" aria-hidden="true">×</span>
+                      </div>
                       <button
                         type="button"
                         className="catat-mini-step"

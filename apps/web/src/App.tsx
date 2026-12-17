@@ -669,6 +669,19 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
 
   const hasRecordedStock = (productId: string) => recordedProductIds.has(productId);
 
+  const productPurchaseFrequency = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const pr of docPayload.purchaseRecords || []) {
+      counts[pr.productId] = (counts[pr.productId] ?? 0) + 2;
+    }
+    for (const m of docPayload.stockMovements || []) {
+      if (m.type === 'IN_PURCHASE' || m.type === 'LOSS_DAMAGE') {
+        counts[m.productId] = (counts[m.productId] ?? 0) + 1;
+      }
+    }
+    return counts;
+  }, [docPayload.purchaseRecords, docPayload.stockMovements]);
+
   // Modal Pengambilan Pribadi (Owner Withdrawal)
   const [showWithdrawModal, setShowWithdrawModal] = useState<boolean>(false);
   const [withdrawAmountStr, setWithdrawAmountStr] = useState<string>('');
@@ -8264,6 +8277,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                   catalog={activeCatalogList}
                   closedPeriods={docPayload.closedPeriods}
                   stockByProduct={activeStoreSummary.stockByProduct}
+                  productFrequency={productPurchaseFrequency}
                   canMutate={serverDataLoaded && syncStatus.isOnline}
                   isSyncing={syncStatus.isSyncing}
                   onSaveQuickPurchase={handleQuickCatatPurchase}
@@ -8271,7 +8285,25 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                   onSaveOtherIncome={saveOtherIncomeRecord}
                   onSaveDamage={handleQuickCatatDamage}
                   onSaveOwnerWithdrawal={handleQuickCatatOwnerWithdrawal}
-                  onOpenFullShoppingCart={() => navigateToScreen('catat')}
+                  onOpenFullShoppingCart={(draft) => {
+                    navigateToScreen('catat');
+                    if (draft?.productId) {
+                      const targetProd = activeCatalogList.find((p) => p.id === draft.productId);
+                      if (targetProd) {
+                        handleOpenProductCard(targetProd);
+                        const packLabel = extractPackUnitLabel(targetProd.unit) || (targetProd.packSize > 1 ? 'Dus' : 'Pcs');
+                        const isPcs = draft.unit === 'pcs' || packLabel.toLowerCase() === 'pcs';
+                        setCardDraftQty(Math.max(1, draft.qty));
+                        setCardDraftUnit(draft.unit);
+                        setCardDraftPackType(isPcs ? 'Pcs' : packLabel);
+                        setCardDraftUnitsPerPack(isPcs ? 1 : Math.max(1, targetProd.packSize));
+                        if (draft.totalCost > 0) {
+                          setCardDraftCostStr(formatRupiahInput(String(draft.totalCost)));
+                        }
+                        setCardDraftSourceMoney(draft.sourceMoney);
+                      }
+                    }
+                  }}
                   onOpenAddProduct={openAddProductModal}
                   onOpenReceiptScanner={openReceiptScanner}
                 />
