@@ -4,10 +4,10 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronRight,
+  Coins,
   Pencil,
   Printer,
   ShieldCheck,
-  Wallet,
 } from 'lucide-react';
 import { KineticAlertPulseIcon, KineticCashFlowIcon } from '@/components/ui/animated-icons';
 import { InteractiveSaveIcon } from '@/components/icons/SolarIcons';
@@ -926,7 +926,7 @@ export function SetoranScreen({
       >
         <span className="setoran-owner-prive-left">
           <span className="setoran-owner-prive-icon">
-            <Wallet size={16} aria-hidden="true" />
+            <Coins size={16} aria-hidden="true" />
           </span>
           <span>
             <strong>Ambil Uang Pribadi (Prive)</strong>

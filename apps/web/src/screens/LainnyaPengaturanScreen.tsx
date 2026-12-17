@@ -1,15 +1,15 @@
 import { lazy, Suspense } from 'react';
 import {
-  AlertCircle,
+  AlertTriangle,
   Boxes,
   ChevronRight,
   Database,
   History,
   Package,
   Receipt,
+  Settings,
   ShieldCheck,
-  SlidersHorizontal,
-  Undo2,
+  Trash2,
   Wallet,
 } from 'lucide-react';
 import type { TransactionDiagnostic } from '@/api/transactionDiagnostics';
@@ -127,7 +127,7 @@ export function LainnyaScreen({
             openCatatSheet('RUSAK');
           }}
         >
-          <div className="kelola-icon-plate tone-2"><AlertCircle size={19} /></div>
+          <div className="kelola-icon-plate tone-2"><AlertTriangle size={19} /></div>
           <div className="menu-inset-text">
             <span className="menu-inset-title">Catat Barang Rusak</span>
             <span className="menu-inset-meta">Kedaluwarsa, pecah &amp; susut modal</span>
@@ -153,7 +153,7 @@ export function LainnyaScreen({
           className="menu-inset-row bento-card kelola-bento-nav-row"
           onClick={() => navigateToScreen('pengaturan')}
         >
-          <div className="kelola-icon-plate tone-1"><SlidersHorizontal size={19} /></div>
+          <div className="kelola-icon-plate tone-1"><Settings size={19} /></div>
           <div className="menu-inset-text">
             <span className="menu-inset-title">Pengaturan</span>
             <span className="menu-inset-meta">Tema Luxury Bento, keamanan akses &amp; data contoh</span>
@@ -407,7 +407,7 @@ export function PengaturanScreen({
                 gap: '6px',
               }}
             >
-              <Undo2 size={15} />
+              <Trash2 size={15} />
               <span>Hapus semua contoh</span>
             </button>
           </div>

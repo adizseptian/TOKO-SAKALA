@@ -20,6 +20,7 @@ import {
   ShoppingCart,
   SlidersHorizontal,
   Trash2,
+  TrendingDown,
   Wallet,
 } from 'lucide-react';
 
@@ -69,6 +70,7 @@ export const SolarRusakIcon = createLucideAdapter(AlertTriangle, 20);
 
 export const SolarSearchIcon = createLucideAdapter(Search, 18);
 export const SolarFilterIcon = createLucideAdapter(SlidersHorizontal, 16);
+export const SolarLeastSoldIcon = createLucideAdapter(TrendingDown, 16);
 export const SolarChecklistIcon = createLucideAdapter(ClipboardCheck, 18);
 export const SolarCheckBadgeIcon = createLucideAdapter(BadgeCheck, 16);
 export const SolarCalendarIcon = createLucideAdapter(Calendar, 16);

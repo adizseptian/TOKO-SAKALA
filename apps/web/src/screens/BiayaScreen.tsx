@@ -1,4 +1,4 @@
-import { CheckCircle2, Plus, ReceiptText, Trash2 } from 'lucide-react';
+import { CheckCircle2, HandCoins, ReceiptText, Trash2 } from 'lucide-react';
 import { CurrencyInput } from '@/components/micro/CurrencyInput';
 import { InteractiveSaveIcon } from '@/components/icons/SolarIcons';
 import { ScrollReveal } from '@/components/ui/ScrollMotion';
@@ -212,7 +212,7 @@ export function BiayaScreen({
           aria-pressed={biayaTab === 'PEMASUKAN'}
           onClick={() => setBiayaTab('PEMASUKAN')}
         >
-          <Plus size={14} />
+          <HandCoins size={14} aria-hidden="true" />
           <span>Pemasukan Lain</span>
         </button>
       </div>

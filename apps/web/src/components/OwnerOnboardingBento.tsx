@@ -2,6 +2,8 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { animate, AnimatePresence, motion, useMotionValue } from 'motion/react';
 import { useDrag } from '@use-gesture/react';
 import {
+  AlertTriangle,
+  Boxes,
   ChevronDown,
   ChevronUp,
   ClipboardCheck,
@@ -50,7 +52,7 @@ type MosaicCardItem =
       id: string;
       kind: 'metric';
       tone: MosaicCardTone;
-      icon: 'trending' | 'bag' | 'package' | 'receipt' | 'clipboard' | 'coins' | 'shield' | 'wallet';
+      icon: 'trending' | 'bag' | 'package' | 'boxes' | 'receipt' | 'clipboard' | 'coins' | 'shield' | 'wallet' | 'alert';
       tint?: MosaicIconTint;
       label: string;
       value: string;
@@ -98,16 +100,16 @@ const COLUMN_C_CARDS: MosaicCardItem[] = [
 
 const COLUMN_D_CARDS: MosaicCardItem[] = [
   { id: 'd-tangan', kind: 'metric', tone: 'paper', icon: 'wallet', tint: 'tint-1', label: 'Di Tangan', value: 'Rp 2,14 jt' },
-  { id: 'd-rusak', kind: 'metric', tone: 'pastel-2', icon: 'package', tint: 'tint-2', label: 'Rusak', value: '\u2212Rp 18rb' },
+  { id: 'd-rusak', kind: 'metric', tone: 'pastel-2', icon: 'alert', tint: 'tint-2', label: 'Rusak', value: '\u2212Rp 18rb' },
   { id: 'd-lain', kind: 'metric', tone: 'paper', icon: 'coins', tint: 'tint-4', label: 'Lainnya', value: '+Rp 75rb' },
-  { id: 'd-katalog', kind: 'metric', tone: 'pastel-3', icon: 'clipboard', tint: 'tint-3', label: 'Katalog', value: '48 Item' },
+  { id: 'd-katalog', kind: 'metric', tone: 'pastel-3', icon: 'boxes', tint: 'tint-3', label: 'Katalog', value: '48 Item' },
 ];
 
 const COLUMN_E_CARDS: MosaicCardItem[] = [
   { id: 'e-prive', kind: 'metric', tone: 'pastel-3', icon: 'coins', tint: 'tint-3', label: 'Prive', value: 'Rp 300rb' },
   { id: 'e-laba', kind: 'metric', tone: 'paper', icon: 'trending', tint: 'tint-1', label: 'Laba Bersih', value: '+Rp 410rb' },
   { id: 'e-katalog', kind: 'metric', tone: 'pastel-4', icon: 'package', tint: 'tint-4', label: 'Produk', value: '48 Aktif' },
-  { id: 'e-setor', kind: 'metric', tone: 'paper', icon: 'shield', tint: 'tint-1', label: 'Setoran', value: 'Rp 620rb' },
+  { id: 'e-setor', kind: 'metric', tone: 'paper', icon: 'wallet', tint: 'tint-1', label: 'Setoran', value: 'Rp 620rb' },
 ];
 
 function renderCardIcon(icon: Extract<MosaicCardItem, { kind: 'metric' }>['icon']) {
@@ -118,6 +120,8 @@ function renderCardIcon(icon: Extract<MosaicCardItem, { kind: 'metric' }>['icon'
       return <ShoppingBag size={15} strokeWidth={2.2} />;
     case 'package':
       return <Package size={15} strokeWidth={2.2} />;
+    case 'boxes':
+      return <Boxes size={15} strokeWidth={2.2} />;
     case 'receipt':
       return <Receipt size={15} strokeWidth={2.2} />;
     case 'clipboard':
@@ -128,6 +132,8 @@ function renderCardIcon(icon: Extract<MosaicCardItem, { kind: 'metric' }>['icon'
       return <ShieldCheck size={15} strokeWidth={2.2} />;
     case 'wallet':
       return <Wallet size={15} strokeWidth={2.2} />;
+    case 'alert':
+      return <AlertTriangle size={15} strokeWidth={2.2} />;
   }
 }
 

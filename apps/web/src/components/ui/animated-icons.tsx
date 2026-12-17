@@ -31,13 +31,18 @@ import {
   EyeOff,
   Fish,
   Flame,
+  GlassWater,
   HandCoins,
   IceCreamCone,
   Milk,
+  Nut,
   Package,
+  PackageCheck,
+  PenLine,
   Plus,
   Receipt,
   Sandwich,
+  ScrollText,
   ShoppingBag,
   Snowflake,
   Soup,
@@ -301,16 +306,22 @@ export function ProductSemanticIcon({
   if (text.includes('kopi') || text.includes('tiramisu') || text.includes('matcha') || text.includes('greentea') || text.includes('espresso') || text.includes('kapal api') || text.includes('good day') || text.includes('cappuccino') || text.includes('seduh')) {
     return <Coffee size={size} strokeWidth={2} className={className} aria-hidden="true" />;
   }
-  if (text.includes('susu') || text.includes('galon') || text.includes('uht') || text.includes('yogurt')) {
+  if (text.includes('susu') || text.includes('uht') || text.includes('yogurt') || text.includes('skm')) {
     return <Milk size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+  }
+  if (text.includes('galon') || hasWord(/\b(air|aqua|mineral)\b/) || text.includes('le minerale')) {
+    return <GlassWater size={size} strokeWidth={2} className={className} aria-hidden="true" />;
   }
   if (hasWord(/\b(mie|mi|indomie|soto|bakso|ramen|bihun|kwetiau)\b/) || text.includes('kuah') || text.includes('bubur')) {
     return <Soup size={size} strokeWidth={2} className={className} aria-hidden="true" />;
   }
-  if (text.includes('minum') || hasWord(/\b(es|teh|boba|jus|sirup|air|aqua|soda)\b/) || text.includes('le minerale')) {
+  if (text.includes('minum') || hasWord(/\b(es|teh|boba|jus|sirup|pocari|soda)\b/)) {
     return <CupSoda size={size} strokeWidth={2} className={className} aria-hidden="true" />;
   }
-  if (text.includes('coklat') || text.includes('cokelat') || text.includes('keju') || text.includes('chees') || text.includes('biskuit') || text.includes('cracker') || text.includes('topping') || text.includes('wafer') || text.includes('snack') || text.includes('keripik') || text.includes('chiki')) {
+  if (text.includes('kacang') || text.includes('almond')) {
+    return <Nut size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+  }
+  if (text.includes('coklat') || text.includes('cokelat') || text.includes('keju') || text.includes('chees') || text.includes('biskuit') || text.includes('cracker') || text.includes('topping') || text.includes('wafer') || text.includes('beng') || text.includes('snack') || text.includes('keripik') || text.includes('kerupuk') || text.includes('krupuk') || text.includes('kue kering') || text.includes('chiki')) {
     return <Cookie size={size} strokeWidth={2} className={className} aria-hidden="true" />;
   }
   if (text.includes('minyak') || text.includes('kecap') || text.includes('saos') || text.includes('saus') || text.includes('cair') || text.includes('madu')) {
@@ -319,7 +330,7 @@ export function ProductSemanticIcon({
   if (text.includes('telur')) {
     return <Egg size={size} strokeWidth={2} className={className} aria-hidden="true" />;
   }
-  if (text.includes('tepung') || text.includes('beras') || text.includes('gandum') || text.includes('terigu') || text.includes('oat')) {
+  if (hasWord(/\b(gula|garam|tepung|beras|gandum|terigu|oat|bumbu)\b/)) {
     return <Wheat size={size} strokeWidth={2} className={className} aria-hidden="true" />;
   }
   if (text.includes('roti') || text.includes('croissant') || text.includes('donat')) {
@@ -331,7 +342,7 @@ export function ProductSemanticIcon({
   if (text.includes('kue') || text.includes('bolu') || text.includes('cake') || text.includes('brownies') || text.includes('martabak')) {
     return <CakeSlice size={size} strokeWidth={2} className={className} aria-hidden="true" />;
   }
-  if (text.includes('permen') || text.includes('gula') || text.includes('manis')) {
+  if (text.includes('permen') || text.includes('gulali') || text.includes('lollipop')) {
     return <Candy size={size} strokeWidth={2} className={className} aria-hidden="true" />;
   }
   if (text.includes('ayam') || text.includes('sosis') || text.includes('nugget')) {
@@ -352,8 +363,14 @@ export function ProductSemanticIcon({
   if (text.includes('pulsa') || text.includes('token') || text.includes('listrik') || text.includes('baterai')) {
     return <Zap size={size} strokeWidth={2} className={className} aria-hidden="true" />;
   }
-  if (text.includes('sabun') || text.includes('deterjen') || text.includes('bersih') || text.includes('pewangi') || text.includes('spray')) {
+  if (text.includes('sabun') || text.includes('deterjen') || text.includes('detergen') || text.includes('rinso') || text.includes('sampo') || text.includes('shampoo') || text.includes('sunsilk') || text.includes('bersih') || text.includes('pewangi') || text.includes('spray')) {
     return <SprayCan size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+  }
+  if (text.includes('tisu') || text.includes('tissue') || text.includes('serbet')) {
+    return <ScrollText size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+  }
+  if (hasWord(/\b(pulpen|pena|bolpoin|pensil|spidol|buku|atk)\b/)) {
+    return <PenLine size={size} strokeWidth={2} className={className} aria-hidden="true" />;
   }
   if (text.includes('kemas') || text.includes('plastik') || text.includes('kantong') || text.includes('cup') || text.includes('gelas') || text.includes('sedotan')) {
     return <ShoppingBag size={size} strokeWidth={2} className={className} aria-hidden="true" />;
@@ -383,7 +400,7 @@ export function ExpenseSemanticIcon({
   if (text.includes('gas') || text.includes('elpiji') || text.includes('kompor')) {
     return <Flame size={size} strokeWidth={2} className={className} aria-hidden="true" />;
   }
-  if (text.includes('es')) {
+  if (/\b(es|es batu)\b/.test(text)) {
     return <Snowflake size={size} strokeWidth={2} className={className} aria-hidden="true" />;
   }
   if (text.includes('bensin') || text.includes('kurir') || text.includes('ongkir') || text.includes('antar')) {
@@ -395,8 +412,8 @@ export function ExpenseSemanticIcon({
   if (text.includes('bersih') || text.includes('sabun') || text.includes('pel') || text.includes('sapu')) {
     return <Sparkles size={size} strokeWidth={2} className={className} aria-hidden="true" />;
   }
-  if (text.includes('air') || text.includes('galon')) {
-    return <Milk size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+  if (/\b(air|galon)\b/.test(text) || text.includes('galon')) {
+    return <GlassWater size={size} strokeWidth={2} className={className} aria-hidden="true" />;
   }
   if (text.includes('servis') || text.includes('alat') || text.includes('perbaik')) {
     return <Wrench size={size} strokeWidth={2} className={className} aria-hidden="true" />;
@@ -414,11 +431,11 @@ export function IncomeSemanticIcon({
   className?: string;
 }) {
   const text = (name || '').toLowerCase();
-  if (text.includes('seduh') || text.includes('mie') || text.includes('masak') || text.includes('panas')) {
-    return <Soup size={size} strokeWidth={2} className={className} aria-hidden="true" />;
-  }
   if (text.includes('kopi') || text.includes('teh')) {
     return <Coffee size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+  }
+  if (text.includes('seduh') || text.includes('mie') || text.includes('masak') || text.includes('panas')) {
+    return <Soup size={size} strokeWidth={2} className={className} aria-hidden="true" />;
   }
   if (text.includes('titip') || text.includes('konsinyasi')) {
     return <Package size={size} strokeWidth={2} className={className} aria-hidden="true" />;
@@ -429,8 +446,11 @@ export function IncomeSemanticIcon({
   if (text.includes('kardus') || text.includes('botol') || text.includes('bekas') || text.includes('rongsok')) {
     return <Archive size={size} strokeWidth={2} className={className} aria-hidden="true" />;
   }
-  if (text.includes('es') || text.includes('air')) {
+  if (/\b(es|es batu)\b/.test(text)) {
     return <Snowflake size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+  }
+  if (/\b(air|galon)\b/.test(text) || text.includes('galon')) {
+    return <GlassWater size={size} strokeWidth={2} className={className} aria-hidden="true" />;
   }
   if (text.includes('ongkir') || text.includes('antar') || text.includes('kurir')) {
     return <Truck size={size} strokeWidth={2} className={className} aria-hidden="true" />;
@@ -627,11 +647,11 @@ export function KPIStateIcon({
       {kind === 'revenue' ? (
         <TrendingUp size={size} strokeWidth={2.2} />
       ) : kind === 'expense' ? (
-        <ShoppingBag size={size} strokeWidth={2.1} />
+        <Receipt size={size} strokeWidth={2.1} />
       ) : kind === 'stock' ? (
         <Boxes size={size} strokeWidth={2.1} />
       ) : (
-        <Package size={size} strokeWidth={2.1} />
+        <PackageCheck size={size} strokeWidth={2.1} />
       )}
     </motion.span>
   );

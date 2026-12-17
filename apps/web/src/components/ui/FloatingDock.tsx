@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'motion/react';
-import { BarChart3, Boxes, Check, Home, LayoutGrid } from 'lucide-react';
+import { BarChart3, Boxes, Check, Home, LayoutGrid, Undo2 } from 'lucide-react';
 import {
   getEnterTransition,
   getExitTransition,
@@ -159,7 +159,7 @@ export function FloatingDock({
                   onClick={onBulkUndo}
                   disabled={selectedCount === 0}
                 >
-                  <AnimatedTrash size={15} />
+                  <Undo2 size={15} strokeWidth={2.2} aria-hidden="true" />
                   <span>Batalkan</span>
                 </button>
               )}

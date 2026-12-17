@@ -1,11 +1,12 @@
 import { lazy, Suspense, type Dispatch, type SetStateAction } from 'react';
 import {
-  AlertCircle,
+  AlertTriangle,
   Boxes,
   Check,
   CheckSquare,
   ChevronRight,
   ClipboardCheck,
+  Clock,
   Coins,
   History,
   Receipt,
@@ -198,11 +199,13 @@ export function BerandaScreen({
             : storeSummary.remainingDeposit > 0
             ? 'pending'
             : null;
-        const omzetTrendVariant: 'up' | 'down' | null =
-          ringkasanData.omzetBersih.min > 0
-            ? 'up'
-            : ringkasanData.omzetBersih.min < 0
-            ? 'down'
+        const setoranMitraTrendVariant: 'up' | 'pending' | null =
+          ringkasanData.depositsTotal > 0
+            ? ringkasanData.depositDiscrepancy < 0
+              ? 'pending'
+              : 'up'
+            : ringkasanData.expectedDeposit > 0
+            ? 'pending'
             : null;
         const surplusTrendVariant: 'up' | 'down' | 'pending' | null =
           surplusAmount > 0
@@ -255,8 +258,10 @@ export function BerandaScreen({
                     needsReview ? 'is-review' : hasOutstandingHandover ? 'is-pending' : 'is-clear'
                   }`}
                 >
-                  {needsReview || hasOutstandingHandover ? (
-                    <AlertCircle size={13} strokeWidth={1.75} aria-hidden="true" />
+                  {needsReview ? (
+                    <AlertTriangle size={13} strokeWidth={1.85} aria-hidden="true" />
+                  ) : hasOutstandingHandover ? (
+                    <Clock size={13} strokeWidth={1.85} aria-hidden="true" />
                   ) : (
                     <span className="platinum-status-check-dot" aria-hidden="true">
                       <Check size={9} strokeWidth={2.6} />
@@ -323,7 +328,7 @@ export function BerandaScreen({
                 onClick={openOmzetModal}
               >
                 <span className="home-hero-footer-label-row">
-                  {omzetTrendVariant && <KineticHeroTrendIcon variant={omzetTrendVariant} size={14} />}
+                  {setoranMitraTrendVariant && <KineticHeroTrendIcon variant={setoranMitraTrendVariant} size={14} />}
                   <span className="home-priority-meta-label">Setoran Mitra</span>
                 </span>
                 <strong className="home-priority-meta-val tabular-nums">
@@ -668,7 +673,7 @@ export function BerandaScreen({
                       {item.type === 'setoran' && <Wallet size={16} />}
                       {item.type === 'jasa' && <Coins size={16} />}
                       {item.type === 'biaya' && <Receipt size={16} />}
-                      {item.type === 'rusak' && <AlertCircle size={16} />}
+                      {item.type === 'rusak' && <AlertTriangle size={16} />}
                       {item.type !== 'belanja' && item.type !== 'cek stok' && item.type !== 'setoran' && item.type !== 'jasa' && item.type !== 'biaya' && item.type !== 'rusak' && <History size={16} />}
                     </span>
                     <span className="home-activity-info">

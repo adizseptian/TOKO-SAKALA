@@ -10,11 +10,11 @@ import {
   Package, Wallet, ArrowLeft, SlidersHorizontal, Plus,
   Check, ArrowRight,
   Database, ShieldCheck, History,
-  Undo2,
+  Trash2,
   FileDown, Pencil, Coins,
   Boxes,
   CheckSquare, Square,
-  AlertCircle, BarChart3, ClipboardCheck, Home, LayoutGrid, Receipt, ReceiptText, RefreshCw, Search, ShoppingBag
+  AlertTriangle, BarChart3, ClipboardCheck, Clock, Home, LayoutGrid, Receipt, ReceiptText, RefreshCw, Search, Settings, ShoppingBag
 } from 'lucide-react';
 import { readEvents, appendEventsBatch, toLedgerEvent, checkOwnerSessionStatus, createOwnerSession, endOwnerSession, ApiError, type ApiEvent } from '@/api/client';
 import { classifyTransactionRecovery, type PendingTransactionEvent } from '@/api/transactionRecovery';
@@ -4786,7 +4786,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                     }}
                     aria-label="Catat barang rusak"
                   >
-                    <AlertCircle size={15} />
+                    <AlertTriangle size={15} />
                     <span>Rusak</span>
                   </button>
                 </div>
@@ -4931,11 +4931,13 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                     : storeSummary.remainingDeposit > 0
                     ? 'pending'
                     : null;
-                const omzetTrendVariant: 'up' | 'down' | null =
-                  ringkasanData.omzetBersih.min > 0
-                    ? 'up'
-                    : ringkasanData.omzetBersih.min < 0
-                    ? 'down'
+                const setoranMitraTrendVariant: 'up' | 'pending' | null =
+                  ringkasanData.depositsTotal > 0
+                    ? ringkasanData.depositDiscrepancy < 0
+                      ? 'pending'
+                      : 'up'
+                    : ringkasanData.expectedDeposit > 0
+                    ? 'pending'
                     : null;
                 const surplusTrendVariant: 'up' | 'down' | 'pending' | null =
                   surplusAmount > 0
@@ -4988,8 +4990,10 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                         needsReview ? 'is-review' : hasOutstandingHandover ? 'is-pending' : 'is-clear'
                       }`}
                     >
-                      {needsReview || hasOutstandingHandover ? (
-                        <AlertCircle size={13} strokeWidth={1.75} aria-hidden="true" />
+                      {needsReview ? (
+                        <AlertTriangle size={13} strokeWidth={1.85} aria-hidden="true" />
+                      ) : hasOutstandingHandover ? (
+                        <Clock size={13} strokeWidth={1.85} aria-hidden="true" />
                       ) : (
                         <span className="platinum-status-check-dot" aria-hidden="true">
                           <Check size={9} strokeWidth={2.6} />
@@ -5062,7 +5066,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                     onClick={openOmzetModal}
                   >
                     <span className="home-hero-footer-label-row">
-                      {omzetTrendVariant && <KineticHeroTrendIcon variant={omzetTrendVariant} size={14} />}
+                      {setoranMitraTrendVariant && <KineticHeroTrendIcon variant={setoranMitraTrendVariant} size={14} />}
                       <span className="home-priority-meta-label">Setoran Mitra</span>
                     </span>
                     <strong className="home-priority-meta-val tabular-nums">
@@ -5409,7 +5413,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                               {item.type === 'setoran' && <Wallet size={16} />}
                               {item.type === 'jasa' && <Coins size={16} />}
                               {item.type === 'biaya' && <Receipt size={16} />}
-                              {item.type === 'rusak' && <AlertCircle size={16} />}
+                              {item.type === 'rusak' && <AlertTriangle size={16} />}
                               {item.type !== 'belanja' && item.type !== 'cek stok' && item.type !== 'setoran' && item.type !== 'jasa' && item.type !== 'biaya' && item.type !== 'rusak' && <History size={16} />}
                             </span>
                             <span className="home-activity-info">
@@ -7255,7 +7259,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                   setShowCatatSheet(true);
                 }}
               >
-                <div className="kelola-icon-plate tone-2"><AlertCircle size={19} /></div>
+                <div className="kelola-icon-plate tone-2"><AlertTriangle size={19} /></div>
                 <div className="menu-inset-text">
                   <span className="menu-inset-title">Catat Barang Rusak</span>
                   <span className="menu-inset-meta">Kedaluwarsa, pecah &amp; susut modal</span>
@@ -7281,7 +7285,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                 className="menu-inset-row bento-card kelola-bento-nav-row"
                 onClick={() => navigateToScreen('pengaturan')}
               >
-                <div className="kelola-icon-plate tone-1"><SlidersHorizontal size={19} /></div>
+                <div className="kelola-icon-plate tone-1"><Settings size={19} /></div>
                 <div className="menu-inset-text">
                   <span className="menu-inset-title">Pengaturan</span>
                   <span className="menu-inset-meta">Tema Luxury Bento, keamanan akses &amp; data contoh</span>
@@ -7551,7 +7555,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                       gap: '6px'
                     }}
                   >
-                    <Undo2 size={15} />
+                    <Trash2 size={15} />
                     <span>Hapus semua contoh</span>
                   </button>
                 </div>

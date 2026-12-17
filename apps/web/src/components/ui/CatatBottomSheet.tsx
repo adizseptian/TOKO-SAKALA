@@ -2,18 +2,19 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'motion/react';
 import {
   AlertCircle,
+  AlertTriangle,
   ArrowRight,
   Bug,
   Calendar,
   ChevronRight,
   Clock,
+  Coins,
   HandCoins,
   PackageX,
   Plus,
   Receipt,
   SearchX,
   ShoppingBag,
-  Wallet,
 } from 'lucide-react';
 import type { CatalogProduct } from '@/engine/v1/engineBridge';
 import type { ClosedPeriodRecord } from '@/storage/types';
@@ -420,8 +421,8 @@ export function CatatBottomSheet({
     { id: 'BELANJA', label: 'Belanja', Icon: ShoppingBag },
     { id: 'BIAYA', label: 'Biaya', Icon: Receipt },
     { id: 'PEMASUKAN', label: 'Masuk', Icon: HandCoins },
-    { id: 'RUSAK', label: 'Rusak', Icon: AlertCircle },
-    { id: 'PRIVE', label: 'Prive', Icon: Wallet },
+    { id: 'RUSAK', label: 'Rusak', Icon: AlertTriangle },
+    { id: 'PRIVE', label: 'Prive', Icon: Coins },
   ];
 
   const totalOtherIncomePreview = numericAmount * Math.max(1, incomeQty);
