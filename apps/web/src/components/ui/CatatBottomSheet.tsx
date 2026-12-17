@@ -109,7 +109,6 @@ const EXPENSE_PRESETS = [
 
 const DISCOUNT_PRESETS = [
   'Diskon',
-  'Diskon Gas / Token',
   'Diskon Pelanggan',
   'Promo Harian',
   'Potongan Nota',
@@ -190,10 +189,8 @@ export function CatatBottomSheet({
 
   const [damageQty, setDamageQty] = useState(1);
   const [damageReason, setDamageReason] = useState<string>('Kedaluwarsa');
-  const [localSubmitting, setLocalSubmitting] = useState(false);
 
   const wasOpenRef = useRef(false);
-  const submitLockRef = useRef(false);
 
   useEffect(() => {
     const justOpened = open && !wasOpenRef.current;
@@ -339,10 +336,8 @@ export function CatatBottomSheet({
     return assertTransactionDateAllowed(closedPeriods, probeIso, 'Tanggal catatan');
   }, [closedPeriods, dateKey]);
 
-  const busySubmitting = isSyncing || localSubmitting;
-
   const canSubmit = useMemo(() => {
-    if (!canMutate || busySubmitting || !closedDateCheck.ok) return false;
+    if (!canMutate || isSyncing || !closedDateCheck.ok) return false;
     if (mode === 'BELANJA') return Boolean(selectedProduct) && numericAmount > 0 && purchaseQty >= 1;
     if (mode === 'BIAYA') return Boolean(expenseTitle.trim()) && numericAmount > 0;
     if (mode === 'PEMASUKAN') return Boolean(incomeTitle.trim()) && numericAmount > 0 && incomeQty >= 1;
@@ -352,7 +347,7 @@ export function CatatBottomSheet({
     return numericAmount > 0;
   }, [
     canMutate,
-    busySubmitting,
+    isSyncing,
     closedDateCheck.ok,
     mode,
     selectedProduct,
@@ -367,12 +362,9 @@ export function CatatBottomSheet({
   ]);
 
   const handleSubmit = async () => {
-    if (submitLockRef.current || !canSubmit) return;
-    submitLockRef.current = true;
-    setLocalSubmitting(true);
-    try {
-      const occurredAt = buildOccurredAt();
-      let ok = false;
+    if (!canSubmit) return;
+    const occurredAt = buildOccurredAt();
+    let ok = false;
 
     if (mode === 'BELANJA' && selectedProduct) {
       ok = await onSaveQuickPurchase({
@@ -422,10 +414,6 @@ export function CatatBottomSheet({
     if (ok) {
       onOpenChange(false);
     }
-    } finally {
-      submitLockRef.current = false;
-      setLocalSubmitting(false);
-    }
   };
 
   const tabs: Array<{ id: CatatSheetMode; label: string; Icon: typeof ShoppingBag }> = [
@@ -445,7 +433,7 @@ export function CatatBottomSheet({
       : 'Catat belanja restok, biaya operasional, pemasukan lain, barang rusak, atau prive.';
 
   const submitReadinessHint = useMemo(() => {
-    if (canSubmit || busySubmitting) return null;
+    if (canSubmit || isSyncing) return null;
     if (!canMutate) return 'Menunggu data toko siap...';
     if (!closedDateCheck.ok) return null;
     if (mode === 'BELANJA') {
@@ -472,7 +460,7 @@ export function CatatBottomSheet({
     return null;
   }, [
     canSubmit,
-    busySubmitting,
+    isSyncing,
     canMutate,
     closedDateCheck.ok,
     mode,
@@ -485,16 +473,13 @@ export function CatatBottomSheet({
     damageAvail,
   ]);
 
-  const formattedAmount = numericAmount > 0 ? fmtId(numericAmount) : '';
-  const nominalLengthClass =
-    formattedAmount.length >= 12
-      ? 'is-very-long-amount'
-      : formattedAmount.length >= 9
-      ? 'is-long-amount'
-      : '';
-
   const stickyFooter = (
     <div className="catat-sticky-footer">
+      {mode === 'RUSAK' && (
+        <p className="catat-footer-micro-note">
+          Mengurangi stok fisik &amp; dicatat sebagai rugi modal di Laporan (tidak memotong tagihan setoran kasir).
+        </p>
+      )}
       {submitReadinessHint && (
         <p className="ux-readiness-hint" role="status">
           {submitReadinessHint}
@@ -503,15 +488,15 @@ export function CatatBottomSheet({
       <motion.button
         type="button"
         className="catat-submit-cta"
-        aria-busy={busySubmitting}
+        aria-busy={isSyncing}
         disabled={!canSubmit}
         onClick={handleSubmit}
         whileTap={!prefersReduced && canSubmit ? { scale: 0.985 } : undefined}
         transition={{ duration: SAKALA_DURATIONS.tap, ease: 'easeOut' }}
       >
-        <InteractiveSaveIcon size={17} active={busySubmitting} />
+        <InteractiveSaveIcon size={17} active={isSyncing} />
         <span>
-          {busySubmitting
+          {isSyncing
             ? 'Menyimpan...'
             : mode === 'RUSAK'
             ? 'Simpan Barang Rusak'
@@ -583,9 +568,9 @@ export function CatatBottomSheet({
                       type="text"
                       inputMode="numeric"
                       aria-label={mode === 'PEMASUKAN' ? 'Nominal per kali pemasukan' : 'Nominal transaksi'}
-                      className={`catat-nominal-input tabular-nums ${nominalLengthClass}`.trim()}
+                      className="catat-nominal-input tabular-nums"
                       placeholder="0"
-                      value={formattedAmount}
+                      value={numericAmount > 0 ? fmtId(numericAmount) : ''}
                       onChange={(e) => setAmountStr(e.target.value.replace(/\D/g, ''))}
                     />
                   </div>
@@ -1002,9 +987,6 @@ export function CatatBottomSheet({
                         );
                       })}
                     </div>
-                    <p className="catat-footer-micro-note" style={{ textAlign: 'left', marginTop: '2px' }}>
-                      Mengurangi stok fisik &amp; dicatat sebagai rugi modal di Laporan (tidak memotong tagihan setoran kasir).
-                    </p>
                   </div>
                 )}
               </>
@@ -1234,7 +1216,7 @@ export function CatatBottomSheet({
                 <button
                   type="button"
                   className={`quick-nominal-chip ${dateKey === toLocalDateKey() ? 'active' : ''}`}
-                  style={{ minHeight: '44px', padding: '4px 12px', fontSize: '12px' }}
+                  style={{ minHeight: '44px', padding: '4px 10px', fontSize: '12px' }}
                   onClick={() => setDateKey(toLocalDateKey())}
                 >
                   Hari ini
@@ -1242,7 +1224,7 @@ export function CatatBottomSheet({
                 <button
                   type="button"
                   className={`quick-nominal-chip ${dateKey === getYesterdayLocalKey() ? 'active' : ''}`}
-                  style={{ minHeight: '44px', padding: '4px 12px', fontSize: '12px' }}
+                  style={{ minHeight: '44px', padding: '4px 10px', fontSize: '12px' }}
                   onClick={() => setDateKey(getYesterdayLocalKey())}
                 >
                   Kemarin

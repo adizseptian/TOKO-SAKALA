@@ -46,17 +46,13 @@ export function SakalaBrandLogo({
   subtitle,
   className = '',
 }: SakalaBrandLogoProps) {
-  const iconSize = size === 'sm' ? 36 : size === 'lg' ? 48 : 42;
+  const iconSize = size === 'sm' ? 32 : size === 'lg' ? 44 : 38;
 
   return (
     <div className={`sakala-brand-lockup sakala-emblem is-${variant} is-${size} ${className}`.trim()}>
       <SakalaMonogramMark size={iconSize} className="sakala-brand-mascot sakala-emblem-crest" />
-      <span className="sakala-emblem-divider" aria-hidden="true" />
       <div className="sakala-brand-wordmark">
-        <span className="sakala-brand-kicker-row">
-          <span className="sakala-brand-kicker">TOKO</span>
-          <span className="sakala-brand-rule" aria-hidden="true" />
-        </span>
+        <span className="sakala-brand-kicker">TOKO</span>
         <span className="sakala-brand-title">SAKALA</span>
         {subtitle && <span className="sakala-brand-sub">{subtitle}</span>}
       </div>

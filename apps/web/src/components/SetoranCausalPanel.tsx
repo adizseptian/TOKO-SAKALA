@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   ArrowUpRight,
@@ -88,16 +88,11 @@ export function SetoranCausalPanel({
   const [expSource, setExpSource] = useState<'LACI' | 'PRIBADI'>('LACI');
   const [expCategory, setExpCategory] = useState<'OPERASIONAL' | 'DISKON'>('OPERASIONAL');
   const [expDiscountDay, setExpDiscountDay] = useState<CausalWeekday | null>(null);
-  const [submittingExpense, setSubmittingExpense] = useState(false);
 
   // Inline Pemasukan / Jasa Draft
   const [incName, setIncName] = useState('');
   const [incNominalStr, setIncNominalStr] = useState('');
   const [incQty, setIncQty] = useState(1);
-  const [submittingIncome, setSubmittingIncome] = useState(false);
-
-  const expenseLockRef = useRef(false);
-  const incomeLockRef = useRef(false);
 
   const cycleRetailPotential = activeCycle?.totalCycleRetailPotential ?? storeSummary.totalStockRetailPotential;
   const cycleExpenses = activeCycle?.expensesList ?? [];
@@ -160,55 +155,39 @@ export function SetoranCausalPanel({
   }, [activeDrawer, incNominalStr, incQty, incName, docPayload, catalog]);
 
   const handleSubmitExpense = async () => {
-    if (expenseLockRef.current || !canMutate || isSyncing) return;
     const trimmed = expDesc.trim();
     const amount = parseRupiahDigits(expAmountStr);
     if (!trimmed || amount <= 0) return;
-    expenseLockRef.current = true;
-    setSubmittingExpense(true);
-    try {
-      const ok = await onQuickSaveExpense({
-        description: trimmed,
-        amount,
-        sourceMoney: expSource,
-        expenseCategory: expCategory,
-        discountDay: expCategory === 'DISKON' ? expDiscountDay : null,
-      });
-      if (ok) {
-        setExpDesc('');
-        setExpAmountStr('');
-        setExpCategory('OPERASIONAL');
-        setExpDiscountDay(null);
-        setActiveDrawer('NONE');
-      }
-    } finally {
-      expenseLockRef.current = false;
-      setSubmittingExpense(false);
+    const ok = await onQuickSaveExpense({
+      description: trimmed,
+      amount,
+      sourceMoney: expSource,
+      expenseCategory: expCategory,
+      discountDay: expCategory === 'DISKON' ? expDiscountDay : null,
+    });
+    if (ok) {
+      setExpDesc('');
+      setExpAmountStr('');
+      setExpCategory('OPERASIONAL');
+      setExpDiscountDay(null);
+      setActiveDrawer('NONE');
     }
   };
 
   const handleSubmitIncome = async () => {
-    if (incomeLockRef.current || !canMutate || isSyncing) return;
     const trimmed = incName.trim();
     const nominal = parseRupiahDigits(incNominalStr);
     if (!trimmed || nominal <= 0) return;
-    incomeLockRef.current = true;
-    setSubmittingIncome(true);
-    try {
-      const ok = await onQuickSaveIncome({
-        name: trimmed,
-        nominal,
-        quantity: Math.max(1, incQty),
-      });
-      if (ok) {
-        setIncName('');
-        setIncNominalStr('');
-        setIncQty(1);
-        setActiveDrawer('NONE');
-      }
-    } finally {
-      incomeLockRef.current = false;
-      setSubmittingIncome(false);
+    const ok = await onQuickSaveIncome({
+      name: trimmed,
+      nominal,
+      quantity: Math.max(1, incQty),
+    });
+    if (ok) {
+      setIncName('');
+      setIncNominalStr('');
+      setIncQty(1);
+      setActiveDrawer('NONE');
     }
   };
 
@@ -414,15 +393,15 @@ export function SetoranCausalPanel({
               </button>
             </div>
 
-            <div className="template-chip-row" style={{ marginBottom: '8px' }}>
+            <div className="quick-chips-row" style={{ marginBottom: '8px' }}>
               {(expCategory === 'DISKON'
-                ? ['Diskon', 'Diskon Gas / Token', 'Diskon Pelanggan', 'Promo Harian', 'Potongan Nota']
+                ? ['Diskon', 'Diskon Pelanggan', 'Promo Harian', 'Potongan Nota']
                 : ['Kantong kresek', 'Listrik / Token', 'Gas Elpiji', 'Diskon']
               ).map((preset) => (
                 <button
                   key={preset}
                   type="button"
-                  className={`template-chip-btn ${expDesc === preset ? 'active' : ''}`}
+                  className={`quick-chip-btn ${expDesc === preset ? 'active' : ''}`}
                   aria-pressed={expDesc === preset}
                   onClick={() => {
                     if (preset === 'Diskon') {
@@ -438,10 +417,10 @@ export function SetoranCausalPanel({
 
             {expCategory === 'DISKON' && (
               <div style={{ marginBottom: '8px' }}>
-                <div className="template-chip-row" style={{ marginBottom: '4px' }}>
+                <div className="quick-chips-row" style={{ marginBottom: '4px' }}>
                   <button
                     type="button"
-                    className={`template-chip-btn ${expDiscountDay === null ? 'active' : ''}`}
+                    className={`quick-chip-btn ${expDiscountDay === null ? 'active' : ''}`}
                     aria-pressed={expDiscountDay === null}
                     onClick={() => setExpDiscountDay(null)}
                   >
@@ -451,7 +430,7 @@ export function SetoranCausalPanel({
                     <button
                       key={day}
                       type="button"
-                      className={`template-chip-btn ${expDiscountDay === day ? 'active' : ''}`}
+                      className={`quick-chip-btn ${expDiscountDay === day ? 'active' : ''}`}
                       aria-pressed={expDiscountDay === day}
                       onClick={() => setExpDiscountDay(day)}
                     >
@@ -459,7 +438,7 @@ export function SetoranCausalPanel({
                     </button>
                   ))}
                 </div>
-                <span style={{ fontSize: '12px', color: 'var(--muted)', display: 'block' }}>
+                <span style={{ fontSize: '11.5px', color: 'var(--muted)' }}>
                   Pilih hari penanda (opsional · diskon berlaku kapan saja).
                 </span>
               </div>
@@ -541,13 +520,12 @@ export function SetoranCausalPanel({
             <button
               type="button"
               className="btn btn-primary"
-              aria-busy={isSyncing || submittingExpense}
-              disabled={!canMutate || isSyncing || submittingExpense || !expDesc.trim() || parseRupiahDigits(expAmountStr) <= 0}
+              disabled={!canMutate || isSyncing || !expDesc.trim() || parseRupiahDigits(expAmountStr) <= 0}
               onClick={handleSubmitExpense}
-              style={{ width: '100%', minHeight: '48px', fontSize: '14px', fontWeight: 600, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
+              style={{ width: '100%', minHeight: '48px', fontSize: '14px', fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
             >
-              <InteractiveSaveIcon size={17} active={isSyncing || submittingExpense} />
-              <span>{isSyncing || submittingExpense ? 'Menyimpan...' : 'Simpan Biaya ke Setoran'}</span>
+              <InteractiveSaveIcon size={17} active={isSyncing} />
+              <span>{isSyncing ? 'Menyimpan...' : 'Simpan Biaya ke Setoran'}</span>
             </button>
           </motion.div>
         )}
@@ -578,12 +556,12 @@ export function SetoranCausalPanel({
               </button>
             </div>
 
-            <div className="template-chip-row" style={{ marginBottom: '8px' }}>
+            <div className="quick-chips-row" style={{ marginBottom: '8px' }}>
               {['Jasa seduh mie', 'Titip jual', 'Komisi'].map((preset) => (
                 <button
                   key={preset}
                   type="button"
-                  className={`template-chip-btn ${incName === preset ? 'active' : ''}`}
+                  className={`quick-chip-btn ${incName === preset ? 'active' : ''}`}
                   aria-pressed={incName === preset}
                   onClick={() => setIncName(preset)}
                 >
@@ -655,13 +633,12 @@ export function SetoranCausalPanel({
             <button
               type="button"
               className="btn btn-primary"
-              aria-busy={isSyncing || submittingIncome}
-              disabled={!canMutate || isSyncing || submittingIncome || !incName.trim() || parseRupiahDigits(incNominalStr) <= 0}
+              disabled={!canMutate || isSyncing || !incName.trim() || parseRupiahDigits(incNominalStr) <= 0}
               onClick={handleSubmitIncome}
-              style={{ width: '100%', minHeight: '48px', fontSize: '14px', fontWeight: 600, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
+              style={{ width: '100%', minHeight: '48px', fontSize: '14px', fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
             >
-              <InteractiveSaveIcon size={17} active={isSyncing || submittingIncome} />
-              <span>{isSyncing || submittingIncome ? 'Menyimpan...' : 'Simpan Pemasukan ke Setoran'}</span>
+              <InteractiveSaveIcon size={17} active={isSyncing} />
+              <span>{isSyncing ? 'Menyimpan...' : 'Simpan Pemasukan ke Setoran'}</span>
             </button>
           </motion.div>
         )}
@@ -672,7 +649,7 @@ export function SetoranCausalPanel({
         {operationalEntryCount > 0 && showCycleItems && (
           <motion.div
             key="causal-entry-list"
-            className="setoran-causal-entry-list recorded-entry-group"
+            className="setoran-causal-entry-list"
             initial={{ opacity: 0, y: prefersReduced ? 0 : -6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: prefersReduced ? 0 : -4, transition: getExitTransition(prefersReduced) }}

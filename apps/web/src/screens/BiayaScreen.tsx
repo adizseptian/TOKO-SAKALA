@@ -1,4 +1,3 @@
-import { useRef, useState } from 'react';
 import { CheckCircle2, Plus, ReceiptText, Trash2 } from 'lucide-react';
 import { CurrencyInput } from '@/components/micro/CurrencyInput';
 import { InteractiveSaveIcon } from '@/components/icons/SolarIcons';
@@ -38,7 +37,6 @@ const OPERATIONAL_QUICK_PRESETS = [
 
 const DISCOUNT_QUICK_PRESETS = [
   'Diskon',
-  'Diskon Gas / Token',
   'Diskon Pelanggan',
   'Promo Harian',
   'Potongan Nota',
@@ -71,8 +69,8 @@ export interface BiayaScreenProps {
   serverDataLoaded: boolean;
   syncStatus: SyncStatusState;
   navigateToScreen: (screen: Screen) => void;
-  handleSaveExpense: () => void | Promise<void>;
-  handleSaveOtherIncome: () => void | Promise<void>;
+  handleSaveExpense: () => void;
+  handleSaveOtherIncome: () => void;
   requestVoidOperationalEntry: (
     kind: 'EXPENSE' | 'OTHER_INCOME',
     id: string,
@@ -111,42 +109,6 @@ export function BiayaScreen({
   handleSaveOtherIncome,
   requestVoidOperationalEntry,
 }: BiayaScreenProps) {
-  const expenseSubmitLockRef = useRef(false);
-  const incomeSubmitLockRef = useRef(false);
-  const [submittingExpense, setSubmittingExpense] = useState(false);
-  const [submittingIncome, setSubmittingIncome] = useState(false);
-
-  const onSubmitExpenseSafe = async () => {
-    if (expenseSubmitLockRef.current || !serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing) {
-      return;
-    }
-    expenseSubmitLockRef.current = true;
-    setSubmittingExpense(true);
-    try {
-      await handleSaveExpense();
-    } finally {
-      expenseSubmitLockRef.current = false;
-      setSubmittingExpense(false);
-    }
-  };
-
-  const onSubmitIncomeSafe = async () => {
-    if (incomeSubmitLockRef.current || !serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing) {
-      return;
-    }
-    incomeSubmitLockRef.current = true;
-    setSubmittingIncome(true);
-    try {
-      await handleSaveOtherIncome();
-    } finally {
-      incomeSubmitLockRef.current = false;
-      setSubmittingIncome(false);
-    }
-  };
-
-  const expenseBusy = syncStatus.isSyncing || submittingExpense;
-  const incomeBusy = syncStatus.isSyncing || submittingIncome;
-
   const draftExpenseNominal = parseRupiahInput(expenseAmountStr);
   const draftIncomeNominal = parseRupiahInput(otherIncomeNominalStr);
   const draftIncomeTotal = draftIncomeNominal * Math.max(1, otherIncomeQty);
@@ -202,7 +164,7 @@ export function BiayaScreen({
   );
 
   return (
-    <div className="screen-reveal" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+    <div className="screen-reveal" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
       {/* Live Causal Bridge Banner linking Biaya & Pemasukan directly to Setoran */}
       <div className="biaya-causal-banner" role="region" aria-label="Dampak langsung ke setoran mitra">
         <div className="biaya-causal-metrics">
@@ -259,15 +221,15 @@ export function BiayaScreen({
         <>
           {/* Summary Ledger Strip */}
           <div className="biaya-hero-summary" style={{ marginBottom: 0 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', gap: '8px' }}>
-              <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--muted)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+              <span style={{ fontSize: '12px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--muted)' }}>
                 Total Biaya &amp; Diskon Tercatat
               </span>
               <strong style={{ fontSize: '18px', fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: 'var(--ink)' }}>
                 Rp {new Intl.NumberFormat('id-ID').format(storeSummary.expensesTotal)}
               </strong>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px 10px', fontSize: '12px', color: 'var(--muted)', paddingTop: '8px', borderTop: '1px solid var(--border-hairline)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '10px', fontSize: '12px', color: 'var(--muted)', paddingTop: '8px', borderTop: '1px dashed var(--border-soft)' }}>
               <span>Operasional: <strong style={{ color: 'var(--ink)' }}>Rp {new Intl.NumberFormat('id-ID').format(storeSummary.expensesOperational)}</strong></span>
               <span aria-hidden="true">·</span>
               <span>Diskon: <strong style={{ color: 'var(--ink)' }}>Rp {new Intl.NumberFormat('id-ID').format(storeSummary.discountTotal.max)}</strong></span>
@@ -278,9 +240,9 @@ export function BiayaScreen({
 
           {/* Entry Form */}
           <ScrollReveal yOffset={10}>
-          <div className="form-card" style={{ padding: '20px' }}>
-            <div style={{ marginBottom: '14px' }}>
-              <span className="field-label" style={{ display: 'block', marginBottom: '6px', fontWeight: 600 }}>
+          <div className="form-card" style={{ padding: '16px' }}>
+            <div style={{ marginBottom: '12px' }}>
+              <span className="field-label" style={{ display: 'block', marginBottom: '6px', fontWeight: 800 }}>
                 Jenis Pengeluaran
               </span>
               <div className="segmented-tabs-bar" style={{ marginBottom: 0 }}>
@@ -306,8 +268,8 @@ export function BiayaScreen({
               </div>
             </div>
 
-            <div style={{ marginBottom: '14px' }}>
-              <span className="field-label" style={{ display: 'block', marginBottom: '6px', fontWeight: 600 }}>
+            <div style={{ marginBottom: '12px' }}>
+              <span className="field-label" style={{ display: 'block', marginBottom: '6px', fontWeight: 800 }}>
                 {expenseCategory === 'DISKON' ? 'Pilih Cepat Diskon' : 'Pilih Cepat'}
               </span>
               <div className="template-chip-row" style={{ marginBottom: 0 }}>
@@ -340,8 +302,8 @@ export function BiayaScreen({
             </div>
 
             {expenseCategory === 'DISKON' && (
-              <div style={{ marginBottom: '14px' }}>
-                <span className="field-label" style={{ display: 'block', marginBottom: '6px', fontWeight: 600 }}>
+              <div style={{ marginBottom: '12px' }}>
+                <span className="field-label" style={{ display: 'block', marginBottom: '4px', fontWeight: 800 }}>
                   Pilih Hari Diskon (Opsional · Berlaku Kapan Saja)
                 </span>
                 <div className="template-chip-row" style={{ marginBottom: '4px' }}>
@@ -365,21 +327,21 @@ export function BiayaScreen({
                     </button>
                   ))}
                 </div>
-                <span style={{ fontSize: '12px', color: 'var(--muted)', display: 'block', lineHeight: 1.4 }}>
+                <span style={{ fontSize: '12px', color: 'var(--muted)', display: 'block' }}>
                   Hari hanya untuk penanda catatan; nominal diskon tetap berlaku dan terhitung kapan saja.
                 </span>
               </div>
             )}
 
-            <div className="field-group" style={{ marginBottom: '14px' }}>
-              <label htmlFor="b-name" className="field-label" style={{ fontWeight: 600 }}>
+            <div className="field-group" style={{ marginBottom: '12px' }}>
+              <label htmlFor="b-name" className="field-label" style={{ fontWeight: 800 }}>
                 {expenseCategory === 'DISKON' ? 'Keterangan Diskon' : 'Nama Pengeluaran'}
               </label>
               <input
                 id="b-name"
                 type="text"
                 className="field-input"
-                placeholder={expenseCategory === 'DISKON' ? 'Contoh: Diskon gas/token, pelanggan, promo' : 'Contoh: Listrik, gas, kantong kresek'}
+                placeholder={expenseCategory === 'DISKON' ? 'Contoh: Diskon pelanggan, promo harian, potongan nota' : 'Contoh: Listrik, gas, kantong kresek'}
                 value={expenseName}
                 onChange={(e) => setExpenseName(e.target.value)}
                 onFocus={(e) => e.target.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' })}
@@ -387,9 +349,9 @@ export function BiayaScreen({
             </div>
 
             <div className="field-group" style={{ marginBottom: '14px' }}>
-              <label htmlFor="b-cost" className="field-label" style={{ fontWeight: 600 }}>Nominal (Rp)</label>
+              <label htmlFor="b-cost" className="field-label" style={{ fontWeight: 800 }}>Nominal (Rp)</label>
               <div className="template-chip-row">
-                {(expenseCategory === 'DISKON' ? [1000, 2000, 5000, 10000, 20000] : [5000, 10000, 20000, 50000]).map((amt) => {
+                {(expenseCategory === 'DISKON' ? [1000, 2000, 5000, 10000] : [5000, 10000, 20000, 50000]).map((amt) => {
                   const formatted = formatRupiahInput(String(amt));
                   const active = parseRupiahInput(expenseAmountStr) === amt;
                   return (
@@ -416,7 +378,7 @@ export function BiayaScreen({
             </div>
 
             <div style={{ marginBottom: '14px' }}>
-              <label className="field-label" style={{ display: 'block', marginBottom: '6px', fontWeight: 600 }}>
+              <label className="field-label" style={{ display: 'block', marginBottom: '6px', fontWeight: 800 }}>
                 Sumber Dana
               </label>
               <div className="biaya-source-grid">
@@ -465,14 +427,13 @@ export function BiayaScreen({
             <button
               type="button"
               className="btn btn-primary"
-              aria-busy={expenseBusy}
-              onClick={onSubmitExpenseSafe}
-              disabled={!serverDataLoaded || !syncStatus.isOnline || expenseBusy}
+              onClick={handleSaveExpense}
+              disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
               style={{ minHeight: '46px', width: '100%', fontSize: '13px', fontWeight: 600, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
             >
-              <InteractiveSaveIcon size={17} active={expenseBusy} />
+              <InteractiveSaveIcon size={17} active={syncStatus.isSyncing} />
               <span>
-                {expenseBusy
+                {syncStatus.isSyncing
                   ? 'Menyimpan...'
                   : expenseCategory === 'DISKON'
                   ? 'Simpan Diskon ke Biaya'
@@ -481,11 +442,11 @@ export function BiayaScreen({
             </button>
 
             {sortedExpenses.length > 0 && (
-              <div style={{ marginTop: '18px', borderTop: '1px solid var(--border-hairline)', paddingTop: '14px' }}>
-                <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--muted)', display: 'block', marginBottom: '10px' }}>
+              <div style={{ marginTop: '16px', borderTop: '1px solid var(--border-hairline)', paddingTop: '12px' }}>
+                <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--muted)', display: 'block', marginBottom: '8px' }}>
                   Biaya &amp; Diskon Tercatat ({sortedExpenses.length})
                 </span>
-                <div className="recorded-entry-group">
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   {sortedExpenses.map((exp) => {
                     const isClosed = Boolean(findClosedPeriodForDate(docPayload.closedPeriods, exp.occurredAt));
                     const isDiscount = exp.expenseCategory === 'DISKON';
@@ -535,33 +496,33 @@ export function BiayaScreen({
       ) : (
         <>
           {/* Section Pemasukan Lain */}
-          <div className="biaya-hero-summary" style={{ marginBottom: 0 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', gap: '8px' }}>
-              <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--muted)' }}>
+          <div className="biaya-hero-summary">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+              <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--muted)' }}>
                 Akumulasi Pemasukan Lain
               </span>
               <strong style={{ fontSize: '18px', fontWeight: 700, color: 'var(--green)', fontVariantNumeric: 'tabular-nums' }}>
                 +Rp {new Intl.NumberFormat('id-ID').format(storeSummary.otherIncomeTotal)}
               </strong>
             </div>
-            <p style={{ margin: 0, fontSize: '12px', color: 'var(--muted)', lineHeight: 1.45 }}>
+            <p style={{ margin: 0, fontSize: '12px', color: 'var(--muted)', lineHeight: 1.4 }}>
               Jasa seduh mie, titipan barang, atau komisi sampingan yang menambah Saldo Akhir Toko dan Setoran Mitra.
             </p>
           </div>
 
           {/* Inline 1-Step Entry Form */}
           <ScrollReveal yOffset={10}>
-          <div className="form-card" style={{ padding: '20px' }}>
-            <div style={{ marginBottom: '14px' }}>
-              <span className="field-label" style={{ display: 'block', marginBottom: '6px', fontWeight: 600 }}>
+          <div className="form-card" style={{ padding: '16px' }}>
+            <div style={{ marginBottom: '12px' }}>
+              <span className="field-label" style={{ display: 'block', marginBottom: '6px', fontWeight: 800 }}>
                 Pilih Cepat
               </span>
-              <div className="template-chip-row" style={{ marginBottom: 0 }}>
+              <div className="quick-chips-row">
                 {['Jasa seduh mie', 'Titip jual', 'Kardus / Kemasan', 'Komisi'].map((preset) => (
                   <button
                     key={preset}
                     type="button"
-                    className={`template-chip-btn ${otherIncomeName === preset ? 'active' : ''}`}
+                    className={`quick-chip-btn ${otherIncomeName === preset ? 'active' : ''}`}
                     aria-pressed={otherIncomeName === preset}
                     onClick={() => setOtherIncomeName(preset)}
                   >
@@ -571,8 +532,8 @@ export function BiayaScreen({
               </div>
             </div>
 
-            <div className="field-group" style={{ marginBottom: '14px' }}>
-              <label className="field-label" htmlFor="inc-name" style={{ fontWeight: 600 }}>Nama Pemasukan</label>
+            <div className="field-group" style={{ marginBottom: '12px' }}>
+              <label className="field-label" htmlFor="inc-name" style={{ fontWeight: 800 }}>Nama Pemasukan</label>
               <input
                 id="inc-name"
                 type="text"
@@ -586,7 +547,7 @@ export function BiayaScreen({
 
             <div className="form-row-pair" style={{ marginBottom: '10px' }}>
               <div className="field-group">
-                <label className="field-label" htmlFor="inc-nominal" style={{ fontWeight: 600 }}>Nominal (Rp / kali)</label>
+                <label className="field-label" htmlFor="inc-nominal" style={{ fontWeight: 800 }}>Nominal (Rp / kali)</label>
                 <CurrencyInput
                   id="inc-nominal"
                   value={otherIncomeNominalStr.replace(/\D/g, '')}
@@ -598,7 +559,7 @@ export function BiayaScreen({
               </div>
 
               <div className="field-group">
-                <label className="field-label" htmlFor="inc-qty" style={{ fontWeight: 600 }}>Jumlah kali</label>
+                <label className="field-label" htmlFor="inc-qty" style={{ fontWeight: 800 }}>Jumlah kali</label>
                 <input
                   id="inc-qty"
                   type="number"
@@ -655,21 +616,20 @@ export function BiayaScreen({
             <button
               type="button"
               className="btn btn-primary"
-              aria-busy={incomeBusy}
-              onClick={onSubmitIncomeSafe}
-              disabled={!serverDataLoaded || !syncStatus.isOnline || incomeBusy}
+              onClick={handleSaveOtherIncome}
+              disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
               style={{ minHeight: '46px', width: '100%', fontSize: '13px', fontWeight: 600, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
             >
-              <InteractiveSaveIcon size={17} active={incomeBusy} />
-              <span>{incomeBusy ? 'Menyimpan...' : 'Simpan Pemasukan'}</span>
+              <InteractiveSaveIcon size={17} active={syncStatus.isSyncing} />
+              <span>{syncStatus.isSyncing ? 'Menyimpan...' : 'Simpan Pemasukan'}</span>
             </button>
 
             {sortedOtherIncomes.length > 0 && (
-              <div style={{ marginTop: '18px', borderTop: '1px solid var(--border-hairline)', paddingTop: '14px' }}>
-                <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--muted)', display: 'block', marginBottom: '10px' }}>
+              <div style={{ marginTop: '16px', borderTop: '1px solid var(--border-hairline)', paddingTop: '12px' }}>
+                <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--muted)', display: 'block', marginBottom: '8px' }}>
                   Pemasukan Tercatat ({sortedOtherIncomes.length})
                 </span>
-                <div className="recorded-entry-group">
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   {sortedOtherIncomes.map((inc) => {
                     const isClosed = Boolean(findClosedPeriodForDate(docPayload.closedPeriods, inc.occurredAt));
                     const dateStr = new Intl.DateTimeFormat('id-ID', {

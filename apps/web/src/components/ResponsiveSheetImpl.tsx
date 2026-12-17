@@ -1,6 +1,7 @@
 import { type CSSProperties, type FocusEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import { Drawer } from 'vaul';
 import { X } from 'lucide-react';
+import { prefersReducedMotion } from '@/utils/motion';
 
 export interface ResponsiveSheetProps {
   open: boolean;
@@ -16,10 +17,17 @@ export interface ResponsiveSheetProps {
   footer?: ReactNode;
 }
 
+interface KeyboardViewportMetrics {
+  maxHeightPx: number;
+  bottomOffsetPx: number;
+  isCompactViewport: boolean;
+}
+
 /**
  * Rim-lit Bento bottom sheet powered by Vaul with solid scrim (no backdrop blur).
  * Uses natural single-detent drawer dismissal (1 swipe down from handle, header,
  * or top-of-scroll body) with iOS spring deceleration and velocity dismiss.
+ * Keeps header, focused inputs, and sticky footer visible even when mobile software keyboard opens.
  */
 export function ResponsiveSheetImpl({
   open,
@@ -34,95 +42,92 @@ export function ResponsiveSheetImpl({
 }: ResponsiveSheetProps) {
   const bodyRef = useRef<HTMLDivElement>(null);
   const focusTimerRef = useRef<number | null>(null);
-  const [viewportMetrics, setViewportMetrics] = useState<{
-    height: number | null;
-    bottomOffset: number;
-    keyboardOpen: boolean;
-  }>({ height: null, bottomOffset: 0, keyboardOpen: false });
+  const [kbMetrics, setKbMetrics] = useState<KeyboardViewportMetrics | null>(null);
 
   useEffect(() => {
     if (!open || typeof window === 'undefined') {
+      setKbMetrics(null);
+      return;
+    }
+
+    const updateMetrics = () => {
+      const vv = window.visualViewport;
+      if (!vv) {
+        setKbMetrics(null);
+        return;
+      }
+      const layoutHeight = window.innerHeight || document.documentElement.clientHeight || vv.height;
+      const keyboardHeight = Math.max(0, Math.round(layoutHeight - (vv.height + vv.offsetTop)));
+      const isKeyboardLikelyOpen = keyboardHeight > 90 || vv.height < layoutHeight - 90;
+      const isShortScreen = vv.height < 640;
+
+      if (!isKeyboardLikelyOpen && !isShortScreen) {
+        setKbMetrics(null);
+        return;
+      }
+
+      setKbMetrics({
+        maxHeightPx: Math.max(250, Math.round(vv.height - (isKeyboardLikelyOpen ? 10 : 20))),
+        bottomOffsetPx: isKeyboardLikelyOpen ? keyboardHeight : 0,
+        isCompactViewport: isKeyboardLikelyOpen || isShortScreen,
+      });
+    };
+
+    updateMetrics();
+    const vv = window.visualViewport;
+    vv?.addEventListener('resize', updateMetrics);
+    vv?.addEventListener('scroll', updateMetrics);
+    window.addEventListener('resize', updateMetrics);
+
+    return () => {
+      vv?.removeEventListener('resize', updateMetrics);
+      vv?.removeEventListener('scroll', updateMetrics);
+      window.removeEventListener('resize', updateMetrics);
       if (focusTimerRef.current !== null) {
         window.clearTimeout(focusTimerRef.current);
         focusTimerRef.current = null;
       }
-      setViewportMetrics({ height: null, bottomOffset: 0, keyboardOpen: false });
-      return;
-    }
-
-    const vv = window.visualViewport;
-    if (!vv) return;
-
-    const update = () => {
-      const innerH = window.innerHeight;
-      const vvH = Math.round(vv.height);
-      const vvBottomGap = Math.max(0, Math.round(innerH - (vv.height + vv.offsetTop)));
-      const keyboardOpen = innerH - vv.height > 110;
-      setViewportMetrics({
-        height: vvH > 0 ? vvH : null,
-        bottomOffset: keyboardOpen ? vvBottomGap : 0,
-        keyboardOpen,
-      });
-    };
-
-    update();
-    vv.addEventListener('resize', update);
-    vv.addEventListener('scroll', update);
-    return () => {
-      vv.removeEventListener('resize', update);
-      vv.removeEventListener('scroll', update);
     };
   }, [open]);
 
-  const scrollFocusedFieldIntoSheet = (target: EventTarget | null) => {
-    const bodyEl = bodyRef.current;
-    if (!bodyEl || !(target instanceof HTMLElement)) return;
-    if (!target.matches('input, textarea, select')) return;
+  const handleBodyFocusCapture = (event: FocusEvent<HTMLDivElement>) => {
+    const target = event.target as HTMLElement | null;
+    if (!target || !target.matches('input, textarea, select')) return;
 
-    const focusTarget =
-      target.closest<HTMLElement>(
-        '.catat-nominal-card, .catat-text-field-card, .catat-meta-field, .field-group'
-      ) ?? target;
-
-    const align = (smooth: boolean) => {
-      const bodyRect = bodyEl.getBoundingClientRect();
-      const targetRect = focusTarget.getBoundingClientRect();
-      const margin = 14;
-      const above = targetRect.top < bodyRect.top + margin;
-      const below = targetRect.bottom > bodyRect.bottom - margin;
-      if (!above && !below) return;
-
-      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-      const targetCenterOffset =
-        targetRect.top - bodyRect.top - (bodyRect.height - targetRect.height) / 2;
-      bodyEl.scrollTo({
-        top: Math.max(0, bodyEl.scrollTop + targetCenterOffset),
-        behavior: smooth && !reduced ? 'smooth' : 'auto',
-      });
-    };
+    const scrollTarget =
+      target.closest<HTMLElement>('.catat-nominal-card, .catat-text-field-card, .catat-meta-field, .field-group') ??
+      target;
 
     if (focusTimerRef.current !== null) {
       window.clearTimeout(focusTimerRef.current);
     }
-    requestAnimationFrame(() => align(true));
-    focusTimerRef.current = window.setTimeout(() => {
-      focusTimerRef.current = null;
-      align(false);
-    }, 220);
-  };
 
-  const handleBodyFocusCapture = (event: FocusEvent<HTMLDivElement>) => {
-    scrollFocusedFieldIntoSheet(event.target);
+    const scrollFocusedIntoView = () => {
+      const container = bodyRef.current;
+      if (!container || !document.contains(scrollTarget)) return;
+      scrollTarget.scrollIntoView({
+        behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+        block: 'center',
+        inline: 'nearest',
+      });
+    };
+
+    window.requestAnimationFrame(scrollFocusedIntoView);
+    focusTimerRef.current = window.setTimeout(scrollFocusedIntoView, 160);
   };
 
   const overlayStyle = zIndex ? { zIndex } : undefined;
-  const contentStyle: CSSProperties & { '--vaul-vvh'?: string } = {
-    ...(zIndex ? { zIndex: zIndex + 1 } : {}),
-    ...(viewportMetrics.height ? { '--vaul-vvh': `${viewportMetrics.height}px` } : {}),
-    ...(viewportMetrics.keyboardOpen && viewportMetrics.bottomOffset > 0
-      ? { bottom: `${viewportMetrics.bottomOffset}px` }
-      : {}),
-  };
+  const contentStyle: CSSProperties | undefined = (() => {
+    const next: CSSProperties = {};
+    if (zIndex) next.zIndex = zIndex + 1;
+    if (kbMetrics) {
+      next.maxHeight = `${kbMetrics.maxHeightPx}px`;
+      if (kbMetrics.bottomOffsetPx > 0) {
+        next.bottom = `${kbMetrics.bottomOffsetPx}px`;
+      }
+    }
+    return Object.keys(next).length > 0 ? next : undefined;
+  })();
 
   const snapProps =
     multiSnap && snapPoints && snapPoints.length > 1
@@ -146,8 +151,8 @@ export function ResponsiveSheetImpl({
         <Drawer.Overlay className="vaul-sheet-overlay" style={overlayStyle} />
         <Drawer.Content
           className="vaul-sheet-content"
-          data-keyboard-open={viewportMetrics.keyboardOpen ? 'true' : 'false'}
-          style={Object.keys(contentStyle).length > 0 ? contentStyle : undefined}
+          style={contentStyle}
+          data-compact-viewport={kbMetrics?.isCompactViewport ? 'true' : undefined}
           onPointerDownOutside={(event) => {
             const target = event.target as HTMLElement | null;
             if (target?.closest('[data-sonner-toaster], [data-sonner-toast]')) {

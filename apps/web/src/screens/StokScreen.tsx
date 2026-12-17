@@ -330,8 +330,8 @@ function UnifiedCatalogSection(props: SharedCatalogSectionProps) {
                     <span className="intel-restok-badge">+Restok</span>
                   )}
                   {prod.isSample && (
-                    <span className="tag-chip-contoh" style={{ fontSize: '12px', fontWeight: 600, flexShrink: 0 }}>
-                      · Contoh
+                    <span className="tag-chip-contoh" style={{ fontSize: '12px', fontWeight: 600, padding: '1px 6px', borderRadius: '6px', flexShrink: 0 }}>
+                      Contoh
                     </span>
                   )}
                 </div>

@@ -18,6 +18,8 @@ export function FilterModals({
   catalogList,
   inactiveCatalogList,
   setStockIntelBucket,
+  setStokPage,
+  setKatalogPage,
   mountedLazySheets,
   showKatalogFilterSheet,
   setShowKatalogFilterSheet,
@@ -85,12 +87,16 @@ export function FilterModals({
               : []),
           ]}
           selectedStatus={katalogStockFilter}
-          onSelectStatus={(k) => setKatalogStockFilter(k as 'SEMUA' | 'TERSEDIA' | 'HABIS' | 'NONAKTIF')}
+          onSelectStatus={(k) => {
+            setKatalogStockFilter(k as 'SEMUA' | 'TERSEDIA' | 'HABIS' | 'NONAKTIF');
+            setKatalogPage(1);
+          }}
           categoryOptions={['Semua', ...PRODUCT_CATEGORIES]}
           selectedCategory={currentScreen === 'barang' ? barangCategory : stokCategory}
           onSelectCategory={(cat) => {
             if (currentScreen === 'barang') setBarangCategory(cat);
             else setStokCategory(cat);
+            setKatalogPage(1);
           }}
           sortOptions={[
             { key: 'default', label: 'Urutan Asli' },
@@ -98,13 +104,17 @@ export function FilterModals({
             { key: 'stock-desc', label: 'Stok Terbanyak' },
           ]}
           selectedSort={katalogSort}
-          onSelectSort={(s) => setKatalogSort(s as 'default' | 'alphabetical' | 'stock-desc')}
+          onSelectSort={(s) => {
+            setKatalogSort(s as 'default' | 'alphabetical' | 'stock-desc');
+            setKatalogPage(1);
+          }}
           onReset={() => {
             if (currentScreen === 'barang') setBarangCategory('Semua');
             else setStokCategory('Semua');
             setKatalogStockFilter((docPayload.closedPeriods?.length ?? 0) > 0 ? 'TERSEDIA' : 'SEMUA');
             setKatalogSort('default');
             setStockIntelBucket(null);
+            setKatalogPage(1);
           }}
         />
       )}
@@ -122,22 +132,32 @@ export function FilterModals({
             { key: 'SUDAH_DICEK', label: 'Sudah Diisi' },
           ]}
           selectedStatus={stokStatusFilter}
-          onSelectStatus={(k) => setStokStatusFilter(k as 'SEMUA' | 'PERLU_DICEK' | 'STOK_KOSONG' | 'SUDAH_DICEK')}
+          onSelectStatus={(k) => {
+            setStokStatusFilter(k as 'SEMUA' | 'PERLU_DICEK' | 'STOK_KOSONG' | 'SUDAH_DICEK');
+            setStokPage(1);
+          }}
           categoryOptions={['Semua', ...PRODUCT_CATEGORIES]}
           selectedCategory={stokCategory}
-          onSelectCategory={(cat) => setStokCategory(cat)}
+          onSelectCategory={(cat) => {
+            setStokCategory(cat);
+            setStokPage(1);
+          }}
           sortOptions={[
             { key: 'default', label: 'Urutan Asli' },
             { key: 'alphabetical', label: 'Nama A–Z' },
             { key: 'stock-desc', label: 'Stok Terbanyak' },
           ]}
           selectedSort={stokSort}
-          onSelectSort={(s) => setStokSort(s as 'default' | 'alphabetical' | 'stock-desc')}
+          onSelectSort={(s) => {
+            setStokSort(s as 'default' | 'alphabetical' | 'stock-desc');
+            setStokPage(1);
+          }}
           onReset={() => {
             setStokCategory('Semua');
             setStokStatusFilter('SEMUA');
             setStokSort('default');
             setStockIntelBucket(null);
+            setStokPage(1);
           }}
         />
       )}

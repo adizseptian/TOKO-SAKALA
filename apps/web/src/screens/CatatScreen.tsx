@@ -337,11 +337,11 @@ export function CatatScreen({
                             <ProductSemanticIcon name={item.name} category={item.category} size={18} />
                           </div>
                           <div className="product-info-text" style={{ flex: 1, minWidth: 0 }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                               <strong className="product-info-name" style={{ fontSize: '14px' }}>{item.name}</strong>
                               {item.isSample && (
-                                <span className="tag-chip-contoh" style={{ fontSize: '12px', fontWeight: 700 }}>
-                                  · Contoh
+                                <span className="tag-chip-contoh" style={{ fontSize: '12px', fontWeight: 700, padding: '1px 6px', borderRadius: '6px', border: '1px solid var(--border-hairline)' }}>
+                                  Contoh
                                 </span>
                               )}
                             </div>
@@ -350,8 +350,8 @@ export function CatatScreen({
                                 {unitClean} · {packageModal === null ? 'Modal belum diketahui' : `Modal kemasan Rp${new Intl.NumberFormat('id-ID').format(packageModal)}`}
                               </span>
                               {cartItem && (
-                                <span className="tag-chip-stok tabular-nums" style={{ fontSize: '12px', fontWeight: 700 }}>
-                                  · ×{cartItem.qty} {cartItem.unit === 'pcs' ? 'Pcs' : (cartItem.packTypeLabel || packUnitName)} · +{cartItem.unit === 'pcs' ? cartItem.qty : cartItem.qty * (cartItem.unitsPerPack ?? item.packSize)} pcs · Rp{new Intl.NumberFormat('id-ID').format(cartItem.totalCost)}
+                                <span className="tag-chip-stok tabular-nums" style={{ fontSize: '12px', fontWeight: 700, padding: '2px 8px', borderRadius: '999px', border: '1px solid var(--border-hairline)' }}>
+                                  ×{cartItem.qty} {cartItem.unit === 'pcs' ? 'Pcs' : (cartItem.packTypeLabel || packUnitName)} · +{cartItem.unit === 'pcs' ? cartItem.qty : cartItem.qty * (cartItem.unitsPerPack ?? item.packSize)} pcs · Rp{new Intl.NumberFormat('id-ID').format(cartItem.totalCost)}
                                 </span>
                               )}
                             </div>
@@ -556,9 +556,9 @@ export function CatatScreen({
                     )}
 
                     {/* Switch cepat Kemasan vs Eceran Pcs */}
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                       <label style={{ fontSize: '12px', fontWeight: 700 }}>Mode Hitung</label>
-                      <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                      <div style={{ display: 'flex', gap: '6px' }}>
                         <button
                           type="button"
                           className={`filter-chip ${cardDraftUnit === 'kemasan' ? 'active' : ''}`}
@@ -622,9 +622,9 @@ export function CatatScreen({
                     </div>
 
                     {/* 4. Baris Sumber uang */}
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                       <label style={{ fontSize: '12px', fontWeight: 700 }}>Sumber uang</label>
-                      <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                      <div style={{ display: 'flex', gap: '6px' }}>
                         <button
                           type="button"
                           className={`filter-chip ${cardDraftSourceMoney === 'SETORAN' ? 'active' : ''}`}

@@ -1,0 +1,700 @@
+
+Percakapan dengan Gemini
+lagi
+
+lebih major lagi
+
+Untuk membawa SIGNAL V3.2 Jewel Luxury ke level Major Architectural Upgrade—bukan sekadar polesan mikro, melainkan lompatan besar menjadi Sistem Operasi Administrasi & Penjadwalan Madrasah Kelas Flagship—perombakan difokuskan pada 7 terobosan alur kerja (workflow) dan arsitektur visual:
+
+Peta Lompatan Major: Dari UI Standar ke Sovereign Jewel Architecture
+Area Modul	Kondisi Sebelumnya	Lompatan Major Baru di SIGNAL V3.2
+1. Navigasi & Kecepatan Akses	Berpindah menu dan mencari guru/kelas secara manual satu per satu	Global Command Palette (⌘K / Ctrl+K + Pil Cari Cepat di HP): Lompat instan (< 1 detik) ke jadwal guru mana pun, cek slot kosong hari tertentu, atau buat surat dinas langsung dari satu bilah perintah.
+2. Matriks Jadwal 40 JP	Grid pasif yang hanya menampilkan bentrok setelah dipilih	Smart Slot Advisor + Dual-Lens X-Ray: Mengetuk slot kosong otomatis memunculkan daftar guru yang tersedia & bebas bentrok pada jam tersebut; mengetuk nama guru menyalakan Mode X-Ray yang menyorot seluruh jam mengajarnya di kelas 7–9 sekaligus, ditambah mode 2-Tap Swap ramah layar sentuh HP.
+3. Dashboard Beban JTM	Daftar angka alokasi jam per guru	Segmented JTM Balancer: Visualisasi distribusi jam per jenjang (Kelas 7, 8, 9) dalam bilah proporsi berwarna, lencana status otomatis (Ideal / Mendekati Batas / Overload), dan tombol 1-Klik "Cari Slot Kosong Guru Ini" yang langsung mengarahkan ke matriks.
+4. Studio Persuratan Tiptap	Form dan editor terpisah tanpa batas halaman yang jelas	Split-Pane Paper Stage & Galeri Template Dinas: Meja kerja berdampingan antara editor Tiptap dan kertas resmi A4/F4 mengambang lengkap dengan garis batas halaman nyata (page-break guide), galeri template SK/Surat Tugas/Undangan 1-klik, segel QR, serta ekspor .docx & .pdf presisi.
+5. Arsip & Sinkronisasi Neon	Simpan draf standar	Brankas Arsip & Kloning Agenda Otomatis: Pencarian arsip surat tersimpan di Neon PostgreSQL (signal-documents) dengan tombol 1-Klik "Duplikat & Nomor Agenda Baru" yang otomatis menaikkan nomor urut surat dan bulan Romawi.
+6. Kedalaman Visual Jewel 2.0	Kartu kaca standar	Dual-Theme Architectural Surfaces: Mode Gelap Obsidian Emerald & Sapphire dengan kilau garis tepi atas (specular rim) dan aksen garis geometris Megamendung ultra-halus (opacity: 0.035), serta Mode Terang Alabaster & Jade Silk berkontras tinggi.
+7. Pengalaman Mobile-Native	Tampilan web mengecil di HP	Mobile Command Shell (vaul + Gestur): Frosted bottom dock, gesture bottom sheet untuk memilih guru/template di layar HP, swipe antar-hari, serta penguncian navigasi One-Way Door setelah simpan arsip agar tidak terjadi duplikasi data.
+Master Prompt Major Upgrade Siap Paste ke Google AI Studio (SIGNAL-V3-2-Jewel-Luxury)
+Buka proyek SIGNAL-V3-2-Jewel-Luxury di Google AI Studio, lalu salin dan tempel seluruh prompt berikut:
+
+Plaintext
+Lakukan **MAJOR ARCHITECTURAL & UX UPGRADE** secara menyeluruh pada proyek **SIGNAL-V3-2-Jewel-Luxury** untuk mengangkatnya menjadi **Flagship Institutional Operating System (Sovereign Jewel Edition)** dengan mengaktifkan **SELURUH skill** yang ada di `docs/skills/` (`elephant-goldfish`, `ponytail`, `signal-institutional-standards`, `ecc-architect`, `ecc-tdd`, `trailofbits-testing`, `trailofbits-review`, `neon-official`, `ecc-postgres`, `anthropic-frontend-design`, `anthropic-theme-factory`, `taste-skill`, `ui-ux-pro-max`, `tanstack`, `appllama-app-design`, `community-mobile-pwa`, `interface-design`, `generate-icons`, `anthropic-docx`, `anthropic-pdf`, `anthropic-xlsx`, `unslop`, `anti-slop`, `emil-design-eng`, `motion-design-skill`, `vercel-web-design`, `ecc-frontend-a11y`, `impeccable`, `playwright-verify`, dan `agent-browser`).
+
+**ATURAN MUTLAK (ZERO REGRESSION):**
+DILARANG mengubah, mengurangi, atau merusak algoritma penjadwalan anti-bentrok 40 JP/minggu (`src/domain/`), standar baku madrasah (`signal-institutional-standards`), skema database/Neon PostgreSQL (`src/storage/`), maupun seluruh test suite Vitest di `tests/`.
+
+Eksekusi secara terstruktur dalam **5 Fase Major** berikut:
+
+---
+
+### FASE 0: AUDIT ARSITEKTUR & PENGUNCIAN DOMAIN (WAJIB SEBELUM PEROMBAKAN)
+Baca `docs/skills/google-skills/elephant-goldfish/SKILL.md`, `docs/skills/ponytail/SKILL.md`, `docs/skills/signal-institutional-standards/SKILL.md`, `docs/skills/ecc-architect/SKILL.md`, dan `docs/skills/trailofbits-testing/SKILL.md`:
+1. Pindai seluruh modul (`ScheduleScreen`, `MasterScreen`, `WorkloadDashboard`, `DocumentStudio`, dan `src/storage/`) untuk mengisolasi fungsi kalkulasi JP, aturan anti-bentrok, dan operasi penyimpanan Neon PostgreSQL.
+2. Jalankan `tsc -b` dan seluruh unit/property test (`tests/schedule-property.test.ts`, dll.) untuk memastikan baseline 100% hijau sebelum menyentuh lapisan UI.
+
+---
+
+### FASE 1: ARSITEKTUR VISUAL "SOVEREIGN JEWEL 2.0" & GLOBAL COMMAND PALETTE
+Terapkan `anthropic-frontend-design`, `anthropic-theme-factory`, `taste-skill`, `interface-design`, `generate-icons`, dan `emil-design-eng`:
+1. **Dual-Theme Architectural Surfaces:**
+   - **Dark Mode (*Obsidian Emerald & Sapphire*):** Dasar obsidian pekat (`#07090E`), kartu kaca berlapis dengan `1px hairline border` dan *specular top rim* (`rgba(255,255,255,0.14)`), serta aksen motif garis Megamendung ultra-halus (`opacity: 0.035`) hanya pada header institusional.
+   - **Light Mode (*Alabaster & Jade Silk*):** Dasar putih alabaster hangat (`#F7F8FA`), kartu porselen presisi (`#FFFFFF`), batas garis `1px` tajam, dan kontras tipografi editorial tinggi.
+   - Gunakan set ikon **Duotone SVG** orisinal (`docs/skills/generate-icons/SKILL.md`) dan `font-variant-numeric: tabular-nums` pada seluruh angka JP, jam, nomor surat, dan statistik.
+2. **Institutional Pulse Header & Global Command Palette (`⌘K` / `Ctrl+K`):**
+   - Bangun header status terpadu yang menampilkan Tahun Ajaran aktif, Semester, Hari/Tanggal/Jam (`WIB`), status sinkronisasi **Neon PostgreSQL (`Synced • Live`)**, dan pil KPI langsung (*Terisi `X/40` JP*, *Status Bentrok*, *Jumlah Arsip*).
+   - Tambahkan **Global Command Palette** (bisa dibuka lewat `⌘K`/`Ctrl+K` di desktop atau tombol pil cari cepat di mobile) untuk melompat instan ke jadwal guru tertentu, memfilter slot kosong hari tertentu, atau membuat draf surat dinas dalam 1 ketukan.
+
+---
+
+### FASE 2: MAJOR UPGRADE MATRIKS JADWAL 40 JP (`ScheduleScreen.tsx`)
+Terapkan `tanstack`, `signal-institutional-standards`, `anthropic-xlsx`, dan `emil-design-eng`:
+1. **Smart Slot Advisor Drawer / Sheet (`vaul`):**
+   - Saat operator mengetuk sel jadwal (kosong maupun terisi), buka panel/sheet pintar yang secara otomatis memfilter dan mengurutkan **daftar guru yang tersedia (sisa JTM > 0 dan 0 bentrok di hari & jam ke- tersebut)** sehingga penempatan guru cukup **1 ketukan** tanpa tebak-tebakan.
+2. **Mode X-Ray Guru & 2-Tap Swap (Ramah Sentuh & Desktop):**
+   - Tambahkan bilah *X-Ray Guru*: ketika satu guru dipilih/disorot, nyalakan seluruh sel mengajar guru tersebut di seluruh kelas (7–9) dengan pendar *Emerald/Sapphire* dan redupkan sel lain agar sebaran jam mengajarnya terlihat seketika.
+   - Dukung **Mode Tukar Cepat (2-Tap Swap)** selain *drag-and-drop*: ketuk sel A lalu ketuk sel B dengan pratinjau validasi warna instan (**Emerald** = tukar aman tanpa bentrok, **Coral** = terdeteksi bentrok + alasan singkat).
+3. **Crosshair Focus, Zoom Presisi & Ekspor Excel F4:**
+   - Pertahankan sorotan *crosshair* baris-kolom, *zoom* halus (`75%–130%`) dengan *sticky header* hari/kelas terkunci, serta tombol ekspor `.xlsx` (`anthropic-xlsx`) lengkap dengan rumus rekap JP otomatis, validasi dropdown, dan pengaturan cetak **F4 Landscape**.
+
+---
+
+### FASE 3: MAJOR UPGRADE BEBAN JTM & MASTER DATA (`WorkloadDashboard` & `MasterScreen`)
+1. **Segmented JTM Balancer:**
+   - Ubah tampilan beban kerja guru menjadi bilah distribusi tersegmen per jenjang (Kelas 7, 8, 9) dengan indikator rasio `tabular-nums`, lencana status (*Optimal*, *Mendekati Batas*, *Overload*), serta tombol aksi cepat **"Lihat Slot Kosong"** pada setiap guru yang langsung membuka matriks jadwal dengan jam-jam kosong guru tersebut disorot.
+2. **Inline Editing & Expandable Search:**
+   - Terapkan *expandable search* ringkas, filter cepat per mapel/status jam, dan *inline editing* stabil tanpa pergeseran kolom (*zero layout shift*).
+
+---
+
+### FASE 4: MAJOR UPGRADE STUDIO PERSURATAN TIPTAP & BRANKAS ARSIP (`DocumentStudio.tsx`)
+Terapkan `anthropic-docx`, `anthropic-pdf`, `neon-official`, `ecc-postgres`, dan `interface-design`:
+1. **Split-Pane Interactive Paper Stage:**
+   - Pada desktop, tampilkan **Editor Tiptap** berdampingan langsung dengan **Kertas Resmi A4/F4 Mengambang** (`LivePreviewViewport.tsx`); pada mobile, sediakan pengalih mulus (`Editor` ↔ `Pratinjau Kertas`) dengan gestur swipe.
+   - Tambahkan **Garis Batas Halaman Nyata (`Page-Break Boundary Guide`)** di pratinjau kertas agar operator tahu persis kapan naskah melewati batas 1 halaman A4/F4.
+2. **Galeri Template Tata Naskah Dinas 1-Klik:**
+   - Sediakan pemilih template cepat (*SK Pembagian Tugas Mengajar*, *Surat Undangan Rapat Dewan Guru*, *Surat Tugas*, *Surat Keterangan*, *Edaran Wali Murid*) yang otomatis mengisi struktur naskah baku, variabel `@`, dan tabel rekap JP guru dari data jadwal aktif.
+   - Pertahankan seluruh kekuatan Tiptap (*BubbleMenu*, *Slash Command `/`*, *Smart Variable Chips `@`*, *Linter Kata Baku EYD*, *Auto-Total Tabel*, *Segel QR Verifikasi*, *Zen Mode*, serta impor/ekspor `.docx` dan cetak PDF presisi).
+3. **Brankas Arsip & Kloning Agenda Otomatis (`neon-official`):**
+   - Tambahkan laci/tab **Brankas Arsip Surat** yang terhubung ke penyimpanan & Neon PostgreSQL (`signal-documents`), lengkap dengan pencarian nomor agenda/perihal dan tombol **1-Klik "Duplikat & Nomor Baru"** yang menyalin draf lama dengan nomor agenda urut berikutnya dan bulan Romawi otomatis.
+
+---
+
+### FASE 5: MOBILE-NATIVE PARITY, PWA & VERIFIKASI MENYELURUH
+Terapkan `appllama-app-design`, `community-mobile-pwa`, `ecc-frontend-a11y`, dan `playwright-verify`:
+1. **Ergonomi Mobile-Native (`390×844px`):**
+   - Pasang *Frosted Bottom Navigation Dock* (`44×44px` target sentuh, `env(safe-area-inset-bottom)`), *gesture bottom sheet* (`vaul`) untuk semua panel/filter di layar HP, umpan balik tekan `scale(0.98)` (`160ms cubic-bezier(0.22, 1, 0.36, 1)`), dan penguncian navigasi *One-Way Door* setelah menyimpan arsip ke Neon PostgreSQL.
+2. **Verifikasi Ketat & Laporan Akhir:**
+   - Jalankan `tsc -b` dan seluruh test Vitest di `tests/` untuk memverifikasi 100% lulus tanpa regresi.
+   - Verifikasi nol *horizontal overflow* di desktop maupun mobile (`390×844px`) serta presisi cetak A4/F4, lalu laporkan rincian lengkap setiap upgrade major yang telah diimplementasikan.
+Catatan Eksekusi di Google AI Studio
+Karena cakupan 5 Fase Major ini sangat menyeluruh dari arsitektur global hingga setiap modul layar, apabila Google AI Studio berhenti di tengah jalan karena batas panjang respons per giliran, cukup balas dengan kalimat singkat:
+
+"Lanjutkan fase berikutnya sampai Fase 5, tsc -b, dan seluruh test Vitest selesai 100%"
+
+hingga seluruh perombakan tuntas terverifikasi.
+
+lebih ke UI dan UX dan polish refining major
+
+Perombakan ini memfokuskan 100% energi pada kualitas visual kelas flagship, kehalusan interaksi mikro, dan kenyamanan alur kerja (UX) di seluruh layar SIGNAL V3.2 Jewel Luxury—tanpa membebani aplikasi dengan fitur rumit baru maupun mengubah logika anti-bentrok 40 JP, Tiptap, dan Neon PostgreSQL yang sudah berjalan.
+
+6 Pilar Utama Major UI/UX & Craft Polish
+Pilar Penyempurnaan	Masalah UI/UX yang Dihilangkan	Standar Flagship Baru di SIGNAL V3.2
+1. Kedalaman Permukaan (Optical Glass & Porcelain)	Kartu datar dengan bayangan abu-abu generik atau garis batas yang terlalu tebal dan ramai	Permukaan berlapis dengan 1px hairline border, kilau cahaya tipis di tepi atas (specular top rim), palet gelap Obsidian Emerald & palet terang Alabaster Silk, serta motif garis Megamendung ultra-halus (opacity: 0.03) khusus di header institusional.
+2. Tipografi Editorial & Presisi Angka	Kontras label vs nilai kurang tegas dan angka bergeser saat berubah nilai	Hierarki ukuran & bobot huruf yang kontras, label metadata rapi, ikon Duotone SVG orisinal yang sejajar optis dengan teks (generate-icons), serta wajib tabular-nums di setiap angka JP, jam, tanggal, dan nomor agenda.
+3. Matriks Jadwal Jernih & Bebas Visual Noise	Sel jadwal penuh warna bertabrakan sehingga mata cepat lelah saat menyusun 40 JP	Tampilan sel bersih dengan kode mata pelajaran tajam, penanda warna guru yang halus dan harmonis, sorotan crosshair baris-kolom saat disentuh/diarahkan, sticky header hari/kelas terkunci saat di-zoom, serta slot kosong yang bersih dan mengundang interaksi.
+4. Paper Stage Realistis di Studio Persuratan Tiptap	Area editor dan pratinjau surat terasa seperti form web biasa	Meja kerja editorial tenang dengan toolbar hairline ringkas, Floating BubbleMenu anti-terpotong, serta lembar kertas A4/F4 mengambang yang tetap tampil seperti kertas fisik putih bersih (lengkap dengan panduan batas halaman nyata) baik saat aplikasi dalam Dark Mode maupun Light Mode.
+5. Fisika Sentuh 120Hz & Zero Layout Shift	Tombol terasa kaku, halaman melompat saat tombol aksi muncul, dan transisi mendadak	Umpan balik tekan taktil scale(0.98) berbasis kurva spring (160ms cubic-bezier(0.22, 1, 0.36, 1)), indikator tab aktif yang meluncur mulus, tombol aksi hover memakai visibility: hidden agar lebar tabel tidak pernah bergeser, serta skeleton shimmer halus.
+6. Ergonomi Mobile-Native (390×844px)	Panel samping terjepit dan tombol terlalu kecil saat dibuka dari layar HP	Frosted bottom navigation dock di zona ibu jari (env(safe-area-inset-bottom)), seluruh kontrol minimal 44×44px, gesture bottom sheet (vaul) untuk panel filter/properti di layar HP, dan penguncian navigasi one-way door setelah simpan arsip.
+Master Prompt Major UI/UX & Polish Refining Siap Paste ke Google AI Studio
+Buka proyek SIGNAL-V3-2-Jewel-Luxury di Google AI Studio, lalu salin dan tempel seluruh prompt berikut:
+
+Plaintext
+Lakukan **MAJOR UI/UX & VISUAL CRAFT POLISH** secara menyeluruh pada proyek **SIGNAL-V3-2-Jewel-Luxury** untuk mengangkat kualitas antarmuka, hierarki tipografi, kedalaman visual, ergonomi sentuh, dan kehalusan mikro-interaksi ke level **Flagship Product Design (setara Linear, Apple iOS 26, dan Craft Docs)**—dengan mengaktifkan seluruh skill desain & rekayasa UI di `docs/skills/` (`elephant-goldfish`, `ponytail`, `impeccable`, `taste-skill`, `interface-design`, `anthropic-frontend-design`, `anthropic-theme-factory`, `emil-design-eng`, `motion-design-skill`, `generate-icons`, `unslop`, `anti-slop`, `appllama-app-design`, `community-mobile-pwa`, `vercel-web-design`, `ecc-frontend-a11y`, dan `playwright-verify`).
+
+**FOKUS & BATASAN MUTLAK:**
+- Fokuskan 100% perubahan pada **penyempurnaan UI, UX, tata letak, tipografi, warna, fisika gerak, dan responsivitas**.
+- **DILARANG** menambah fitur backend baru yang rumit atau mengubah/merusak algoritma penjadwalan anti-bentrok 40 JP (`src/domain/`), fitur Tiptap yang sudah terpasang, skema penyimpanan/Neon PostgreSQL (`src/storage/`), maupun test suite di `tests/`.
+
+Kerjakan secara berurutan melalui 5 tahap berikut:
+
+---
+
+### TAHAP 1: AUDIT VISUAL & PENYEMPURNAAN DESIGN SYSTEM ("JEWEL LUXURY 2.0")
+Baca `docs/skills/google-skills/elephant-goldfish/SKILL.md`, `docs/skills/ponytail/SKILL.md`, `docs/skills/impeccable/SKILL.md`, `docs/skills/taste-skill/SKILL.md`, `docs/skills/interface-design/SKILL.md`, dan `docs/skills/unslop/SKILL.md`:
+1. **Optical Depth & Hairline Precision (Light & Dark Mode):**
+   - Audit seluruh token warna, bayangan, dan border. Ganti *drop-shadow* tebal dan border kasar dengan sistem permukaan berlapis: latar **Obsidian (`#07090E`)** pada Dark Mode dan **Alabaster Silk (`#F7F8FA`)** pada Light Mode, kartu permukaan bersih dengan **`1px hairline border`**, serta kilau cahaya halus di sisi atas kartu (*specular top highlight* `inset 0 1px 0 0 rgba(255,255,255,0.12)` di Dark / `rgba(255,255,255,0.8)` di Light).
+   - Terapkan motif garis geometris Megamendung ultra-halus (`opacity: 0.03`) hanya pada bagian header institusional sebagai identitas elegan tanpa mengganggu keterbacaan teks.
+2. **Tipografi Editorial & Ikon Duotone Seragam:**
+   - Perbaiki skala tipografi dengan ritme grid **8pt (`0.5rem`)** yang ketat: tegaskan kontras antara judul utama, sub-judul, label metadata, dan isi konten.
+   - Wajib terapkan `font-variant-numeric: tabular-nums` pada seluruh angka JP, kode jam, tanggal, nomor agenda surat, dan indikator persentase.
+   - Pastikan seluruh ikon navigasi, matriks jadwal, dan toolbar editor menggunakan set **Duotone SVG** yang konsisten ukuran, ketebalan garis, dan kesejajaran optisnya dengan teks (`docs/skills/generate-icons/SKILL.md`).
+
+---
+
+### TAHAP 2: FISIKA SENTUH 120HZ & MIKRO-INTERAKSI HALUS (`emil-design-eng`)
+Terapkan `docs/skills/emil-design-eng/SKILL.md` dan `docs/skills/motion-design-skill/SKILL.md`:
+1. **Tactile Feedback & Spring Transitions:**
+   - Standarisasi seluruh tombol, tab, kartu interaktif, dan chip dengan kurva gerak `cubic-bezier(0.22, 1, 0.36, 1)`: umpan balik tekan `scale(0.98)` dalam `150ms`, transisi indikator tab aktif yang meluncur mulus, serta animasi masuk dialog/popover dalam `220ms` (hanya menganimasikan `transform` dan `opacity`).
+   - Patuhi `@media (prefers-reduced-motion: reduce)` secara menyeluruh.
+2. **Zero Layout Shift & Optimistic Polish:**
+   - Pastikan munculnya ikon aksi saat *hover* pada baris tabel/daftar menggunakan `visibility: hidden` (bukan `display: none`) sehingga tata letak tidak pernah melompat.
+   - Rapikan tampilan notifikasi `sonner` dengan gaya kaca *hairline* yang menyatu dengan tema, serta gunakan *skeleton shimmer* halus saat memuat data dari Neon PostgreSQL.
+
+---
+
+### TAHAP 3: POLISH MATRIKS JADWAL 40 JP & BEBAN JTM (`ScheduleScreen`, `MasterScreen`, `WorkloadDashboard`)
+1. **Keterbacaan Tinggi pada Matriks Jadwal (`ScheduleScreen.tsx`):**
+   - Hilangkan *visual noise* pada sel matriks: tata ulang hierarki informasi di dalam tiap sel agar kode mata pelajaran tampil paling tajam, diikuti inisial/nama guru di bawahnya dengan warna semantik yang tenang dan harmonis (tidak bertabrakan).
+   - Haluskan sorotan *crosshair* (baris jam & kolom kelas yang sedang aktif/disorot), kunci *sticky header* hari/jam dan *sticky* kolom kelas agar presisi saat digulir maupun di-*zoom*, serta buat sel kosong terlihat bersih dan rapi.
+2. **Kejelasan Visual Beban JTM & Master Data (`WorkloadDashboard` & `MasterScreen`):**
+   - Rapikan bilah indikator beban JTM guru dengan *hairline progress bar* beranimasi halus dan angka `tabular-nums` yang rata kanan sempurna.
+   - Gunakan *expandable search* ringkas di header daftar untuk menghemat ruang vertikal, serta pastikan *inline editing* berjalan mulus tanpa menggeser lebar kolom.
+
+---
+
+### TAHAP 4: POLISH STUDIO PERSURATAN TIPTAP & *PAPER STAGE* (`DocumentStudio.tsx`)
+1. **Meja Kerja Editorial Tenang & *Floating Paper Stage*:**
+   - Rapikan tata letak `DocumentStudio.tsx` agar terasa seperti pengolah kata modern: kelompokkan toolbar `JewelRichTextEditor` secara logis dengan pemisah *hairline* tipis, pastikan *Floating Bubble Menu* dan popover koreksi kata baku EYD tampil rapi tanpa menutupi baris yang sedang diketik, serta beri ruang bernapas yang proporsional di sekitar area tulis.
+   - Pada `LivePreviewViewport.tsx`, tampilkan pratinjau surat sebagai **lembar kertas fisik A4/F4 mengambang** dengan latar putih bersih (tetap kontras dan realistis seperti kertas asli meskipun aplikasi sedang dalam Dark Mode), dilengkapi garis panduan batas halaman (*page-break guide*) yang halus serta hasil cetak/ekspor `.docx` & `.pdf` yang tetap 100% presisi sesuai `OfficialKopSuratPreview.css`.
+
+---
+
+### TAHAP 5: ERGONOMI MOBILE-NATIVE (`390×844px`) & VERIFIKASI AKHIR
+Terapkan `docs/skills/appllama-app-design/SKILL.md`, `docs/skills/community-mobile-pwa/`, `docs/skills/ecc-frontend-a11y/SKILL.md`, dan `docs/skills/playwright-verify/SKILL.md`:
+1. **Pengalaman Layar HP Tanpa Kompromi:**
+   - Pastikan seluruh halaman bebas *horizontal overflow* di viewport `390×844px`, seluruh tombol/kontrol memiliki target sentuh minimal `44×44px`, navigasi bawah memakai *Frosted Bottom Dock* dengan `env(safe-area-inset-bottom)`, panel filter/properti di mobile memakai *gesture bottom sheet* (`vaul`), dan alur simpan arsip memakai *one-way door* yang aman dari duplikasi klik *Back*.
+2. **Verifikasi Ketat & Laporan Visual:**
+   - Jalankan `tsc -b` dan seluruh unit/property test Vitest di folder `tests/` untuk memastikan 100% lulus tanpa regresi.
+   - Laporkan rincian setiap penyempurnaan UI, UX, tipografi, dan mikro-interaksi yang telah diterapkan di setiap layar.
+Jika Google AI Studio berhenti di tengah proses karena batas panjang respons per giliran, cukup balas "Lanjutkan tahap berikutnya hingga tsc -b dan seluruh test Vitest lulus 100%" sampai semua tahap selesai.
+
+lebih ke UI saja
+
+Fokus pada UI murni menjaga seluruh alur kerja (UX), urutan klik, dan logika aplikasi tetap identik seperti sekarang, sambil merombak total kualitas visual, kedalaman permukaan, harmoni warna, tipografi, ikonografi, dan presisi piksel di setiap layar SIGNAL V3.2 Jewel Luxury.
+
+Batasan & Fokus Perombakan UI Murni
+Yang Dikunci 100% (Tidak Diubah): Alur navigasi, posisi menu, struktur form, fitur Tiptap yang sudah terpasang, algoritma anti-bentrok 40 JP (src/domain/), serta penyimpanan Neon PostgreSQL (src/storage/).
+
+Yang Diangkat ke Level Flagship:
+
+Permukaan & Material Kaca (Optical Glass & Porcelain): Mengganti kartu datar dan bayangan abu-abu berat menjadi permukaan berlapis berbingkai 1px hairline border dengan kilau cahaya halus di sisi atas (specular top highlight).
+
+Harmoni Warna Matriks 40 JP: Menenangkan kontras warna sel jadwal agar kode mata pelajaran dan nama guru terbaca tajam tanpa benturan warna mencolok.
+
+Tipografi & Presisi Angka: Penataan ulang hierarki ukuran huruf dengan ritme grid 8pt (0.5rem), penyejajaran optis ikon-teks, dan wajib tabular-nums di semua angka JP, jam, tanggal, dan nomor surat.
+
+Floating Paper Stage Tiptap: Menampilkan pratinjau surat A4/F4 sebagai lembar kertas fisik putih bersih yang mengambang kontras (bahkan saat aplikasi memakai Dark Mode), lengkap dengan toolbar editor bergaya hairline yang tenang.
+
+Master Prompt Pure UI & Visual Craft Edition Siap Paste ke Google AI Studio
+Buka proyek SIGNAL-V3-2-Jewel-Luxury di Google AI Studio, lalu salin dan tempel seluruh prompt berikut:
+
+Plaintext
+Lakukan **100% PURE UI & VISUAL CRAFT REFINEMENT** pada proyek **SIGNAL-V3-2-Jewel-Luxury** untuk mengangkat estetika visual, kehalusan permukaan, tipografi, harmoni warna, dan presisi piksel ke standar **Flagship Visual Design**—dengan mengaktifkan skill desain visual di `docs/skills/` (`elephant-goldfish`, `ponytail`, `impeccable`, `taste-skill`, `interface-design`, `anthropic-frontend-design`, `anthropic-theme-factory`, `generate-icons`, `unslop`, `anti-slop`, `emil-design-eng`, `vercel-web-design`, dan `ecc-frontend-a11y`).
+
+**BATASAN MUTLAK (UI-ONLY SCOPE):**
+- Fokuskan perubahan **HANYA pada lapisan tampilan visual (CSS, token warna, tipografi, border, bayangan, ikon, jarak/spacing, dan kehalusan transisi visual)**.
+- **DILARANG** mengubah alur kerja (UX flow), struktur navigasi, urutan langkah pengguna, fitur Tiptap, algoritma penjadwalan 40 JP (`src/domain/`), skema penyimpanan/Neon PostgreSQL (`src/storage/`), maupun test suite di `tests/`.
+
+Kerjakan secara runut melalui 4 tahap berikut:
+
+---
+
+### TAHAP 1: PENYEMPURNAAN SISTEM MATERIAL, WARNA & KEDALAMAN ("JEWEL LUXURY 2.0")
+Baca `docs/skills/google-skills/elephant-goldfish/SKILL.md`, `docs/skills/ponytail/SKILL.md`, `docs/skills/impeccable/SKILL.md`, `docs/skills/taste-skill/SKILL.md`, `docs/skills/interface-design/SKILL.md`, dan `docs/skills/unslop/SKILL.md`:
+1. **Optical Depth & Specular Hairline (Dark & Light Mode):**
+   - **Dark Mode (*Obsidian Emerald*):** Gunakan dasar obsidian pekat (`#07090E`), kartu kaca berlapis (`#0E121B` / `#131824`) dengan **`1px hairline border`** (`rgba(255,255,255,0.08)`) dan kilau cahaya halus di tepi atas kartu (*specular top rim* `inset 0 1px 0 0 rgba(255,255,255,0.12)`).
+   - **Light Mode (*Alabaster Silk*):** Gunakan latar putih alabaster hangat (`#F7F8FA`), kartu porselen murni (`#FFFFFF`) dengan **`1px hairline border`** (`#E4E7EC`) dan bayangan ambient super lembut tanpa kesan kotor.
+   - Terapkan motif garis geometris Megamendung ultra-halus (`opacity: 0.03`) hanya pada area header institusional sebagai aksen identitas yang elegan.
+2. **Disiplin Warna Semantik:**
+   - Hapus gradasi mencolok atau bayangan tebal ala template generik. Gunakan aksen **Emerald Giok** sebagai warna utama status aktif/aman, **Royal Sapphire** untuk informasi netral/sistem, **Warm Amber** untuk peringatan mendekati batas, dan **Soft Coral** untuk bentrok/galat.
+
+---
+
+### TAHAP 2: TIPOGRAFI EDITORIAL, RITME GRID 8PT & IKON DUOTONE SERAGAM
+1. **Hierarki Tipografi & Alignment:**
+   - Tegaskan perbedaan skala ukuran, ketebalan (*font-weight*), dan kontras warna antara judul halaman, judul kartu, label metadata, dan teks isi dengan ritme jarak kelipatan **8pt (`0.5rem`)**.
+   - Wajib terapkan `font-variant-numeric: tabular-nums` pada seluruh angka JP, kode jam, tanggal, nomor agenda surat, dan indikator persentase agar kolom angka rata sempurna.
+2. **Ikonografi Duotone Konsisten (`generate-icons`):**
+   - Standarisasi ukuran, ketebalan garis (*stroke-width*), dan gaya **Duotone SVG** pada seluruh ikon navigasi, matriks jadwal, dan toolbar editor (`docs/skills/generate-icons/SKILL.md`) agar sejajar secara optis dengan label teks di sampingnya.
+
+---
+
+### TAHAP 3: PEMURNIAN VISUAL MATRIKS 40 JP, BEBAN JTM & *PAPER STAGE* TIPTAP
+1. **Tampilan Matriks Jadwal Jernih (`ScheduleScreen.tsx`):**
+   - Hilangkan *visual noise* pada sel matriks: buat kode mata pelajaran tampil paling kontras dan tajam, diikuti nama/inisial guru di bawahnya dengan warna latar sel yang lembut dan harmonis (tidak bertabrakan saat 40 JP terisi penuh).
+   - Rapikan tampilan garis pembatas hari/jam, *sticky header* hari dan kolom kelas, serta buat sel kosong terlihat bersih dan rapi dengan *hover highlight* halus.
+2. **Tampilan Kartu Master & Bilah Beban JTM (`MasterScreen` & `WorkloadDashboard`):**
+   - Perhalus tampilan *progress bar* beban JTM guru menjadi bilah *hairline* tipis berproporsi presisi dengan label angka `tabular-nums` yang rata kanan.
+   - Pastikan tombol aksi *hover* pada baris daftar menggunakan `visibility: hidden` (bukan `display: none`) agar lebar kolom tidak pernah bergeser (*zero layout shift*).
+3. **Studio Persuratan Tiptap & *Floating Paper Stage* (`DocumentStudio.tsx` & `LivePreviewViewport.tsx`):**
+   - Rapikan tampilan toolbar `JewelRichTextEditor.tsx` dengan jarak tombol seragam, pemisah *hairline* vertikal tipis, dan sorotan tombol aktif yang bersih.
+   - Pada `LivePreviewViewport.tsx`, tampilkan pratinjau surat sebagai **lembar kertas fisik A4/F4 putih bersih yang mengambang** (tetap kontras seperti kertas asli meskipun aplikasi dalam Dark Mode), lengkap dengan garis panduan batas halaman (*page-break guide*) yang halus tanpa mengubah aturan cetak `OfficialKopSuratPreview.css`.
+
+---
+
+### TAHAP 4: MIKRO-ESTETIKA TACTILE, PRESISI MOBILE (`390×844px`) & VERIFIKASI
+Terapkan `docs/skills/emil-design-eng/SKILL.md`, `docs/skills/vercel-web-design/SKILL.md`, dan `docs/skills/ecc-frontend-a11y/SKILL.md`:
+1. **Kehalusan Visual Interaksi:**
+   - Tambahkan umpan balik visual tekan `scale(0.98)` (`150ms cubic-bezier(0.22, 1, 0.36, 1)`) pada tombol dan kartu interaktif, perbaiki garis fokus input (`focus-visible`) agar presisi di dalam batas kartu (tidak meluber), dan patuhi `@media (prefers-reduced-motion: reduce)`.
+2. **Keteraturan Visual di Layar HP (`390×844px`):**
+   - Rapikan padding, ukuran teks, dan pembungkus kartu pada layar sempit (`390×844px`) agar tidak ada teks terpotong, tombol bertumpuk, atau *horizontal overflow* di luar area gulir matriks.
+3. **Verifikasi Ketat:**
+   - Jalankan `tsc -b` dan seluruh unit/property test Vitest di folder `tests/` untuk memverifikasi 100% lulus tanpa regresi, lalu laporkan rincian penyempurnaan visual yang telah diterapkan di setiap komponen.
+Jika Google AI Studio berhenti di tengah pengerjaan karena batas panjang output per giliran, cukup balas "Lanjutkan tahap berikutnya hingga tsc -b dan seluruh test Vitest lulus 100%" sampai semua tahap selesai.
+
+biarkan skill yang mencari dan menyempurnakan
+
+Pendekatan Autonomous Skill-Driven Audit membiarkan seluruh aturan di dalam folder docs/skills/ memindai sendiri kode tampilan SIGNAL-V3-2-Jewel-Luxury, menemukan kelemahan visual (visual noise, ketidakseimbangan tipografi, AI slop, ketidakkonsistenan ikon, atau kontras warna) berdasarkan standar masing-masing skill, lalu menyempurnakannya secara mandiri tanpa didikte manual.
+
+Prompt Autonomous Skill-Driven UI Audit & Polish (Siap Paste ke Google AI Studio)
+Buka proyek SIGNAL-V3-2-Jewel-Luxury di Google AI Studio, lalu salin dan tempel seluruh prompt berikut:
+
+Plaintext
+Jalankan **AUTONOMOUS SKILL-DRIVEN UI AUDIT & REFINEMENT** pada proyek **SIGNAL-V3-2-Jewel-Luxury**. Biarkan seluruh skill yang sudah terpasang di `docs/skills/` yang **mencari, mendiagnosis, dan menyempurnakan** setiap detail tampilan visual (UI) secara mandiri sesuai standar masing-masing skill.
+
+**BATASAN MUTLAK (UI-ONLY & ZERO REGRESSION):**
+- Penyempurnaan berfokus **100% pada lapisan UI** (sistem warna, kedalaman permukaan, border, bayangan, tipografi, jarak/grid, ikonografi, dan kehalusan transisi visual).
+- **DILARANG** mengubah alur kerja (UX flow), struktur navigasi, urutan langkah pengguna, fitur Tiptap yang sudah ada, logika penjadwalan anti-bentrok 40 JP (`src/domain/`), skema penyimpanan/Neon PostgreSQL (`src/storage/`), maupun test suite di `tests/`.
+
+Kerjakan secara runut melalui 4 tahap berikut:
+
+---
+
+### TAHAP 1: BACA & AKTIFKAN SELURUH RUBRIK SKILL DI `docs/skills/`
+1. Baca `docs/skills/SKILL_PIPELINE.md` dan telusuri seluruh file `SKILL.md` yang ada di dalam `docs/skills/`—khususnya:
+   - **Audit & Efisiensi:** `elephant-goldfish`, `ponytail`
+   - **Kritik & Standar Estetika UI:** `impeccable`, `taste-skill`, `interface-design`, `anthropic-frontend-design`, `anthropic-theme-factory`
+   - **Deteksi & Pembersihan AI Slop:** `unslop`, `anti-slop`
+   - **Ikonografi, Fisika Gerak & Aksesibilitas:** `generate-icons`, `emil-design-eng`, `motion-design-skill`, `vercel-web-design`, `ecc-frontend-a11y`, `playwright-verify`
+2. Serap seluruh kriteria evaluasi, larangan anti-pattern, dan standar kualitas dari masing-masing `SKILL.md` tersebut sebagai dasar audit kode.
+
+---
+
+### TAHAP 2: DIAGNOSIS & AUDIT MANDIRI SELURUH LAYAR UI (`src/`)
+Gunakan standar dari skill-skill di atas untuk memindai seluruh komponen UI dan file gaya di `src/` (termasuk `ScheduleScreen`, `MasterScreen`, `WorkloadDashboard`, `DocumentStudio`, `JewelRichTextEditor`, `LivePreviewViewport`, `OfficialKopSuratPreview.css`, serta token CSS global) guna menemukan secara mandiri:
+1. **Kelemahan Hierarki & Kedalaman Visual** (*surface layering*, ketebalan/warna border, bayangan berat, atau permukaan yang terasa datar/ramai).
+2. **Indikasi *AI Slop* & Ketidakharmonisan Warna** (gradasi generik, tabrakan warna pada sel matriks 40 JP, atau kontras Dark/Light Mode yang kurang nyaman di mata).
+3. **Ketidakpresisian Tipografi, Angka & Ikon** (skala huruf kurang kontras, angka JP/jam/tanggal/nomor surat yang belum `tabular-nums`, atau ikon yang ukuran/gaya/kesejajaran optisnya belum seragam).
+4. **Celah Mikro-Estetika & Responsivitas** (pergeseran layout saat *hover*, garis fokus input yang kurang presisi, atau ketidakrapian visual di layar sempit `390×844px` maupun saat pratinjau cetak A4/F4).
+
+Tuliskan ringkasan singkat hasil temuan audit per layar sebelum menerapkan perbaikan.
+
+---
+
+### TAHAP 3: EKSEKUSI PENYEMPURNAAN UI BERDASARKAN TEMUAN SKILL
+Terapkan seluruh perbaikan visual dari hasil audit Tahap 2 secara konsisten di seluruh komponen `src/` dengan memastikan:
+- Setiap permukaan, kartu, matriks jadwal, bilah beban JTM, toolbar Tiptap, dan kertas pratinjau A4/F4 mencapai standar *Jewel Luxury* yang tenang, tajam, proporsional, dan berkelas.
+- Seluruh ikon mengikuti standar `generate-icons` dan seluruh transisi visual mematuhi `emil-design-eng` serta `@media (prefers-reduced-motion: reduce)`.
+- Tidak ada satu pun logika bisnis, alur interaksi, maupun aturan cetak `OfficialKopSuratPreview.css` yang terganggu.
+
+---
+
+### TAHAP 4: VERIFIKASI & LAPORAN HASIL KERJA SKILL
+1. Jalankan `tsc -b` dan seluruh test suite Vitest di folder `tests/` untuk memverifikasi 100% kompilasi bersih dan nol regresi.
+2. Lakukan pemeriksaan visual (`playwright-verify` / inspeksi viewport desktop & mobile `390×844px`).
+3. Sajikan laporan akhir yang merangkum: **(a)** temuan utama yang didiagnosis oleh masing-masing skill, dan **(b)** daftar penyempurnaan UI yang telah diterapkan di setiap layar.
+Jika proses audit dan eksekusi di Google AI Studio berhenti karena batas panjang output per giliran, cukup balas "Lanjutkan tahap berikutnya hingga tsc -b dan seluruh test Vitest lulus 100%" sampai laporan akhir selesai.
+
+dan UX
+
+Pendekatan Autonomous Skill-Driven UI & UX Audit membiarkan seluruh skill di docs/skills/ memindai sendiri kode SIGNAL-V3-2-Jewel-Luxury—baik dari sisi estetika visual (UI) maupun kelancaran alur kerja, kecepatan klik, pencegahan human error, dan ergonomi perangkat (UX)—lalu merancang serta menerapkan perbaikannya secara mandiri dengan tetap mengunci algoritma anti-bentrok 40 JP (src/domain/) dan penyimpanan Neon PostgreSQL (src/storage/).
+
+Prompt Autonomous Skill-Driven UI & UX Audit & Refinement (Siap Paste ke Google AI Studio)
+Buka proyek SIGNAL-V3-2-Jewel-Luxury di Google AI Studio, lalu salin dan tempel seluruh prompt berikut:
+
+Plaintext
+Jalankan **AUTONOMOUS SKILL-DRIVEN UI & UX AUDIT AND REFINEMENT** pada proyek **SIGNAL-V3-2-Jewel-Luxury**. Biarkan seluruh skill yang sudah terpasang di `docs/skills/` yang **mencari, mendiagnosis, dan menyempurnakan** setiap aspek tampilan visual (UI) maupun alur pengalaman pengguna (UX) secara mandiri sesuai standar masing-masing skill.
+
+**ATURAN MUTLAK (ZERO REGRESSION):**
+- **DILARANG** merusak atau mengubah hasil perhitungan algoritma penjadwalan anti-bentrok 40 JP/minggu (`src/domain/`), standar baku madrasah (`signal-institutional-standards`), skema database/Neon PostgreSQL (`src/storage/`), aturan cetak kop surat (`OfficialKopSuratPreview.css`), maupun test suite di `tests/`.
+
+Kerjakan secara runut melalui 4 tahap berikut:
+
+---
+
+### TAHAP 1: BACA & AKTIFKAN SELURUH RUBRIK SKILL UI & UX DI `docs/skills/`
+1. Baca `docs/skills/SKILL_PIPELINE.md` dan telusuri seluruh file `SKILL.md` di `docs/skills/`—mencakup:
+   - **Audit & Efisiensi:** `elephant-goldfish`, `ponytail`, `ecc-architect`, `ecc-tdd`, `trailofbits-testing`
+   - **Kritik & Standar Estetika UI:** `impeccable`, `taste-skill`, `interface-design`, `anthropic-frontend-design`, `anthropic-theme-factory`, `generate-icons`, `unslop`, `anti-slop`
+   - **Audit Alur UX, Friksi Form, Microcopy & Performa:** `ui-ux-pro-max`, `design-intelligence`, `ux-form-page-cro`, `ux-microcopy`, `tanstack`, `vercel-web-design`, `vercel-react-best-practices`
+   - **Fisika Interaksi, Mobile-Native & Aksesibilitas:** `emil-design-eng`, `motion-design-skill`, `appllama-app-design`, `community-mobile-pwa`, `ecc-frontend-a11y`, `neon-official`, `anthropic-docx`, `anthropic-pdf`, `anthropic-xlsx`, `playwright-verify`
+2. Serap seluruh kriteria evaluasi, hukum navigasi, pencegahan kesalahan pengguna, dan standar kualitas dari tiap `SKILL.md` sebagai tolok ukur audit.
+
+---
+
+### TAHAP 2: DIAGNOSIS & AUDIT MANDIRI SELURUH LAYAR UI & ALUR UX (`src/`)
+Gunakan standar dari skill-skill di atas untuk memindai seluruh komponen dan alur kerja di `src/` (`ScheduleScreen`, `MasterScreen`, `WorkloadDashboard`, `DocumentStudio`, `JewelRichTextEditor`, `LivePreviewViewport`, serta lapisan penyimpanan/sinkronisasi) guna menemukan secara mandiri:
+1. **Friksi Alur Kerja & Hambatan UX:** langkah yang terlalu panjang/berulang saat menyusun jadwal 40 JP, memindahkan/menukar jam guru, mengecek beban JTM, menyunting surat di Tiptap, mencari arsip, atau mengekspor `.xlsx`/`.docx`/PDF.
+2. **Pencegahan Kesalahan (*Error Prevention*) & Umpan Balik Instan:** kejelasan status bentrok jadwal, kejelasan bahasa antarmuka/label tombol (`ux-microcopy`), respons *optimistic UI* (`0ms`) saat menyimpan ke Neon PostgreSQL, serta penguncian navigasi (*one-way door*) agar tombol *Back* tidak memicu duplikasi simpan.
+3. **Kelemahan Estetika Visual (UI) & *AI Slop*:** kedalaman permukaan *Jewel Luxury*, konsistensi `1px hairline border`, harmoni warna sel matriks 40 JP, hierarki tipografi, `tabular-nums` pada semua angka JP/jam/nomor surat, dan keseragaman ikon Duotone (`generate-icons`).
+4. **Ergonomi Lintas Perangkat & Aksesibilitas:** kelancaran navigasi keyboard, *zero layout shift* saat *hover*, target sentuh minimal `44×44px`, *gesture bottom sheet* di layar sempit (`390×844px`), dan presisi pratinjau cetak A4/F4.
+
+Tuliskan ringkasan singkat hasil temuan audit UI & UX per layar sebelum menerapkan perbaikan.
+
+---
+
+### TAHAP 3: EKSEKUSI PENYEMPURNAAN UI & UX BERDASARKAN TEMUAN SKILL
+Terapkan seluruh perbaikan UI dan UX dari hasil audit Tahap 2 secara terpadu di seluruh komponen `src/` dengan memastikan:
+- Alur kerja operasional operator madrasah menjadi lebih cepat, ringkas, intuitif, dan tahan terhadap kesalahan input.
+- Seluruh permukaan, kartu, matriks jadwal, bilah beban JTM, studio persuratan Tiptap, dan pratinjau cetak A4/F4 mencapai standar visual *Jewel Luxury* yang bersih, presisi, dan responsif di desktop maupun HP (`390×844px`).
+- Seluruh fisika gerak mematuhi `emil-design-eng` dan `@media (prefers-reduced-motion: reduce)`.
+
+---
+
+### TAHAP 4: VERIFIKASI & LAPORAN HASIL KERJA SKILL
+1. Jalankan `tsc -b` dan seluruh unit/property test Vitest di folder `tests/` untuk memverifikasi 100% kompilasi bersih dan nol regresi.
+2. Lakukan pemeriksaan menyeluruh pada viewport desktop, mobile (`390×844px`), dan pratinjau cetak A4/F4.
+3. Sajikan laporan akhir yang merangkum: **(a)** temuan utama UI & UX yang didiagnosis oleh masing-masing skill, dan **(b)** daftar penyempurnaan UI & UX yang telah diterapkan di setiap layar.
+Jika proses di Google AI Studio berhenti di tengah jalan karena batas panjang output per giliran, cukup balas "Lanjutkan tahap berikutnya hingga tsc -b dan seluruh test Vitest lulus 100%" sampai laporan akhir selesai.
+
+apakah ada seperti canva yang bisa di pakai di react untuk signal
+
+Ada. Untuk membangun editor desain visual bergaya Canva (drag-and-drop, ubah ukuran/rotasi elemen, layer teks, foto, bingkai, dan ekspor PNG/PDF resolusi tinggi) langsung di dalam SIGNAL V3.2 Jewel Luxury, pilihan terbaik yang 100% gratis selamanya (lisensi MIT, tanpa watermark, tanpa langganan) adalah react-konva atau fabric.
+
+1. Perbandingan Library "Mini-Canva" untuk React
+Library / SDK	Lisensi & Biaya	Kelebihan Utama	Kekurangan	Kecocokan untuk SIGNAL V3.2
+react-konva + konva
+
+
+(Paling Direkomendasikan)
+
+100% Gratis (MIT)
+
+
+Tanpa watermark & tanpa batas
+
+• Sintaks deklaratif React murni (<Stage>, <Layer>, <Transformer/>)
+
+
+• Punya komponen <Transformer/> bawaan untuk kotak seleksi, tarik sudut (resize), dan putar elemen persis seperti Canva
+
+
+• Ekspor PNG/JPG 300 DPI (pixelRatio: 3) sangat tajam
+
+Harus membuat sendiri panel toolbar kiri (daftar teks, bentuk, template)	Sangat Cocok. Ringan, stabil di React/TypeScript, dan bisa disimpan sebagai JSON ke Neon PostgreSQL.
+fabric (Fabric.js v6)	
+100% Gratis (MIT)
+
+
+Tanpa watermark
+
+• Mesin kanvas paling matang dengan fitur grouping, clipping mask foto, kurva teks, dan undo/redo bawaan
+
+
+• Banyak referensi open-source tiruan Canva (seperti Scenify) yang memakai mesin ini
+
+API-nya berbasis objek imperatif (bukan komponen React murni)	Cocok jika butuh manipulasi foto & bingkai bentuk kompleks.
+Polotno SDK (polotno)	
+Freemium / Berbayar
+
+
+(Gratis ada watermark)
+
+Tampilan dan UI-nya paling mirip Canva siap pakai dalam 10 menit (dibangun di atas konva)	Versi gratis menampilkan watermark saat ekspor; lisensi bebas watermark berbayar	Kurang Cocok jika menginginkan aplikasi bebas biaya & bebas watermark selamanya.
+@craftjs/core	100% Gratis (MIT)	Menyusun tata letak berbasis komponen HTML/CSS asli (bukan <canvas>), sangat tajam untuk cetak dokumen	Interaksi freeform (putar bebas & geser bebas antar-layer) tidak seluwes kanvas grafis	Alternatif untuk builder halaman web atau brosur berbasis grid.
+2. Pembagian Peran di dalam SIGNAL V3.2
+Agar modul tidak tumpang tindih, posisikan keduanya sesuai fungsi masing-masing:
+
+Tiptap (DocumentStudio — Sudah Ada): Fokus pada Tata Naskah Dinas Resmi (SK Pembagian Tugas, Surat Undangan, Surat Tugas) yang membutuhkan paragraf mengalir, penomoran konsisten, tabel beban JP, dan Kop Surat formal.
+
+SIGNAL Creative Studio (react-konva — Modul Baru Opsional): Fokus pada Desain Grafis Bebas (Freeform Canvas) yang terhubung langsung dengan data Master & Jadwal SIGNAL, seperti:
+
+Poster Jadwal Pelajaran F4 Landscape (otomatis menarik data jadwal kelas dari matriks SIGNAL).
+
+Sertifikat / Piagam Penghargaan siswa & guru (otomatis mengisi nama & nomor sertifikat).
+
+Kartu Pelajar / Kartu Panitia Ujian / ID Card Guru lengkap dengan foto & QR verifikasi.
+
+Flyer Pengumuman & Banner Kegiatan Madrasah siap unduh PNG/PDF 300 DPI.
+
+3. Prompt Siap Paste ke Google AI Studio (Jika Ingin Menambahkan Modul "SIGNAL Design Studio")
+Jika Anda ingin menambahkan modul studio desain bergaya Canva ini ke dalam SIGNAL-V3-2-Jewel-Luxury tanpa mengganggu modul jadwal maupun persuratan Tiptap, salin dan tempel prompt berikut:
+
+Plaintext
+Baca `docs/skills/SKILL_PIPELINE.md` dan aktifkan `elephant-goldfish`, `ponytail`, `interface-design`, `taste-skill`, `emil-design-eng`, `generate-icons`, `anthropic-pdf`, dan `neon-official`.
+
+Tambahkan modul baru **SIGNAL Design Studio** (editor grafis bergaya Canva berbasis **100% open-source MIT `konva` & `react-konva`**, tanpa watermark dan tanpa paket berbayar) pada proyek **SIGNAL-V3-2-Jewel-Luxury** TANPA mengubah modul Jadwal (`src/domain/`), Master Data, maupun Persuratan Tiptap (`DocumentStudio`):
+
+### 1. INSTALASI & ARSITEKTUR KANVAS (`src/components/studio/`)
+- Instal `konva`, `react-konva`, dan `jspdf` di `package.json` (pastikan di-render dengan client-only / dynamic import aman tanpa error SSR).
+- Bangun antarmuka **Jewel Luxury** yang ringkas dan profesional:
+  - **Panel Kiri (Aset & Template Institusional):** Pilihan ukuran kanvas (**F4 Landscape Poster**, **A4 Sertifikat**, **ID Card Potret 54×86mm**, **Flyer 4:5**), template siap pakai khas madrasah, elemen teks, bentuk geometris, bingkai foto, serta sisipan **QR Verifikasi** dan **Logo/Kop Instansi**.
+  - **Kanvas Tengah Interaktif (`Stage` & `Transformer`):** Mendukung *drag-and-drop*, *resize* sudut, rotasi elemen, *snap-to-center guide* (garis bantu tengah magnetis), *zoom* kanvas (`50%–150%`), serta *Undo/Redo* riwayat kanvas.
+  - **Panel Kanan (Properti Kontekstual):** Mengatur warna, jenis/ukuran font, perataan, opasitas, urutan layer (*Bring Forward / Send Backward*), dan kunci posisi (*Lock Element*).
+
+### 2. INTEGRASI DATA LIVE DARI SIGNAL
+- Sediakan tombol **"Tarik Data SIGNAL"** di panel kiri untuk:
+  - Menyisipkan data **Guru / Siswa / Kelas** ke dalam template Sertifikat atau ID Card secara otomatis.
+  - Menyisipkan ringkasan **Jadwal Pelajaran per Kelas** ke dalam template Poster Jadwal F4 Landscape.
+
+### 3. SIMPAN TEMPLATE JSON & EKSPOR 300 DPI
+- Simpan struktur desain kanvas dalam format JSON ringan ke storage lokal & sinkronisasi Neon PostgreSQL (`src/storage/`) agar draf poster/sertifikat dapat dibuka dan diedit kembali kapan saja.
+- Sediakan tombol **Ekspor PNG HD (`pixelRatio: 3`)** dan **Ekspor PDF Siap Cetak** langsung dari kanvas tanpa watermark.
+
+### VERIFIKASI:
+Jalankan `tsc -b` dan seluruh test suite Vitest di `tests/` untuk memastikan kompilasi bersih dan nol regresi pada modul jadwal maupun persuratan.
+Apakah Anda ingin menambahkan modul SIGNAL Design Studio ini ke dalam aplikasi SIGNAL V3.2, atau memisahkannya sebagai modul khusus cetak ID Card & Poster?
+
+bagaimana dengan card studio yang ada? apakah fiturnya sudah cukup atau bisa di sempurnakan oleh konva, fabric, dan lainnnya.
+
+Card Studio yang ada saat ini sebenarnya sudah sangat kuat untuk alur cetak massal (batch printing), tetapi memiliki batas alami jika Anda menginginkan kebebasan tata letak visual setingkat Canva.
+
+Berikut evaluasi jujur mengenai bagian mana yang sudah cukup, bagian mana yang bisa disempurnakan secara drastis oleh react-konva atau fabric, serta arsitektur hibrida terbaik agar cetak ratusan kartu tetap secepat kilat.
+
+1. Evaluasi: Card Studio Saat Ini vs. Upgrade Kanvas (Konva / Fabric)
+Aspek Fitur	Card Studio Berbasis HTML/CSS (Saat Ini)	Jika Disempurnakan dengan react-konva / fabric
+Cetak Massal (50–300 Kartu Siswa/Panitia/Guru)	Sangat Unggul. Merender grid kartu di kertas A4/F4 lewat HTML/CSS ringan dan teksnya otomatis tajam saat dicetak PDF.	Lebih berat jika merender 200 <canvas> sekaligus di satu layar—harus memakai sistem offscreen render per halaman.
+Kebebasan Geser, Ubah Ukuran & Putar Elemen	Terbatas. Perubahan posisi foto, logo, atau QR biasanya bergantung pada input angka/slider atau pilihan preset template.	Bebas Penuh seperti Canva. Bisa tarik sudut elemen (resize), putar (rotate), geser dengan garis bantu magnetis (snap guide), dan atur urutan layer.
+Bingkai & Crop Pas Foto (Photo Masking)	Rawan Gepeng/Terpotong. Menggeser titik fokus wajah siswa di dalam bingkai lingkaran/perisai sering kaku di CSS.	Presisi Tinggi. Foto bisa di-zoom, digeser (pan), dan dipotong otomatis mengikuti bentuk bingkai tanpa merusak rasio wajah.
+Teks Melengkung & Lencana Stempel	Sulit. Membuat tulisan nama instansi melengkung mengikuti logo/stempel hampir mustahil dengan CSS biasa.	Sangat Mudah (terutama dengan fabric atau path SVG di konva).
+Ekspor PNG HD Tanpa Bug Tampilan	Sering Meleset. Pustaka screenshot DOM (html2canvas) sering menggeser posisi garis bawah teks atau efek kaca (backdrop-filter).	100% Akurat (300 DPI). Kanvas merender langsung piksel asli (pixelRatio: 3) sehingga hasil unduhan PNG/JPG identik dengan layar.
+2. Pilih Mana untuk Card Studio: react-konva vs. fabric?
+Pilih react-konva + konva (Paling Direkomendasikan):
+
+Alasan: Sintaksnya komponen React asli (<Stage>, <Layer>, <Group>, <Transformer>), sangat mudah diikatkan ke state data Siswa, Panitia, dan Guru dari Neon PostgreSQL, dan paling stabil untuk menyimpan koordinat desain sebagai JSON Blueprint.
+
+Pilih fabric (Fabric.js v6) jika:
+
+Anda membutuhkan fitur teks melengkung (curved text) untuk stempel/lencana panitia, efek filter foto kompleks, atau freehand drawing tanda tangan langsung di atas kartu.
+
+3. Strategi Terbaik: Arsitektur Hibrida (Canva Blueprint + Batch Engine)
+Anda tidak perlu membuang sistem generator data siswa/panitia/guru yang sudah berjalan. Cukup tambahkan Mode Desainer Visual (react-konva) di atasnya:
+
+Mode 1 — Visual Blueprint Designer (react-konva):
+Anda mendesain 1 kartu induk (depan & belakang) layaknya di Canva: menggeser posisi foto, mengatur ukuran QR verifikasi, menambahkan teks dinamis ({{nama}}, {{nisn_nip}}, {{kelas_jabatan}}), dan mengunci posisi elemen. Koordinat tata letak ini disimpan sebagai JSON ke Neon PostgreSQL.
+
+Mode 2 — Auto-Fill & Batch Print Engine:
+Saat Anda memilih 1 kelas (misal 36 siswa) atau seluruh panitia ujian, mesin otomatis menyuntikkan setiap baris data dari database ke dalam JSON Blueprint tersebut dan menyusunnya rapi di lembar A4 / F4 siap cetak (depan-belakang presisi) atau mengekspornya sebagai file ZIP/PDF HD 300 DPI.
+
+4. Prompt Upgrade Card Studio (Siap Paste ke Google AI Studio)
+Jika Anda ingin menyempurnakan Card Studio yang sudah ada dengan react-konva tanpa merusak koneksi database maupun fitur generator yang sudah berjalan, salin dan tempel prompt berikut ke proyek Card Studio Anda di Google AI Studio:
+
+Plaintext
+Sempurnakan modul **Card Studio** pada proyek ini dengan menambahkan **Visual Blueprint Designer berbasis `konva` & `react-konva` (100% open-source MIT gratis, tanpa watermark)** yang terintegrasi penuh dengan data **Siswa, Panitia, dan Guru** serta **Neon PostgreSQL** yang sudah ada, TANPA merusak skema database, validasi, maupun fitur cetak massal yang sudah berjalan:
+
+### 1. INSTALASI & MESIN KANVAS INTERAKTIF (`react-konva`)
+- Instal `konva`, `react-konva`, `qrcode`, dan `jspdf` di `package.json` (gunakan dynamic import / client-only guard agar aman dari error SSR).
+- Tambahkan mode **Desain Bebas (Visual Canvas)** untuk sisi **Depan** dan **Belakang** kartu (`54×86mm` Potret / Lanskap) dengan fitur ala Canva:
+  - Klik elemen apa pun (Foto, Nama, NISN/NIP, Jabatan/Kelas, Logo, QR Code, Bentuk Latar) untuk memunculkan `<Transformer>` (*drag*, *resize* sudut, dan *rotate*).
+  - Tambahkan **Magnetic Snap Guides** (garis bantu tengah vertikal/horizontal otomatis saat menggeser elemen), pengaturan urutan layer (*Bring Forward / Send Backward*), kunci elemen (*Lock*), dan *Undo/Redo* riwayat kanvas.
+  - Tambahkan kontrol **Photo Frame Pan & Zoom** agar operator bisa menggeser dan memperbesar posisi wajah di dalam bingkai foto tanpa membuat foto gepeng.
+
+### 2. DATA BINDING DINAMIS & SERIALISASI BLUEPRINT KE NEON POSTGRESQL
+- Pertahankan pemilih sumber data langsung dari tabel **Siswa, Panitia, dan Guru** di Neon PostgreSQL.
+- Gunakan placeholder variabel dinamis (`{{nama}}`, `{{nomor_id}}`, `{{peran_kelas}}`, `{{berlaku_hingga}}`, serta QR Code otomatis per individu) di atas kanvas `react-konva`.
+- Simpan hasil rancangan tata letak (*JSON Blueprint*: posisi `x, y`, ukuran, font, warna, bentuk bingkai) ke storage/Neon PostgreSQL agar template kartu sekolah/panitia dapat dipakai ulang kapan saja.
+
+### 3. EKSPOR HD 300 DPI & CETAK MASSAL A4/F4 PRESISI
+- **Ekspor Kartu Tunggal HD:** Render langsung dari `Stage` dengan `pixelRatio: 3` (`300 DPI`) ke PNG atau PDF tanpa pergeseran font.
+- **Cetak Massal (Batch Print A4/F4):** Terapkan *JSON Blueprint* tersebut ke seluruh daftar siswa/panitia/guru terpilih dan susun otomatis ke dalam grid lembar **A4 atau F4 siap cetak** (termasuk opsi pencerminan sisi belakang agar presisi saat dicetak bolak-balik).
+
+### VERIFIKASI:
+Jalankan `tsc -b` (atau `npx tsc --noEmit`) dan pastikan tidak ada error tipe, tidak ada fitur lama yang rusak, serta seluruh interaksi kanvas berjalan mulus di desktop maupun layar sentuh.
+Dengan pendekatan ini, Anda mendapatkan fleksibilitas desain setingkat Canva sekaligus tetap mempertahankan kecepatan cetak ratusan kartu dari database Neon PostgreSQL Anda.
+
+coba lebih dipertimbangkan mode editing
+
+Dalam aplikasi pembuat kartu massal seperti Card Studio, mode editing yang hanya meniru Canva biasa sering memicu masalah baru saat dipakai mencetak puluhan kartu sekaligus: begitu Anda mengecilkan ukuran huruf atau menggeser posisi foto demi menyesuaikan satu siswa yang namanya sangat panjang, tata letak 99 kartu lainnya ikut berubah.
+
+Agar Mode Editing Card Studio benar-benar presisi, cepat, dan aman untuk operasional sekolah, arsitekturnya perlu dibagi menjadi 2 Lapisan Kendali (Dual-Scope Editing) serta dilengkapi 5 alat bantu presisi cetak.
+
+1. Arsitektur 2 Lapisan Mode Editing (Master vs. Override)
+Lapisan Mode Editing	Cakupan Perubahan	Kegunaan Nyata di Lapangan	Mekanisme Pengaman
+1. Mode Master Blueprint
+
+
+(Desain Induk Template)
+
+Mengubah posisi, ukuran, font, warna, logo, dan latar untuk seluruh kartu dalam satu kategori (Siswa / Panitia / Guru).	Menyusun tata letak awal kartu depan & belakang, mengganti tema warna tahun ajaran baru, atau menggeser posisi QR Code massal.	Mengunci latar belakang & pola pengaman (Layer Lock) agar tidak ikut tergeser saat Anda memilih teks nama.
+2. Mode Override Individu
+
+
+(Penyesuaian Per Kartu)
+
+Mengubah posisi/zoom foto atau ukuran font hanya pada 1 orang tertentu tanpa menyentuh desain induk maupun kartu orang lain.	Merapikan pas foto 1 siswa yang terlalu ke atas, atau mengecilkan font khusus 1 nama yang terdiri dari 4 suku kata agar tidak terpotong.	Menyimpan selisih (delta override) per ID siswa/guru di Neon PostgreSQL, disertai tombol 1-Klik "Reset ke Master".
+2. Lima Penyempurnaan Krusial di Dalam Mode Editing
+Panduan Zona Aman & Lubang Lanyard (Punch-Hole & Bleed Overlay):
+
+Kesalahan paling sering saat mendesain kartu ID adalah menempatkan logo instansi atau judul kartu terlalu tinggi di tengah atas—sehingga terpotong saat kartu dilubangi untuk tali lanyard atau penjepit.
+
+Mode editing menampilkan lapisan panduan semi-transparan (area lubang lanyard 14×3mm di bagian atas serta batas potong bleed 3mm di tepi kartu) yang bisa dinyalakan/dimatikan dengan satu tombol.
+
+Simulasi Data Ekstrem Langsung (Live Longest-Name & Photo Stress Test):
+
+Di bilah atas editor, sediakan tombol cepat untuk mengganti data pratinjau langsung dari database Neon PostgreSQL: "Preview Nama Terpanjang", "Preview Nama Terpendek", atau pilih nama siswa/guru tertentu. Anda langsung tahu apakah desain aman sebelum mencetak massal.
+
+Auto-Fit Typography & In-Frame Photo Framing:
+
+Teks Adaptif: Kotak teks dinamis ({{nama}}, {{jabatan_kelas}}) dilengkapi opsi Auto-Shrink—jika nama terlalu panjang melewati lebar kotak, ukuran huruf otomatis menyusut proporsional hingga batas minimum tanpa pernah menabrak elemen di sebelahnya.
+
+Crop & Geser Foto di Dalam Bingkai: Mengetuk dua kali (double-tap) bingkai pas foto akan mengaktifkan mode framing untuk menggeser titik fokus wajah dan mengatur zoom foto tanpa merusak bentuk lingkaran/perisai bingkainya.
+
+Precision Nudge D-Pad (1px / 5px) untuk Layar Sentuh & Laptop:
+
+Menggeser elemen kecil (QR Code atau NIP) memakai jari di layar HP atau trackpad sering meleset beberapa milimeter.
+
+Saat elemen dipilih, muncul panel kendali mikro (atas, bawah, kiri, kanan per 1px, tombol Tengah Horizontal/Vertikal, serta Undo/Redo) sehingga perataan tetap sepresisi Figma.
+
+Inspector Kontekstual (Zero Clutter):
+
+Panel properti hanya menampilkan pengaturan yang relevan dengan objek yang sedang diklik (jika klik Teks: muncul font, ukuran, spasi huruf, Auto-Fit; jika klik Foto: muncul zoom, posisi wajah, bingkai, kecerahan; jika klik QR: muncul warna & tingkat koreksi kesalahan).
+
+3. Master Prompt Penyempurnaan Mode Editing Card Studio
+Salin dan tempelkan prompt berikut ke proyek Card Studio Anda di Google AI Studio untuk membangun mode editing dua lapis ini tanpa merusak skema database maupun alur cetak massal yang sudah berjalan:
+
+Plaintext
+Sempurnakan **Mode Editing** pada modul **Card Studio** menjadi sistem editor profesional berbasis **Dual-Scope Editing (Master Blueprint vs. Per-Card Override)** menggunakan **`konva` & `react-konva` (100% open-source MIT gratis, tanpa watermark)** yang terintegrasi penuh dengan database **Siswa, Panitia, dan Guru** di **Neon PostgreSQL**, TANPA merusak skema data maupun fitur cetak massal yang sudah berjalan:
+
+### 1. PEMISAHAN MODE MASTER BLUEPRINT & OVERRIDE INDIVIDU
+- Tambahkan pengalih mode eksplisit di bilah atas editor:
+  1) **Mode Master Blueprint:** Setiap perubahan tata letak, ukuran, font, warna, logo, dan latar berlaku global sebagai template induk kategori kartu (Siswa / Panitia / Guru).
+  2) **Mode Override Individu (Per Kartu):** Memungkinkan operator menggeser/memperbesar pas foto atau menyesuaikan ukuran font **khusus untuk 1 individu terpilih** (misalnya untuk nama yang sangat panjang atau posisi foto yang kurang pas) tanpa mengubah template master maupun kartu individu lainnya.
+- Simpan data override per individu secara terpisah di state & Neon PostgreSQL, serta sediakan tombol **"Reset Kartu Ini ke Master"** dalam 1 klik.
+
+### 2. ALAT BANTU PRESISI CETAK & SIMULASI DATA NYATA
+- **Toggle Panduan Cetak & Lubang Lanyard:** Tambahkan tombol mata/penggaris untuk menampilkan overlay zona aman margin `3mm` dan penanda posisi lubang tali *lanyard* di bagian atas kartu agar teks/logo tidak terpotong saat dicetak.
+- **Live Data Stress-Test Switcher:** Di toolbar atas, sediakan tombol cepat untuk mengganti data pratinjau di atas kanvas menggunakan data asli dari Neon PostgreSQL: **"Uji Nama Terpanjang"**, **"Uji Nama Terpendek"**, serta pemilih individu cepat.
+- **Auto-Fit Typography:** Tambahkan opsi *Auto-Shrink* pada elemen teks dinamis (`{{nama}}`, `{{nomor_id}}`, `{{peran_kelas}}`) agar teks panjang otomatis menyesuaikan ukuran font di dalam batas lebar kotaknya tanpa meluber.
+- **In-Frame Photo Framing:** Klik ganda (*double-click / double-tap*) pada elemen pas foto untuk menggeser titik fokus wajah dan mengatur *zoom* foto di dalam bingkai (*clipping mask*) tanpa mengubah posisi bingkai pada kartu.
+
+### 3. KONTROL MIKRO, LAYER LOCK & RESPONSIVITAS SENTUH
+- **Precision Nudge Pad (`1px` & `5px`):** Sediakan kontrol arah mikro (atas, bawah, kiri, kanan), perataan otomatis (*Center Horizontal/Vertical*), dan riwayat *Undo/Redo* agar penempatan elemen presisi baik memakai mouse maupun layar sentuh.
+- **Panel Layer & Lock (`🔒`):** Sediakan daftar urutan layer dengan fitur kunci posisi (*Lock*) dan sembunyikan (*Hide*) agar elemen latar belakang atau pola dekoratif tidak ikut tergeser saat menyunting teks/QR.
+- **Contextual Inspector:** Tampilkan panel properti yang menyesuaikan otomatis dengan jenis elemen yang dipilih (Teks, Pas Foto, QR Code, Logo/Bentuk) dan gunakan *bottom sheet* (`vaul`) saat dibuka di layar sempit/mobile.
+
+### VERIFIKASI:
+Jalankan `tsc -b` (atau `npx tsc --noEmit`) dan pastikan seluruh proses simpan blueprint, simpan override individu, dan cetak massal A4/F4 berjalan mulus tanpa error maupun regresi.
+Dengan pemisahan Master Blueprint dan Override Individu ini, Anda bisa merancang template induk sekali saja, lalu merapikan kasus-kasus khusus per siswa atau guru dalam hitungan detik sebelum mencetak seluruh kelas.
+
+buat lebih mudah dalam editing, tidak kompleks dalam proses, simpel dalam tampilam, tapi sangat kaya dan lengkap fiturnya. lalu bagaimana tentang fitur yang sudah ada dengam conva dan fabric
+
+Seluruh fitur Card Studio yang sudah ada—mulai dari koneksi data Siswa, Panitia, dan Guru di Neon PostgreSQL, pilihan preset template, hingga cetak massal A4/F4—tetap dipertahankan 100% dan tidak dihapus, melainkan ditingkatkan kemampuannya menggunakan react-konva (konva) saja. Anda tidak perlu memasang fabric bersamaan dengan konva karena memakai dua mesin kanvas sekaligus akan membuat aplikasi berat dan menyulitkan sinkronisasi data massal.
+
+1. Nasib Fitur Lama Ketika Diintegrasikan dengan react-konva
+react-konva bekerja sebagai lapisan visual pintar di atas mesin data dan cetak yang sudah Anda bangun:
+
+Fitur yang Sudah Ada di Card Studio	Status Setelah Upgrade	Cara Kerja Bersama react-konva
+Database Siswa, Panitia & Guru (Neon PostgreSQL)	Tetap Utuh 100%	Nama, NISN/NIP, jabatan/kelas, dan pas foto langsung terhubung otomatis ke elemen di kanvas tanpa input ulang.
+Preset Template & Tema Kartu	Tetap Utuh + Lebih Luwes	Template lama tetap langsung tampil saat dibuka, tetapi kini setiap elemen di dalamnya (logo, teks, QR, foto) bisa diklik, digeser, dan diubah ukurannya bebas seperti di Canva.
+Kop Instansi, Stempel, TTD & QR Code	Tetap Utuh + Presisi	Tersedia sebagai elemen siap tempel yang bisa digeser dengan garis bantu magnetis (snap guide) agar selalu rata tengah.
+Cetak Massal A4/F4 & Unduh PDF/PNG	Tetap Utuh + Lebih Tajam	Cukup edit 1 desain kartu induk di kanvas, lalu mesin cetak massal otomatis menyalin tata letak tersebut ke puluhan kartu siswa/guru di kertas A4/F4 dengan resolusi 300 DPI tanpa teks bergeser.
+2. Konsep Editing: Simpel di Tampilan, Kaya di Fitur
+Agar proses mengedit terasa semudah menggunakan aplikasi catatan di HP namun tetap selengkap studio desain profesional, antarmuka disederhanakan memakai prinsip Progressive Disclosure (tombol hanya muncul saat dibutuhkan):
+
+Layar Bersih Tanpa Panel Rumit (Canvas-First):
+
+Hilangkan deretan panel samping yang penuh ikon kecil. Tampilan utama hanya berisi 1 Kartu Besar di Tengah (dengan tombol balik Depan / Belakang), bilah atas tipis (Undo, Redo, Ganti Nama Pratinjau, Simpan), dan 4 tombol utama di bawah (Template, Tambah, Data, Cetak).
+
+Pil Kontrol Melayang (Floating Contextual Pill):
+
+Saat tidak ada objek yang dipilih, layar sepenuhnya bersih.
+
+Begitu Anda mengetuk Teks, muncul 1 pil melayang ringkas berisi pengaturan inti (Isi Teks, Font, Ukuran, Warna, Rata).
+
+Begitu Anda mengetuk Pas Foto, pil otomatis berubah menjadi (Geser/Zoom Foto, Bingkai, Ganti Foto).
+
+Tanpa Pindah Mode yang Membingungkan (Sakelar Cerdas 1-Ketuk):
+
+Anda tidak perlu repot berpindah-pindah mode sebelum mengedit. Saat menggeser foto atau mengecilkan ukuran huruf, cukup pilih satu sakelar kecil di bilah melayang:
+
+Semua Kartu (default): Perubahan berlaku untuk seluruh siswa/guru dalam satu kelas/kategori.
+
+Khusus Orang Ini: Penyesuaian (misal menggeser posisi wajah foto atau mengecilkan nama yang sangat panjang) hanya disimpan untuk individu yang sedang tampil.
+
+Fitur Kaya yang Bekerja Otomatis di Balik Layar:
+
+Auto-Fit Text: Nama siswa yang terdiri dari 4 kata otomatis mengecil proporsional agar pas di dalam kotak tanpa menabrak foto atau QR.
+
+Magnetic Snap Guides: Garis bantu tengah vertikal dan horizontal muncul otomatis hanya saat Anda menggeser elemen, lalu menghilang saat jari dilepas.
+
+In-Frame Photo Framing: Geser dan perbesar posisi wajah langsung di dalam bingkai foto tanpa membuat foto gepeng.
+
+1-Klik Intip Zona Cetak & Lubang Tali: Satu tombol ikon mata untuk menampilkan garis batas potong (3mm) dan area lubang lanyard agar desain tidak terpotong saat dicetak.
+
+3. Master Prompt Siap Paste ke Google AI Studio (Card Studio)
+Salin dan tempelkan prompt berikut ke proyek Card Studio Anda di Google AI Studio untuk menerapkan sistem editing yang ringkas namun lengkap ini:
+
+Plaintext
+Sempurnakan modul **Card Studio** menggunakan **`konva` & `react-konva` (100% open-source MIT gratis, tanpa watermark)** dengan mempertahankan **100% fitur yang sudah ada** (koneksi database Siswa/Panitia/Guru di Neon PostgreSQL, preset template, dan cetak massal A4/F4).
+
+Rancang pengalaman editing agar **sangat mudah prosesnya, simpel dan bersih tampilannya (tanpa panel samping yang ramai), namun kaya fitur otomatis di balik layar**:
+
+### 1. TAMPILAN CANVAS-FIRST & FLOATING CONTEXTUAL PILL (ZERO CLUTTER)
+- **Tata Letak Utama Bersih:** Tampilkan kanvas kartu besar di tengah layar (dengan pengalih cepat sisi **Depan / Belakang**), bilah atas tipis (**Undo, Redo, Ganti Individu Pratinjau, Simpan**), dan **4 menu utama di bawah** (**`Template`**, **`Tambah`**, **`Data`**, **`Cetak`**).
+- **Floating Contextual Pill:** Sembunyikan semua panel pengaturan saat kanvas tidak diklik. Saat operator mengetuk/klik elemen pada kartu, munculkan **1 bilah melayang ringkas** yang menyesuaikan otomatis:
+  - *Jika Teks dipilih:* Edit isi/variabel (`{{nama}}`, `{{nomor_id}}`, `{{peran_kelas}}`), Font, Ukuran, Warna, Rata Teks, dan tombol Hapus.
+  - *Jika Pas Foto dipilih:* Kontrol Zoom & Geser posisi wajah di dalam bingkai (*clipping mask*), Bentuk Bingkai (Kotak/Rounded/Lingkaran), dan Ganti Foto.
+  - *Jika QR / Logo / Stempel dipilih:* Ukuran, Warna, Opasitas, dan Urutan Layer (Maju/Mundur).
+
+### 2. PROSES EDITING MUDAH DENGAN SAKELAR CANGGIH 1-KETUK
+- Tanpa alur mode yang rumit: pada bilah melayang saat mengedit teks atau foto individu, sertakan sakelar ringkas **`Terapkan ke Semua`** *(default: mengubah tata letak master kategori)* vs **`Khusus Kartu Ini`** *(menyimpan penyesuaian posisi foto atau ukuran font khusus untuk 1 individu terpilih di Neon PostgreSQL, lengkap dengan tombol 1-klik "Reset")*.
+
+### 3. FITUR KAYA & OTOMATISASI PINTAR DI BALIK LAYAR
+- **Auto-Fit Typography:** Teks nama/jabatan dinamis otomatis mengecil proporsional jika melebihi lebar kotaknya agar tidak pernah terpotong atau meluber.
+- **Magnetic Snap Guides & Nudge:** Tampilkan garis bantu tengah magnetis saat elemen digeser, serta tombol geser presisi `1px` untuk merapikan posisi di layar sentuh maupun desktop.
+- **1-Klik Panduan Lubang Tali & Margin Potong:** Sediakan tombol ikon mata tunggal untuk menampilkan/menyembunyikan garis batas potong `3mm` dan penanda lubang tali *lanyard* di bagian atas kartu.
+
+### 4. INTEGRASI PENUH DENGAN PRESET & CETAK MASSAL YANG SUDAH ADA
+- Konversi *preset* template yang sudah ada agar langsung bisa dimuat dan diedit di atas kanvas `react-konva`.
+- Pastikan **Ekspor HD (`pixelRatio: 3` / 300 DPI)** dan **Cetak Massal A4/F4** bekerja mulus menggunakan tata letak hasil editan kanvas untuk seluruh siswa, panitia, atau guru terpilih.
+
+### VERIFIKASI:
+Jalankan `tsc -b` (atau `npx tsc --noEmit`) dan pastikan seluruh proses edit, simpan ke Neon PostgreSQL, dan cetak massal A4/F4 berjalan mulus tanpa error maupun regresi.
+analisa forensik mendalam UI dan UX, aku merasa masih seperti aplikaso web bukak aplikasi native mobile figma, analisa semua tampilan aplikasi toko sakala
+
+Hasil audit visual terhadap seluruh 10 layar TOKO-SAKALA ([cite: 1]–[cite: 10]) menunjukkan bahwa struktur fungsionalnya sudah lengkap, tetapi ada 7 penyebab utama mengapa tampilan dan rasanya masih seperti web wireframe / template neo-brutalist alih-alih aplikasi mobile-native premium rancangan Figma (seperti Bank Jago, Jenius, GoPay, dan iOS 26):
+
+1. Diagnosis Forensik: 7 Akar Masalah UI & UX
+No	Masalah Utama	Bukti Visual di Layar TOKO-SAKALA	Mengapa Terasa Seperti Web, Bukan Native Figma?
+1	Border Hitam Tebal (1.5px–2px) di Mana-Mana	Hampir semua tombol, tab, kartu KPI, dan stepper (←, + Produk, Rusak, Katalog (1), PRODUK, POTENSI JUAL, + Belanja, Simpan Perubahan, Dus (48 pcs), - 1 +) memakai garis tepi hitam/gelap tebal [cite: 1, 2, 3, 7, 8, 10].	Aplikasi mobile native Figma modern (Jago, GoPay, iOS) tidak pernah memakai garis tepi hitam tebal bergaya komik/wireframe. Native UI membangun pemisahan lewat perbedaan warna permukaan (surface elevation) dan 1px hairline border super tipis (rgba(15, 23, 42, 0.07)).
+2	Kepadatan Krom (Header Bloat) 80% vs Konten 20%	Di layar Stok & Cek Rak, sebelum menyentuh 1 barang pun, mata dihadang 7 lapisan kotak: App Bar → Waktu LIVE → 4 Kartu Bento → Tab Katalog / Cek Sisa Stok → Bar Cari/Filter → Kotak Progress 0/1 item → Kotak Cek tersimpan siklus ini [cite: 7, 10].	Pada aplikasi native mobile, daftar item utama harus langsung terlihat di paruh atas layar (above the fold). Ringkasan stok dan progress pemeriksaan seharusnya diringkas menjadi 1 bilah status kompak atau dapat diciutkan (collapsible).
+3	Kartu Produk Terlalu Gemuk & Kelebihan Tombol	Satu produk (Mie Suksess) memakan 55% tinggi layar karena memuat 3 sub-kotak harga/stok sekaligus 4–11 tombol di dalam satu kartu (+ Belanja, Cek Sisa, Ubah, Hapus, -, +, -5, Pas, Habis, + Restok) [cite: 2, 7, 10].	Jika Anda sudah memasang gestur Swipe dan Hold, tombol Ubah, Hapus, dan + Belanja tidak boleh dipajang berjejer di kartu. Kartu native hanya menampilkan nama, ikon, stok, harga, dan 1 aksi utama (Dicek ✓ / stepper) sehingga 3–4 barang muat dalam satu layar.
+4	Swipe & Multi-Select Tidak Proporsional	
+• Saat kartu digeser (swipe), tombol Ubah dan Hapus memanjang vertikal setinggi 380px seperti dua tiang kosong [cite: 6].
+
+
+• Saat Multi-Select aktif, bilah aksi gelap menumpuk 4 tombol besar dalam 2 baris tepat di atas Bottom Dock, menutupi 35% layar bawah [cite: 5].
+
+• Kartu yang ringkas (~96px) membuat tombol swipe tampil proporsional.
+
+
+• Bilah Multi-Select native wajib 1 baris horizontal ramping (ikon + label singkat: Dicek, Nonaktif, Hapus, ×) yang menggantikan Bottom Dock sementara, bukan bertumpuk di atasnya.
+
+5	Hierarki Tipografi & Kontras Teks Lemah	
+• Di Beranda, angka utama Rp 0 kalah besar dibanding judul kartu, dan label Omzet Bersih berbagi ruang dengan kotak ikon dan tombol (i) yang melayang tanggung [cite: 1].
+
+
+• Di Ubah Produk, teks Modal belum diketahui, Untung per pcs, dan Harga promo hari Jumat terlalu kecil (~10px) dan pudar [cite: 8].
+
+Desain Figma mengutamakan skala kontras tegas: angka uang/stok tampil dominan (20px–28px bold tabular-nums), label pendukung bersih minimal 12px, dan ikon (i) yang tidak perlu dibuang agar kartu tidak terlihat penuh titik.
+6	Inkonsistensi Komponen & Kebocoran Layout	
+• Di Beranda, lencana [ PERLU DIPERIKSA ] memakai garis siku aneh di kiri-kanan [cite: 1], tombol bel memakai kotak persegi berborder tebal di sebelah avatar bulat [cite: 1], dan tombol Catat di Bottom Dock berbentuk kotak oranye berborder hitam [cite: 5].
+
+
+• Di Catat Barang Rusak, dropdown produk terpotong tengah huruf (stok te) [cite: 9].
+
+Aplikasi native konsisten memakai satu keluarga radius sudut (continuous squircle), dropdown diganti menjadi pemilih bottom sheet (vaul) agar teks panjang tidak pernah terpotong <select> bawaan browser, dan tombol tengah Bottom Dock dibuat halus tanpa border hitam.
+7	Terlalu Banyak Tumpukan Kartu di Dalam Kartu (Box-in-a-Box)	Di Aktivitas Kasir Terbaru dan Kartu Produk, ada kartu putih di dalam kartu abu-abu yang berada di dalam kartu putih lagi—masing-masing dengan border dan shadow sendiri [cite: 1, 2].	Native mobile memakai pemisah garis rambut (1px divider) di dalam satu kartu grup (seperti riwayat mutasi Bank Jago / Jenius), bukan membungkus setiap baris riwayat dengan kotak terpisah.
+2. Rangkuman Perbaikan per Layar agar Jadi Figma Native Grade
+Beranda (Ringkasan Toko) [cite: 1]:
+
+Hilangkan seluruh border hitam tebal dan tombol (i) kecil.
+
+Satukan Kas Bersih Toko + Perkiraan Sisa Setoran menjadi 1 Kartu Saldo Utama bergradasi lembut (ala Pocket Bank Jago) dengan tombol aksi bersih di dalamnya.
+
+Ubah 4 aksi cepat (+ Belanja, Cek Stok, Setoran, Biaya Toko) menjadi ikon squircle tanpa kotak terpisah yang kaku, dan tampilkan Aktivitas Kasir Terbaru sebagai satu daftar bersih dengan garis pemisah 1px (bukan kartu di dalam kartu).
+
+Katalog & Cek Sisa Stok [cite: 2, 6, 7, 10]:
+
+Padatkan Kartu Produk (~60% lebih ringkas): Tampilkan [Ikon] Nama Produk + Lencana +Restok di kiri, [48 pcs / Rp 336.000] di kanan, dan 1 baris aksi cepat saja (Dicek ✓ dan stepper - 48 + saat di mode Cek Stok). Sembunyikan tombol Ubah, Hapus, dan + Belanja ke dalam gestur Swipe & Ketuk Kartu (Detail Sheet) agar layar langsung memuat banyak barang sekaligus.
+
+Satukan Ringkasan Cek Stok: Gabungkan Pemeriksaan Sisa Barang 0/1 dan Cek tersimpan siklus ini menjadi 1 bar tipis kompak di atas daftar kategori.
+
+Rampingkan Bilah Multi-Select: Ubah bilah hitam 2 baris menjadi 1 bar tunggal mengambang yang sejajar rapi tanpa bertabrakan dengan Bottom Dock.
+
+Bottom Sheet (Ubah Produk, Catat Barang Rusak, Filter) [cite: 3, 8, 9]:
+
+Ganti <select> bawaan browser pada Catat Barang Rusak (stok te) dengan tombol pemilih produk penuh yang membuka daftar pilihan tanpa terpotong.
+
+Hapus seluruh border hitam tebal pada pills dan tombol CTA; gunakan warna permukaan lembut (tinted surface) untuk status aktif dan perbesar ukuran teks info modal/promo agar terbaca jelas.

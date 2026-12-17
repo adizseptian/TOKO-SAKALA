@@ -27,6 +27,7 @@ import { ExpandableSearch } from '@/components/ExpandableSearch';
 import { LiveStockIntelligenceStrip } from '@/components/LiveStockIntelligenceStrip';
 import { SwipeableItemCard } from '@/components/SwipeableItemCard';
 import { OnboardingEmptyCard } from '@/components/OnboardingEmptyCard';
+import { OwnerOnboardingBento } from '@/components/OwnerOnboardingBento';
 import { MoneyDisplay } from '@/components/ui/MoneyDisplay';
 import {
   AnimatedBell,
@@ -776,24 +777,6 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
     };
   }, []);
 
-  const [loadingSlow, setLoadingSlow] = useState(false);
-  useEffect(() => {
-    if (serverDataLoaded) {
-      setLoadingSlow(false);
-      return;
-    }
-    const timer = window.setTimeout(() => {
-      setLoadingSlow(true);
-    }, 2500);
-    return () => window.clearTimeout(timer);
-  }, [serverDataLoaded]);
-
-  const sampleLoadLockRef = useRef(false);
-  const cartSaveLockRef = useRef(false);
-  const productSaveLockRef = useRef(false);
-  const stockCheckLockRef = useRef(false);
-  const withdrawalLockRef = useRef(false);
-
   useEffect(() => {
     if (catalogList.length > 0 && !catalogList.some(product => product.id === selectedProduct.id)) {
       setSelectedProduct(catalogList[0]);
@@ -1329,17 +1312,11 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
   }, [docPayload]);
 
   const handleLoadSampleData = async () => {
-    if (sampleLoadLockRef.current || isSavingRef.current) return;
-    sampleLoadLockRef.current = true;
-    try {
-      const { seedSampleData } = await import('@/storage/sampleData');
-      const nextPayload = seedSampleData(docPayload);
-      const ok = await executeSaveTransaction(nextPayload, 'Data contoh');
-      if (ok) {
-        showToast('Data contoh 1 minggu (25 barang) berhasil dimuat!');
-      }
-    } finally {
-      sampleLoadLockRef.current = false;
+    const { seedSampleData } = await import('@/storage/sampleData');
+    const nextPayload = seedSampleData(docPayload);
+    const ok = await executeSaveTransaction(nextPayload, 'Data contoh');
+    if (ok) {
+      showToast('Data contoh 1 minggu (25 barang) berhasil dimuat!');
     }
   };
 
@@ -1964,7 +1941,6 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
   };
 
   const handleSaveAllCartPurchases = async () => {
-    if (cartSaveLockRef.current || isSavingRef.current) return;
     if (purchaseCart.length === 0) return;
     const hasZero = purchaseCart.some((c) => c.totalCost <= 0);
     if (hasZero) {
@@ -1979,63 +1955,58 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
       return;
     }
 
-    cartSaveLockRef.current = true;
-    try {
-      let totalPieces = 0;
-      const newPurchases: PurchaseRecord[] = [];
-      const newMovements: StockMovementRecord[] = [];
+    let totalPieces = 0;
+    const newPurchases: PurchaseRecord[] = [];
+    const newMovements: StockMovementRecord[] = [];
 
-      purchaseCart.forEach((c, idx) => {
-        const prod = catalogList.find((p) => p.id === c.productId);
-        const isKemasan = c.unit !== 'pcs';
-        const unitsPerPack = isKemasan ? (c.unitsPerPack ?? prod?.packSize ?? 1) : 1;
-        const packLabel = c.packTypeLabel ?? (prod ? extractPackUnitLabel(prod.unit) : 'kemasan');
-        const pieces = c.qty * unitsPerPack;
-        totalPieces += pieces;
+    purchaseCart.forEach((c, idx) => {
+      const prod = catalogList.find((p) => p.id === c.productId);
+      const isKemasan = c.unit !== 'pcs';
+      const unitsPerPack = isKemasan ? (c.unitsPerPack ?? prod?.packSize ?? 1) : 1;
+      const packLabel = c.packTypeLabel ?? (prod ? extractPackUnitLabel(prod.unit) : 'kemasan');
+      const pieces = c.qty * unitsPerPack;
+      totalPieces += pieces;
 
-        newPurchases.push({
-          id: `purch-${Date.now()}-${idx}-${Math.random().toString(36).substring(2, 6)}`,
-          occurredAt: nowIso,
-          productId: c.productId,
-          packs: c.qty,
-          unitsPerPack,
-          totalCost: c.totalCost,
-          sourceMoney: c.sourceMoney,
-        });
-
-        newMovements.push({
-          id: `mov-${Date.now()}-${idx}-${Math.random().toString(36).substring(2, 6)}`,
-          occurredAt: nowIso,
-          productId: c.productId,
-          type: 'IN_PURCHASE',
-          quantity: pieces,
-          unit: 'pcs',
-          notes: `Belanja ${c.qty} ${isKemasan ? `${packLabel} (@${unitsPerPack} pcs)` : 'pcs'}`,
-        });
+      newPurchases.push({
+        id: `purch-${Date.now()}-${idx}-${Math.random().toString(36).substring(2, 6)}`,
+        occurredAt: nowIso,
+        productId: c.productId,
+        packs: c.qty,
+        unitsPerPack,
+        totalCost: c.totalCost,
+        sourceMoney: c.sourceMoney,
       });
 
-      const nextPayload: TokoSakalaPayload = {
-        ...docPayload,
-        purchaseRecords: [...newPurchases, ...docPayload.purchaseRecords],
-        stockMovements: [...newMovements, ...docPayload.stockMovements],
-      };
+      newMovements.push({
+        id: `mov-${Date.now()}-${idx}-${Math.random().toString(36).substring(2, 6)}`,
+        occurredAt: nowIso,
+        productId: c.productId,
+        type: 'IN_PURCHASE',
+        quantity: pieces,
+        unit: 'pcs',
+        notes: `Belanja ${c.qty} ${isKemasan ? `${packLabel} (@${unitsPerPack} pcs)` : 'pcs'}`,
+      });
+    });
 
-      const dateSuffix = purchaseDateTab === 'HARI_INI' ? '' : ` (${purchaseDateShortLabel})`;
-      const ok = await executeSaveTransaction(nextPayload, `${purchaseCart.length} belanja tersimpan${dateSuffix}`);
-      if (ok) {
-        showToast(`${purchaseCart.length} belanja tersimpan${dateSuffix} · +${totalPieces} pcs`);
-        setPurchaseCart([]);
-        setSelectedCartIds(new Set());
-        setCatatMultiSelect(false);
-        setCatatAsOfIso(null);
-        setOpenedCardId(null);
-        setShowCartSheet(false);
-        setPurchaseDateTab('HARI_INI');
-        setPurchaseDateKey(toLocalDateKey());
-        navigateToScreen('beranda', { replace: true });
-      }
-    } finally {
-      cartSaveLockRef.current = false;
+    const nextPayload: TokoSakalaPayload = {
+      ...docPayload,
+      purchaseRecords: [...newPurchases, ...docPayload.purchaseRecords],
+      stockMovements: [...newMovements, ...docPayload.stockMovements],
+    };
+
+    const dateSuffix = purchaseDateTab === 'HARI_INI' ? '' : ` (${purchaseDateShortLabel})`;
+    const ok = await executeSaveTransaction(nextPayload, `${purchaseCart.length} belanja tersimpan${dateSuffix}`);
+    if (ok) {
+      showToast(`${purchaseCart.length} belanja tersimpan${dateSuffix} · +${totalPieces} pcs`);
+      setPurchaseCart([]);
+      setSelectedCartIds(new Set());
+      setCatatMultiSelect(false);
+      setCatatAsOfIso(null);
+      setOpenedCardId(null);
+      setShowCartSheet(false);
+      setPurchaseDateTab('HARI_INI');
+      setPurchaseDateKey(toLocalDateKey());
+      navigateToScreen('beranda', { replace: true });
     }
   };
 
@@ -2386,7 +2357,6 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
   };
 
   const handleSaveProduct = async (afterSave: 'stay' | 'catat' = 'stay') => {
-    if (productSaveLockRef.current || isSavingRef.current) return;
     const trimmedName = newProdName.trim();
     if (!trimmedName) {
       showToast('Nama produk tidak boleh kosong.');
@@ -2572,37 +2542,32 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
       stockMovements: [...openingMovement, ...(docPayload.stockMovements || [])],
     };
 
-    productSaveLockRef.current = true;
-    try {
-      const ok = await executeSaveTransaction(
-        nextPayload,
-        editingProductId
-          ? stockDeltaOnEdit !== 0
-            ? `Produk ${trimmedName} diperbarui (stok ${stockDeltaOnEdit > 0 ? `+${stockDeltaOnEdit}` : stockDeltaOnEdit} pcs)`
-            : `Produk ${trimmedName} berhasil diperbarui`
-          : isReceiptPurchaseSave
-          ? `Produk ${trimmedName} & belanja nota (+${totalUnitsFromPacks} pcs) tersimpan`
-          : initialStockUnits > 0
-          ? `Produk ${trimmedName} & stok awal ${initialStockUnits} pcs tersimpan`
-          : `Produk ${trimmedName} berhasil didaftarkan`
-      );
-      if (ok) {
-        if (editingProductId && stockDeltaOnEdit !== 0) {
-          setStockCounts((prev) => {
-            const next = { ...prev };
-            delete next[savedProduct.id];
-            return next;
-          });
-        }
-        resetProductModalFields();
-        setShowAddProductModal(false);
-        setSelectedProduct(savedProduct);
-        if (afterSave === 'catat') {
-          openCatatForProduct(savedProduct);
-        }
+    const ok = await executeSaveTransaction(
+      nextPayload,
+      editingProductId
+        ? stockDeltaOnEdit !== 0
+          ? `Produk ${trimmedName} diperbarui (stok ${stockDeltaOnEdit > 0 ? `+${stockDeltaOnEdit}` : stockDeltaOnEdit} pcs)`
+          : `Produk ${trimmedName} berhasil diperbarui`
+        : isReceiptPurchaseSave
+        ? `Produk ${trimmedName} & belanja nota (+${totalUnitsFromPacks} pcs) tersimpan`
+        : initialStockUnits > 0
+        ? `Produk ${trimmedName} & stok awal ${initialStockUnits} pcs tersimpan`
+        : `Produk ${trimmedName} berhasil didaftarkan`
+    );
+    if (ok) {
+      if (editingProductId && stockDeltaOnEdit !== 0) {
+        setStockCounts((prev) => {
+          const next = { ...prev };
+          delete next[savedProduct.id];
+          return next;
+        });
       }
-    } finally {
-      productSaveLockRef.current = false;
+      resetProductModalFields();
+      setShowAddProductModal(false);
+      setSelectedProduct(savedProduct);
+      if (afterSave === 'catat') {
+        openCatatForProduct(savedProduct);
+      }
     }
   };
 
@@ -2649,7 +2614,6 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
     entries: Array<[string, number | null]>,
     options?: { singleItemToast?: boolean }
   ) => {
-    if (stockCheckLockRef.current || isSavingRef.current) return;
     const nowIso = new Date().toISOString();
     if (entries.length === 0) {
       showToast('Belum ada item sisa fisik yang diisi untuk disimpan.');
@@ -2746,71 +2710,66 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
       salesRecords: [...newSales, ...docPayload.salesRecords],
     };
 
-    stockCheckLockRef.current = true;
-    try {
-      const ok = await executeSaveTransaction(
-        nextPayload,
-        itemsCounted === 1 && lastSingleSummary
-          ? lastSingleSummary.sold > 0
-            ? lastSingleSummary.price > 0
-              ? `Tersimpan · ${lastSingleSummary.name} terjual ${lastSingleSummary.sold} pcs (+Rp ${new Intl.NumberFormat('id-ID').format(lastSingleSummary.revenue)})`
-              : `Tersimpan · ${lastSingleSummary.name} terjual ${lastSingleSummary.sold} pcs (isi harga jual agar nominal Rp muncul)`
-            : lastSingleSummary.isInitial
-            ? `Tersimpan · Stok awal ${lastSingleSummary.name}: ${lastSingleSummary.physical} pcs`
-            : `Tersimpan · ${lastSingleSummary.name} pas (${lastSingleSummary.physical} pcs)`
-          : `Pemeriksaan sisa stok (${itemsCounted} barang)`
-      );
+    const ok = await executeSaveTransaction(
+      nextPayload,
+      itemsCounted === 1 && lastSingleSummary
+        ? lastSingleSummary.sold > 0
+          ? lastSingleSummary.price > 0
+            ? `Tersimpan · ${lastSingleSummary.name} terjual ${lastSingleSummary.sold} pcs (+Rp ${new Intl.NumberFormat('id-ID').format(lastSingleSummary.revenue)})`
+            : `Tersimpan · ${lastSingleSummary.name} terjual ${lastSingleSummary.sold} pcs (isi harga jual agar nominal Rp muncul)`
+          : lastSingleSummary.isInitial
+          ? `Tersimpan · Stok awal ${lastSingleSummary.name}: ${lastSingleSummary.physical} pcs`
+          : `Tersimpan · ${lastSingleSummary.name} pas (${lastSingleSummary.physical} pcs)`
+        : `Pemeriksaan sisa stok (${itemsCounted} barang)`
+    );
 
-      if (ok) {
-        const savedIds = new Set(entries.map(([pId]) => pId));
+    if (ok) {
+      const savedIds = new Set(entries.map(([pId]) => pId));
 
-        // Bersihkan draft yang sudah tersimpan agar tidak memunculkan tombol simpan ganda
-        setStockCounts((prev) => {
-          const next = { ...prev };
-          savedIds.forEach((pId) => {
-            delete next[pId];
-          });
-          return next;
+      // Bersihkan draft yang sudah tersimpan agar tidak memunculkan tombol simpan ganda
+      setStockCounts((prev) => {
+        const next = { ...prev };
+        savedIds.forEach((pId) => {
+          delete next[pId];
         });
+        return next;
+      });
 
-        const newlyChecked = new Set(checkedTodayIds);
-        savedIds.forEach((pId) => newlyChecked.add(pId));
-        setCheckedTodayIds(newlyChecked);
+      const newlyChecked = new Set(checkedTodayIds);
+      savedIds.forEach((pId) => newlyChecked.add(pId));
+      setCheckedTodayIds(newlyChecked);
 
-        if (!options?.singleItemToast && itemsCounted > 1) {
-          let notes = '';
-          if (openingStockCount > 0) {
-            notes = `${openingStockCount} barang disimpan sebagai stok awal. Penjualan mulai dihitung pada cek berikutnya.${totalPcsSold > 0 ? ` ${totalPcsSold} pcs terjual dari barang lain.` : ''}`;
-          } else if (totalPcsSold > 0) {
-            notes = `${totalPcsSold} pcs terjual dihitung otomatis dari selisih catatan dan fisik.`;
-          } else {
-            notes = 'Sisa fisik sesuai atau lebih besar dari catatan. Tidak ada penjualan yang dihitung.';
-          }
-
-          const freshSummary = runStoreFinancialEngine(nextPayload, catalogList);
-          setSaveResultModal({
-            isOpen: true,
-            title: 'Hasil Cek Sisa Stok Disimpan',
-            itemsChecked: itemsCounted,
-            unitsSold: totalPcsSold,
-            salesRevenue: totalSalesRevenue,
-            cogsKnown: totalCogs,
-            grossProfit: totalSalesRevenue - totalCogs,
-            certainty: freshSummary.certainty,
-            notes,
-          });
+      if (!options?.singleItemToast && itemsCounted > 1) {
+        let notes = '';
+        if (openingStockCount > 0) {
+          notes = `${openingStockCount} barang disimpan sebagai stok awal. Penjualan mulai dihitung pada cek berikutnya.${totalPcsSold > 0 ? ` ${totalPcsSold} pcs terjual dari barang lain.` : ''}`;
+        } else if (totalPcsSold > 0) {
+          notes = `${totalPcsSold} pcs terjual dihitung otomatis dari selisih catatan dan fisik.`;
+        } else {
+          notes = 'Sisa fisik sesuai atau lebih besar dari catatan. Tidak ada penjualan yang dihitung.';
         }
 
-        if (typeof window !== 'undefined') {
-          window.history.replaceState(
-            { screen: 'stok', committed: 'stock_check' },
-            '',
-            window.location.pathname + window.location.search
-          );
-        }
+        const freshSummary = runStoreFinancialEngine(nextPayload, catalogList);
+        setSaveResultModal({
+          isOpen: true,
+          title: 'Hasil Cek Sisa Stok Disimpan',
+          itemsChecked: itemsCounted,
+          unitsSold: totalPcsSold,
+          salesRevenue: totalSalesRevenue,
+          cogsKnown: totalCogs,
+          grossProfit: totalSalesRevenue - totalCogs,
+          certainty: freshSummary.certainty,
+          notes,
+        });
       }
-    } finally {
-      stockCheckLockRef.current = false;
+
+      if (typeof window !== 'undefined') {
+        window.history.replaceState(
+          { screen: 'stok', committed: 'stock_check' },
+          '',
+          window.location.pathname + window.location.search
+        );
+      }
     }
   };
 
@@ -3189,7 +3148,6 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
   };
 
   const handleSaveWithdrawal = async () => {
-    if (withdrawalLockRef.current || isSavingRef.current) return;
     const nominal = parseRupiahInput(withdrawAmountStr);
     if (nominal <= 0) {
       showToast('Nominal pengambilan harus lebih besar dari Rp 0.');
@@ -3203,31 +3161,26 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
       return;
     }
 
-    withdrawalLockRef.current = true;
-    try {
-      const newWd: OwnerWithdrawalRecord = {
-        id: `wd-${Date.now()}`,
-        occurredAt: nowIso,
-        amount: nominal,
-        notes: withdrawNote.trim() || 'Pengambilan pemilik',
-      };
+    const newWd: OwnerWithdrawalRecord = {
+      id: `wd-${Date.now()}`,
+      occurredAt: nowIso,
+      amount: nominal,
+      notes: withdrawNote.trim() || 'Pengambilan pemilik',
+    };
 
-      const nextPayload: TokoSakalaPayload = {
-        ...docPayload,
-        ownerWithdrawals: [newWd, ...(docPayload.ownerWithdrawals || [])],
-      };
+    const nextPayload: TokoSakalaPayload = {
+      ...docPayload,
+      ownerWithdrawals: [newWd, ...(docPayload.ownerWithdrawals || [])],
+    };
 
-      const ok = await executeSaveTransaction(
-        nextPayload,
-        `Ambil Uang Pribadi: Rp ${new Intl.NumberFormat('id-ID').format(nominal)}`
-      );
-      if (ok) {
-        setShowWithdrawModal(false);
-        setWithdrawAmountStr('');
-        setWithdrawNote('');
-      }
-    } finally {
-      withdrawalLockRef.current = false;
+    const ok = await executeSaveTransaction(
+      nextPayload,
+      `Ambil Uang Pribadi: Rp ${new Intl.NumberFormat('id-ID').format(nominal)}`
+    );
+    if (ok) {
+      setShowWithdrawModal(false);
+      setWithdrawAmountStr('');
+      setWithdrawNote('');
     }
   };
 
@@ -4394,7 +4347,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                 setStockIntelBucket(null);
                 setKatalogPage(1);
               }}
-              style={{ minHeight: '44px', fontSize: '12px', fontWeight: 600, padding: '4px 14px', marginTop: '4px' }}
+              style={{ minHeight: '44px', fontSize: '12px', fontWeight: 800, padding: '4px 14px', marginTop: '4px' }}
             >
               {isViewingArchive
                 ? 'Kembali ke Produk Aktif'
@@ -4476,17 +4429,16 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                           {!isInactive && isRestockedItem && (
                             <span className="intel-restok-badge">+Restok</span>
                           )}
+                          {prod.isSample && (
+                            <span className="tag-chip-contoh" style={{ fontSize: '12px', fontWeight: 700, padding: '1px 6px', borderRadius: '6px', flexShrink: 0 }}>
+                              Contoh
+                            </span>
+                          )}
                         </div>
                         <div className="stock-product-specs">
                           <span>{prod.category}</span>
                           <span style={{ opacity: 0.4 }}>·</span>
                           <span>{unitClean}</span>
-                          {prod.isSample && (
-                            <>
-                              <span style={{ opacity: 0.4 }}>·</span>
-                              <span>Contoh</span>
-                            </>
-                          )}
                         </div>
                       </div>
                     </div>
@@ -4579,7 +4531,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                         type="button"
                         className="btn btn-paper"
                         onClick={() => setKatalogPage((p) => Math.min(totalPages, p + 1))}
-                        style={{ minHeight: '44px', padding: '0 14px', fontSize: '12px', fontWeight: 600 }}
+                        style={{ minHeight: '44px', padding: '0 14px', fontSize: '12px', fontWeight: 800 }}
                       >
                         Muat Berikutnya
                       </button>
@@ -4600,53 +4552,17 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
       <SakalaToaster theme={theme} />
       <div className="shell" data-theme={theme}>
       {!ownerSessionChecked || !ownerAuthenticated ? (
-        <div
-          className="auth-overlay"
-          data-theme={theme}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="owner-auth-title"
-        >
-          <form className="auth-card" onSubmit={handleOwnerLogin}>
-            <SakalaBrandLogo size="lg" className="auth-brand-lockup" subtitle="Pencatatan Toko Modern" />
-            <h1 id="owner-auth-title" className="auth-title">
-              Akses Pemilik TOKO SAKALA
-            </h1>
-            <p className="auth-desc">
-              Masukkan kunci pemilik untuk membuka data toko. Kunci tidak disimpan di perangkat.
-            </p>
-            <p className="auth-status-slot">
-              {!ownerSessionChecked
-                ? 'Memeriksa sesi keamanan...'
-                : ownerAuthPreviewMode
-                ? 'Mode pratinjau aktif: masukkan kunci apa saja untuk masuk.'
-                : '\u00A0'}
-            </p>
-            <label htmlFor="owner-api-key" className="auth-label">
-              Kunci akses pemilik
-            </label>
-            <input
-              id="owner-api-key"
-              type="password"
-              autoComplete="current-password"
-              className="auth-input"
-              value={ownerKeyInput}
-              onChange={(e) => setOwnerKeyInput(e.target.value)}
-              required
-              placeholder="Masukkan kunci akses"
-            />
-            <p role={ownerAuthError ? 'alert' : undefined} className="auth-error">
-              {ownerAuthError ?? '\u00A0'}
-            </p>
-            <button
-              type="submit"
-              className="auth-submit"
-              disabled={!ownerSessionChecked || ownerAuthBusy || !ownerKeyInput.trim()}
-            >
-              {ownerAuthBusy ? 'Memverifikasi...' : 'Masuk ke TOKO SAKALA'}
-            </button>
-          </form>
-        </div>
+        <OwnerOnboardingBento
+          theme={theme}
+          sessionChecked={ownerSessionChecked}
+          previewMode={ownerAuthPreviewMode}
+          keyInput={ownerKeyInput}
+          busy={ownerAuthBusy}
+          errorMessage={ownerAuthError}
+          defaultExpanded
+          onKeyInputChange={setOwnerKeyInput}
+          onSubmit={handleOwnerLogin}
+        />
       ) : (
         <>
       <ScrollProgressHairline />
@@ -4913,35 +4829,6 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
             </div>
           );
         })()}
-
-        {(!syncStatus.isOnline || Boolean(syncStatus.lastError) || (loadingSlow && !serverDataLoaded)) && (
-          <div
-            className={`network-recovery-bar ${!syncStatus.isOnline || syncStatus.lastError ? 'is-error' : 'is-slow'}`}
-            role="status"
-            aria-live="polite"
-          >
-            <span className="network-recovery-copy">
-              <AlertCircle size={16} aria-hidden="true" style={{ flexShrink: 0 }} />
-              <span>
-                {!syncStatus.isOnline
-                  ? 'Koneksi terputus — transaksi baru butuh koneksi internet.'
-                  : syncStatus.lastError
-                  ? syncStatus.lastError
-                  : 'Memuat data toko agak lambat — tunggu sebentar atau muat ulang.'}
-              </span>
-            </span>
-            <button
-              type="button"
-              className="network-recovery-btn"
-              onClick={handleManualRefresh}
-              disabled={syncStatus.isSyncing}
-              aria-busy={syncStatus.isSyncing}
-            >
-              <RefreshCw size={14} className={syncStatus.isSyncing ? 'is-spinning' : ''} aria-hidden="true" />
-              <span>{syncStatus.isSyncing ? 'Memuat...' : 'Muat Ulang'}</span>
-            </button>
-          </div>
-        )}
 
         {/* ======================================================== */}
         {/* SCREEN 1: BERANDA (LUXURY BENTO)                         */}
@@ -5574,14 +5461,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
         {currentScreen === 'catat' && (
           <div style={{ paddingBottom: purchaseCart.length > 0 ? 'calc(144px + env(safe-area-inset-bottom, 0px))' : '24px' }}>
 
-            {!serverDataLoaded ? (
-              <div aria-busy="true" aria-label="Memuat daftar belanja" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                <div className="sakala-skeleton sakala-skeleton-card" style={{ minHeight: '72px' }} />
-                <div className="sakala-skeleton sakala-skeleton-row" style={{ height: '76px' }} />
-                <div className="sakala-skeleton sakala-skeleton-row" style={{ height: '76px' }} />
-                <div className="sakala-skeleton sakala-skeleton-row" style={{ height: '76px' }} />
-              </div>
-            ) : activeCatalogList.length === 0 ? (
+            {activeCatalogList.length === 0 ? (
               <OnboardingEmptyCard
                 onAddFirstProduct={openAddProductModal}
                 onLoadSampleData={handleLoadSampleData}
@@ -5770,11 +5650,11 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                               <ProductSemanticIcon name={item.name} category={item.category} size={18} />
                             </div>
                             <div className="product-info-text" style={{ flex: 1, minWidth: 0 }}>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                                 <strong className="product-info-name" style={{ fontSize: '14px' }}>{item.name}</strong>
                                 {item.isSample && (
-                                  <span className="tag-chip-contoh" style={{ fontSize: '12px', fontWeight: 700 }}>
-                                    · Contoh
+                                  <span className="tag-chip-contoh" style={{ fontSize: '12px', fontWeight: 700, padding: '1px 6px', borderRadius: '6px', border: '1px solid var(--border-hairline)' }}>
+                                    Contoh
                                   </span>
                                 )}
                               </div>
@@ -5783,8 +5663,8 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                                   {unitClean} · {packageModal === null ? 'Modal belum diketahui' : `Modal kemasan Rp${new Intl.NumberFormat('id-ID').format(packageModal)}`}
                                 </span>
                                 {cartItem && (
-                                  <span className="tag-chip-stok tabular-nums" style={{ fontSize: '12px', fontWeight: 700 }}>
-                                    · ×{cartItem.qty} {cartItem.unit === 'pcs' ? 'Pcs' : (cartItem.packTypeLabel || packUnitName)} · +{cartItem.unit === 'pcs' ? cartItem.qty : cartItem.qty * (cartItem.unitsPerPack ?? item.packSize)} pcs · Rp{new Intl.NumberFormat('id-ID').format(cartItem.totalCost)}
+                                  <span className="tag-chip-stok tabular-nums" style={{ fontSize: '12px', fontWeight: 700, padding: '2px 8px', borderRadius: '999px', border: '1px solid var(--border-hairline)' }}>
+                                    ×{cartItem.qty} {cartItem.unit === 'pcs' ? 'Pcs' : (cartItem.packTypeLabel || packUnitName)} · +{cartItem.unit === 'pcs' ? cartItem.qty : cartItem.qty * (cartItem.unitsPerPack ?? item.packSize)} pcs · Rp{new Intl.NumberFormat('id-ID').format(cartItem.totalCost)}
                                   </span>
                                 )}
                               </div>
@@ -5996,9 +5876,9 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                       )}
 
                       {/* Switch cepat Kemasan vs Eceran Pcs */}
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                         <label style={{ fontSize: '12px', fontWeight: 700 }}>Mode Hitung</label>
-                        <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                        <div style={{ display: 'flex', gap: '6px' }}>
                           <button
                             type="button"
                             className={`filter-chip ${cardDraftUnit === 'kemasan' ? 'active' : ''}`}
@@ -6062,9 +5942,9 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                       </div>
 
                       {/* 4. Baris Sumber uang */}
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                         <label style={{ fontSize: '12px', fontWeight: 700 }}>Sumber uang</label>
-                        <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                        <div style={{ display: 'flex', gap: '6px' }}>
                           <button
                             type="button"
                             className={`filter-chip ${cardDraftSourceMoney === 'SETORAN' ? 'active' : ''}`}
@@ -6195,14 +6075,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
         {/* ======================================================== */}
         {currentScreen === 'stok' && (
           <div>
-            {!serverDataLoaded ? (
-              <div aria-busy="true" aria-label="Memuat katalog dan stok" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                <div className="sakala-skeleton sakala-skeleton-card" style={{ minHeight: '72px' }} />
-                <div className="sakala-skeleton sakala-skeleton-row" style={{ height: '76px' }} />
-                <div className="sakala-skeleton sakala-skeleton-row" style={{ height: '76px' }} />
-                <div className="sakala-skeleton sakala-skeleton-row" style={{ height: '76px' }} />
-              </div>
-            ) : activeCatalogList.length === 0 ? (
+            {activeCatalogList.length === 0 ? (
               inactiveCatalogList.length > 0 ? (
                 <div className="katalog-archive-notice">
                   <Package size={34} strokeWidth={1.6} color="var(--blue)" />
@@ -6228,7 +6101,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                       type="button"
                       className="btn btn-paper"
                       onClick={openAddProductModal}
-                      style={{ minHeight: '44px', fontSize: '12.5px', fontWeight: 600 }}
+                      style={{ minHeight: '44px', fontSize: '12.5px', fontWeight: 800 }}
                     >
                       + Tambah Produk Baru
                     </button>
@@ -6470,8 +6343,8 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                             background: pct === 100 ? 'var(--green)' : 'var(--cta-accent)',
                           }}
                         />
-                        <span className="tabular-nums" style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--ink)' }}>
-                          {doneCount} dari {totalCount} dicek · {pct}%
+                        <span className="tabular-nums" style={{ fontSize: '12.5px', fontWeight: 800, color: 'var(--ink)' }}>
+                          {doneCount}/{totalCount} dicek
                         </span>
                       </span>
 
@@ -6591,7 +6464,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                         }
                         setStokPage(1);
                       }}
-                      style={{ minHeight: '44px', fontSize: '12px', fontWeight: 600, padding: '4px 14px', marginTop: '4px' }}
+                      style={{ minHeight: '44px', fontSize: '12px', fontWeight: 800, padding: '4px 14px', marginTop: '4px' }}
                     >
                       {onlyHiddenByEmptyStock ? 'Tampilkan Stok Habis' : 'Reset Filter Pencarian'}
                     </button>
@@ -6861,7 +6734,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                                   <span>Terjual {previewSold} pcs</span>
                                 </span>
                                 {item.sellingPricePerUnit > 0 ? (
-                                  <span style={{ color: 'var(--green)', fontWeight: 700 }}>
+                                  <span style={{ color: 'var(--green)', fontWeight: 800 }}>
                                     +Rp {new Intl.NumberFormat('id-ID').format(previewRevenue)}
                                   </span>
                                 ) : (
@@ -6929,7 +6802,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                               type="button"
                               className="btn btn-paper"
                               onClick={() => setStockCounts(prev => ({ ...prev, [item.id]: currentAvailable }))}
-                              style={{ minHeight: '44px', padding: '0 12px', fontSize: '12px', fontWeight: 600 }}
+                              style={{ minHeight: '44px', padding: '0 12px', fontSize: '12px', fontWeight: 800 }}
                             >
                               Pas ({currentAvailable})
                             </button>
@@ -7319,15 +7192,18 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                   </span>
                 </div>
               </div>
-              <span style={{ fontSize: '12px', fontWeight: 700, color: syncStatus.isOnline ? 'var(--green)' : 'var(--muted)', flexShrink: 0 }}>
-                Operasional
-              </span>
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+                <span className={`settings-status-dot ${syncStatus.isOnline ? 'ok' : 'idle'}`} />
+                <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--muted)' }}>
+                  Operasional
+                </span>
+              </div>
             </div>
 
-            <div className="menu-inset-group kelola-menu-group">
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
               <button
                 type="button"
-                className="menu-inset-row kelola-bento-nav-row"
+                className="menu-inset-row bento-card kelola-bento-nav-row"
                 onClick={() => {
                   setStokTab('KATALOG');
                   navigateToScreen('stok');
@@ -7343,7 +7219,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
 
               <button
                 type="button"
-                className="menu-inset-row kelola-bento-nav-row"
+                className="menu-inset-row bento-card kelola-bento-nav-row"
                 onClick={() => navigateToScreen('setoran')}
               >
                 <div className="kelola-icon-plate tone-1"><Wallet size={19} /></div>
@@ -7356,7 +7232,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
 
               <button
                 type="button"
-                className="menu-inset-row kelola-bento-nav-row"
+                className="menu-inset-row bento-card kelola-bento-nav-row"
                 onClick={() => navigateToScreen('biaya')}
               >
                 <div className="kelola-icon-plate tone-2"><Receipt size={19} /></div>
@@ -7369,7 +7245,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
 
               <button
                 type="button"
-                className="menu-inset-row kelola-bento-nav-row"
+                className="menu-inset-row bento-card kelola-bento-nav-row"
                 onClick={() => {
                   if (catalogList.length === 0) {
                     showToast('Tambahkan barang dulu lewat katalog produk.');
@@ -7389,7 +7265,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
 
               <button
                 type="button"
-                className="menu-inset-row kelola-bento-nav-row"
+                className="menu-inset-row bento-card kelola-bento-nav-row"
                 onClick={() => navigateToScreen('riwayat')}
               >
                 <div className="kelola-icon-plate tone-4"><History size={19} /></div>
@@ -7402,7 +7278,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
 
               <button
                 type="button"
-                className="menu-inset-row kelola-bento-nav-row"
+                className="menu-inset-row bento-card kelola-bento-nav-row"
                 onClick={() => navigateToScreen('pengaturan')}
               >
                 <div className="kelola-icon-plate tone-1"><SlidersHorizontal size={19} /></div>
@@ -7438,13 +7314,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
         {/* ======================================================== */}
         {currentScreen === 'barang' && (
           <div className="screen-reveal">
-            {!serverDataLoaded ? (
-              <div aria-busy="true" aria-label="Memuat katalog produk" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                <div className="sakala-skeleton sakala-skeleton-card" style={{ minHeight: '72px' }} />
-                <div className="sakala-skeleton sakala-skeleton-row" style={{ height: '76px' }} />
-                <div className="sakala-skeleton sakala-skeleton-row" style={{ height: '76px' }} />
-              </div>
-            ) : activeCatalogList.length === 0 && katalogStockFilter !== 'NONAKTIF' ? (
+            {activeCatalogList.length === 0 && katalogStockFilter !== 'NONAKTIF' ? (
               inactiveCatalogList.length > 0 ? (
                 <div className="katalog-archive-notice">
                   <Package size={34} strokeWidth={1.6} color="var(--blue)" />
@@ -7467,7 +7337,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                       type="button"
                       className="btn btn-paper"
                       onClick={openAddProductModal}
-                      style={{ minHeight: '44px', fontSize: '12.5px', fontWeight: 600 }}
+                      style={{ minHeight: '44px', fontSize: '12.5px', fontWeight: 800 }}
                     >
                       + Tambah Produk Baru
                     </button>
@@ -7534,17 +7404,17 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
 
             {/* SEKSI 2: STATUS DATA TOKO */}
             <div>
-              <div className="settings-section-label"><span>Status Data</span><span style={{ fontSize: '12px', fontWeight: 600, textTransform: 'none', letterSpacing: 0 }}>{syncStatus.isOnline ? 'Online' : 'Offline'}</span></div>
+              <div className="settings-section-label"><span>Status Data</span><span style={{ fontSize: '12px', fontWeight: 700, textTransform: 'none', letterSpacing: 0 }}>{syncStatus.isOnline ? 'Online' : 'Offline'}</span></div>
               <div className="menu-inset-group" style={{ marginBottom: 0 }}>
                 <div className="settings-row-item">
                   <div className="menu-inset-icon emerald"><Database size={18} /></div>
                   <div className="menu-inset-text">
                     <span className="menu-inset-title">Data toko</span>
-                    <span className="menu-inset-meta tabular-nums">
+                    <span className="menu-inset-meta">
                       {!syncStatus.isOnline
                         ? 'Koneksi terputus · transaksi belum dapat disimpan'
                         : serverDataLoaded
-                        ? `Siap digunakan · ${activeCatalogList.length} produk · ${ledgerEvents.length} catatan`
+                        ? 'Siap digunakan · data toko berhasil dimuat'
                         : syncStatus.isSyncing
                         ? 'Menghubungkan dan memuat data...'
                         : syncStatus.lastError
@@ -7555,13 +7425,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                 </div>
                 <div style={{ padding: '12px 16px', fontSize: '12px', lineHeight: 1.5, color: 'var(--muted)' }}>
                   {serverDataLoaded
-                    ? ledgerChecksumStatus === 'CORRUPT'
-                      ? 'Perlu pemeriksaan integritas catatan di menu Riwayat atau Laporan.'
-                      : forensicReport.findings.length > 0
-                      ? `Semua perubahan disimpan online · ${forensicReport.findings.length} catatan audit perlu ditinjau di Riwayat.`
-                      : ledgerChecksumStatus === 'VALID'
-                      ? 'Semua perubahan disimpan online dan pemeriksaan integritas catatan aman.'
-                      : 'Semua perubahan disimpan online tanpa catatan janggal.'
+                    ? 'Semua perubahan disimpan online dan langsung terverifikasi.'
                     : 'Memerlukan koneksi internet untuk mencatat transaksi.'}
                 </div>
               </div>
@@ -7623,14 +7487,8 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                 <div className="settings-row-item">
                   <div className="menu-inset-icon dark"><ShieldCheck size={18} /></div>
                   <div className="menu-inset-text">
-                    <span className="menu-inset-title">
-                      {ownerAuthPreviewMode ? 'Sesi pemilik aktif (mode pratinjau)' : 'Sesi pemilik aktif'}
-                    </span>
-                    <span className="menu-inset-meta">
-                      {ownerAuthPreviewMode
-                        ? 'Berjalan dalam mode pratinjau; autentikasi penuh aktif di server utama'
-                        : 'Sesi berakhir otomatis setelah masa berlaku keamanan habis'}
-                    </span>
+                    <span className="menu-inset-title">Sesi pemilik aktif</span>
+                    <span className="menu-inset-meta">Sesi berakhir otomatis setelah masa berlaku keamanan habis</span>
                   </div>
                   <button type="button" className="btn btn-paper" onClick={handleOwnerLogout}
                     disabled={!syncStatus.isOnline}
@@ -7653,7 +7511,10 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                       <Package size={18} />
                     </div>
                     <div className="menu-inset-text">
-                      <span className="menu-inset-title">Simulasi Toko 1 Minggu</span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <span className={`settings-status-dot ${sampleStats.count > 0 ? 'warn' : 'idle'}`} />
+                        <span className="menu-inset-title">Simulasi Toko 1 Minggu</span>
+                      </div>
                       <span className="menu-inset-meta">
                         {sampleStats.count > 0
                           ? `${sampleStats.count} rekaman (${sampleStats.products} barang · ${sampleStats.transactions} transaksi)`
@@ -8016,11 +7877,10 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                       {detailProd.name}
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', marginTop: '4px' }}>
-                      <span className={isProdActive ? 'tag-chip-stok' : 'tag-chip-contoh'} style={{ fontSize: '12px', fontWeight: 700 }}>
+                      <span className={isProdActive ? 'tag-chip-stok' : 'tag-chip-contoh'} style={{ fontSize: '12px', padding: '2px 8px', borderRadius: '8px', fontWeight: 600 }}>
                         {isProdActive ? 'Aktif' : 'Nonaktif'}
                       </span>
-                      <span style={{ color: 'var(--muted)', fontSize: '12px' }} aria-hidden="true">·</span>
-                      <span className="tag-chip-neutral" style={{ fontSize: '12px', fontWeight: 600 }}>
+                      <span className="tag-chip-neutral" style={{ fontSize: '12px', padding: '2px 8px', borderRadius: '8px', fontWeight: 600 }}>
                         Draft cek: {isFilled ? `${count} pcs` : 'Belum diisi'}
                       </span>
                     </div>
@@ -8150,10 +8010,10 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
             onClick={() => setShowCartSheet(true)}
           >
             <div className="cart-sticky-top">
-              <span style={{ fontSize: '12.5px', fontWeight: 600 }}>
+              <span style={{ fontSize: '12.5px', fontWeight: 800 }}>
                 {purchaseCart.length} barang
               </span>
-              <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--ink)', fontVariantNumeric: 'tabular-nums' }}>
+              <span style={{ fontSize: '14px', fontWeight: 800, color: 'var(--ink)', fontVariantNumeric: 'tabular-nums' }}>
                 Rp{new Intl.NumberFormat('id-ID').format(cartTotalCost)}
               </span>
             </div>
@@ -8166,7 +8026,6 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
             className="btn btn-primary"
             onClick={handleSaveAllCartPurchases}
             disabled={!serverDataLoaded || !syncStatus.isOnline}
-            aria-busy={syncStatus.isSyncing}
             style={{
               height: '44px',
               padding: '0 14px',
@@ -8182,7 +8041,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
             }}
           >
             <InteractiveSaveIcon size={16} active={syncStatus.isSyncing} />
-            <span>{syncStatus.isSyncing ? 'Menyimpan...' : 'Simpan semua'}</span>
+            <span>Simpan semua</span>
           </button>
         </div>
       )}

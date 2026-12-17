@@ -41,6 +41,7 @@ import {
   ShoppingBag,
   Snowflake,
   Soup,
+  Sparkles,
   SprayCan,
   Tag,
   TicketPercent,
@@ -392,7 +393,7 @@ export function ExpenseSemanticIcon({
     return <Car size={size} strokeWidth={2} className={className} aria-hidden="true" />;
   }
   if (text.includes('bersih') || text.includes('sabun') || text.includes('pel') || text.includes('sapu')) {
-    return <Droplets size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+    return <Sparkles size={size} strokeWidth={2} className={className} aria-hidden="true" />;
   }
   if (text.includes('air') || text.includes('galon')) {
     return <Milk size={size} strokeWidth={2} className={className} aria-hidden="true" />;

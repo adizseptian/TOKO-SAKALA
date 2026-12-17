@@ -394,7 +394,7 @@ export function DepositAndDateModals({
             <span>Uang Fisik yang Diterima:</span>
             <strong className="tabular-nums">Rp {new Intl.NumberFormat('id-ID').format(receivedAmount)}</strong>
           </div>
-          <div className="summary-box-row" style={{ paddingTop: '8px', borderTop: '1px solid var(--border-hairline)' }}>
+          <div className="summary-box-row" style={{ paddingTop: '8px', borderTop: '1px dashed var(--line)' }}>
             <span style={{ fontWeight: 600 }}>Status Selisih:</span>
             <strong className="tabular-nums" style={{ color: receivedAmount < expectedAmount ? 'var(--red)' : receivedAmount > expectedAmount ? 'var(--blue)' : 'var(--green)', fontSize: '14px' }}>
               {receivedAmount < expectedAmount
@@ -406,7 +406,7 @@ export function DepositAndDateModals({
           </div>
         </div>
 
-        <div style={{ padding: '10px 12px', background: 'var(--amber-pale)', borderRadius: '10px', fontSize: '12px', color: 'var(--ink)', marginBottom: '16px' }}>
+        <div style={{ padding: '10px 12px', background: 'var(--amber-pale)', borderRadius: '10px', border: '1px solid rgba(180, 83, 9, 0.35)', fontSize: '12px', color: 'var(--ink)', marginBottom: '16px' }}>
           <strong>Langkah Pemeriksaan Pemilik:</strong>
           <p style={{ marginTop: '4px' }}>
             Jika ada selisih kurang, tanyakan kepada mitra apakah terdapat nota belanja darurat, uang kembalian pelanggan di laci kasir, atau transaksi piutang. Catat alasan tersebut di kolom <em>Keterangan</em> sebelum menekan Simpan.
@@ -874,9 +874,8 @@ export function DepositAndDateModals({
                                 {new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit' }).format(new Date(item.time))}
                               </span>
                               <div style={{ flex: 1, minWidth: 0 }}>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                                   <strong style={{ fontSize: '12px' }}>{item.title}</strong>
-                                  <span style={{ color: 'var(--muted)', fontSize: '12px' }} aria-hidden="true">·</span>
                                   <span
                                     className={
                                       item.type === 'belanja' ? 'tag-chip-belanja' :
@@ -887,6 +886,8 @@ export function DepositAndDateModals({
                                     style={{
                                       fontSize: '12px',
                                       fontWeight: 700,
+                                      padding: '1px 6px',
+                                      borderRadius: '6px',
                                     }}
                                   >
                                     {item.type}

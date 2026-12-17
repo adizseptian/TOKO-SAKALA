@@ -1,4 +1,4 @@
-import { Calendar, Pencil, Trash2 } from 'lucide-react';
+import { ArrowRight, Calendar, Pencil, Trash2 } from 'lucide-react';
 import { ResponsiveSheet } from '@/components/ResponsiveSheet';
 import { SwipeableItemCard } from '@/components/SwipeableItemCard';
 import { InteractiveSaveIcon } from '@/components/icons/SolarIcons';
@@ -27,6 +27,8 @@ export function LedgerAndReviewModals({
   bentoPeekBucket,
   setBentoPeekBucket,
   setStockIntelBucket,
+  setStokPage,
+  setKatalogPage,
   setShowPurchaseDateModal,
   purchaseDateKey,
   setCustomPurchaseDateInput,
@@ -37,11 +39,14 @@ export function LedgerAndReviewModals({
   setDetailModal,
   showItemsBreakdownModal,
   setShowItemsBreakdownModal,
+  onInspectHistoryItem,
   openDirectCorrection,
   directCorrectionTarget,
   setDirectCorrectionTarget,
   directCorrectionValue,
   setDirectCorrectionValue,
+  directCorrectionSecondaryValue,
+  setDirectCorrectionSecondaryValue,
   directCorrectionReason,
   setDirectCorrectionReason,
   directCorrectionError,
@@ -129,6 +134,8 @@ export function LedgerAndReviewModals({
                     className="btn btn-primary"
                     onClick={() => {
                       setStockIntelBucket(bentoPeekBucket);
+                      setStokPage(1);
+                      setKatalogPage(1);
                       setBentoPeekBucket(null);
                     }}
                     style={{ minHeight: '44px' }}
@@ -200,7 +207,7 @@ export function LedgerAndReviewModals({
                 </div>
               )}
               {saveResultModal.grossProfit !== undefined && saveResultModal.grossProfit !== null && saveResultModal.grossProfit > 0 && (
-                <div className="summary-box-row" style={{ paddingTop: '6px', borderTop: '1px solid var(--border-hairline)' }}>
+                <div className="summary-box-row" style={{ paddingTop: '6px', borderTop: '1px dashed var(--line)' }}>
                   <span style={{ fontWeight: 600 }}>Estimasi laba kotor:</span>
                   <strong className="tabular-nums" style={{ color: 'var(--green)', fontSize: '14px' }}>
                     +Rp {new Intl.NumberFormat('id-ID').format(saveResultModal.grossProfit)}
@@ -215,9 +222,11 @@ export function LedgerAndReviewModals({
                     style={{
                       fontSize: '12px',
                       fontWeight: 700,
+                      padding: '2px 8px',
+                      borderRadius: '8px',
                     }}
                   >
-                    {saveResultModal.certainty === 'PASTI' ? 'Pasti' : 'Perlu Diperiksa'}
+                    {saveResultModal.certainty === 'PASTI' ? '✓ Pasti' : 'Perlu Diperiksa'}
                   </span>
                 </div>
               )}
@@ -323,6 +332,7 @@ export function LedgerAndReviewModals({
                 style={{ width: '100%', minHeight: '44px', marginBottom: '8px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px', fontWeight: 700 }}
               >
                 <span>{detailModal.actionLink.label}</span>
+                <ArrowRight size={15} />
               </button>
             )}
 
@@ -352,12 +362,41 @@ export function LedgerAndReviewModals({
           <>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '16px' }}>
               {showItemsBreakdownModal.map((item, idx) => (
-                <div key={idx} className="summary-box-row" style={{ alignItems: 'flex-start' }}>
-                  <div>
-                    <div style={{ fontWeight: 700, fontSize: '12px' }}>{item.name}</div>
+                <div
+                  key={idx}
+                  className="summary-box-row"
+                  style={{
+                    alignItems: 'center',
+                    gap: '10px',
+                    minHeight: '44px',
+                    padding: '6px 0',
+                    borderBottom: idx < showItemsBreakdownModal.length - 1 ? '1px solid var(--border-hairline)' : 'none',
+                  }}
+                >
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <div style={{ fontWeight: 700, fontSize: '12.5px' }}>{item.name}</div>
                     <div style={{ fontSize: '12px', color: 'var(--muted)' }}>{item.calculation}</div>
                   </div>
-                  <strong style={{ fontSize: '12px', fontVariantNumeric: 'tabular-nums' }}>{item.total}</strong>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+                    <strong style={{ fontSize: '12.5px', fontVariantNumeric: 'tabular-nums' }}>{item.total}</strong>
+                    {onInspectHistoryItem && (
+                      <button
+                        type="button"
+                        className="btn btn-paper"
+                        aria-label={`Lihat riwayat ${item.name}`}
+                        onClick={() => onInspectHistoryItem(item.name)}
+                        style={{
+                          minHeight: '44px',
+                          padding: '0 10px',
+                          fontSize: '12px',
+                          fontWeight: 700,
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        Riwayat
+                      </button>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>
@@ -379,8 +418,19 @@ export function LedgerAndReviewModals({
         const record = directCorrectionTarget
           ? findTargetRecord(docPayload, directCorrectionTarget.type, directCorrectionTarget.targetId)
           : undefined;
-        const fieldName = directCorrectionTarget ? getCorrectionFieldName(directCorrectionTarget.type) : 'amount';
+        const isPurchase = directCorrectionTarget?.type === 'PURCHASE';
+        const fieldName = directCorrectionTarget
+          ? getCorrectionFieldName(directCorrectionTarget.type, isPurchase ? 'packs' : 'totalCost')
+          : 'amount';
         const currentValue = record?.[fieldName];
+        const purchaseUnitsPerPack = Math.max(1, Number(record?.unitsPerPack || 1));
+        const purchaseTotalCost = record?.totalCost;
+        const parsedPacksPreview = isPurchase ? Math.max(0, Number(directCorrectionValue) || 0) : 0;
+        const parsedTotalCostPreview = isPurchase ? Math.max(0, Number(directCorrectionSecondaryValue) || 0) : 0;
+        const previewTotalPcs = parsedPacksPreview * purchaseUnitsPerPack;
+        const previewUnitCost = previewTotalPcs > 0 && parsedTotalCostPreview > 0
+          ? Math.round(parsedTotalCostPreview / previewTotalPcs)
+          : null;
         const sourceEvent = directCorrectionTarget
           ? findActiveCorrectionSourceEvent(ledgerEvents, directCorrectionTarget.type, directCorrectionTarget.targetId)
           : undefined;
@@ -407,7 +457,9 @@ export function LedgerAndReviewModals({
                   <div className="summary-box-row">
                     <span>Nilai saat ini:</span>
                     <strong className="tabular-nums">
-                      {formatCorrectionFieldValue(directCorrectionTarget.type, currentValue)}
+                      {isPurchase
+                        ? `${formatCorrectionFieldValue('PURCHASE', currentValue, 'packs', purchaseUnitsPerPack)} · ${formatCorrectionFieldValue('PURCHASE', purchaseTotalCost)}`
+                        : formatCorrectionFieldValue(directCorrectionTarget.type, currentValue)}
                     </strong>
                   </div>
                   <div className="summary-box-row">
@@ -427,7 +479,11 @@ export function LedgerAndReviewModals({
                 <form onSubmit={handleSaveDirectCorrection} style={{ display: 'grid', gap: '12px' }}>
                   <div className="field-group">
                     <label className="field-label" htmlFor="dc-val">
-                      {getCorrectionValueLabel(directCorrectionTarget.type)}
+                      {isPurchase
+                        ? purchaseUnitsPerPack > 1
+                          ? `Jumlah kemasan baru (@${purchaseUnitsPerPack} pcs)`
+                          : 'Jumlah barang baru (pcs)'
+                        : getCorrectionValueLabel(directCorrectionTarget.type)}
                     </label>
                     <input
                       id="dc-val"
@@ -435,7 +491,7 @@ export function LedgerAndReviewModals({
                       min={directCorrectionTarget.type === 'STOCK_COUNT' || directCorrectionTarget.type === 'DEPOSIT' ? '0' : '1'}
                       step="1"
                       inputMode="numeric"
-                      className="field-input"
+                      className="field-input tabular-nums"
                       value={directCorrectionValue}
                       onChange={(e) => {
                         setDirectCorrectionValue(e.target.value);
@@ -444,7 +500,36 @@ export function LedgerAndReviewModals({
                       onFocus={(e) => e.target.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' })}
                       required
                     />
+                    {isPurchase && previewTotalPcs > 0 && (
+                      <div style={{ fontSize: '12px', color: 'var(--muted)', marginTop: '4px' }}>
+                        Total masuk stok: <strong className="tabular-nums">{new Intl.NumberFormat('id-ID').format(previewTotalPcs)} pcs</strong>
+                        {previewUnitCost !== null ? ` · Modal ~Rp ${new Intl.NumberFormat('id-ID').format(previewUnitCost)}/pcs` : ''}
+                      </div>
+                    )}
                   </div>
+
+                  {isPurchase && (
+                    <div className="field-group">
+                      <label className="field-label" htmlFor="dc-sec-val">
+                        Total nota belanja baru (Rp)
+                      </label>
+                      <input
+                        id="dc-sec-val"
+                        type="number"
+                        min="1"
+                        step="1"
+                        inputMode="numeric"
+                        className="field-input tabular-nums"
+                        value={directCorrectionSecondaryValue}
+                        onChange={(e) => {
+                          setDirectCorrectionSecondaryValue(e.target.value);
+                          setDirectCorrectionError(null);
+                        }}
+                        onFocus={(e) => e.target.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' })}
+                        required
+                      />
+                    </div>
+                  )}
 
                   <div>
                     <span className="field-label" style={{ display: 'block', marginBottom: '6px' }}>Alasan Cepat</span>
@@ -611,7 +696,7 @@ export function LedgerAndReviewModals({
                 type="button"
                 className="btn btn-primary"
                 onClick={handleSaveAllCartPurchases}
-                disabled={!serverDataLoaded || !syncStatus.isOnline}
+                disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
                 style={{ flex: 1, height: '48px', fontSize: '14px', fontWeight: 600, background: 'var(--cta-accent)', color: 'var(--cta-fg)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
               >
                 <InteractiveSaveIcon size={17} active={syncStatus.isSyncing} />

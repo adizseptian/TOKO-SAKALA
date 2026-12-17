@@ -1,6 +1,6 @@
 {
-  "name": "TOKO SAKALA",
-  "description": "TOKO SAKALA: Mobile-first retail ledger with React PWA, Node.js API and Neon PostgreSQL. Google AI Studio Build Mode is the development workspace.",
+  "name": "TOKO-SAKALA",
+  "description": "Imported from GitHub: adizseptian/TOKO-SAKALA",
   "requestFramePermissions": [],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"

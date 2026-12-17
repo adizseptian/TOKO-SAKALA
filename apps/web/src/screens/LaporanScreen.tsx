@@ -251,17 +251,6 @@ export function LaporanScreen({
             </div>
           </div>
 
-          {!serverDataLoaded ? (
-            <div aria-busy="true" aria-label="Memuat ringkasan laporan" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-              <div className="reports-chart-card bento-card sakala-skeleton" style={{ minHeight: '220px' }} aria-hidden="true" />
-              <div className="laporan-hero-deck" style={{ marginBottom: 0 }}>
-                <div className="sakala-skeleton sakala-skeleton-bento" style={{ minHeight: '112px' }} />
-                <div className="sakala-skeleton sakala-skeleton-bento" style={{ minHeight: '112px' }} />
-              </div>
-              <div className="sakala-skeleton sakala-skeleton-card" style={{ minHeight: '180px' }} />
-            </div>
-          ) : (
-            <>
           <ScrollReveal immediate yOffset={8}>
             <Suspense fallback={<div className="reports-chart-card bento-card sakala-skeleton" style={{ minHeight: '220px' }} aria-hidden="true" />}>
               <ReportsChartCard
@@ -909,10 +898,10 @@ export function LaporanScreen({
               <h3 className="laporan-group-title">Divisi Analisa Untung by Modal (Khusus)</h3>
               <span className="laporan-group-tag">Terpisah</span>
             </div>
-            <p style={{ margin: '12px 18px 10px', fontSize: '12px', color: 'var(--muted)', lineHeight: 1.45 }}>
+            <p style={{ margin: '10px 16px 8px', fontSize: '12px', color: 'var(--muted)', lineHeight: 1.4 }}>
               Terpisah · Tidak memengaruhi transaksi harian maupun target setoran mitra.
             </p>
-            <div style={{ padding: '0 18px 14px' }}>
+            <div style={{ padding: '0 16px 14px' }}>
               <button
                 type="button"
                 className="laporan-bagikan-btn"
@@ -1193,13 +1182,13 @@ export function LaporanScreen({
                       : `${forensicReport.warningCount} Perlu Cek`}
                   </span>
                 </div>
-                <p style={{ margin: '12px 18px 10px', fontSize: '12px', color: 'var(--muted)', lineHeight: 1.45 }}>
+                <p style={{ margin: '10px 16px 8px', fontSize: '12px', color: 'var(--muted)', lineHeight: 1.4 }}>
                   {forensicReport.totalRecordsChecked} catatan diperiksa · {forensicReport.findings.length} temuan
                   {forensicReport.quarantinedCount > 0 ? ` · ${forensicReport.quarantinedCount} dikarantina dari kalkulasi` : ''}.
                 </p>
                 {forensicReport.findings.length > 0 && (
                   <>
-                    <div style={{ padding: '0 18px 14px' }}>
+                    <div style={{ padding: '0 16px 12px' }}>
                       <button
                         type="button"
                         className="laporan-bagikan-btn"
@@ -1216,16 +1205,23 @@ export function LaporanScreen({
                       </button>
                     </div>
                     {showForensicSection && (
-                      <div className="laporan-forensic-list">
+                      <div style={{ padding: '0 16px 14px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
                         {forensicReport.findings.map((finding) => (
                           <div
                             key={finding.id}
-                            className="laporan-forensic-finding"
+                            style={{
+                              padding: '8px 10px',
+                              borderRadius: '10px',
+                              background: 'var(--surface-subtle)',
+                              border: '1px solid var(--border-hairline)',
+                              fontSize: '12px',
+                              lineHeight: 1.35,
+                            }}
                           >
-                            <div className={`laporan-forensic-finding-title ${finding.severity === 'CRITICAL' ? 'is-critical' : ''}`}>
+                            <div style={{ fontWeight: 700, color: finding.severity === 'CRITICAL' ? 'var(--red)' : 'var(--ink)' }}>
                               [{finding.code}] {finding.title}{finding.quarantined ? ' (Dikarantina)' : ''}
                             </div>
-                            <div className="laporan-forensic-finding-msg">{finding.message}</div>
+                            <div style={{ color: 'var(--muted)', marginTop: '2px' }}>{finding.message}</div>
                           </div>
                         ))}
                       </div>
@@ -1234,8 +1230,6 @@ export function LaporanScreen({
                 )}
               </div>
             </ScrollReveal>
-          )}
-            </>
           )}
         </>
       ) : isTutupKoreksiOpen || !setoranProps ? (

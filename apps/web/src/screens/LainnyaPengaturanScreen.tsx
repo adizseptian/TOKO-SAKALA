@@ -65,15 +65,18 @@ export function LainnyaScreen({
             </span>
           </div>
         </div>
-        <span style={{ fontSize: '12px', fontWeight: 700, color: syncStatus.isOnline ? 'var(--green)' : 'var(--muted)', flexShrink: 0 }}>
-          Operasional
-        </span>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+          <span className={`settings-status-dot ${syncStatus.isOnline ? 'ok' : 'idle'}`} />
+          <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--muted)' }}>
+            Operasional
+          </span>
+        </div>
       </div>
 
-      <div className="menu-inset-group kelola-menu-group">
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
         <button
           type="button"
-          className="menu-inset-row kelola-bento-nav-row"
+          className="menu-inset-row bento-card kelola-bento-nav-row"
           onClick={() => {
             setStokTab('KATALOG');
             navigateToScreen('stok');
@@ -89,7 +92,7 @@ export function LainnyaScreen({
 
         <button
           type="button"
-          className="menu-inset-row kelola-bento-nav-row"
+          className="menu-inset-row bento-card kelola-bento-nav-row"
           onClick={() => navigateToScreen('setoran')}
         >
           <div className="kelola-icon-plate tone-1"><Wallet size={19} /></div>
@@ -102,7 +105,7 @@ export function LainnyaScreen({
 
         <button
           type="button"
-          className="menu-inset-row kelola-bento-nav-row"
+          className="menu-inset-row bento-card kelola-bento-nav-row"
           onClick={() => navigateToScreen('biaya')}
         >
           <div className="kelola-icon-plate tone-2"><Receipt size={19} /></div>
@@ -115,7 +118,7 @@ export function LainnyaScreen({
 
         <button
           type="button"
-          className="menu-inset-row kelola-bento-nav-row"
+          className="menu-inset-row bento-card kelola-bento-nav-row"
           onClick={() => {
             if (activeCatalogCount === 0) {
               showToast('Tambahkan barang dulu lewat katalog produk.');
@@ -134,7 +137,7 @@ export function LainnyaScreen({
 
         <button
           type="button"
-          className="menu-inset-row kelola-bento-nav-row"
+          className="menu-inset-row bento-card kelola-bento-nav-row"
           onClick={() => navigateToScreen('riwayat')}
         >
           <div className="kelola-icon-plate tone-4"><History size={19} /></div>
@@ -147,7 +150,7 @@ export function LainnyaScreen({
 
         <button
           type="button"
-          className="menu-inset-row kelola-bento-nav-row"
+          className="menu-inset-row bento-card kelola-bento-nav-row"
           onClick={() => navigateToScreen('pengaturan')}
         >
           <div className="kelola-icon-plate tone-1"><SlidersHorizontal size={19} /></div>
@@ -356,7 +359,10 @@ export function PengaturanScreen({
                 <Package size={18} />
               </div>
               <div className="menu-inset-text">
-                <span className="menu-inset-title">Simulasi Toko 1 Minggu</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <span className={`settings-status-dot ${sampleStats.count > 0 ? 'warn' : 'idle'}`} />
+                  <span className="menu-inset-title">Simulasi Toko 1 Minggu</span>
+                </div>
                 <span className="menu-inset-meta">
                   {sampleStats.count > 0
                     ? `${sampleStats.count} rekaman (${sampleStats.products} barang · ${sampleStats.transactions} transaksi)`

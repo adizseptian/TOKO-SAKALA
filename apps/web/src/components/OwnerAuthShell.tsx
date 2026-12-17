@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { ApiError, checkOwnerSessionStatus, createOwnerSession } from '@/api/authClient';
+import { OwnerOnboardingBento } from '@/components/OwnerOnboardingBento';
 import { AppSplashScreen } from '@/components/ui/AppSplashScreen';
 import { SakalaBrandLogo } from '@/components/ui/SakalaBrandLogo';
 
@@ -35,6 +36,7 @@ function AuthTransitionFallback({ theme }: { theme: string }) {
 
 export function OwnerAuthShell() {
   const [theme] = useState<string>(readSavedTheme);
+  const [splashLeaving, setSplashLeaving] = useState(false);
   const [splashDone, setSplashDone] = useState(false);
   const [sessionChecked, setSessionChecked] = useState(false);
   const [authenticated, setAuthenticated] = useState(false);
@@ -44,7 +46,12 @@ export function OwnerAuthShell() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const preloadedAppRef = useRef(false);
 
+  const handleSplashLeaving = useCallback(() => {
+    setSplashLeaving(true);
+  }, []);
+
   const handleSplashFinished = useCallback(() => {
+    setSplashLeaving(true);
     setSplashDone(true);
   }, []);
 
@@ -120,6 +127,7 @@ export function OwnerAuthShell() {
     <AppSplashScreen
       theme={theme}
       sessionReady={sessionChecked}
+      onLeaving={handleSplashLeaving}
       onFinished={handleSplashFinished}
     />
   ) : null;
@@ -141,57 +149,21 @@ export function OwnerAuthShell() {
 
   return (
     <>
-      <div className="auth-overlay" data-theme={theme} role="dialog" aria-modal="true" aria-labelledby="owner-auth-title">
-        <form className="auth-card" onSubmit={handleSubmit}>
-          <SakalaBrandLogo size="lg" className="auth-brand-lockup" subtitle="Pencatatan Toko Modern" />
-
-          <h1 id="owner-auth-title" className="auth-title">
-            Akses Pemilik TOKO SAKALA
-          </h1>
-
-          <p className="auth-desc">
-            Masukkan kunci pemilik untuk membuka data toko. Kunci tidak disimpan di perangkat.
-          </p>
-
-          <p className="auth-status-slot">
-            {!sessionChecked
-              ? 'Memeriksa sesi keamanan...'
-              : previewMode
-              ? 'Mode pratinjau aktif: masukkan kunci apa saja untuk masuk.'
-              : '\u00A0'}
-          </p>
-
-          <label htmlFor="owner-api-key" className="auth-label">
-            Kunci akses pemilik
-          </label>
-          <input
-            id="owner-api-key"
-            type="password"
-            autoComplete="current-password"
-            className="auth-input"
-            value={keyInput}
-            onFocus={preloadAppBundle}
-            onChange={(e) => {
-              preloadAppBundle();
-              setKeyInput(e.target.value);
-            }}
-            required
-            placeholder="Masukkan kunci akses"
-          />
-
-          <p role={errorMessage ? 'alert' : undefined} className="auth-error">
-            {errorMessage ?? '\u00A0'}
-          </p>
-
-          <button
-            type="submit"
-            className="auth-submit"
-            disabled={!sessionChecked || busy || !keyInput.trim()}
-          >
-            {busy ? 'Memverifikasi...' : 'Masuk ke TOKO SAKALA'}
-          </button>
-        </form>
-      </div>
+      <OwnerOnboardingBento
+        theme={theme}
+        introPending={!splashLeaving && !splashDone}
+        sessionChecked={sessionChecked}
+        previewMode={previewMode}
+        keyInput={keyInput}
+        busy={busy}
+        errorMessage={errorMessage}
+        onKeyInputFocus={preloadAppBundle}
+        onKeyInputChange={(nextValue) => {
+          preloadAppBundle();
+          setKeyInput(nextValue);
+        }}
+        onSubmit={handleSubmit}
+      />
       {splashOverlay}
     </>
   );

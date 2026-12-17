@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   ArrowRight,
@@ -132,7 +132,6 @@ export function PeriodManagementPanel({
   const [expandedClosedId, setExpandedClosedId] = useState<string | null>(null);
 
   const [busy, setBusy] = useState(false);
-  const busyRef = useRef(false);
   const [showCloseConfirm, setShowCloseConfirm] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [lastClosedSnapshot, setLastClosedSnapshot] = useState<ClosedPeriodRecord | null>(null);
@@ -382,7 +381,7 @@ export function PeriodManagementPanel({
   };
 
   const handleManualConfirmZeroCheck = async (productId: string, name: string) => {
-    if (!serverDataLoaded || busyRef.current || busy) return;
+    if (!serverDataLoaded || busy) return;
     setFormError(null);
     const targetIso = endIso && Date.parse(endIso) <= Date.now()
       ? endIso
@@ -396,7 +395,6 @@ export function PeriodManagementPanel({
       unit: "pcs",
       notes: "Konfirmasi stok fisik 0 pcs saat tutup periode",
     };
-    busyRef.current = true;
     setBusy(true);
     try {
       const saved = await onSave(
@@ -412,13 +410,11 @@ export function PeriodManagementPanel({
     } catch (error) {
       setFormError(error instanceof Error ? error.message : "Gagal mencatat cek stok.");
     } finally {
-      busyRef.current = false;
       setBusy(false);
     }
   };
 
   const handleClosePeriod = async () => {
-    if (busyRef.current || busy) return;
     setFormError(null);
     if (!preview || !summary || !endEngine || !rangeValid) {
       setFormError("Rentang waktu tidak valid.");
@@ -436,7 +432,6 @@ export function PeriodManagementPanel({
       setFormError(endEngine.depositReviewReason || "Periode belum dapat ditutup karena masih ada selisih cek stok yang perlu diperiksa.");
       return;
     }
-    busyRef.current = true;
     setBusy(true);
     try {
       const freshPreview = computeClosedPeriodPreview({
@@ -465,7 +460,6 @@ export function PeriodManagementPanel({
     } catch (error) {
       setFormError(error instanceof Error ? error.message : "Periode gagal ditutup.");
     } finally {
-      busyRef.current = false;
       setBusy(false);
     }
   };
@@ -490,14 +484,13 @@ export function PeriodManagementPanel({
   };
 
   const handleRestoreSelected = async () => {
-    if (busyRef.current || busy || selectedDeletedIds.length === 0) return;
+    if (selectedDeletedIds.length === 0) return;
     setFormError(null);
     const result = executeManualRestoreDeletions(payload, selectedDeletedIds, auditReasonInput);
     if (!result.ok) {
       setFormError(result.error);
       return;
     }
-    busyRef.current = true;
     setBusy(true);
     try {
       const saved = await onSave(
@@ -513,20 +506,18 @@ export function PeriodManagementPanel({
     } catch (error) {
       setFormError(error instanceof Error ? error.message : "Gagal memulihkan catatan.");
     } finally {
-      busyRef.current = false;
       setBusy(false);
     }
   };
 
   const handleRedoSelected = async () => {
-    if (busyRef.current || busy || selectedRestoredIds.length === 0) return;
+    if (selectedRestoredIds.length === 0) return;
     setFormError(null);
     const result = executeManualRedoDeletions(payload, selectedRestoredIds, auditReasonInput);
     if (!result.ok) {
       setFormError(result.error);
       return;
     }
-    busyRef.current = true;
     setBusy(true);
     try {
       const saved = await onSave(
@@ -542,14 +533,12 @@ export function PeriodManagementPanel({
     } catch (error) {
       setFormError(error instanceof Error ? error.message : "Gagal menerapkan Redo penghapusan.");
     } finally {
-      busyRef.current = false;
       setBusy(false);
     }
   };
 
   const handleCorrection = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (busyRef.current || busy) return;
     setFormError(null);
     if (!selectedPeriod || !targetRecord || !targetInsidePeriod) {
       setFormError("Pilih periode dan catatan yang benar-benar berada di dalam periode tersebut.");
@@ -578,7 +567,6 @@ export function PeriodManagementPanel({
       return;
     }
 
-    busyRef.current = true;
     setBusy(true);
     try {
       const saved = await onSave(result.nextPayload, "Koreksi periode berhasil dicatat");
@@ -593,7 +581,6 @@ export function PeriodManagementPanel({
     } catch (error) {
       setFormError(error instanceof Error ? error.message : "Koreksi gagal disimpan.");
     } finally {
-      busyRef.current = false;
       setBusy(false);
     }
   };
@@ -602,7 +589,7 @@ export function PeriodManagementPanel({
   const labelStyle: React.CSSProperties = {
     display: "block",
     fontSize: "12px",
-    fontWeight: 600,
+    fontWeight: 700,
     marginBottom: "6px",
     color: "var(--muted)",
   };
@@ -1119,12 +1106,12 @@ export function PeriodManagementPanel({
       {closedPeriods.length > 0 && (
         <div className="period-bento-card">
           <div className="period-card-head" style={{ marginBottom: "10px" }}>
-            <h3 style={{ fontSize: "14px", fontWeight: 700, margin: 0 }}>
+            <h3 style={{ fontSize: "14px", fontWeight: 800, margin: 0 }}>
               Periode Ditutup ({closedPeriods.length})
             </h3>
             <span style={{ fontSize: "12px", color: "var(--muted)", fontWeight: 600 }}>Terkunci</span>
           </div>
-          <div className="period-closed-group">
+          <div style={{ display: "grid", gap: "8px" }}>
             {closedPeriods
               .slice()
               .sort((a, b) => Date.parse(b.periodEnd) - Date.parse(a.periodEnd))
@@ -1140,7 +1127,7 @@ export function PeriodManagementPanel({
                       aria-expanded={isOpen}
                     >
                       <div style={{ minWidth: 0 }}>
-                        <div style={{ fontWeight: 600, fontSize: "13px" }}>
+                        <div style={{ fontWeight: 700, fontSize: "12.5px" }}>
                           {period.label || `${formatDateTimeShort(period.periodStart)} – ${formatDateTimeShort(period.periodEnd)}`}
                         </div>
                         {period.label && (
@@ -1150,8 +1137,8 @@ export function PeriodManagementPanel({
                         )}
                       </div>
                       <div style={{ textAlign: "right", flexShrink: 0 }}>
-                        <div style={{ fontWeight: 700, fontSize: "13px" }}>{money(period.finalCashBalance)}</div>
-                        <span style={{ fontSize: "12px", fontWeight: 600, color: vBadge.color }}>{vBadge.text}</span>
+                        <div style={{ fontWeight: 800, fontSize: "13px" }}>{money(period.finalCashBalance)}</div>
+                        <span style={{ fontSize: "12px", fontWeight: 700, color: vBadge.color }}>{vBadge.text}</span>
                       </div>
                     </button>
 
@@ -1312,7 +1299,7 @@ export function PeriodManagementPanel({
         {/* Manual Selection Toolbar */}
         {filteredGroups.length > 0 && (
           <div className="archive-select-bar">
-            <span style={{ fontSize: "12px", fontWeight: 600, color: "var(--muted)" }}>
+            <span style={{ fontSize: "12px", fontWeight: 700, color: "var(--muted)" }}>
               {filteredGroups.length} item tampil · {selectedDeletionIds.length} terpilih manual
             </span>
             <div style={{ display: "flex", gap: "6px" }}>
@@ -1551,7 +1538,7 @@ export function PeriodManagementPanel({
               <div style={{ marginTop: "8px", padding: "10px 12px", borderRadius: "12px", background: "var(--canvas)", border: "1px solid var(--border-hairline)", display: "grid", gap: "8px", fontSize: "12px" }}>
                 {periodAuditLogs.slice(0, auditLimit).map(audit => (
                   <div key={audit.id} style={{ paddingBottom: "8px", borderBottom: "1px solid var(--border-hairline)" }}>
-                    <div style={{ fontWeight: 600 }}>
+                    <div style={{ fontWeight: 700 }}>
                       {audit.action === "UNDO_RESTORE"
                         ? "Dipulihkan (Undo)"
                         : audit.action === "REDO_DELETE"
