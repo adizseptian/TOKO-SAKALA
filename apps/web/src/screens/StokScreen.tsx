@@ -1,5 +1,4 @@
 import {
-  lazy,
   Suspense,
   type Dispatch,
   type PointerEvent as ReactPointerEvent,
@@ -7,6 +6,7 @@ import {
   type SetStateAction,
   type TouchEvent as ReactTouchEvent,
 } from 'react';
+import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import {
   ArrowRight,
   Boxes,
@@ -39,19 +39,19 @@ import type { TokoSakalaPayload } from '@/storage';
 import { formatCatalogUnitDisplay, extractPackUnitLabel } from '@/utils/catalogUnits';
 import type { ProductItem, Screen, SyncStatusState } from './appShared';
 
-const OnboardingEmptyCard = lazy(() =>
+const OnboardingEmptyCard = lazyWithRetry(() =>
   import('@/components/OnboardingEmptyCard').then((m) => ({ default: m.OnboardingEmptyCard }))
 );
-const VirtualizedCardStack = lazy(() =>
+const VirtualizedCardStack = lazyWithRetry(() =>
   import('@/components/micro/VirtualizedCardStack').then((m) => ({ default: m.VirtualizedCardStack }))
 ) as unknown as <T>(props: VirtualizedCardStackProps<T>) => ReactNode;
-const TideProgress = lazy(() =>
+const TideProgress = lazyWithRetry(() =>
   import('@/components/micro/StrokeChecklist').then((m) => ({ default: m.TideProgress }))
 );
-const StrokeChecklist = lazy(() =>
+const StrokeChecklist = lazyWithRetry(() =>
   import('@/components/micro/StrokeChecklist').then((m) => ({ default: m.StrokeChecklist }))
 );
-const OdometerStepper = lazy(() =>
+const OdometerStepper = lazyWithRetry(() =>
   import('@/components/micro/OdometerStepper').then((m) => ({ default: m.OdometerStepper }))
 );
 

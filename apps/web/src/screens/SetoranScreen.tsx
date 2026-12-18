@@ -1,4 +1,5 @@
-import { lazy, Suspense, type Dispatch, type PointerEvent as ReactPointerEvent, type ReactNode, type Ref, type SetStateAction, type TouchEvent as ReactTouchEvent } from 'react';
+import { Suspense, type Dispatch, type PointerEvent as ReactPointerEvent, type ReactNode, type Ref, type SetStateAction, type TouchEvent as ReactTouchEvent } from 'react';
+import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import {
   Calendar,
   CheckCircle2,
@@ -34,16 +35,16 @@ import {
   type SyncStatusState,
 } from './appShared';
 
-const SetoranCausalPanel = lazy(() =>
+const SetoranCausalPanel = lazyWithRetry(() =>
   import('@/components/SetoranCausalPanel').then((m) => ({ default: m.SetoranCausalPanel }))
 );
-const CurrencyInput = lazy(() =>
+const CurrencyInput = lazyWithRetry(() =>
   import('@/components/micro/CurrencyInput').then((m) => ({ default: m.CurrencyInput }))
 );
-const SwipeToConfirm = lazy(() =>
+const SwipeToConfirm = lazyWithRetry(() =>
   import('@/components/micro/SwipeToConfirm').then((m) => ({ default: m.SwipeToConfirm }))
 );
-const OdometerCounter = lazy(() =>
+const OdometerCounter = lazyWithRetry(() =>
   import('@/components/micro/OdometerStepper').then((m) => ({ default: m.OdometerCounter }))
 );
 

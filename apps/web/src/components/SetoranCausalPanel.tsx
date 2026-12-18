@@ -8,7 +8,7 @@ import {
   Plus,
   ReceiptText,
 } from 'lucide-react';
-import { InteractiveDeleteIcon, InteractiveSaveIcon } from './DuotoneIcons';
+import { InteractiveDeleteIcon, InteractiveSaveIcon } from '@/components/icons/SolarIcons';
 import { CurrencyInput } from './micro';
 import {
   runStoreFinancialEngine,
@@ -395,8 +395,8 @@ export function SetoranCausalPanel({
 
             <div className="quick-chips-row" style={{ marginBottom: '8px' }}>
               {(expCategory === 'DISKON'
-                ? ['Diskon', 'Diskon Pelanggan', 'Promo Harian', 'Potongan Nota']
-                : ['Kantong kresek', 'Listrik / Token', 'Gas Elpiji', 'Diskon']
+                ? ['Diskon', 'Berkah Jumat', 'Promo Harian', 'Diskon Belanja']
+                : ['Kantong Plastik', 'Gas Elpiji', 'Listrik / Token', 'Diskon']
               ).map((preset) => (
                 <button
                   key={preset}
@@ -438,7 +438,7 @@ export function SetoranCausalPanel({
                     </button>
                   ))}
                 </div>
-                <span style={{ fontSize: '11.5px', color: 'var(--muted)' }}>
+                <span style={{ fontSize: '12px', color: 'var(--muted)' }}>
                   Pilih hari penanda (opsional · diskon berlaku kapan saja).
                 </span>
               </div>
@@ -557,7 +557,7 @@ export function SetoranCausalPanel({
             </div>
 
             <div className="quick-chips-row" style={{ marginBottom: '8px' }}>
-              {['Jasa seduh mie', 'Titip jual', 'Komisi'].map((preset) => (
+              {['Jasa seduh mie', 'Titip jual', 'Komisi', 'Kardus bekas'].map((preset) => (
                 <button
                   key={preset}
                   type="button"

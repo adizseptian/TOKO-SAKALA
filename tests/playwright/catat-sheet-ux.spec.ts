@@ -131,47 +131,55 @@ test.describe("Catat Transaksi BottomSheet UX & Keyboard Readability", () => {
     const sheet = page.locator(".vaul-sheet-content");
     await expect(sheet).toBeVisible();
 
-    // 1. Belanja: Compact selected product card, inline SearchableCombobox switch, qty preview, nominal, and cash sources
-    await expect(sheet.locator(".catat-selected-product-name")).toHaveText("Indomie Goreng");
-    await expect(sheet.getByRole("button", { name: "Uang Toko" })).toBeVisible();
-    await expect(sheet.getByRole("button", { name: "Uang Pribadi" })).toBeVisible();
-
-    // Verify 3 Belanja utility buttons: 1. Produk Baru (Uang Toko green), 2. Keranjang Banyak, 3. Baca Nota / Struk with uniform size
+    // 1. Belanja: Top utility row (1. Produk Baru in Toko green, 2. Keranjang Banyak, 3. Baca Nota / Struk), compact uniform size, NO 20/50/100/200 rb chips
     const utilityButtons = sheet.locator(".catat-belanja-secondary-row .catat-belanja-secondary-btn");
     await expect(utilityButtons).toHaveCount(3);
     await expect(utilityButtons.nth(0)).toContainText("Produk Baru");
     await expect(utilityButtons.nth(1)).toContainText("Keranjang Banyak");
     await expect(utilityButtons.nth(2)).toContainText("Baca Nota / Struk");
+    for (const removed of ["20 rb", "50 rb", "100 rb", "200 rb"]) {
+      await expect(sheet.getByRole("button", { name: removed, exact: true })).toHaveCount(0);
+    }
 
     const belanjaBtnAudit = await page.evaluate(() => {
       const uangToko = Array.from(document.querySelectorAll(".catat-pill-chip")).find((el) =>
         el.textContent?.includes("Uang Toko")
       ) as HTMLElement | undefined;
+      const utilRow = document.querySelector(".catat-belanja-secondary-row") as HTMLElement | null;
+      const prodCard = document.querySelector(".catat-selected-product-card") as HTMLElement | null;
       const btns = Array.from(
         document.querySelectorAll(".catat-belanja-secondary-row .catat-belanja-secondary-btn")
       ) as HTMLElement[];
-      if (!uangToko || btns.length !== 3) return null;
+      if (!uangToko || !utilRow || !prodCard || btns.length !== 3) return null;
       const uangStyle = getComputedStyle(uangToko);
       const prodStyle = getComputedStyle(btns[0]);
       const rects = btns.map((b) => b.getBoundingClientRect());
       return {
+        utilAboveProduct: utilRow.getBoundingClientRect().bottom <= prodCard.getBoundingClientRect().top + 2,
         sameBg: prodStyle.backgroundColor === uangStyle.backgroundColor,
         sameColor: prodStyle.color === uangStyle.color,
         sameBorder: prodStyle.borderTopColor === uangStyle.borderTopColor,
         maxWidthDiff: Math.max(...rects.map((r) => r.width)) - Math.min(...rects.map((r) => r.width)),
         maxHeightDiff: Math.max(...rects.map((r) => r.height)) - Math.min(...rects.map((r) => r.height)),
         minHeight: Math.min(...rects.map((r) => r.height)),
+        maxHeight: Math.max(...rects.map((r) => r.height)),
       };
     });
     expect(belanjaBtnAudit).not.toBeNull();
+    expect(belanjaBtnAudit!.utilAboveProduct).toBe(true);
     expect(belanjaBtnAudit!.sameBg).toBe(true);
     expect(belanjaBtnAudit!.sameColor).toBe(true);
     expect(belanjaBtnAudit!.sameBorder).toBe(true);
     expect(belanjaBtnAudit!.maxWidthDiff).toBeLessThanOrEqual(1.5);
     expect(belanjaBtnAudit!.maxHeightDiff).toBeLessThanOrEqual(1.5);
     expect(belanjaBtnAudit!.minHeight).toBeGreaterThanOrEqual(44);
+    expect(belanjaBtnAudit!.maxHeight).toBeLessThanOrEqual(64);
 
-    await page.getByRole("button", { name: "100 rb" }).click();
+    await expect(sheet.locator(".catat-selected-product-name")).toHaveText("Indomie Goreng");
+    await expect(sheet.getByRole("button", { name: "Uang Toko" })).toBeVisible();
+    await expect(sheet.getByRole("button", { name: "Uang Pribadi" })).toBeVisible();
+
+    await sheet.getByRole("textbox", { name: "Nominal transaksi" }).fill("100000");
     await expect(sheet.locator(".catat-pack-preview-pill")).toContainText("1 × 40 = 40 pcs");
     await expect(sheet.locator(".catat-pack-preview-pill")).toContainText("Modal ±");
 
@@ -185,37 +193,92 @@ test.describe("Catat Transaksi BottomSheet UX & Keyboard Readability", () => {
     await page.getByRole("option", { name: /Aqua Botol 600ml/ }).click();
     await expect(sheet.locator(".catat-selected-product-name")).toHaveText("Aqua Botol 600ml");
 
-    // 2. Biaya: Biaya Rutin / Diskon + presets + nominal + explicit cash source labels
+    // 2. Biaya: Biaya Rutin / Diskon at top (above nominal), NO 5/10/20/50 rb, 4 presets above Keterangan, Listrik / Token note template
     await page.getByRole("tab", { name: "Biaya" }).click();
-    await expect(page.getByRole("button", { name: "Biaya Rutin" })).toBeVisible();
+    await expect(sheet.getByRole("button", { name: "Biaya Rutin" })).toBeVisible();
+    for (const removed of ["5 rb", "10 rb", "20 rb", "50 rb"]) {
+      await expect(sheet.getByRole("button", { name: removed, exact: true })).toHaveCount(0);
+    }
+    const biayaPresetTexts = await sheet.locator(".catat-quick-grid .catat-quick-tile-name").allTextContents();
+    expect(biayaPresetTexts).toEqual(["Kantong Plastik", "Gas Elpiji", "Es Batu", "Sabun Cuci"]);
+    await expect(sheet.getByRole("button", { name: "Listrik / Token", exact: true })).toBeVisible();
+    await expect(sheet.getByRole("button", { name: "Bayar tunai", exact: true })).toHaveCount(0);
+
+    const biayaOrderAudit = await page.evaluate(() => {
+      const topSwitch = document.querySelector(".catat-biaya-top-switch")?.getBoundingClientRect();
+      const nomCard = document.querySelector(".catat-nominal-card")?.getBoundingClientRect();
+      const quickGrid = document.querySelector(".catat-quick-grid")?.getBoundingClientRect();
+      const nameInput = document.querySelector("#catat-expense-name")?.getBoundingClientRect();
+      if (!topSwitch || !nomCard || !quickGrid || !nameInput) return null;
+      return {
+        toggleAboveNominal: topSwitch.bottom <= nomCard.top + 2,
+        presetsAboveInput: quickGrid.bottom <= nameInput.top + 2,
+      };
+    });
+    expect(biayaOrderAudit).toEqual({ toggleAboveNominal: true, presetsAboveInput: true });
+
     await page.getByRole("button", { name: "Gas Elpiji" }).click();
     await expect(sheet.locator("#catat-expense-name")).toHaveValue("Gas Elpiji");
-    await page.getByRole("button", { name: "20 rb" }).click();
+    await sheet.getByRole("textbox", { name: "Nominal transaksi" }).fill("20000");
     await expect(sheet.getByRole("textbox", { name: "Nominal transaksi" })).toHaveValue("20.000");
     await expect(page.getByRole("button", { name: "Laci Kasir (Potong Setoran)" })).toBeVisible();
 
+    // 3. Diskon: Premium weekday dropdown + Berkah Jumat + NO Potongan Nota preset + presets above Keterangan Diskon
     await page.getByRole("button", { name: "Diskon", exact: true }).click();
     await expect(sheet.getByText(/Hari Diskon \(Opsional/)).toBeVisible();
-    await expect(page.getByRole("button", { name: "Senin", exact: true })).toBeVisible();
+    const dayDropdownBtn = sheet.getByRole("button", { name: "Hari Diskon" });
+    await expect(dayDropdownBtn).toContainText("Semua Hari");
+    await dayDropdownBtn.click();
+    await sheet.getByRole("option", { name: "Senin" }).click();
+    await expect(dayDropdownBtn).toContainText("Senin");
 
-    // 3. Masuk: Source preset -> nominal -> multiplier preview
+    const diskonPresets = await sheet.locator(".catat-quick-grid .catat-quick-tile-name").allTextContents();
+    expect(diskonPresets).toContain("Berkah Jumat");
+    expect(diskonPresets).not.toContain("Potongan Nota");
+    await expect(sheet.getByRole("button", { name: "Berkah Jumat" }).first()).toBeVisible();
+    await expect(sheet.getByRole("button", { name: "Potongan pelanggan", exact: true })).toHaveCount(0);
+
+    // 4. Masuk: ONLY 2 rb & 5 rb, 4 presets above Sumber Pemasukan Lain, NO Bayar tunai
     await page.getByRole("tab", { name: "Masuk" }).click();
+    const masukNominalChips = await sheet.locator('.quick-nominal-row[aria-label="Pilih cepat nominal"] .quick-nominal-chip').allTextContents();
+    expect(masukNominalChips).toEqual(["2 rb", "5 rb"]);
+    const masukPresetTexts = await sheet.locator(".catat-quick-grid .catat-quick-tile-name").allTextContents();
+    expect(masukPresetTexts).toEqual(["Jasa seduh mie", "Titip jual", "Komisi", "Kardus bekas"]);
+    await expect(sheet.getByRole("button", { name: "Bayar tunai", exact: true })).toHaveCount(0);
+
+    const masukOrderAudit = await page.evaluate(() => {
+      const quickGrid = document.querySelector(".catat-quick-grid")?.getBoundingClientRect();
+      const nameInput = document.querySelector("#catat-income-name")?.getBoundingClientRect();
+      if (!quickGrid || !nameInput) return null;
+      return { presetsAboveInput: quickGrid.bottom <= nameInput.top + 2 };
+    });
+    expect(masukOrderAudit).toEqual({ presetsAboveInput: true });
+
     await page.getByRole("button", { name: "Jasa seduh mie" }).click();
     await page.getByRole("button", { name: "5 rb" }).click();
     await page.getByRole("button", { name: "Tambah jumlah kali" }).click();
     await expect(sheet.locator(".catat-pack-preview-pill")).toContainText("masuk kas & setoran");
     await expect(sheet.locator(".catat-pack-preview-pill")).toContainText("Rp 10.000");
 
-    // 4. Prive: Nominal + plain context note + note template
+    // 5. Prive: NO 50/100/200/500 rb chips + nominal input + plain context note
     await page.getByRole("tab", { name: "Prive" }).click();
-    await page.getByRole("button", { name: "100 rb" }).click();
+    for (const removed of ["50 rb", "100 rb", "200 rb", "500 rb"]) {
+      await expect(sheet.getByRole("button", { name: removed, exact: true })).toHaveCount(0);
+    }
+    await sheet.getByRole("textbox", { name: "Nominal transaksi" }).fill("100000");
     await page.getByRole("button", { name: "Tarik keuntungan" }).click();
     await expect(sheet.locator(".catat-mode-context-note")).toContainText("Pengambilan uang pribadi pemilik");
 
-    // 5. Rusak: Hero specimen card + frequent grid + 4 reason cards
+    // 6. Rusak: Hero specimen card (NO +1/+5/+10 quick buttons), max 4 tiles + full catalog search + 4 reason cards
     await page.getByRole("tab", { name: "Rusak" }).click();
     await expect(sheet.locator(".catat-damage-hero-card")).toBeVisible();
+    await expect(sheet.locator(".catat-damage-quick-adds")).toHaveCount(0);
+    for (const removed of ["+1", "+5", "+10"]) {
+      await expect(sheet.getByRole("button", { name: removed, exact: true })).toHaveCount(0);
+    }
     await expect(sheet.getByText("Pilih barang rusak")).toBeVisible();
+    expect(await sheet.locator(".catat-quick-grid .catat-quick-tile").count()).toBeLessThanOrEqual(4);
+    await expect(sheet.getByText("Cari dari semua barang di katalog")).toBeVisible();
     await expect(sheet.getByText("Alasan kerusakan")).toBeVisible();
     await expect(sheet.locator(".catat-damage-reason-card")).toHaveCount(4);
 

@@ -9,7 +9,6 @@ import {
   Sparkles,
   Square,
   Store,
-  Trash2,
   WifiOff,
 } from 'lucide-react';
 import type { ReceiptRotationDeg } from '@/utils/receiptImageOptimizer';
@@ -428,6 +427,7 @@ export function ProductModals({
                         <input
                           id="np-receipt-supplier"
                           type="text"
+                          data-vaul-no-drag="true"
                           className="field-input"
                           placeholder="Contoh: Toko Grosir Jaya"
                           value={receiptSingleMeta.supplierName}
@@ -446,6 +446,7 @@ export function ProductModals({
                       <input
                         id="np-receipt-date"
                         type="date"
+                        data-vaul-no-drag="true"
                         className="field-input tabular-nums"
                         max={toLocalDateKey()}
                         value={receiptSingleMeta.receiptDateKey}
@@ -467,6 +468,7 @@ export function ProductModals({
                 <input
                   id="np-name"
                   type="text"
+                  data-vaul-no-drag="true"
                   className="field-input"
                   placeholder="Contoh: Mie Suksess"
                   value={newProdName}
@@ -606,6 +608,7 @@ export function ProductModals({
                   <input
                     id="np-unit"
                     type="text"
+                    data-vaul-no-drag="true"
                     className="field-input"
                     placeholder="Contoh: Dus, Renceng, Pack, Pcs"
                     value={newProdUnit}
@@ -658,6 +661,7 @@ export function ProductModals({
                 <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', minHeight: '44px', fontSize: '12px', color: 'var(--muted)', cursor: 'pointer' }}>
                   <input
                     type="checkbox"
+                    data-vaul-no-drag="true"
                     checked={newProdIsCostUnknown}
                     onChange={(e) => setNewProdIsCostUnknown(e.target.checked)}
                   />
@@ -802,7 +806,7 @@ export function ProductModals({
                   onClick={() => requestRemoveProducts([editingProd.id], editingProd.name)}
                   style={{ minHeight: '44px', fontSize: '12px', fontWeight: 700 }}
                 >
-                  <Trash2 size={14} />
+                  <InteractiveDeleteIcon size={14} />
                   <span>{impact.hasClosedPeriodHistory ? 'Terkunci Periode' : 'Hapus Produk'}</span>
                 </button>
               </div>

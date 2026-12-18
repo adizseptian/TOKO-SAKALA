@@ -1,4 +1,6 @@
-import { lazy, Suspense, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import { Suspense, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import { lazyWithRetry } from '@/lib/lazyWithRetry';
+import { BentoCardSkeleton, BentoChartSkeleton } from '@/components/ui/BentoSkeleton';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -29,13 +31,13 @@ import {
   type UnifiedHistoryItem,
 } from '@/screens/appShared';
 
-const ReportsChartCard = lazy(() =>
+const ReportsChartCard = lazyWithRetry(() =>
   import('@/components/ui/ReportsChartCard').then((m) => ({ default: m.ReportsChartCard }))
 );
-const PeriodManagementPanel = lazy(() =>
+const PeriodManagementPanel = lazyWithRetry(() =>
   import('@/components/PeriodManagementPanel').then((m) => ({ default: m.PeriodManagementPanel }))
 );
-const SetoranScreen = lazy(() =>
+const SetoranScreen = lazyWithRetry(() =>
   import('@/screens/SetoranScreen').then((m) => ({ default: m.SetoranScreen }))
 );
 
@@ -252,7 +254,7 @@ export function LaporanScreen({
           </div>
 
           <ScrollReveal immediate yOffset={8}>
-            <Suspense fallback={<div className="reports-chart-card bento-card sakala-skeleton" style={{ minHeight: '220px' }} aria-hidden="true" />}>
+            <Suspense fallback={<BentoChartSkeleton />}>
               <ReportsChartCard
                 docPayload={docPayload}
                 catalog={catalogList}
@@ -1248,7 +1250,7 @@ export function LaporanScreen({
                 <span className="laporan-subview-badge">Tutup dan Koreksi</span>
               </div>
             )}
-            <Suspense fallback={<div className="bento-card sakala-skeleton" style={{ minHeight: '180px' }} aria-hidden="true" />}>
+            <Suspense fallback={<BentoCardSkeleton minHeight={180} lines={4} />}>
               <PeriodManagementPanel
                 payload={docPayload}
                 ledgerEvents={ledgerEvents}
@@ -1262,7 +1264,7 @@ export function LaporanScreen({
           </div>
         </ScrollReveal>
       ) : (
-        <Suspense fallback={<div className="bento-card sakala-skeleton" style={{ minHeight: '260px' }} aria-hidden="true" />}>
+        <Suspense fallback={<BentoCardSkeleton minHeight={240} lines={4} />}>
           <SetoranScreen
             {...setoranProps}
             onOpenTutupKoreksi={openTutupKoreksi}

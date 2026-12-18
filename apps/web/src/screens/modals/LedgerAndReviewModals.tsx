@@ -1,7 +1,7 @@
-import { ArrowRight, Calendar, Pencil, Trash2 } from 'lucide-react';
+import { ArrowRight, Calendar, Pencil } from 'lucide-react';
 import { ResponsiveSheet } from '@/components/ResponsiveSheet';
 import { SwipeableItemCard } from '@/components/SwipeableItemCard';
-import { InteractiveSaveIcon } from '@/components/icons/SolarIcons';
+import { InteractiveDeleteIcon, InteractiveSaveIcon } from '@/components/icons/SolarIcons';
 import { HoldToConfirm } from '@/components/micro/HoldToConfirm';
 import {
   findClosedPeriodForDate,
@@ -319,7 +319,7 @@ export function LedgerAndReviewModals({
                 disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
                 style={{ width: '100%', minHeight: '44px', marginBottom: '8px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px', fontWeight: 700 }}
               >
-                <Trash2 size={15} />
+                <InteractiveDeleteIcon size={15} />
                 <span>{detailModal.cancelEntryAction.label}</span>
               </button>
             )}
@@ -762,7 +762,7 @@ export function LedgerAndReviewModals({
                       aria-label={`Hapus ${prod?.name || c.productId} dari keranjang`}
                       style={{ minHeight: '44px', padding: '4px 10px', fontSize: '12px', fontWeight: 600, color: 'var(--red)', borderColor: 'var(--red)' }}
                     >
-                      <Trash2 size={14} />
+                      <InteractiveDeleteIcon size={14} />
                     </button>
                   </div>
                 </div>

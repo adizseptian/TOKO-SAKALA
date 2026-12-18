@@ -30,6 +30,7 @@ export function CurrencyInput({
   return (
     <NumericFormat
       id={id}
+      data-vaul-no-drag="true"
       value={value}
       thousandSeparator="."
       decimalSeparator=","

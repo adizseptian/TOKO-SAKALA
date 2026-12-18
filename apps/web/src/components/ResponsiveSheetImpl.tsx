@@ -12,7 +12,10 @@ export interface ResponsiveSheetProps {
   snapPoints?: Array<number | string>;
   /** Opt-in for multi-stop sheets; defaults to false so standard modal sheets close with a single downward swipe. */
   multiSnap?: boolean;
+  /** Width tier on tablet/desktop: default (520px), compact (460px), or workspace (820px for complex multi-item flows). */
+  size?: 'compact' | 'default' | 'workspace';
   zIndex?: number;
+  headerActions?: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
 }
@@ -36,7 +39,9 @@ export function ResponsiveSheetImpl({
   description,
   snapPoints,
   multiSnap = false,
+  size = 'default',
   zIndex,
+  headerActions,
   children,
   footer,
 }: ResponsiveSheetProps) {
@@ -169,6 +174,7 @@ export function ResponsiveSheetImpl({
         <Drawer.Content
           className="vaul-sheet-content"
           style={contentStyle}
+          data-sheet-size={size !== 'default' ? size : undefined}
           data-compact-viewport={kbMetrics?.isCompactViewport ? 'true' : undefined}
           onPointerDownOutside={(event) => {
             const target = event.target as HTMLElement | null;
@@ -187,7 +193,7 @@ export function ResponsiveSheetImpl({
             <div className="vaul-sheet-handle" />
           </div>
           <div className="vaul-sheet-header">
-            <div style={{ minWidth: 0, flex: 1 }}>
+            <div className="vaul-sheet-header-copy">
               <Drawer.Title className="vaul-sheet-title">{title}</Drawer.Title>
               {description ? (
                 <Drawer.Description className="vaul-sheet-desc">
@@ -197,14 +203,17 @@ export function ResponsiveSheetImpl({
                 <Drawer.Description className="sr-only">{title}</Drawer.Description>
               )}
             </div>
-            <button
-              type="button"
-              className="vaul-sheet-close"
-              onClick={() => onOpenChange(false)}
-              aria-label={`Tutup ${title}`}
-            >
-              <X size={18} strokeWidth={2.5} />
-            </button>
+            <div className="vaul-sheet-header-actions">
+              {headerActions}
+              <button
+                type="button"
+                className="vaul-sheet-close"
+                onClick={() => onOpenChange(false)}
+                aria-label={`Tutup ${title}`}
+              >
+                <X size={18} strokeWidth={2.5} />
+              </button>
+            </div>
           </div>
 
           <div

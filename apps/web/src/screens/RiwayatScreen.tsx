@@ -1,5 +1,7 @@
-import { lazy, Suspense, useState, type Dispatch, type SetStateAction } from 'react';
+import { Suspense, useState, type Dispatch, type SetStateAction } from 'react';
 import { AlertTriangle, CheckSquare, History, ShieldCheck, SlidersHorizontal, Square } from 'lucide-react';
+import { lazyWithRetry } from '@/lib/lazyWithRetry';
+import { BentoCardSkeleton } from '@/components/ui/BentoSkeleton';
 import type { DepositCycleSummary } from '@/domain/deposit-cycles';
 import type { ForensicAuditReport } from '@/domain/forensic-audit';
 import type { HistoryCancellationTarget } from '@/domain/ledger-void';
@@ -15,7 +17,7 @@ import {
   type UnifiedHistoryItem,
 } from '@/screens/appShared';
 
-const DepositCyclesView = lazy(() =>
+const DepositCyclesView = lazyWithRetry(() =>
   import('@/components/DepositCyclesView').then((m) => ({ default: m.DepositCyclesView }))
 );
 
@@ -112,7 +114,7 @@ export function RiwayatScreen({
 
       {riwayatViewMode === 'siklus' ? (
         <ScrollReveal yOffset={10}>
-          <Suspense fallback={<div className="bento-card sakala-skeleton" style={{ minHeight: '180px' }} aria-hidden="true" />}>
+          <Suspense fallback={<BentoCardSkeleton minHeight={180} lines={4} />}>
             <DepositCyclesView
               cycles={depositCycles}
               onStartPurchase={() => navigateToScreen('catat')}
@@ -381,7 +383,7 @@ export function RiwayatScreen({
                           {item.forensicFlag && (
                             <span
                               style={{
-                                fontSize: '11.5px',
+                                fontSize: '12px',
                                 fontWeight: 700,
                                 padding: '2px 7px',
                                 borderRadius: '6px',
@@ -530,7 +532,7 @@ export function RiwayatScreen({
                               {item.forensicFlag && (
                                 <span
                                   style={{
-                                    fontSize: '11px',
+                                    fontSize: '12px',
                                     fontWeight: 700,
                                     padding: '1px 6px',
                                     borderRadius: '6px',

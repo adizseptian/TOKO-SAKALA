@@ -152,7 +152,7 @@ export function OdometerStepper({
   };
 
   return (
-    <div ref={containerRef} className={`odometer-stepper-anchor ${className}`.trim()}>
+    <div ref={containerRef} data-vaul-no-drag="true" className={`odometer-stepper-anchor ${className}`.trim()}>
       <div className="stepper-capsule stepper-control odometer-stepper">
         <button
           type="button"

@@ -1,6 +1,6 @@
-import { CheckCircle2, HandCoins, ReceiptText, Trash2 } from 'lucide-react';
+import { CheckCircle2, HandCoins, ReceiptText } from 'lucide-react';
 import { CurrencyInput } from '@/components/micro/CurrencyInput';
-import { InteractiveSaveIcon } from '@/components/icons/SolarIcons';
+import { InteractiveDeleteIcon, InteractiveSaveIcon } from '@/components/icons/SolarIcons';
 import { ScrollReveal } from '@/components/ui/ScrollMotion';
 import { findClosedPeriodForDate } from '@/domain/correction-helpers';
 import { runStoreFinancialEngine, type StoreFinancialSummary } from '@/engine/v1/engineBridge';
@@ -28,19 +28,19 @@ const DISCOUNT_WEEKDAYS: readonly BiayaDiscountDay[] = [
 
 const OPERATIONAL_QUICK_PRESETS = [
   'Kantong Plastik',
-  'Listrik / Token',
   'Gas Elpiji',
+  'Es Batu',
+  'Sabun Cuci',
+  'Listrik / Token',
   'Diskon',
-  'Parkir / Kurir',
-  'Kebersihan',
 ] as const;
 
 const DISCOUNT_QUICK_PRESETS = [
   'Diskon',
-  'Diskon Pelanggan',
+  'Berkah Jumat',
   'Promo Harian',
-  'Potongan Nota',
   'Diskon Belanja',
+  'Diskon Pelanggan',
 ] as const;
 
 export interface BiayaScreenProps {
@@ -341,7 +341,7 @@ export function BiayaScreen({
                 id="b-name"
                 type="text"
                 className="field-input"
-                placeholder={expenseCategory === 'DISKON' ? 'Contoh: Diskon pelanggan, promo harian, potongan nota' : 'Contoh: Listrik, gas, kantong kresek'}
+                placeholder={expenseCategory === 'DISKON' ? 'Contoh: Diskon pelanggan, promo harian, berkah jumat' : 'Contoh: Listrik, gas, kantong plastik'}
                 value={expenseName}
                 onChange={(e) => setExpenseName(e.target.value)}
                 onFocus={(e) => e.target.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' })}
@@ -481,7 +481,7 @@ export function BiayaScreen({
                             )
                           }
                         >
-                          <Trash2 size={13} />
+                          <InteractiveDeleteIcon size={14} />
                           <span>{isClosed ? 'Terkunci' : 'Batalkan'}</span>
                         </button>
                       </div>
@@ -518,7 +518,7 @@ export function BiayaScreen({
                 Pilih Cepat
               </span>
               <div className="quick-chips-row">
-                {['Jasa seduh mie', 'Titip jual', 'Kardus / Kemasan', 'Komisi'].map((preset) => (
+                {['Jasa seduh mie', 'Titip jual', 'Komisi', 'Kardus bekas'].map((preset) => (
                   <button
                     key={preset}
                     type="button"
@@ -660,7 +660,7 @@ export function BiayaScreen({
                             )
                           }
                         >
-                          <Trash2 size={13} />
+                          <InteractiveDeleteIcon size={14} />
                           <span>{isClosed ? 'Terkunci' : 'Batalkan'}</span>
                         </button>
                       </div>

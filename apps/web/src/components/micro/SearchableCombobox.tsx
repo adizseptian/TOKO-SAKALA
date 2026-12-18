@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
-import { Check, ChevronDown, Search, X } from 'lucide-react';
+import { Check, ChevronDown, RotateCcw, Search, X } from 'lucide-react';
 import { ResponsiveSheet } from '../ResponsiveSheet';
 import { SolarSearchIcon } from '../icons/SolarIcons';
 import { ProductSemanticIcon } from '../ui/animated-icons';
@@ -37,8 +37,8 @@ export interface SearchableComboboxProps {
 
 /**
  * SearchableCombobox: Mobile-native replacement for long <select> dropdowns.
- * Opens a Vaul ResponsiveSheet with an immediate search bar, semantic product medallions,
- * hairline Luxury Bento grouping, and >=44px touch rows.
+ * Opens a Vaul ResponsiveSheet with immediate search, category tabs when >= 2 categories exist,
+ * semantic product medallions, unboxed tabular metrics, and >= 44px touch rows.
  */
 export function SearchableCombobox({
   id,
@@ -58,6 +58,7 @@ export function SearchableCombobox({
 }: SearchableComboboxProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const [activeCategory, setActiveCategory] = useState<string>('ALL');
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   const selectedOption = useMemo(
@@ -65,21 +66,49 @@ export function SearchableCombobox({
     [options, value]
   );
 
+  const categories = useMemo(() => {
+    const seen = new Set<string>();
+    const list: string[] = [];
+    for (const opt of options) {
+      const cat = opt.category?.trim();
+      if (cat && !seen.has(cat)) {
+        seen.add(cat);
+        list.push(cat);
+      }
+    }
+    return list;
+  }, [options]);
+
+  const showCategoryTabs = categories.length >= 2;
+
   const filteredOptions = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return options;
-    return options.filter(
-      (opt) =>
+    return options.filter((opt) => {
+      if (showCategoryTabs && activeCategory !== 'ALL') {
+        if ((opt.category?.trim() || '') !== activeCategory) return false;
+      }
+      if (!q) return true;
+      return (
         opt.label.toLowerCase().includes(q) ||
         (opt.meta ? opt.meta.toLowerCase().includes(q) : false) ||
         (opt.category ? opt.category.toLowerCase().includes(q) : false)
-    );
-  }, [options, query]);
+      );
+    });
+  }, [options, query, showCategoryTabs, activeCategory]);
+
+  const isFiltered = query.trim().length > 0 || (showCategoryTabs && activeCategory !== 'ALL');
 
   const handleOpen = () => {
     if (disabled) return;
     setQuery('');
+    setActiveCategory('ALL');
     setOpen(true);
+  };
+
+  const handleResetFilters = () => {
+    setQuery('');
+    setActiveCategory('ALL');
+    searchInputRef.current?.focus();
   };
 
   return (
@@ -123,17 +152,18 @@ export function SearchableCombobox({
         onOpenChange={setOpen}
         title={sheetTitle}
         description={sheetDescription}
-        snapPoints={[0.76, 1]}
+        snapPoints={[0.8, 0.96]}
         zIndex={zIndex}
       >
         <div className="searchable-combobox-sheet">
-          <div className="searchable-combobox-search-wrap">
+          <div className="searchable-combobox-search-wrap" data-vaul-no-drag="true">
             <span className="searchable-combobox-search-icon" aria-hidden="true">
               <SolarSearchIcon size={17} />
             </span>
             <input
               ref={searchInputRef}
               type="text"
+              data-vaul-no-drag="true"
               className="searchable-combobox-search-input"
               placeholder={searchPlaceholder}
               value={query}
@@ -156,11 +186,72 @@ export function SearchableCombobox({
             )}
           </div>
 
+          {showCategoryTabs && (
+            <div
+              className="searchable-combobox-cats"
+              role="group"
+              aria-label="Filter kategori barang"
+              data-vaul-no-drag="true"
+            >
+              <button
+                type="button"
+                className={`searchable-combobox-cat-btn ${activeCategory === 'ALL' ? 'active' : ''}`}
+                aria-pressed={activeCategory === 'ALL'}
+                onClick={() => setActiveCategory('ALL')}
+              >
+                Semua
+              </button>
+              {categories.map((cat) => {
+                const active = activeCategory === cat;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    className={`searchable-combobox-cat-btn ${active ? 'active' : ''}`}
+                    aria-pressed={active}
+                    onClick={() => setActiveCategory(cat)}
+                  >
+                    {cat}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {options.length > 0 && (
+            <div className="searchable-combobox-summary tabular-nums">
+              <span>
+                {isFiltered
+                  ? `Menampilkan ${filteredOptions.length} dari ${options.length} barang`
+                  : `${options.length} barang di katalog`}
+              </span>
+              {isFiltered && (
+                <button
+                  type="button"
+                  className="searchable-combobox-reset-link"
+                  onClick={handleResetFilters}
+                >
+                  Reset
+                </button>
+              )}
+            </div>
+          )}
+
           <div className="searchable-combobox-list" role="listbox" aria-label={sheetTitle}>
             {filteredOptions.length === 0 ? (
               <div className="searchable-combobox-empty">
                 <Search size={18} strokeWidth={2} aria-hidden="true" />
                 <span>{emptyLabel}</span>
+                {isFiltered && (
+                  <button
+                    type="button"
+                    className="searchable-combobox-empty-reset"
+                    onClick={handleResetFilters}
+                  >
+                    <RotateCcw size={14} strokeWidth={2.2} aria-hidden="true" />
+                    <span>Tampilkan semua barang</span>
+                  </button>
+                )}
               </div>
             ) : (
               filteredOptions.map((option) => {
@@ -195,7 +286,7 @@ export function SearchableCombobox({
                     </span>
                     <span className="searchable-combobox-option-right">
                       {option.rightMeta && (
-                        <span className={`searchable-combobox-stock-pill tabular-nums ${option.isOutOfStock ? 'is-zero' : ''}`}>
+                        <span className={`searchable-combobox-stock-metric tabular-nums ${option.isOutOfStock ? 'is-zero' : ''}`}>
                           {option.rightMeta}
                         </span>
                       )}
@@ -215,4 +306,3 @@ export function SearchableCombobox({
     </>
   );
 }
-

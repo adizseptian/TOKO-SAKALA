@@ -1,4 +1,5 @@
-import { lazy, Suspense, type Dispatch, type SetStateAction } from 'react';
+import { Suspense, type Dispatch, type SetStateAction } from 'react';
+import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import { motion, useReducedMotion } from 'motion/react';
 import {
   AlertTriangle,
@@ -46,7 +47,7 @@ import type {
   UnifiedHistoryItem,
 } from './appShared';
 
-const OnboardingEmptyCard = lazy(() =>
+const OnboardingEmptyCard = lazyWithRetry(() =>
   import('@/components/OnboardingEmptyCard').then((m) => ({ default: m.OnboardingEmptyCard }))
 );
 

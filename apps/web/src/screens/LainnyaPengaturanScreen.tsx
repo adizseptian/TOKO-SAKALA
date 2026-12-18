@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { Suspense } from 'react';
 import {
   AlertTriangle,
   Boxes,
@@ -9,20 +9,21 @@ import {
   Receipt,
   Settings,
   ShieldCheck,
-  Trash2,
   Wallet,
 } from 'lucide-react';
 import type { TransactionDiagnostic } from '@/api/transactionDiagnostics';
+import { InteractiveDeleteIcon } from '@/components/icons/SolarIcons';
 import { BentoCardSkeleton } from '@/components/ui/BentoSkeleton';
 import { SakalaMonogramMark } from '@/components/ui/SakalaBrandLogo';
 import type { BentoThemeId } from '@/components/ui/ThemeSelectorPanel';
 import type { CatatSheetMode } from '@/components/ui/CatatBottomSheet';
+import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import type { ProductItem, SampleStats, Screen, SyncStatusState } from './appShared';
 
-const ThemeSelectorPanel = lazy(() =>
+const ThemeSelectorPanel = lazyWithRetry(() =>
   import('@/components/ui/ThemeSelectorPanel').then((m) => ({ default: m.ThemeSelectorPanel }))
 );
-const PWAInstallButton = lazy(() =>
+const PWAInstallButton = lazyWithRetry(() =>
   import('@/components/PWAInstallButton').then((m) => ({ default: m.PWAInstallButton }))
 );
 
@@ -225,8 +226,8 @@ export function PengaturanScreen({
             <Suspense
               fallback={
                 <div
-                  className="bento-skeleton"
-                  style={{ width: '132px', height: '40px', borderRadius: '999px' }}
+                  className="bento-skeleton-pill"
+                  style={{ width: '132px', height: '44px' }}
                   aria-hidden="true"
                 />
               }
@@ -407,7 +408,7 @@ export function PengaturanScreen({
                 gap: '6px',
               }}
             >
-              <Trash2 size={15} />
+              <InteractiveDeleteIcon size={15} />
               <span>Hapus semua contoh</span>
             </button>
           </div>

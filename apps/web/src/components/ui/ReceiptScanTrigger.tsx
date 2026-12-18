@@ -189,6 +189,8 @@ export function ReceiptScanTrigger({
         type="file"
         accept="image/*"
         capture="environment"
+        tabIndex={-1}
+        data-vaul-no-drag="true"
         className="sr-only"
         aria-label="Ambil foto nota langsung dari kamera"
         onChange={(e) => {
@@ -202,6 +204,8 @@ export function ReceiptScanTrigger({
         ref={galleryInputRef}
         type="file"
         accept="image/*"
+        tabIndex={-1}
+        data-vaul-no-drag="true"
         className="sr-only"
         aria-label="Pilih atau foto nota belanja"
         onChange={(e) => {

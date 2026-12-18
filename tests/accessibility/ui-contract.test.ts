@@ -213,4 +213,28 @@ describe("TOKO MODE shared interaction contract", () => {
     expect(appSource).toContain("storeSummary.depositCertainty !== 'PASTI'");
     expect(appSource).toContain("issue.code === 'PRODUCT_NOT_CHECKED' || issue.code === 'UNKNOWN_MODAL_SOLD'");
   });
+
+  it("keeps resilient lazyWithRetry, BentoSkeleton fallbacks, zero blur, and 44px chips consistent", () => {
+    const extraFiles = [
+      "apps/web/src/screens/StokScreen.tsx",
+      "apps/web/src/screens/CatatScreen.tsx",
+      "apps/web/src/screens/LainnyaPengaturanScreen.tsx",
+      "apps/web/src/screens/modals/FilterModals.tsx",
+      "apps/web/src/components/ResponsiveSheet.tsx",
+    ];
+    for (const relPath of extraFiles) {
+      const content = readFileSync(resolve(process.cwd(), relPath), "utf8");
+      expect(content).not.toMatch(/\blazy\(/);
+    }
+    for (const relPath of appScreenFiles) {
+      const content = readFileSync(resolve(process.cwd(), relPath), "utf8");
+      expect(content).not.toMatch(/\blazy\(/);
+      expect(content).not.toContain("sakala-skeleton");
+    }
+    const authCss = readFileSync(resolve(process.cwd(), "apps/web/src/auth-shell.css"), "utf8");
+    expect(authCss).not.toMatch(/filter:\s*blur\(/);
+    expect(cssSource).not.toMatch(/filter:\s*blur\(/);
+    expect(cssSource).toMatch(/\.quick-nominal-chip\s*\{[^}]*min-height:\s*44px/);
+  });
 });
+

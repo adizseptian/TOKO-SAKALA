@@ -2,17 +2,17 @@ import { Suspense, useDeferredValue, useState, useMemo, useEffect, useRef, type 
 import { QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { MotionConfig, motion, useReducedMotion } from 'motion/react';
 import { SakalaToaster, showSakalaToast } from '@/components/ui/SakalaToast';
+import { BentoCardSkeleton, BentoListSkeleton } from '@/components/ui/BentoSkeleton';
 import { BerandaLoadingSkeleton } from '@/components/ui/BerandaLoadingSkeleton';
 import './styles.css';
 import { useNativeGestures } from '@/hooks/useNativeGestures';
 import { appQueryClient, TOKO_LEDGER_QUERY_KEY } from '@/lib/queryClient';
-import { lazyWithRetry } from '@/lib/lazyWithRetry';
+import { importWithRetry, lazyWithRetry } from '@/lib/lazyWithRetry';
 import {
   ChevronLeft, ChevronRight, ChevronDown, ChevronUp,
   Package, Wallet, ArrowLeft, Plus,
   Check, ArrowRight,
   Database, ShieldCheck, History,
-  Trash2,
   FileDown, Coins,
   Boxes,
   CheckSquare, Square,
@@ -23,7 +23,7 @@ import { classifyTransactionRecovery, type PendingTransactionEvent } from '@/api
 import { sanitizeTransactionFailure, type TransactionDiagnostic, type TransactionDiagnosticOutcome } from '@/api/transactionDiagnostics';
 import { payloadToEvents, eventsToPayload, prepareEventsForAppend, type LedgerEvent } from '@/domain/eventMapper';
 import { runForensicAudit, type ForensicAuditReport } from '@/domain/forensic-audit';
-import { ResponsiveSheet } from '@/components/ResponsiveSheet';
+import { preloadResponsiveSheet, ResponsiveSheet } from '@/components/ResponsiveSheet';
 import { TemporalHeadlineBar } from '@/components/TemporalHeadlineBar';
 import { ExpandableSearch } from '@/components/ExpandableSearch';
 import { LiveStockIntelligenceStrip } from '@/components/LiveStockIntelligenceStrip';
@@ -51,6 +51,7 @@ import { SakalaBrandLogo, SakalaMonogramMark } from '@/components/ui/SakalaBrand
 import type { CatatSheetMode } from '@/components/ui/CatatBottomSheet';
 import type { DepositReceiptData } from '@/components/ui/DepositReceiptSheet';
 import {
+  InteractiveDeleteIcon,
   InteractiveSaveIcon,
   SolarCalendarIcon,
   SolarFilterIcon,
@@ -864,8 +865,12 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
       void loader().catch(() => undefined);
     };
     const prefetchWave1 = () => {
-      safePrefetch(() => import('@/components/ui/CatatBottomSheet'));
-      safePrefetch(() => import('@/components/ResponsiveSheetImpl'));
+      void Promise.all([
+        import('@/components/ui/CatatBottomSheet').catch(() => undefined),
+        preloadResponsiveSheet().catch(() => undefined),
+      ]).then(() => {
+        setMountedLazySheets((prev) => (prev.catat ? prev : { ...prev, catat: true }));
+      });
       safePrefetch(() => import('@/screens/CatatScreen'));
       safePrefetch(() => import('@/screens/AppModals'));
       safePrefetch(() => import('@/screens/LaporanScreen'));
@@ -6386,14 +6391,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
         {/* SCREEN 4: SETORAN MITRA (LUXURY HANDOVER LEDGER V2)      */}
         {/* ======================================================== */}
         {currentScreen === 'setoran' && (
-          <Suspense
-            fallback={
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }} aria-hidden="true">
-                <div className="sakala-skeleton sakala-skeleton-hero" />
-                <div className="sakala-skeleton sakala-skeleton-card" />
-              </div>
-            }
-          >
+          <Suspense fallback={<BentoCardSkeleton minHeight={220} lines={4} />}>
             <SetoranScreen
               docPayload={docPayload}
               catalogList={catalogList}
@@ -6442,7 +6440,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
         {/* SECONDARY SCREEN: BIAYA & PEMASUKAN                      */}
         {/* ======================================================== */}
         {currentScreen === 'biaya' && (
-          <Suspense fallback={<div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }} aria-hidden="true"><div className="sakala-skeleton sakala-skeleton-card" /><div className="sakala-skeleton sakala-skeleton-row" /></div>}>
+          <Suspense fallback={<BentoCardSkeleton minHeight={180} lines={4} />}>
             <BiayaScreen
               docPayload={docPayload}
               catalogList={catalogList}
@@ -6480,14 +6478,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
         {/* SECONDARY SCREEN: LAPORAN (RINGKASAN & SETORAN MITRA)    */}
         {/* ======================================================== */}
         {currentScreen === 'laporan' && (
-          <Suspense
-            fallback={
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }} aria-hidden="true">
-                <div className="sakala-skeleton sakala-skeleton-hero" />
-                <div className="sakala-skeleton sakala-skeleton-card" />
-              </div>
-            }
-          >
+          <Suspense fallback={<BentoCardSkeleton minHeight={220} lines={4} />}>
             <LaporanScreen
               laporanTab={laporanTab}
               setLaporanTab={setLaporanTab}
@@ -6573,15 +6564,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
         {/* SECONDARY SCREEN: RIWAYAT CATATAN LENGKAP                */}
         {/* ======================================================== */}
         {currentScreen === 'riwayat' && (
-          <Suspense
-            fallback={
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }} aria-hidden="true">
-                <div className="sakala-skeleton sakala-skeleton-row" />
-                <div className="sakala-skeleton sakala-skeleton-row" />
-                <div className="sakala-skeleton sakala-skeleton-row" />
-              </div>
-            }
-          >
+          <Suspense fallback={<BentoListSkeleton rows={4} />}>
             <RiwayatScreen
               riwayatViewMode={riwayatViewMode}
               setRiwayatViewMode={setRiwayatViewMode}
@@ -6821,7 +6804,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                     <span className="menu-inset-title" style={{ display: 'block' }}>Tema Luxury Bento</span>
                     <span className="menu-inset-meta">Pilih 4 suasana warna toko secara langsung</span>
                   </div>
-                  <Suspense fallback={<div className="sakala-skeleton sakala-skeleton-card" aria-hidden="true" />}>
+                  <Suspense fallback={<BentoCardSkeleton minHeight={120} lines={3} />}>
                     <ThemeSelectorPanel activeTheme={theme} onSelectTheme={setTheme} />
                   </Suspense>
                 </div>
@@ -6987,7 +6970,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                       gap: '6px'
                     }}
                   >
-                    <Trash2 size={15} />
+                    <InteractiveDeleteIcon size={15} />
                     <span>Hapus semua contoh</span>
                   </button>
                 </div>
@@ -7670,6 +7653,16 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                 <button
                   type="button"
                   className="dock-center-action"
+                  onPointerDown={() => {
+                    void importWithRetry(() => import('@/components/ui/CatatBottomSheet'));
+                    void preloadResponsiveSheet();
+                    setMountedLazySheets((prev) => (prev.catat ? prev : { ...prev, catat: true }));
+                  }}
+                  onFocus={() => {
+                    void importWithRetry(() => import('@/components/ui/CatatBottomSheet'));
+                    void preloadResponsiveSheet();
+                    setMountedLazySheets((prev) => (prev.catat ? prev : { ...prev, catat: true }));
+                  }}
                   onClick={() => {
                     setCatatSheetMode('BELANJA');
                     setShowCatatSheet(true);

@@ -710,6 +710,7 @@ export function ReceiptReviewSheet({
                     <input
                       id="rcpt-supplier"
                       type="text"
+                      data-vaul-no-drag="true"
                       className="field-input"
                       placeholder="Contoh: Toko Grosir Jaya"
                       value={draft.supplierName}
@@ -724,6 +725,7 @@ export function ReceiptReviewSheet({
                   <input
                     id="rcpt-date"
                     type="date"
+                    data-vaul-no-drag="true"
                     className="field-input tabular-nums"
                     max={toLocalDateKey()}
                     value={draft.receiptDateKey}
@@ -1105,6 +1107,7 @@ export function ReceiptReviewSheet({
                             <input
                               id={`rcpt-name-${item.id}`}
                               type="text"
+                              data-vaul-no-drag="true"
                               className="field-input"
                               placeholder="Contoh: Mie Suksess Isi 2"
                               value={item.namaProduk}
@@ -1384,6 +1387,7 @@ export function ReceiptReviewSheet({
                       <label className="receipt-checkbox-label">
                         <input
                           type="checkbox"
+                          data-vaul-no-drag="true"
                           checked={item.isCostUnknown}
                           onChange={(e) =>
                             updateItem(item.id, (prev) => ({
@@ -1398,6 +1402,7 @@ export function ReceiptReviewSheet({
                       <label className="receipt-checkbox-label">
                         <input
                           type="checkbox"
+                          data-vaul-no-drag="true"
                           checked={item.isFreeBonus}
                           onChange={(e) =>
                             updateItem(item.id, (prev) => ({
@@ -1471,6 +1476,7 @@ export function ReceiptReviewSheet({
                         <div className="form-row-pair discount-pair">
                           <select
                             aria-label={`Hari diskon ${item.namaProduk || idx + 1}`}
+                            data-vaul-no-drag="true"
                             className="field-input"
                             value={item.discountDay ?? ''}
                             onChange={(e) => {

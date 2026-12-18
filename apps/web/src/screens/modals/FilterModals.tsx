@@ -1,14 +1,15 @@
-import { lazy, Suspense } from 'react';
+import { Suspense } from 'react';
 import { BentoSheetSkeleton } from '@/components/ui/BentoSkeleton';
+import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import { PRODUCT_CATEGORIES } from '@/storage/types';
 import { extractPackUnitLabel } from '@/utils/catalogUnits';
 import { RIWAYAT_FILTER_ORDER, TIMELINE_FILTER_ORDER } from '../appShared';
 import type { AppModalsProps } from './modalTypes';
 
-const FilterBottomSheet = lazy(() =>
+const FilterBottomSheet = lazyWithRetry(() =>
   import('@/components/FilterBottomSheet').then((m) => ({ default: m.FilterBottomSheet }))
 );
-const PackTypePickerSheet = lazy(() =>
+const PackTypePickerSheet = lazyWithRetry(() =>
   import('@/components/PackTypePickerSheet').then((m) => ({ default: m.PackTypePickerSheet }))
 );
 
