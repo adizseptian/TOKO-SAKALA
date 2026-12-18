@@ -129,11 +129,15 @@ export function ExportReportSheet({
         {onBrowserPrint && (
           <button
             type="button"
-            className="export-option-card"
+            className="export-option-card group"
             onClick={handleBrowserPrint}
             disabled={busyKind !== null}
           >
-            <span className="export-option-icon is-slate" aria-hidden="true">
+            <span
+              className="export-option-icon is-slate"
+              data-hover-motion="hop"
+              aria-hidden="true"
+            >
               <Printer size={19} />
             </span>
             <span className="export-option-copy">
@@ -147,11 +151,15 @@ export function ExportReportSheet({
         {onShareText && (
           <button
             type="button"
-            className="export-option-card"
+            className="export-option-card group"
             onClick={() => void handleShare()}
             disabled={busyKind !== null}
           >
-            <span className="export-option-icon is-amber" aria-hidden="true">
+            <span
+              className="export-option-icon is-amber"
+              data-hover-motion="hop"
+              aria-hidden="true"
+            >
               <Share2 size={19} />
             </span>
             <span className="export-option-copy">

@@ -1,0 +1,480 @@
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import {
+  ArrowDown,
+  ArrowUp,
+  CalendarClock,
+  ChevronRight,
+  Command,
+  History,
+  Layers,
+  Package,
+  Pin,
+  PinOff,
+  Plus,
+  Receipt,
+  RotateCcw,
+  Search,
+  ShoppingBag,
+  SlidersHorizontal,
+  X,
+} from 'lucide-react';
+import { ResponsiveSheet } from '@/components/ResponsiveSheet';
+import {
+  buildCommandPaletteIndex,
+  searchCommandPaletteIndex,
+  type CommandPaletteEntry,
+  type CommandPaletteGroupId,
+  type CommandPaletteTarget,
+} from '@/utils/commandPaletteIndex';
+import {
+  getOrderedQuickCommands,
+  moveQuickCommand,
+  sanitizeCommandPalettePrefs,
+  togglePinQuickCommand,
+  type CommandPalettePrefs,
+  type QuickCommandDef,
+} from '@/utils/commandPalettePrefs';
+import type { DepositCycleSummary } from '@/domain/deposit-cycles';
+import type { StoreFinancialSummary } from '@/engine/v1/engineBridge';
+import type { ProductItem, UnifiedHistoryItem } from '@/screens/appShared';
+import type { TokoSakalaPayload } from '@/storage';
+
+export interface CommandPaletteSheetProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  catalogList: readonly ProductItem[];
+  docPayload: TokoSakalaPayload;
+  storeSummary: StoreFinancialSummary;
+  allHistoryItems: readonly UnifiedHistoryItem[];
+  depositCycles: readonly DepositCycleSummary[];
+  prefs: CommandPalettePrefs;
+  onChangePrefs: (next: CommandPalettePrefs) => void;
+  onExecuteTarget: (target: CommandPaletteTarget) => void;
+  onCreateProductFromQuery: (query: string) => void;
+}
+
+function getGroupIcon(group: CommandPaletteGroupId) {
+  switch (group) {
+    case 'KATALOG_STOK':
+      return <Package size={15} strokeWidth={2.1} aria-hidden="true" />;
+    case 'BELANJA_BATCH':
+      return <ShoppingBag size={15} strokeWidth={2.1} aria-hidden="true" />;
+    case 'BIAYA_DISKON':
+      return <Receipt size={15} strokeWidth={2.1} aria-hidden="true" />;
+    case 'RIWAYAT':
+      return <History size={15} strokeWidth={2.1} aria-hidden="true" />;
+    case 'SIKLUS_PERIODE':
+      return <CalendarClock size={15} strokeWidth={2.1} aria-hidden="true" />;
+    case 'PERINTAH':
+    default:
+      return <Command size={15} strokeWidth={2.1} aria-hidden="true" />;
+  }
+}
+
+function renderHighlightedTitle(title: string, query: string) {
+  const cleanQuery = query.trim();
+  if (!cleanQuery) return title;
+  const idx = title.toLowerCase().indexOf(cleanQuery.toLowerCase());
+  if (idx < 0) return title;
+  const before = title.slice(0, idx);
+  const match = title.slice(idx, idx + cleanQuery.length);
+  const after = title.slice(idx + cleanQuery.length);
+  return (
+    <>
+      {before}
+      <mark className="cmd-match-highlight">{match}</mark>
+      {after}
+    </>
+  );
+}
+
+export function CommandPaletteSheet({
+  open,
+  onOpenChange,
+  catalogList,
+  docPayload,
+  storeSummary,
+  allHistoryItems,
+  depositCycles,
+  prefs,
+  onChangePrefs,
+  onExecuteTarget,
+  onCreateProductFromQuery,
+}: CommandPaletteSheetProps) {
+  const [query, setQuery] = useState('');
+  const [customizeMode, setCustomizeMode] = useState(false);
+  const [activeFlatIndex, setActiveFlatIndex] = useState(0);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const orderedCommands = useMemo(() => getOrderedQuickCommands(prefs), [prefs]);
+
+  const index = useMemo(
+    () =>
+      buildCommandPaletteIndex({
+        catalogList,
+        docPayload,
+        storeSummary,
+        allHistoryItems,
+        depositCycles,
+        quickCommands: orderedCommands.allOrdered,
+      }),
+    [catalogList, docPayload, storeSummary, allHistoryItems, depositCycles, orderedCommands.allOrdered],
+  );
+
+  const predictions = useMemo(
+    () => searchCommandPaletteIndex(index, query, 4),
+    [index, query],
+  );
+
+  const pinnedEntries: CommandPaletteEntry[] = useMemo(
+    () =>
+      orderedCommands.pinned.map((cmd) => ({
+        id: `pin-${cmd.id}`,
+        group: 'PERINTAH',
+        title: cmd.label,
+        subtitle: cmd.subtitle,
+        metaRight: 'Tersemat',
+        searchText: cmd.keywords,
+        priorityBoost: 0,
+        target: { kind: 'quick_command', commandId: cmd.id },
+      })),
+    [orderedCommands.pinned],
+  );
+
+  const unpinnedEntries: CommandPaletteEntry[] = useMemo(
+    () =>
+      orderedCommands.others.map((cmd) => ({
+        id: `cmd-${cmd.id}`,
+        group: 'PERINTAH',
+        title: cmd.label,
+        subtitle: cmd.subtitle,
+        searchText: cmd.keywords,
+        priorityBoost: 0,
+        target: { kind: 'quick_command', commandId: cmd.id },
+      })),
+    [orderedCommands.others],
+  );
+
+  const isSearching = query.trim().length > 0;
+  const visibleFlatEntries = useMemo(() => {
+    if (isSearching) return predictions.flatItems;
+    return [...pinnedEntries, ...unpinnedEntries];
+  }, [isSearching, predictions.flatItems, pinnedEntries, unpinnedEntries]);
+
+  useEffect(() => {
+    if (!open) {
+      setQuery('');
+      setCustomizeMode(false);
+      setActiveFlatIndex(0);
+      return;
+    }
+    const rafId = window.requestAnimationFrame(() => {
+      inputRef.current?.focus();
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [open]);
+
+  useEffect(() => {
+    setActiveFlatIndex(0);
+  }, [query]);
+
+  const handleSelectEntry = (entry: CommandPaletteEntry) => {
+    onOpenChange(false);
+    onExecuteTarget(entry.target);
+  };
+
+  const handleSearchKeyDown = (e: ReactKeyboardEvent<HTMLInputElement>) => {
+    if (visibleFlatEntries.length === 0) {
+      if (e.key === 'Escape' && query) {
+        e.preventDefault();
+        setQuery('');
+      }
+      return;
+    }
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setActiveFlatIndex((prev) => (prev + 1) % visibleFlatEntries.length);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setActiveFlatIndex((prev) => (prev - 1 + visibleFlatEntries.length) % visibleFlatEntries.length);
+    } else if (e.key === 'Enter') {
+      const target = visibleFlatEntries[activeFlatIndex];
+      if (target) {
+        e.preventDefault();
+        handleSelectEntry(target);
+      }
+    }
+  };
+
+  const activeEntryId = visibleFlatEntries[activeFlatIndex]?.id;
+
+  const headerActions = (
+    <button
+      type="button"
+      className={`cmd-customize-toggle ${customizeMode ? 'active' : ''}`}
+      aria-pressed={customizeMode}
+      onClick={() => setCustomizeMode((prev) => !prev)}
+    >
+      <SlidersHorizontal size={14} strokeWidth={2.2} aria-hidden="true" />
+      <span>{customizeMode ? 'Selesai' : 'Atur'}</span>
+    </button>
+  );
+
+  const renderEntryRow = (entry: CommandPaletteEntry, flatIdx: number) => {
+    const isActive = flatIdx === activeFlatIndex;
+    return (
+      <button
+        key={entry.id}
+        id={`cmd-option-${entry.id}`}
+        type="button"
+        role="option"
+        aria-selected={isActive}
+        className={`cmd-result-row ${isActive ? 'is-active' : ''}`}
+        onMouseEnter={() => setActiveFlatIndex(flatIdx)}
+        onClick={() => handleSelectEntry(entry)}
+      >
+        <span className="cmd-result-icon">{getGroupIcon(entry.group)}</span>
+        <span className="cmd-result-copy">
+          <span className="cmd-result-title">
+            {isSearching ? renderHighlightedTitle(entry.title, query) : entry.title}
+          </span>
+          <span className="cmd-result-sub tabular-nums">{entry.subtitle}</span>
+        </span>
+        <span className="cmd-result-right">
+          {entry.metaRight && (
+            <span className="cmd-result-metric tabular-nums">{entry.metaRight}</span>
+          )}
+          {entry.badgeText && (
+            <span className="cmd-result-badge">{entry.badgeText}</span>
+          )}
+          <ChevronRight size={15} strokeWidth={2.1} className="cmd-result-arrow" aria-hidden="true" />
+        </span>
+      </button>
+    );
+  };
+
+  const renderCustomizeRow = (cmd: QuickCommandDef, idx: number, total: number) => {
+    const isPinned = prefs.pinnedIds.includes(cmd.id);
+    return (
+      <div key={cmd.id} className="cmd-customize-row">
+        <div className="cmd-customize-copy">
+          <span className="cmd-customize-label">{cmd.label}</span>
+          <span className="cmd-customize-sub">{cmd.subtitle}</span>
+        </div>
+        <div className="cmd-customize-actions">
+          <button
+            type="button"
+            className={`cmd-customize-btn ${isPinned ? 'is-pinned' : ''}`}
+            aria-pressed={isPinned}
+            aria-label={isPinned ? `Lepas sematan ${cmd.label}` : `Sematkan ${cmd.label}`}
+            onClick={() => onChangePrefs(togglePinQuickCommand(prefs, cmd.id))}
+          >
+            {isPinned ? <Pin size={15} aria-hidden="true" /> : <PinOff size={15} aria-hidden="true" />}
+          </button>
+          <button
+            type="button"
+            className="cmd-customize-btn"
+            disabled={idx === 0}
+            aria-label={`Geser ${cmd.label} ke atas`}
+            onClick={() => onChangePrefs(moveQuickCommand(prefs, cmd.id, 'up'))}
+          >
+            <ArrowUp size={15} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className="cmd-customize-btn"
+            disabled={idx === total - 1}
+            aria-label={`Geser ${cmd.label} ke bawah`}
+            onClick={() => onChangePrefs(moveQuickCommand(prefs, cmd.id, 'down'))}
+          >
+            <ArrowDown size={15} aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <ResponsiveSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Cari & Perintah Cepat"
+      description="Prediksi langsung di Katalog, Belanja, Biaya & Diskon, Riwayat, dan Siklus."
+      headerActions={headerActions}
+      disableAnimation
+      size="default"
+      zIndex={12100}
+    >
+      <div className="cmd-palette-shell">
+        <div className="cmd-search-bar" data-vaul-no-drag="true">
+          <label htmlFor="command-palette-input" className="sr-only">
+            Cari barang, transaksi, atau perintah cepat
+          </label>
+          <span className="cmd-search-icon" aria-hidden="true">
+            <Search size={18} strokeWidth={2.2} />
+          </span>
+          <input
+            ref={inputRef}
+            id="command-palette-input"
+            type="text"
+            role="combobox"
+            aria-expanded="true"
+            aria-controls="command-palette-results"
+            aria-activedescendant={activeEntryId ? `cmd-option-${activeEntryId}` : undefined}
+            data-vaul-no-drag="true"
+            className="cmd-search-input"
+            placeholder="Ketik nama barang (misal PIA), biaya, atau perintah..."
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              if (customizeMode) setCustomizeMode(false);
+            }}
+            onKeyDown={handleSearchKeyDown}
+          />
+          {query.length > 0 && (
+            <button
+              type="button"
+              className="cmd-search-clear"
+              aria-label="Hapus kata kunci pencarian"
+              onClick={() => {
+                setQuery('');
+                inputRef.current?.focus();
+              }}
+            >
+              <X size={16} strokeWidth={2.3} />
+            </button>
+          )}
+        </div>
+
+        <div id="command-palette-results" role="listbox" aria-label="Hasil prediksi dan perintah cepat" className="cmd-results-scroll">
+          {customizeMode && !isSearching ? (
+            <div className="cmd-group-card">
+              <div className="cmd-group-head">
+                <span className="cmd-group-title">
+                  <SlidersHorizontal size={14} aria-hidden="true" />
+                  <span>Atur Pintasan Cepat</span>
+                </span>
+                <button
+                  type="button"
+                  className="cmd-reset-prefs-btn"
+                  onClick={() => onChangePrefs(sanitizeCommandPalettePrefs(null))}
+                >
+                  <RotateCcw size={13} aria-hidden="true" />
+                  <span>Reset</span>
+                </button>
+              </div>
+              <div className="cmd-customize-list">
+                {orderedCommands.allOrdered.map((cmd, idx, arr) =>
+                  renderCustomizeRow(cmd, idx, arr.length),
+                )}
+              </div>
+            </div>
+          ) : isSearching ? (
+            predictions.groups.length === 0 ? (
+              <div className="cmd-empty-state">
+                <Layers size={24} strokeWidth={1.8} className="cmd-empty-icon" aria-hidden="true" />
+                <div className="cmd-empty-title">
+                  Tidak ada catatan untuk "{query.trim()}"
+                </div>
+                <p className="cmd-empty-desc">
+                  Anda tetap bisa langsung mendaftarkan atau mencatat belanja baru di periode aktif.
+                </p>
+                <div className="cmd-empty-actions">
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    style={{ minHeight: '44px' }}
+                    onClick={() => {
+                      const clean = query.trim();
+                      onOpenChange(false);
+                      onCreateProductFromQuery(clean);
+                    }}
+                  >
+                    <Plus size={15} aria-hidden="true" />
+                    <span>Catat "{query.trim()}" Baru</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-paper"
+                    style={{ minHeight: '44px' }}
+                    onClick={() => {
+                      setQuery('');
+                      inputRef.current?.focus();
+                    }}
+                  >
+                    Reset Pencarian
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="cmd-groups-stack">
+                <div className="cmd-prediction-summary tabular-nums">
+                  {predictions.totalCount} kemunculan untuk "{query.trim()}" di {predictions.groups.length} lokasi
+                </div>
+                {(() => {
+                  let runningIdx = 0;
+                  return predictions.groups.map((group) => (
+                    <section key={group.id} className="cmd-group-card" aria-label={group.label}>
+                      <div className="cmd-group-head">
+                        <span className="cmd-group-title">
+                          {getGroupIcon(group.id)}
+                          <span>{group.label}</span>
+                        </span>
+                        <span className="cmd-group-count tabular-nums">
+                          {group.totalMatches > group.items.length
+                            ? `${group.items.length} dari ${group.totalMatches}`
+                            : `${group.totalMatches}`}
+                        </span>
+                      </div>
+                      <div className="cmd-group-list">
+                        {group.items.map((item) => {
+                          const row = renderEntryRow(item, runningIdx);
+                          runningIdx += 1;
+                          return row;
+                        })}
+                      </div>
+                    </section>
+                  ));
+                })()}
+              </div>
+            )
+          ) : (
+            <div className="cmd-groups-stack">
+              {pinnedEntries.length > 0 && (
+                <section className="cmd-group-card" aria-label="Pintasan Tersemat">
+                  <div className="cmd-group-head">
+                    <span className="cmd-group-title">
+                      <Pin size={14} aria-hidden="true" />
+                      <span>Pintasan Tersemat</span>
+                    </span>
+                    <span className="cmd-group-count tabular-nums">{pinnedEntries.length}</span>
+                  </div>
+                  <div className="cmd-group-list">
+                    {pinnedEntries.map((entry, idx) => renderEntryRow(entry, idx))}
+                  </div>
+                </section>
+              )}
+
+              {unpinnedEntries.length > 0 && (
+                <section className="cmd-group-card" aria-label="Semua Perintah Cepat">
+                  <div className="cmd-group-head">
+                    <span className="cmd-group-title">
+                      <Command size={14} aria-hidden="true" />
+                      <span>Semua Perintah</span>
+                    </span>
+                    <span className="cmd-group-count tabular-nums">{unpinnedEntries.length}</span>
+                  </div>
+                  <div className="cmd-group-list">
+                    {unpinnedEntries.map((entry, idx) =>
+                      renderEntryRow(entry, pinnedEntries.length + idx),
+                    )}
+                  </div>
+                </section>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </ResponsiveSheet>
+  );
+}

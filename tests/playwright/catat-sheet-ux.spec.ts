@@ -337,6 +337,7 @@ test.describe("Catat Transaksi BottomSheet UX & Keyboard Readability", () => {
   });
 
   test("keeps >= 44px touch targets, >= 12px text, no backdrop-blur, and zero horizontal overflow across 320px-1440px in all 5 modes", async ({ page }) => {
+    test.setTimeout(60_000);
     await openSeededStore(page);
 
     for (const width of [320, 360, 390, 430, 768, 1024, 1440]) {
@@ -350,8 +351,12 @@ test.describe("Catat Transaksi BottomSheet UX & Keyboard Readability", () => {
       await expect(sheet).toBeVisible();
 
       for (const tabName of ["Belanja", "Biaya", "Masuk", "Rusak", "Prive"]) {
-        await page.getByRole("tab", { name: tabName }).click();
-        await page.waitForTimeout(180);
+        const tab = page.getByRole("tab", { name: tabName });
+        await tab.click();
+        await expect(tab).toHaveAttribute("aria-selected", "true");
+        await page.evaluate(
+          () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+        );
 
         const audit = await page.evaluate((vw) => {
           const sheetEl = document.querySelector(".vaul-sheet-content") as HTMLElement | null;

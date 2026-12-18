@@ -396,7 +396,7 @@ export function SetoranCausalPanel({
             <div className="quick-chips-row" style={{ marginBottom: '8px' }}>
               {(expCategory === 'DISKON'
                 ? ['Diskon', 'Berkah Jumat', 'Promo Harian', 'Diskon Belanja']
-                : ['Kantong Plastik', 'Gas Elpiji', 'Listrik / Token', 'Diskon']
+                : ['Kantong Plastik', 'Gas Elpiji', 'Es Batu', 'Listrik / Token']
               ).map((preset) => (
                 <button
                   key={preset}

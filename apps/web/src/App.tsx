@@ -16,7 +16,7 @@ import {
   FileDown, Coins,
   Boxes,
   CheckSquare, Square,
-  AlertTriangle, BarChart3, ClipboardCheck, Clock, Home, LayoutGrid, Receipt, RefreshCw, Search, Settings, ShoppingBag
+  AlertTriangle, BarChart3, ClipboardCheck, Clock, Command, Home, LayoutGrid, Receipt, RefreshCw, Search, Settings, ShoppingBag
 } from 'lucide-react';
 import { readEvents, appendEventsBatch, toLedgerEvent, checkOwnerSessionStatus, createOwnerSession, endOwnerSession, ApiError, type ApiEvent } from '@/api/client';
 import { classifyTransactionRecovery, type PendingTransactionEvent } from '@/api/transactionRecovery';
@@ -49,6 +49,14 @@ import type { BentoThemeId } from '@/components/ui/ThemeSelectorPanel';
 import { FloatingDock, type PrimaryDockTab } from '@/components/ui/FloatingDock';
 import { SakalaBrandLogo, SakalaMonogramMark } from '@/components/ui/SakalaBrandLogo';
 import type { CatatSheetMode } from '@/components/ui/CatatBottomSheet';
+import { CommandPaletteSheet } from '@/components/ui/CommandPaletteSheet';
+import type { CommandPaletteTarget } from '@/utils/commandPaletteIndex';
+import {
+  loadCommandPalettePrefs,
+  saveCommandPalettePrefs,
+  type CommandPalettePrefs,
+} from '@/utils/commandPalettePrefs';
+import { resolveNonBlockingProductSaveTarget } from '@/utils/productNameSuggestions';
 import type { DepositReceiptData } from '@/components/ui/DepositReceiptSheet';
 import {
   InteractiveDeleteIcon,
@@ -314,6 +322,11 @@ function AppInner({
   const [showFabActionSheet, setShowFabActionSheet] = useState(false);
   const [showCatatSheet, setShowCatatSheet] = useState(false);
   const [catatSheetMode, setCatatSheetMode] = useState<CatatSheetMode>('BELANJA');
+  const [catatInitialProductId, setCatatInitialProductId] = useState<string | null>(null);
+  const [showCommandPalette, setShowCommandPalette] = useState(false);
+  const [commandPalettePrefs, setCommandPalettePrefs] = useState<CommandPalettePrefs>(() =>
+    loadCommandPalettePrefs(),
+  );
   const [activeReceiptData, setActiveReceiptData] = useState<DepositReceiptData | null>(null);
   const [showReceiptSheet, setShowReceiptSheet] = useState(false);
   const [exportSheetMode, setExportSheetMode] = useState<'laporan' | 'riwayat' | null>(null);
@@ -517,6 +530,8 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
   const [newProdSellingPrice, setNewProdSellingPrice] = useState<string>(''); // Default kosong
   const [newProdIcon, setNewProdIcon] = useState<string>('🍜');
   const [newProdInitialStock, setNewProdInitialStock] = useState<string>('');
+  const [newProdReuseMode, setNewProdReuseMode] = useState<'reuse_existing' | 'create_new'>('reuse_existing');
+  const [newProdReuseTargetId, setNewProdReuseTargetId] = useState<string | null>(null);
   const [editOriginalStockUnits, setEditOriginalStockUnits] = useState<number>(0);
   const [editStockDirty, setEditStockDirty] = useState<boolean>(false);
   const [receiptPackSizeCheck, setReceiptPackSizeCheck] = useState<boolean>(false);
@@ -2174,6 +2189,8 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
     setReceiptSingleImageDraft(null);
     setReceiptSingleSourceMoney(null);
     setReceiptSingleMeta(null);
+    setNewProdReuseMode('reuse_existing');
+    setNewProdReuseTargetId(null);
   };
 
   const closeAddProductModal = () => {
@@ -2181,9 +2198,83 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
     setShowAddProductModal(false);
   };
 
-  const openAddProductModal = () => {
+  const openAddProductModal = (prefillName?: unknown) => {
     resetProductModalFields();
+    if (typeof prefillName === 'string' && prefillName.trim()) {
+      setNewProdName(prefillName.trim());
+    }
     setShowAddProductModal(true);
+  };
+
+  const applyProductPresetFromExisting = (prod: ProductItem) => {
+    setNewProdName(prod.name);
+    setNewProdCategory(prod.category);
+    setNewProdIcon(prod.icon || '📦');
+
+    const unitLower = prod.unit.trim().toLowerCase();
+    if (unitLower === 'pcs' && prod.packSize === 1) {
+      setNewProdPreset('Eceran (1 pcs)');
+      setNewProdUnit('Pcs');
+    } else if (unitLower.startsWith('dus')) {
+      setNewProdPreset('Dus');
+      setNewProdUnit('Dus');
+    } else if (unitLower.startsWith('pack') || unitLower.startsWith('pak')) {
+      setNewProdPreset('Pack');
+      setNewProdUnit('Pack');
+    } else if (unitLower.startsWith('toples')) {
+      setNewProdPreset('Toples');
+      setNewProdUnit('Toples');
+    } else if (unitLower.startsWith('renceng')) {
+      setNewProdPreset('Renceng');
+      setNewProdUnit('Renceng');
+    } else if (unitLower.startsWith('ball') || unitLower.startsWith('bal')) {
+      setNewProdPreset('Ball');
+      setNewProdUnit('Ball');
+    } else if (unitLower.startsWith('karton')) {
+      setNewProdPreset('Karton');
+      setNewProdUnit('Karton');
+    } else {
+      const customLabel = extractPackUnitLabel(prod.unit);
+      setNewProdPreset('Kustom');
+      setNewProdUnit(customLabel);
+    }
+
+    const prodPackSize = Math.max(1, prod.packSize || 1);
+    setNewProdPackSize(prodPackSize);
+    setNewProdPurchasePacks(1);
+    const avgCost = getProductAverageUnitCost(prod.id, docPayload, catalogList);
+    const knownPackCost = prod.costPerPack ?? (avgCost !== null ? avgCost * prodPackSize : null);
+    const hasKnownCost = knownPackCost !== null && knownPackCost > 0;
+    setNewProdIsCostUnknown(!hasKnownCost);
+    setNewProdCostPerPack(hasKnownCost ? String(knownPackCost) : '');
+    setNewProdSellingPrice(prod.sellingPricePerUnit > 0 ? String(prod.sellingPricePerUnit) : '');
+    setNewProdInitialStock('');
+    setNewProdReuseMode('reuse_existing');
+    setNewProdReuseTargetId(prod.id);
+  };
+
+  const handleQuickBelanjaExistingProduct = async (prod: ProductItem) => {
+    let latestProd = prod;
+    if (prod.active === false) {
+      const reactivateRes = setProductsActiveState(docPayload, [prod.id], true);
+      if (reactivateRes.ok && reactivateRes.removedCount > 0) {
+        const ok = await executeSaveTransaction(
+          reactivateRes.nextPayload,
+          `${prod.name} diaktifkan kembali untuk belanja periode aktif`
+        );
+        if (!ok) return;
+      }
+      latestProd = { ...prod, active: true };
+    }
+    resetProductModalFields();
+    setShowAddProductModal(false);
+    setSelectedProduct(latestProd);
+    setMountedLazySheets((prev) => (prev.catat ? prev : { ...prev, catat: true }));
+    void importWithRetry(() => import('@/components/ui/CatatBottomSheet'));
+    void preloadResponsiveSheet();
+    setCatatInitialProductId(latestProd.id);
+    setCatatSheetMode('BELANJA');
+    setShowCatatSheet(true);
   };
 
   const openReceiptScanner = () => {
@@ -2360,13 +2451,6 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
       showToast('Nama produk tidak boleh kosong.');
       return;
     }
-    const exists = catalogList.some(
-      (p) => p.id !== editingProductId && p.name.toLowerCase() === trimmedName.toLowerCase()
-    );
-    if (exists) {
-      showToast('Produk dengan nama tersebut sudah ada.');
-      return;
-    }
     const packSize = Math.max(1, Number(newProdPackSize) || 1);
     const sellingPrice = Math.max(0, parseRupiahInput(newProdSellingPrice));
     if (sellingPrice <= 0) {
@@ -2387,24 +2471,29 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
         : totalUnitsFromPacks)
       : 0;
 
-    const existingRecord = editingProductId
-      ? (docPayload.products || []).find((p) => p.id === editingProductId)
-      : undefined;
-
-    const savedProduct = {
-      ...(existingRecord ?? {}),
-      id: editingProductId || `prod-${Date.now().toString(36)}-${Math.random().toString(36).substring(2, 6)}`,
-      name: trimmedName,
-      category: newProdCategory,
-      unit: normalizedUnit,
-      packSize,
-      costPerPack,
-      sellingPricePerUnit: sellingPrice,
-      icon: newProdIcon || '📦',
-      active: existingRecord?.active ?? true,
-      discountDay: null,
-      discountPerUnit: null,
-    };
+    const savePlan = resolveNonBlockingProductSaveTarget({
+      editingProductId,
+      trimmedName,
+      catalogProducts: docPayload.products || [],
+      mode: newProdReuseMode,
+      preferredMatchId: newProdReuseTargetId,
+      buildUpdatedProduct: (existing) => ({
+        ...(existing ?? {}),
+        id: existing?.id || `prod-${Date.now().toString(36)}-${Math.random().toString(36).substring(2, 6)}`,
+        name: trimmedName,
+        category: newProdCategory,
+        unit: normalizedUnit,
+        packSize,
+        costPerPack,
+        sellingPricePerUnit: sellingPrice,
+        icon: newProdIcon || existing?.icon || '📦',
+        active: true,
+        discountDay: null,
+        discountPerUnit: null,
+      }),
+    });
+    const savedProduct = savePlan.targetProduct;
+    const isReusingExistingOnCreate = !editingProductId && savePlan.isReusingExisting;
 
     const isReceiptPurchaseSave = Boolean(receiptSingleMeta && !editingProductId && totalUnitsFromPacks > 0);
     const todayKey = toLocalDateKey();
@@ -2429,11 +2518,11 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
       }
     }
 
-    const nextProducts = editingProductId
-      ? (docPayload.products || []).some((p) => p.id === editingProductId)
-        ? (docPayload.products || []).map((p) => (p.id === editingProductId ? savedProduct : p))
-        : [...(docPayload.products || []), savedProduct]
-      : [...(docPayload.products || []), savedProduct];
+    const existingProducts = docPayload.products || [];
+    const targetExistsInProducts = existingProducts.some((p) => p.id === savedProduct.id);
+    const nextProducts = targetExistsInProducts
+      ? existingProducts.map((p) => (p.id === savedProduct.id ? savedProduct : p))
+      : [...existingProducts, savedProduct];
 
     let openingPurchases: PurchaseRecord[] = [];
     let openingMovement: StockMovementRecord[] = [];
@@ -2515,6 +2604,37 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
           ? `Nota${supplierSuffix}: ${newProdPurchasePacks} ${unitDesc}`
           : `Nota${supplierSuffix}: ${newProdPurchasePacks} ${unitDesc} (modal belum diketahui)`,
       }];
+    } else if (isReusingExistingOnCreate && initialStockUnits > 0) {
+      const nowBatchIso = new Date().toISOString();
+      const batchDateCheck = assertTransactionDateAllowed(docPayload.closedPeriods, nowBatchIso, 'Batch periode aktif');
+      if (!batchDateCheck.ok) {
+        showToast(batchDateCheck.message);
+        return;
+      }
+      const hasPackBatch = newProdPurchasePacks > 0 && costPerPack !== null && costPerPack > 0;
+      if (hasPackBatch) {
+        openingPurchases = [{
+          id: `purch-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+          occurredAt: nowBatchIso,
+          productId: savedProduct.id,
+          packs: Math.max(1, newProdPurchasePacks),
+          unitsPerPack: packSize,
+          totalCost: Math.max(1, newProdPurchasePacks) * costPerPack,
+          sourceMoney: purchaseSourceMoney,
+          receiptRef: `Batch aktif: ${savedProduct.name}`.slice(0, 60),
+        }];
+      }
+      openingMovement = [{
+        id: `mov-batch-${savedProduct.id}-${Date.now()}`,
+        occurredAt: nowBatchIso,
+        productId: savedProduct.id,
+        type: 'IN_PURCHASE',
+        quantity: initialStockUnits,
+        unit: 'pcs',
+        notes: hasPackBatch
+          ? `Batch periode aktif: ${newProdPurchasePacks} ${normalizedUnit} (+${initialStockUnits} pcs)`
+          : `Stok masuk periode aktif: +${initialStockUnits} pcs (modal belum diketahui)`,
+      }];
     } else if (initialStockUnits > 0) {
       const nowInitIso = new Date().toISOString();
       const initDateCheck = assertTransactionDateAllowed(docPayload.closedPeriods, nowInitIso, 'Stok awal produk');
@@ -2548,6 +2668,10 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
           : `Produk ${trimmedName} berhasil diperbarui`
         : isReceiptPurchaseSave
         ? `Produk ${trimmedName} & belanja nota (+${totalUnitsFromPacks} pcs) tersimpan`
+        : isReusingExistingOnCreate
+        ? initialStockUnits > 0
+          ? `Batch baru ${trimmedName} (+${initialStockUnits} pcs) tersimpan di periode aktif`
+          : `Produk ${trimmedName} siap dipakai di periode aktif`
         : initialStockUnits > 0
         ? `Produk ${trimmedName} & stok awal ${initialStockUnits} pcs tersimpan`
         : `Produk ${trimmedName} berhasil didaftarkan`
@@ -3262,8 +3386,168 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
     confirmActionSheet ||
     showSavedChecksSheet ||
     showDepositNoteInput ||
-    showTimelineSheet
+    showTimelineSheet ||
+    showCommandPalette
   );
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleGlobalKeyDown = (event: KeyboardEvent) => {
+      if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 'k') return;
+      const target = event.target as HTMLElement | null;
+      const isEditingField = Boolean(
+        target &&
+          target.id !== 'command-palette-input' &&
+          (target.matches('input, textarea, select') || target.isContentEditable)
+      );
+      if (isEditingField) return;
+      event.preventDefault();
+      void preloadResponsiveSheet();
+      setShowCommandPalette((prev) => !prev);
+    };
+    window.addEventListener('keydown', handleGlobalKeyDown);
+    return () => window.removeEventListener('keydown', handleGlobalKeyDown);
+  }, []);
+
+  const handleCommandPalettePrefsChange = (nextPrefs: CommandPalettePrefs) => {
+    const saved = saveCommandPalettePrefs(nextPrefs);
+    setCommandPalettePrefs(saved);
+  };
+
+  const handleExecuteCommandPaletteTarget = (target: CommandPaletteTarget) => {
+    if (target.kind === 'quick_command') {
+      switch (target.commandId) {
+        case 'cmd-catat-belanja':
+          setCatatInitialProductId(null);
+          setCatatSheetMode('BELANJA');
+          setMountedLazySheets((prev) => (prev.catat ? prev : { ...prev, catat: true }));
+          void importWithRetry(() => import('@/components/ui/CatatBottomSheet'));
+          void preloadResponsiveSheet();
+          setShowCatatSheet(true);
+          return;
+        case 'cmd-catat-biaya':
+          setCatatInitialProductId(null);
+          setCatatSheetMode('BIAYA');
+          setMountedLazySheets((prev) => (prev.catat ? prev : { ...prev, catat: true }));
+          void importWithRetry(() => import('@/components/ui/CatatBottomSheet'));
+          void preloadResponsiveSheet();
+          setShowCatatSheet(true);
+          return;
+        case 'cmd-cek-stok':
+          setStokTab('CEK');
+          navigateToScreen('stok');
+          return;
+        case 'cmd-setoran':
+          navigateToScreen('setoran');
+          return;
+        case 'cmd-tambah-produk':
+          openAddProductModal();
+          return;
+        case 'cmd-riwayat':
+          navigateToScreen('riwayat');
+          return;
+        case 'cmd-tutup-periode':
+          setLaporanTab('SETORAN_MITRA');
+          setShowTutupKoreksiInLaporan(true);
+          navigateToScreen('laporan');
+          return;
+        case 'cmd-laporan':
+          setShowTutupKoreksiInLaporan(false);
+          setLaporanTab('RINGKASAN');
+          navigateToScreen('laporan');
+          return;
+        case 'cmd-scan-nota':
+          openReceiptScanner();
+          return;
+        default:
+          return;
+      }
+    }
+
+    if (target.kind === 'catalog_product') {
+      const prod = catalogList.find((p) => p.id === target.productId);
+      if (!prod) return;
+      const avail = storeSummary.stockByProduct.get(prod.id)?.availableUnits ?? 0;
+      setBarangCategory('Semua');
+      if (prod.active === false) {
+        setKatalogStockFilter('NONAKTIF');
+      } else if (avail === 0 && katalogStockFilter === 'TERSEDIA') {
+        setKatalogStockFilter('SEMUA');
+      }
+      setKatalogSearch(prod.name);
+      setStokTab('KATALOG');
+      navigateToScreen('stok');
+      return;
+    }
+
+    if (target.kind === 'belanja_product') {
+      const prod = catalogList.find((p) => p.id === target.productId);
+      if (!prod) return;
+      void handleQuickBelanjaExistingProduct(prod);
+      return;
+    }
+
+    if (target.kind === 'biaya_entry') {
+      if (target.expenseId) {
+        const hist = allHistoryItems.find((it) => it.rawId === target.expenseId && it.recordType === 'expense');
+        navigateToScreen('biaya');
+        if (hist) {
+          setDetailModal({
+            title: hist.detailTitle,
+            formula: hist.detailFormula || '',
+            rows: hist.detailRows,
+            note: hist.detailNote,
+            correctionTarget: hist.isLockedByPeriod ? undefined : hist.correctionTarget,
+            cancelEntryAction: hist.isLockedByPeriod ? undefined : hist.cancelEntryAction,
+          });
+        }
+        return;
+      }
+      setCatatInitialProductId(null);
+      setCatatSheetMode('BIAYA');
+      setMountedLazySheets((prev) => (prev.catat ? prev : { ...prev, catat: true }));
+      void importWithRetry(() => import('@/components/ui/CatatBottomSheet'));
+      void preloadResponsiveSheet();
+      setShowCatatSheet(true);
+      return;
+    }
+
+    if (target.kind === 'history_item') {
+      const hist = allHistoryItems.find((it) => it.id === target.historyId);
+      setRiwayatFilter('semua');
+      setRiwayatViewMode('kartu');
+      setRiwayatSearch(target.queryHint);
+      navigateToScreen('riwayat');
+      if (hist) {
+        setDetailModal({
+          title: hist.detailTitle,
+          formula: hist.detailFormula || '',
+          rows: hist.detailRows,
+          note: hist.detailNote,
+          correctionTarget: hist.isLockedByPeriod ? undefined : hist.correctionTarget,
+          cancelEntryAction: hist.isLockedByPeriod ? undefined : hist.cancelEntryAction,
+        });
+      }
+      return;
+    }
+
+    if (target.kind === 'cycle_or_period') {
+      if (target.closedPeriodId) {
+        setLaporanTab('SETORAN_MITRA');
+        setShowTutupKoreksiInLaporan(true);
+        navigateToScreen('laporan');
+        return;
+      }
+      if (target.isCurrent) {
+        navigateToScreen('setoran');
+        return;
+      }
+      setRiwayatViewMode('siklus');
+      setRiwayatFilter('semua');
+      setRiwayatSearch('');
+      navigateToScreen('riwayat');
+    }
+  };
 
   useEffect(() => {
     setMountedLazySheets((prev) => {
@@ -5138,12 +5422,29 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                   type="button"
                   className="home-quick-pill-surface"
                   onClick={() => {
+                    setCatatInitialProductId(null);
                     setCatatSheetMode('BIAYA');
                     setShowCatatSheet(true);
                   }}
                 >
                   <Receipt size={16} strokeWidth={2.1} aria-hidden="true" />
                   <span>Biaya</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="home-quick-pill-surface home-quick-pill-command"
+                  aria-label="Buka Cari dan Perintah Cepat"
+                  onPointerDown={() => {
+                    void preloadResponsiveSheet();
+                  }}
+                  onClick={() => {
+                    void preloadResponsiveSheet();
+                    setShowCommandPalette(true);
+                  }}
+                >
+                  <Command size={16} strokeWidth={2.1} aria-hidden="true" />
+                  <span>Perintah</span>
                 </button>
               </motion.div>
 
@@ -7092,6 +7393,12 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
               editStockDirty={editStockDirty}
               setEditStockDirty={setEditStockDirty}
               handleSaveProduct={handleSaveProduct}
+              newProdReuseMode={newProdReuseMode}
+              setNewProdReuseMode={setNewProdReuseMode}
+              newProdReuseTargetId={newProdReuseTargetId}
+              setNewProdReuseTargetId={setNewProdReuseTargetId}
+              onApplyProductSuggestion={applyProductPresetFromExisting}
+              onQuickBelanjaExistingProduct={handleQuickBelanjaExistingProduct}
               requestArchiveProducts={requestArchiveProducts}
               requestReactivateProducts={requestReactivateProducts}
               requestRemoveProducts={requestRemoveProducts}
@@ -7647,6 +7954,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                     setMountedLazySheets((prev) => (prev.catat ? prev : { ...prev, catat: true }));
                   }}
                   onClick={() => {
+                    setCatatInitialProductId(null);
                     setCatatSheetMode('BELANJA');
                     setShowCatatSheet(true);
                   }}
@@ -7663,12 +7971,30 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
               onCancelMultiSelect={onCancelMultiSelect}
             />
 
+            <CommandPaletteSheet
+              open={showCommandPalette}
+              onOpenChange={setShowCommandPalette}
+              catalogList={catalogList}
+              docPayload={docPayload}
+              storeSummary={storeSummary}
+              allHistoryItems={allHistoryItems}
+              depositCycles={depositCycles}
+              prefs={commandPalettePrefs}
+              onChangePrefs={handleCommandPalettePrefsChange}
+              onExecuteTarget={handleExecuteCommandPaletteTarget}
+              onCreateProductFromQuery={(q) => openAddProductModal(q)}
+            />
+
             <Suspense fallback={null}>
               {mountedLazySheets.catat && (
                 <CatatBottomSheet
                   open={showCatatSheet}
-                  onOpenChange={setShowCatatSheet}
+                  onOpenChange={(nextOpen) => {
+                    setShowCatatSheet(nextOpen);
+                    if (!nextOpen) setCatatInitialProductId(null);
+                  }}
                   initialMode={catatSheetMode}
+                  initialProductId={catatInitialProductId}
                   catalog={activeCatalogList}
                   closedPeriods={docPayload.closedPeriods}
                   stockByProduct={activeStoreSummary.stockByProduct}

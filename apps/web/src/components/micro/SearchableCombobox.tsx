@@ -28,6 +28,8 @@ export interface SearchableComboboxProps {
   disabled?: boolean;
   zIndex?: number;
   showProductIcons?: boolean;
+  onCreateFromQuery?: (query: string) => void;
+  createFromQueryLabel?: (query: string) => string;
   renderTrigger?: (params: {
     openPicker: () => void;
     selectedOption: ComboboxOption | null;
@@ -54,6 +56,8 @@ export function SearchableCombobox({
   disabled = false,
   zIndex = 12050,
   showProductIcons = true,
+  onCreateFromQuery,
+  createFromQueryLabel,
   renderTrigger,
 }: SearchableComboboxProps) {
   const [open, setOpen] = useState(false);
@@ -242,6 +246,20 @@ export function SearchableCombobox({
               <div className="searchable-combobox-empty">
                 <Search size={18} strokeWidth={2} aria-hidden="true" />
                 <span>{emptyLabel}</span>
+                {onCreateFromQuery && query.trim().length > 0 && (
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    style={{ minHeight: '44px' }}
+                    onClick={() => {
+                      const q = query.trim();
+                      setOpen(false);
+                      onCreateFromQuery(q);
+                    }}
+                  >
+                    <span>{createFromQueryLabel ? createFromQueryLabel(query.trim()) : `Catat "${query.trim()}" di Form Baru`}</span>
+                  </button>
+                )}
                 {isFiltered && (
                   <button
                     type="button"
@@ -254,7 +272,8 @@ export function SearchableCombobox({
                 )}
               </div>
             ) : (
-              filteredOptions.map((option) => {
+              <>
+              {filteredOptions.map((option) => {
                 const isSelected = option.value === value;
                 const hasIcon = showProductIcons && (option.category || option.iconName);
                 return (
@@ -298,7 +317,21 @@ export function SearchableCombobox({
                     </span>
                   </button>
                 );
-              })
+              })}
+              {onCreateFromQuery && query.trim().length > 0 && (
+                <button
+                  type="button"
+                  className="searchable-combobox-create-row"
+                  onClick={() => {
+                    const q = query.trim();
+                    setOpen(false);
+                    onCreateFromQuery(q);
+                  }}
+                >
+                  <span>{createFromQueryLabel ? createFromQueryLabel(query.trim()) : `Buat / Belanja "${query.trim()}" baru`}</span>
+                </button>
+              )}
+              </>
             )}
           </div>
         </div>

@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CheckSquare,
   Contrast,
@@ -15,6 +15,10 @@ import {
 import type { ReceiptRotationDeg } from '@/utils/receiptImageOptimizer';
 import { toLocalDateKey } from '@/utils/localDate';
 import { prefersReducedMotion } from '@/utils/motion';
+import {
+  buildPureProductNameSuggestions,
+  type PureProductNameSuggestion,
+} from '@/utils/productNameSuggestions';
 import { ResponsiveSheet } from '@/components/ResponsiveSheet';
 import { SwipeableItemCard } from '@/components/SwipeableItemCard';
 import { ProductSemanticIcon } from '@/components/ui/animated-icons';
@@ -79,6 +83,11 @@ export function ProductModals({
   editStockDirty = false,
   setEditStockDirty,
   handleSaveProduct,
+  newProdReuseMode = 'reuse_existing',
+  setNewProdReuseMode,
+  newProdReuseTargetId = null,
+  setNewProdReuseTargetId,
+  onApplyProductSuggestion,
   requestArchiveProducts,
   requestReactivateProducts,
   requestRemoveProducts,
@@ -134,6 +143,46 @@ export function ProductModals({
   const npActionDisabled = !serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing;
   const npHasMissingRequired = !newProdName.trim() || !newProdSellingPrice.trim();
   const isSubmittingRef = useRef(false);
+  const [isNameSuggestionsOpen, setIsNameSuggestionsOpen] = useState(false);
+  const [activeSuggestionIdx, setActiveSuggestionIdx] = useState(-1);
+
+  useEffect(() => {
+    if (!showAddProductModal) {
+      setIsNameSuggestionsOpen(false);
+      setActiveSuggestionIdx(-1);
+    }
+  }, [showAddProductModal]);
+
+  const trimmedNameQuery = newProdName.trim();
+
+  const nameSuggestions = useMemo(() => {
+    if (editingProductId || trimmedNameQuery.length === 0) return [];
+    return buildPureProductNameSuggestions({
+      query: newProdName,
+      catalogList,
+      storeSummary,
+      limit: 8,
+    });
+  }, [editingProductId, trimmedNameQuery, newProdName, catalogList, storeSummary]);
+
+  const exactSuggestion = useMemo(
+    () => nameSuggestions.find((s) => s.isExactMatch) ?? null,
+    [nameSuggestions],
+  );
+
+  const showSuggestionsPanel =
+    !editingProductId &&
+    trimmedNameQuery.length >= 1 &&
+    isNameSuggestionsOpen &&
+    nameSuggestions.length > 0;
+
+  const handleSelectNameSuggestion = (suggestion: PureProductNameSuggestion) => {
+    onApplyProductSuggestion?.(suggestion.primaryProduct);
+    setNewProdReuseMode?.('reuse_existing');
+    setNewProdReuseTargetId?.(suggestion.primaryProduct.id);
+    setIsNameSuggestionsOpen(false);
+    setActiveSuggestionIdx(-1);
+  };
 
   const runSaveProductGuarded = async (mode: 'stay' | 'catat') => {
     if (npActionDisabled || isSubmittingRef.current) return;
@@ -185,6 +234,10 @@ export function ProductModals({
           <span>
             {syncStatus.isSyncing
               ? 'Menyimpan...'
+              : exactSuggestion && newProdReuseMode === 'reuse_existing'
+              ? npTotalUnits > 0
+                ? `Simpan Batch (+${npTotalUnits} pcs)`
+                : 'Simpan & Aktifkan Batch'
               : npTotalUnits > 0
               ? `Simpan Produk (+${npTotalUnits} pcs)`
               : 'Simpan Produk Baru'}
@@ -492,20 +545,110 @@ export function ProductModals({
                 </section>
               )}
 
-              <div>
+              <div
+                className="np-name-combobox-wrap"
+                onBlur={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                    setIsNameSuggestionsOpen(false);
+                    setActiveSuggestionIdx(-1);
+                  }
+                }}
+              >
                 <label htmlFor="np-name" className="new-prod-step-label">
                   <span><span className="new-prod-step-badge">1</span>Nama Produk *</span>
                 </label>
                 <input
                   id="np-name"
                   type="text"
+                  role="combobox"
                   data-vaul-no-drag="true"
                   className="field-input"
                   placeholder="Contoh: Mie Suksess"
                   value={newProdName}
-                  onChange={(e) => setNewProdName(e.target.value)}
+                  autoComplete="off"
+                  aria-autocomplete="list"
+                  aria-expanded={showSuggestionsPanel}
+                  aria-controls={showSuggestionsPanel ? 'np-name-suggestions-list' : undefined}
+                  aria-activedescendant={
+                    showSuggestionsPanel && activeSuggestionIdx >= 0 && nameSuggestions[activeSuggestionIdx]
+                      ? `np-name-opt-${activeSuggestionIdx}`
+                      : undefined
+                  }
+                  onFocus={() => {
+                    if (!editingProductId && trimmedNameQuery.length >= 1 && nameSuggestions.length > 0) {
+                      setIsNameSuggestionsOpen(true);
+                    }
+                  }}
+                  onClick={() => {
+                    if (!editingProductId && trimmedNameQuery.length >= 1 && nameSuggestions.length > 0) {
+                      setIsNameSuggestionsOpen(true);
+                    }
+                  }}
+                  onChange={(e) => {
+                    const nextVal = e.target.value;
+                    setNewProdName(nextVal);
+                    setActiveSuggestionIdx(-1);
+                    if (newProdReuseTargetId) {
+                      setNewProdReuseTargetId?.(null);
+                    }
+                    if (!editingProductId) {
+                      setIsNameSuggestionsOpen(nextVal.trim().length >= 1);
+                    }
+                  }}
+                  onKeyDown={(e) => {
+                    if (editingProductId) return;
+                    if (e.key === 'ArrowDown' && trimmedNameQuery.length >= 1 && nameSuggestions.length > 0) {
+                      e.preventDefault();
+                      setIsNameSuggestionsOpen(true);
+                      setActiveSuggestionIdx((prev) => (prev + 1) % nameSuggestions.length);
+                    } else if (e.key === 'ArrowUp' && showSuggestionsPanel && nameSuggestions.length > 0) {
+                      e.preventDefault();
+                      setActiveSuggestionIdx((prev) => (prev <= 0 ? nameSuggestions.length - 1 : prev - 1));
+                    } else if (e.key === 'Enter' && showSuggestionsPanel && activeSuggestionIdx >= 0) {
+                      const picked = nameSuggestions[activeSuggestionIdx];
+                      if (picked) {
+                        e.preventDefault();
+                        handleSelectNameSuggestion(picked);
+                      }
+                    } else if (e.key === 'Escape' && showSuggestionsPanel) {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setIsNameSuggestionsOpen(false);
+                      setActiveSuggestionIdx(-1);
+                    }
+                  }}
                   style={{ width: '100%', boxSizing: 'border-box' }}
                 />
+
+                {showSuggestionsPanel && (
+                  <div className="np-suggestion-panel">
+                    <div
+                      id="np-name-suggestions-list"
+                      role="listbox"
+                      aria-label="Daftar saran nama produk"
+                      className="np-suggestion-list"
+                    >
+                      {nameSuggestions.map((s, idx) => {
+                        const isSelected = newProdReuseTargetId === s.primaryProduct.id;
+                        const isHighlighted = activeSuggestionIdx === idx;
+                        return (
+                          <button
+                            key={s.name}
+                            id={`np-name-opt-${idx}`}
+                            type="button"
+                            role="option"
+                            aria-selected={isSelected || isHighlighted}
+                            className={`np-suggestion-pick-btn ${isSelected || isHighlighted ? 'is-selected' : ''}`}
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={() => handleSelectNameSuggestion(s)}
+                          >
+                            <span className="np-suggestion-name">{s.name}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div>

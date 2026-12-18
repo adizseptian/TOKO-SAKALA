@@ -32,7 +32,6 @@ const OPERATIONAL_QUICK_PRESETS = [
   'Es Batu',
   'Sabun Cuci',
   'Listrik / Token',
-  'Diskon',
 ] as const;
 
 const DISCOUNT_QUICK_PRESETS = [
@@ -614,10 +613,9 @@ export function BiayaScreen({
 
             <button
               type="button"
-              className="btn btn-primary"
+              className="btn btn-primary biaya-submit-btn"
               onClick={handleSaveOtherIncome}
               disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
-              style={{ minHeight: '46px', width: '100%', fontSize: '13px', fontWeight: 600, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
             >
               <InteractiveSaveIcon size={17} active={syncStatus.isSyncing} />
               <span>{syncStatus.isSyncing ? 'Menyimpan...' : 'Simpan Pemasukan'}</span>

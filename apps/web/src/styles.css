@@ -3503,7 +3503,7 @@ a {
   border: 1px solid var(--border-hairline);
   border-radius: 9999px;
   padding: 6px 12px;
-  min-height: 40px;
+  min-height: 44px;
   color: var(--ink);
   cursor: pointer;
   transition: transform 160ms var(--ease-out), background-color 160ms ease, border-color 160ms ease;
@@ -14397,7 +14397,7 @@ body {
 
 .export-option-card.is-primary {
   border-color: var(--soft-active-border);
-  background: var(--brand-tint-bg);
+  background: var(--brand-tint);
 }
 
 .export-option-card:active:not(:disabled) {
@@ -14420,13 +14420,13 @@ body {
 }
 
 .export-option-icon.is-emerald {
-  background: var(--emerald-soft, #dcfce7);
+  background: var(--green-pale);
   color: var(--green);
 }
 
 .export-option-icon.is-blue {
-  background: rgba(37, 99, 235, 0.12);
-  color: var(--blue);
+  background: var(--brand-tint);
+  color: var(--brand-tint-text);
 }
 
 .export-option-icon.is-slate {
@@ -14435,7 +14435,7 @@ body {
 }
 
 .export-option-icon.is-amber {
-  background: rgba(217, 119, 6, 0.14);
+  background: var(--amber-pale);
   color: var(--amber);
 }
 
@@ -17026,7 +17026,7 @@ button.setoran-readiness-pill:active {
 }
 
 .receipt-thousands-btn {
-  min-height: 45px;
+  min-height: 46px;
   padding: 10px 14px;
   border-radius: var(--radius-chip);
   border: 1px solid var(--soft-active-border);
@@ -20320,6 +20320,479 @@ html {
     transform: none !important;
   }
 }
+
+/* ============================================================================
+   COMMAND PALETTE (ZERO-ANIMATION), QUICK ACTIONS 4-UP, & NAME SUGGESTIONS
+   ============================================================================ */
+
+.vaul-sheet-overlay[data-no-animation="true"],
+.vaul-sheet-content[data-no-animation="true"] {
+  animation: none !important;
+  transition: none !important;
+}
+
+@media (max-width: 519px) {
+  .home-quick-actions-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .home-quick-actions-row .home-quick-pill-featured,
+  .home-quick-actions-row .home-quick-pill-surface {
+    width: 100%;
+    min-height: 46px;
+    padding: 0 12px;
+    justify-content: center;
+  }
+}
+
+.home-quick-pill-command {
+  border-color: var(--soft-active-border);
+}
+
+.searchable-combobox-create-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  margin-top: 6px;
+  border-radius: var(--radius-inset);
+  background: var(--surface-subtle);
+  border: 1px dashed var(--soft-active-border);
+  color: var(--brand-tint-text);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Pure name-only product typeahead in Tambah Produk Baru */
+.np-name-combobox-wrap {
+  position: relative;
+}
+
+.np-suggestion-panel {
+  margin-top: 6px;
+  border-radius: var(--radius-card);
+  background: var(--paper);
+  border: 1px solid var(--border-hairline);
+  overflow: hidden;
+}
+
+.np-suggestion-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 224px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.np-suggestion-pick-btn {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 0;
+  border-bottom: 1px solid var(--border-hairline);
+  background: transparent;
+  display: flex;
+  align-items: center;
+  text-align: left;
+  cursor: pointer;
+}
+
+.np-suggestion-pick-btn:last-child {
+  border-bottom: 0;
+}
+
+.np-suggestion-pick-btn:hover,
+.np-suggestion-pick-btn.is-selected {
+  background: var(--soft-active-bg);
+}
+
+.np-suggestion-pick-btn:focus-visible {
+  outline: 2px solid var(--brand-tint-text);
+  outline-offset: -2px;
+}
+
+.np-suggestion-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.35;
+  word-break: break-word;
+}
+
+/* Command Palette Sheet */
+.cmd-palette-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cmd-search-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  min-height: 48px;
+  border-radius: var(--radius-card);
+  background: var(--surface-subtle);
+  border: 1.5px solid var(--border-hairline);
+}
+
+.cmd-search-bar:focus-within {
+  border-color: var(--ink);
+  background: var(--paper);
+}
+
+.cmd-search-icon {
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.cmd-search-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 46px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  outline: none;
+}
+
+.cmd-search-input::placeholder {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.cmd-search-clear {
+  width: 44px;
+  height: 44px;
+  margin-right: -6px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.cmd-customize-toggle {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-hairline);
+  background: var(--surface-subtle);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+}
+
+.cmd-customize-toggle.active {
+  background: var(--quick-primary-bg);
+  color: var(--quick-primary-fg);
+  border-color: transparent;
+}
+
+.cmd-results-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cmd-groups-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cmd-prediction-summary {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 0 4px;
+}
+
+.cmd-group-card {
+  border-radius: var(--radius-card);
+  background: var(--paper);
+  border: 1px solid var(--border-hairline);
+  overflow: hidden;
+}
+
+.cmd-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  background: var(--surface-subtle);
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.cmd-group-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.cmd-group-count {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.cmd-group-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.cmd-result-row {
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 14px;
+  border: 0;
+  border-bottom: 1px solid var(--border-hairline);
+  background: transparent;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cmd-result-row:last-child {
+  border-bottom: 0;
+}
+
+.cmd-result-row.is-active {
+  background: var(--surface-subtle);
+}
+
+.cmd-result-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-hairline);
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.cmd-result-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cmd-result-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink);
+  word-break: break-word;
+}
+
+.cmd-result-sub {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+.cmd-match-highlight {
+  background: var(--amber-pale);
+  color: var(--ink);
+  border-radius: 4px;
+  padding: 0 2px;
+  font-weight: 800;
+}
+
+.cmd-result-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.cmd-result-metric {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.cmd-result-badge {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-hairline);
+  border-radius: 6px;
+  padding: 2px 6px;
+}
+
+.cmd-result-arrow {
+  color: var(--muted);
+}
+
+.cmd-customize-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.cmd-customize-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.cmd-customize-row:last-child {
+  border-bottom: 0;
+}
+
+.cmd-customize-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.cmd-customize-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.cmd-customize-sub {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.cmd-customize-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.cmd-customize-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  border: 1px solid var(--border-hairline);
+  background: var(--surface-subtle);
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.cmd-customize-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.cmd-customize-btn.is-pinned {
+  background: var(--quick-primary-bg);
+  color: var(--quick-primary-fg);
+  border-color: transparent;
+}
+
+.cmd-reset-prefs-btn {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  background: transparent;
+  color: var(--brand-tint-text);
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+}
+
+.cmd-empty-state {
+  text-align: center;
+  padding: 24px 16px;
+  border-radius: var(--radius-card);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-hairline);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.cmd-empty-icon {
+  color: var(--muted);
+}
+
+.cmd-empty-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.cmd-empty-desc {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+  max-width: 280px;
+  line-height: 1.45;
+}
+
+.cmd-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+[data-theme="obsidian"] .np-suggestion-panel,
+[data-theme="dark"] .np-suggestion-panel,
+[data-theme="obsidian"] .cmd-group-card,
+[data-theme="dark"] .cmd-group-card {
+  background: var(--paper);
+  border-color: var(--line);
+}
+
+[data-theme="obsidian"] .cmd-search-bar,
+[data-theme="dark"] .cmd-search-bar {
+  background: var(--surface-subtle);
+  border-color: var(--line);
+}
+
+[data-theme="obsidian"] .cmd-match-highlight,
+[data-theme="dark"] .cmd-match-highlight {
+  background: rgba(251, 183, 36, 0.28);
+  color: var(--ink);
+}
+
 
 
 

@@ -15,6 +15,7 @@ export interface ResponsiveSheetProps {
   /** Width tier on tablet/desktop: default (520px), compact (460px), or workspace (820px for complex multi-item flows). */
   size?: 'compact' | 'default' | 'workspace';
   zIndex?: number;
+  disableAnimation?: boolean;
   headerActions?: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
@@ -41,6 +42,7 @@ export function ResponsiveSheetImpl({
   multiSnap = false,
   size = 'default',
   zIndex,
+  disableAnimation = false,
   headerActions,
   children,
   footer,
@@ -170,12 +172,17 @@ export function ResponsiveSheetImpl({
       {...snapProps}
     >
       <Drawer.Portal>
-        <Drawer.Overlay className="vaul-sheet-overlay" style={overlayStyle} />
+        <Drawer.Overlay
+          className="vaul-sheet-overlay"
+          style={overlayStyle}
+          data-no-animation={disableAnimation ? 'true' : undefined}
+        />
         <Drawer.Content
           className="vaul-sheet-content"
           style={contentStyle}
           data-sheet-size={size !== 'default' ? size : undefined}
           data-compact-viewport={kbMetrics?.isCompactViewport ? 'true' : undefined}
+          data-no-animation={disableAnimation ? 'true' : undefined}
           onPointerDownOutside={(event) => {
             const target = event.target as HTMLElement | null;
             if (target?.closest('[data-sonner-toaster], [data-sonner-toast]')) {

@@ -104,7 +104,7 @@ export interface CatatBottomSheetProps {
     totalCost: number;
     sourceMoney: 'SETORAN' | 'PRIBADI';
   }) => void;
-  onOpenAddProduct: () => void;
+  onOpenAddProduct: (prefillName?: string) => void;
   onOpenReceiptScanner?: () => void;
 }
 
@@ -367,6 +367,19 @@ export function CatatBottomSheet({
     setMode(initialMode);
     setBelanjaPickerOpen(false);
     setDayDropdownOpen(false);
+
+    // Ensure a persisted session draft date from an earlier closed period never blocks active-period entry
+    if (closedPeriods && closedPeriods.length > 0) {
+      const todayKey = toLocalDateKey();
+      const draftIso = `${dateKey}T12:00:00`;
+      const parsedDraft = new Date(draftIso);
+      if (!Number.isNaN(parsedDraft.getTime())) {
+        const draftGuard = assertTransactionDateAllowed(closedPeriods, parsedDraft.toISOString(), 'Transaksi');
+        if (!draftGuard.ok) {
+          setDateKey(todayKey);
+        }
+      }
+    }
 
     if (catalog.length > 0) {
       const curSelected = selectedProductIdRef.current;
@@ -1290,6 +1303,11 @@ export function CatatBottomSheet({
                     searchPlaceholder="Cari nama atau kategori barang..."
                     ariaLabel="Cari barang lain di katalog"
                     zIndex={12080}
+                    onCreateFromQuery={(q) => {
+                      onOpenChange(false);
+                      onOpenAddProduct(q);
+                    }}
+                    createFromQueryLabel={(q) => `Pakai / Buat "${q}" di Periode Aktif`}
                     renderTrigger={({ openPicker, isOpen }) => (
                       <button
                         id="catat-belanja-prod"

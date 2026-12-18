@@ -10,6 +10,7 @@ import {
   ClipboardCheck,
   Clock,
   Coins,
+  Command,
   History,
   Receipt,
   ShoppingBag,
@@ -76,6 +77,7 @@ export interface BerandaScreenProps {
   navigateToScreen: (screen: Screen) => void;
   setStokTab: Dispatch<SetStateAction<'KATALOG' | 'CEK'>>;
   openCatatSheet: (nextMode: CatatSheetMode, productId?: string | null) => void;
+  onOpenCommandPalette?: () => void;
   setDetailModal: Dispatch<SetStateAction<DetailModalState | null>>;
   activeTheme?: BentoThemeId;
   requestVoidHistoryTargets: (
@@ -109,6 +111,7 @@ export function BerandaScreen({
   navigateToScreen,
   setStokTab,
   openCatatSheet,
+  onOpenCommandPalette,
   setDetailModal,
   requestVoidHistoryTargets,
 }: BerandaScreenProps) {
@@ -429,6 +432,18 @@ export function BerandaScreen({
             <Receipt size={16} strokeWidth={2.1} aria-hidden="true" />
           </span>
           <span>Biaya</span>
+        </button>
+
+        <button
+          type="button"
+          className="home-quick-pill-surface home-quick-pill-command group"
+          aria-label="Buka Cari dan Perintah Cepat"
+          onClick={() => onOpenCommandPalette?.()}
+        >
+          <span data-hover-motion="hop" style={{ display: 'inline-flex', alignItems: 'center' }}>
+            <Command size={16} strokeWidth={2.1} aria-hidden="true" />
+          </span>
+          <span>Perintah</span>
         </button>
       </motion.div>
 

@@ -126,6 +126,12 @@ export interface AppModalsProps {
   editStockDirty?: boolean;
   setEditStockDirty?: Dispatch<SetStateAction<boolean>>;
   handleSaveProduct: (afterSave?: 'stay' | 'catat') => Promise<void> | void;
+  newProdReuseMode?: 'reuse_existing' | 'create_new';
+  setNewProdReuseMode?: Dispatch<SetStateAction<'reuse_existing' | 'create_new'>>;
+  newProdReuseTargetId?: string | null;
+  setNewProdReuseTargetId?: Dispatch<SetStateAction<string | null>>;
+  onApplyProductSuggestion?: (prod: ProductItem) => void;
+  onQuickBelanjaExistingProduct?: (prod: ProductItem) => Promise<void> | void;
   requestArchiveProducts: (productIds: string[], label?: string) => void;
   requestReactivateProducts: (productIds: string[], label?: string) => void;
   requestRemoveProducts: (productIds: string[], label?: string) => void;
