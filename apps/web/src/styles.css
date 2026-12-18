@@ -12725,15 +12725,20 @@ body {
 .catat-detail-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  justify-content: flex-start;
+  gap: 10px;
   flex-wrap: wrap;
 }
 
 .catat-stepper-inline {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.catat-detail-row .catat-stepper-inline {
+  gap: 4px;
 }
 
 .catat-mini-step {
@@ -12779,6 +12784,11 @@ body {
 .catat-stepper-input.is-damage,
 .catat-stepper-input.is-income {
   width: 56px;
+}
+
+.catat-detail-row .catat-stepper-input {
+  width: 44px;
+  padding: 0 4px;
 }
 
 .catat-stepper-input:focus-visible {
@@ -12863,6 +12873,12 @@ body {
   gap: 6px;
 }
 
+.catat-detail-row .catat-chip-pair {
+  gap: 6px;
+  flex: 1 1 0%;
+  min-width: 0;
+}
+
 .catat-pill-chip {
   min-height: 44px;
   padding: 0 15px;
@@ -12872,8 +12888,23 @@ body {
   color: var(--ink);
   font-size: 12px;
   font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
   cursor: pointer;
   transition: transform 150ms var(--ease-out), background-color 150ms ease, border-color 150ms ease;
+}
+
+.catat-detail-row .catat-pill-chip {
+  flex: 1 1 auto;
+  min-width: 44px;
+  padding: 0 10px;
+  white-space: nowrap;
+}
+
+.catat-detail-row .catat-pill-chip:first-child {
+  flex: 1.45 1 auto;
 }
 
 .catat-pill-chip:active {
@@ -13121,7 +13152,40 @@ body {
   font-weight: 700;
 }
 
+@media (max-width: 374px) {
+  .catat-detail-strip {
+    padding: 10px 10px;
+  }
+  .catat-detail-row {
+    gap: 6px;
+  }
+  .catat-detail-row .catat-stepper-inline {
+    gap: 3px;
+  }
+  .catat-detail-row .catat-stepper-input {
+    width: 40px;
+  }
+  .catat-detail-row .catat-chip-pair {
+    gap: 4px;
+  }
+  .catat-detail-row .catat-pill-chip {
+    padding: 0 8px;
+  }
+}
+
 @media (max-width: 359px) {
+  .catat-detail-strip {
+    padding: 10px 8px;
+  }
+  .catat-detail-row .catat-stepper-inline {
+    gap: 2px;
+  }
+  .catat-detail-row .catat-stepper-input {
+    width: 38px;
+  }
+  .catat-detail-row .catat-pill-chip {
+    padding: 0 6px;
+  }
   .catat-quick-grid {
     gap: 6px;
   }

@@ -1356,7 +1356,7 @@ export function CatatBottomSheet({
                       </button>
                     </div>
 
-                    <div className="catat-chip-pair">
+                    <div className="catat-chip-pair" role="group" aria-label="Satuan beli">
                       <button
                         type="button"
                         className={`catat-pill-chip ${purchaseUnit === 'kemasan' ? 'active' : ''}`}
