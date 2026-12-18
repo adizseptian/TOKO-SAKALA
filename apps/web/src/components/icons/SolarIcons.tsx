@@ -1,4 +1,4 @@
-import type { ComponentType, SVGProps } from 'react';
+import type { SVGProps } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import {
   AlertTriangle,
@@ -22,6 +22,7 @@ import {
   Trash2,
   TrendingDown,
   Wallet,
+  type LucideIcon,
 } from 'lucide-react';
 
 export interface SolarIconProps extends SVGProps<SVGSVGElement> {
@@ -29,16 +30,8 @@ export interface SolarIconProps extends SVGProps<SVGSVGElement> {
   active?: boolean;
 }
 
-type LucideIconComp = ComponentType<{
-  size?: number | string;
-  strokeWidth?: number | string;
-  className?: string;
-  color?: string;
-  'aria-hidden'?: boolean;
-}>;
-
-function createLucideAdapter(Icon: LucideIconComp, defaultSize = 20) {
-  return function LucideIconAdapter({
+function createSolarAdapter(Icon: LucideIcon, defaultSize = 20) {
+  return function SolarLucideAdapter({
     size = defaultSize,
     active = false,
     className,
@@ -47,7 +40,7 @@ function createLucideAdapter(Icon: LucideIconComp, defaultSize = 20) {
     return (
       <Icon
         size={size}
-        strokeWidth={active ? 2.35 : 1.9}
+        strokeWidth={active ? 2.2 : 1.85}
         className={className}
         color={color ?? 'currentColor'}
         aria-hidden
@@ -56,27 +49,27 @@ function createLucideAdapter(Icon: LucideIconComp, defaultSize = 20) {
   };
 }
 
-export const SolarBerandaIcon = createLucideAdapter(Home, 20);
-export const SolarStokIcon = createLucideAdapter(Boxes, 20);
-export const SolarCatatIcon = createLucideAdapter(ShoppingCart, 21);
-export const SolarSetoranIcon = createLucideAdapter(Wallet, 20);
-export const SolarLainnyaIcon = createLucideAdapter(LayoutGrid, 20);
+export const SolarBerandaIcon = createSolarAdapter(Home, 20);
+export const SolarStokIcon = createSolarAdapter(Boxes, 20);
+export const SolarCatatIcon = createSolarAdapter(ShoppingCart, 21);
+export const SolarSetoranIcon = createSolarAdapter(Wallet, 20);
+export const SolarLainnyaIcon = createSolarAdapter(LayoutGrid, 20);
 
-export const SolarBiayaIcon = createLucideAdapter(Receipt, 20);
-export const SolarPemasukanIcon = createLucideAdapter(Banknote, 20);
-export const SolarLaporanIcon = createLucideAdapter(BarChart3, 20);
-export const SolarRiwayatIcon = createLucideAdapter(History, 20);
-export const SolarRusakIcon = createLucideAdapter(AlertTriangle, 20);
+export const SolarBiayaIcon = createSolarAdapter(Receipt, 20);
+export const SolarPemasukanIcon = createSolarAdapter(Banknote, 20);
+export const SolarLaporanIcon = createSolarAdapter(BarChart3, 20);
+export const SolarRiwayatIcon = createSolarAdapter(History, 20);
+export const SolarRusakIcon = createSolarAdapter(AlertTriangle, 20);
 
-export const SolarSearchIcon = createLucideAdapter(Search, 18);
-export const SolarFilterIcon = createLucideAdapter(SlidersHorizontal, 16);
-export const SolarLeastSoldIcon = createLucideAdapter(TrendingDown, 16);
-export const SolarChecklistIcon = createLucideAdapter(ClipboardCheck, 18);
-export const SolarCheckBadgeIcon = createLucideAdapter(BadgeCheck, 16);
-export const SolarCalendarIcon = createLucideAdapter(Calendar, 16);
-export const SolarPackIcon = createLucideAdapter(Package, 16);
-export const SolarAddCircleIcon = createLucideAdapter(CirclePlus, 18);
-export const SolarMinusCircleIcon = createLucideAdapter(CircleMinus, 18);
+export const SolarSearchIcon = createSolarAdapter(Search, 18);
+export const SolarFilterIcon = createSolarAdapter(SlidersHorizontal, 16);
+export const SolarLeastSoldIcon = createSolarAdapter(TrendingDown, 16);
+export const SolarChecklistIcon = createSolarAdapter(ClipboardCheck, 18);
+export const SolarCheckBadgeIcon = createSolarAdapter(BadgeCheck, 16);
+export const SolarCalendarIcon = createSolarAdapter(Calendar, 16);
+export const SolarPackIcon = createSolarAdapter(Package, 16);
+export const SolarAddCircleIcon = createSolarAdapter(CirclePlus, 18);
+export const SolarMinusCircleIcon = createSolarAdapter(CircleMinus, 18);
 
 export function InteractiveSaveIcon({
   size = 18,

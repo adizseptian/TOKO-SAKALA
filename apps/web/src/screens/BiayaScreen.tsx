@@ -37,10 +37,10 @@ const OPERATIONAL_QUICK_PRESETS = [
 
 const DISCOUNT_QUICK_PRESETS = [
   'Diskon',
+  'Diskon Gas',
+  'Diskon Token',
   'Berkah Jumat',
   'Promo Harian',
-  'Diskon Belanja',
-  'Diskon Pelanggan',
 ] as const;
 
 export interface BiayaScreenProps {
@@ -164,7 +164,7 @@ export function BiayaScreen({
   );
 
   return (
-    <div className="screen-reveal" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+    <div className="screen-reveal biaya-screen-stack">
       {/* Live Causal Bridge Banner linking Biaya & Pemasukan directly to Setoran */}
       <div className="biaya-causal-banner" role="region" aria-label="Dampak langsung ke setoran mitra">
         <div className="biaya-causal-metrics">
@@ -220,29 +220,29 @@ export function BiayaScreen({
       {biayaTab === 'PENGELUARAN' ? (
         <>
           {/* Summary Ledger Strip */}
-          <div className="biaya-hero-summary" style={{ marginBottom: 0 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-              <span style={{ fontSize: '12px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--muted)' }}>
+          <div className="biaya-hero-summary">
+            <div className="biaya-hero-head">
+              <span className="biaya-hero-kicker">
                 Total Biaya &amp; Diskon Tercatat
               </span>
-              <strong style={{ fontSize: '18px', fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: 'var(--ink)' }}>
+              <strong className="biaya-hero-amount tabular-nums">
                 Rp {new Intl.NumberFormat('id-ID').format(storeSummary.expensesTotal)}
               </strong>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '10px', fontSize: '12px', color: 'var(--muted)', paddingTop: '8px', borderTop: '1px dashed var(--border-soft)' }}>
-              <span>Operasional: <strong style={{ color: 'var(--ink)' }}>Rp {new Intl.NumberFormat('id-ID').format(storeSummary.expensesOperational)}</strong></span>
+            <div className="biaya-hero-breakdown tabular-nums">
+              <span>Operasional: <strong>Rp {new Intl.NumberFormat('id-ID').format(storeSummary.expensesOperational)}</strong></span>
               <span aria-hidden="true">·</span>
-              <span>Diskon: <strong style={{ color: 'var(--ink)' }}>Rp {new Intl.NumberFormat('id-ID').format(storeSummary.discountTotal.max)}</strong></span>
+              <span>Diskon: <strong>Rp {new Intl.NumberFormat('id-ID').format(storeSummary.discountTotal.max)}</strong></span>
               <span aria-hidden="true">·</span>
-              <span>Laci: <strong style={{ color: 'var(--ink)' }}>Rp {new Intl.NumberFormat('id-ID').format(storeSummary.expensesLaci)}</strong></span>
+              <span>Laci: <strong>Rp {new Intl.NumberFormat('id-ID').format(storeSummary.expensesLaci)}</strong></span>
             </div>
           </div>
 
           {/* Entry Form */}
           <ScrollReveal yOffset={10}>
-          <div className="form-card" style={{ padding: '16px' }}>
-            <div style={{ marginBottom: '12px' }}>
-              <span className="field-label" style={{ display: 'block', marginBottom: '6px', fontWeight: 800 }}>
+          <div className="form-card biaya-form-card">
+            <div className="biaya-field-block">
+              <span className="field-label biaya-block-label">
                 Jenis Pengeluaran
               </span>
               <div className="segmented-tabs-bar" style={{ marginBottom: 0 }}>
@@ -426,10 +426,9 @@ export function BiayaScreen({
 
             <button
               type="button"
-              className="btn btn-primary"
+              className="btn btn-primary biaya-submit-btn"
               onClick={handleSaveExpense}
               disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
-              style={{ minHeight: '46px', width: '100%', fontSize: '13px', fontWeight: 600, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
             >
               <InteractiveSaveIcon size={17} active={syncStatus.isSyncing} />
               <span>
@@ -442,11 +441,11 @@ export function BiayaScreen({
             </button>
 
             {sortedExpenses.length > 0 && (
-              <div style={{ marginTop: '16px', borderTop: '1px solid var(--border-hairline)', paddingTop: '12px' }}>
-                <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--muted)', display: 'block', marginBottom: '8px' }}>
+              <div className="biaya-recorded-section">
+                <span className="biaya-recorded-kicker">
                   Biaya &amp; Diskon Tercatat ({sortedExpenses.length})
                 </span>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <div className="biaya-recorded-list">
                   {sortedExpenses.map((exp) => {
                     const isClosed = Boolean(findClosedPeriodForDate(docPayload.closedPeriods, exp.occurredAt));
                     const isDiscount = exp.expenseCategory === 'DISKON';

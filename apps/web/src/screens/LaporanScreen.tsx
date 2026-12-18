@@ -172,7 +172,7 @@ export function LaporanScreen({
     hasKnownCogs && laporanAsOfEngine.labaSetelahModal ? laporanAsOfEngine.labaSetelahModal : null;
 
   return (
-    <div className="screen-reveal" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+    <div className="screen-reveal laporan-screen-stack">
       {/* Sub-tab Laporan: Ringkasan vs Setoran Mitra */}
       <div className="segmented-tabs-bar" style={{ gridTemplateColumns: '1fr 1fr', marginBottom: 0 }}>
         <button
@@ -1109,11 +1109,11 @@ export function LaporanScreen({
                           })
                         }
                       >
-                        <div style={{ minWidth: 0, flex: 1 }}>
-                          <span className="laporan-row-name" style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        <div className="laporan-tx-main">
+                          <span className="laporan-row-name laporan-tx-title">
                             {item.summary}
                           </span>
-                          <span className="tabular-nums" style={{ fontSize: '12px', color: 'var(--muted)', display: 'block', marginTop: '2px' }}>
+                          <span className="laporan-tx-sub tabular-nums">
                             {item.typeLabel}{timeFormatted ? ` · ${timeFormatted}` : ''}
                           </span>
                         </div>
@@ -1184,19 +1184,18 @@ export function LaporanScreen({
                       : `${forensicReport.warningCount} Perlu Cek`}
                   </span>
                 </div>
-                <p style={{ margin: '10px 16px 8px', fontSize: '12px', color: 'var(--muted)', lineHeight: 1.4 }}>
+                <p className="laporan-audit-note">
                   {forensicReport.totalRecordsChecked} catatan diperiksa · {forensicReport.findings.length} temuan
                   {forensicReport.quarantinedCount > 0 ? ` · ${forensicReport.quarantinedCount} dikarantina dari kalkulasi` : ''}.
                 </p>
                 {forensicReport.findings.length > 0 && (
                   <>
-                    <div style={{ padding: '0 16px 12px' }}>
+                    <div className="laporan-audit-toggle-wrap">
                       <button
                         type="button"
-                        className="laporan-bagikan-btn"
+                        className="laporan-bagikan-btn laporan-audit-toggle-btn"
                         aria-expanded={showForensicSection}
                         onClick={() => setShowForensicSection((prev) => !prev)}
-                        style={{ width: '100%', justifyContent: 'space-between', minHeight: '44px' }}
                       >
                         <span>{showForensicSection ? 'Tutup Rincian Audit' : `Lihat ${forensicReport.findings.length} Temuan Audit`}</span>
                         {showForensicSection ? (
@@ -1207,23 +1206,13 @@ export function LaporanScreen({
                       </button>
                     </div>
                     {showForensicSection && (
-                      <div style={{ padding: '0 16px 14px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      <div className="laporan-audit-list">
                         {forensicReport.findings.map((finding) => (
-                          <div
-                            key={finding.id}
-                            style={{
-                              padding: '8px 10px',
-                              borderRadius: '10px',
-                              background: 'var(--surface-subtle)',
-                              border: '1px solid var(--border-hairline)',
-                              fontSize: '12px',
-                              lineHeight: 1.35,
-                            }}
-                          >
-                            <div style={{ fontWeight: 700, color: finding.severity === 'CRITICAL' ? 'var(--red)' : 'var(--ink)' }}>
+                          <div key={finding.id} className="laporan-audit-item">
+                            <div className={`laporan-audit-item-title ${finding.severity === 'CRITICAL' ? 'is-critical' : ''}`}>
                               [{finding.code}] {finding.title}{finding.quarantined ? ' (Dikarantina)' : ''}
                             </div>
-                            <div style={{ color: 'var(--muted)', marginTop: '2px' }}>{finding.message}</div>
+                            <div className="laporan-audit-item-msg">{finding.message}</div>
                           </div>
                         ))}
                       </div>

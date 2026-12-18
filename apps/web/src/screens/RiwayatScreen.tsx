@@ -168,63 +168,37 @@ export function RiwayatScreen({
 
           {forensicReport && forensicReport.findings.length > 0 && (
             <div
-              className="form-card"
-              style={{
-                padding: '10px 14px',
-                marginBottom: '10px',
-                borderColor: forensicReport.criticalCount > 0 ? 'var(--red)' : 'var(--amber)',
-              }}
+              className={`form-card riwayat-forensic-card ${forensicReport.criticalCount > 0 ? 'is-critical' : 'is-warning'}`}
             >
               <button
                 type="button"
+                className="riwayat-forensic-toggle"
                 onClick={() => setShowForensicDetails((prev) => !prev)}
                 aria-expanded={showForensicDetails}
-                style={{
-                  width: '100%',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: '10px',
-                  background: 'transparent',
-                  border: 0,
-                  padding: 0,
-                  textAlign: 'left',
-                  cursor: 'pointer',
-                  color: 'var(--ink)',
-                }}
               >
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: '12.5px', fontWeight: 700 }}>
+                <span className="riwayat-forensic-head">
                   <AlertTriangle size={15} color={forensicReport.criticalCount > 0 ? 'var(--red)' : 'var(--amber)'} aria-hidden="true" />
                   <span>
                     Audit Forensik: {forensicReport.findings.length} temuan
                     {forensicReport.quarantinedCount > 0 ? ` (${forensicReport.quarantinedCount} dikarantina)` : ''}
                   </span>
                 </span>
-                <span style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 700 }}>
+                <span className="riwayat-forensic-action">
                   {showForensicDetails ? 'Tutup' : 'Lihat'}
                 </span>
               </button>
               {showForensicDetails && (
-                <div style={{ marginTop: '8px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                <div className="riwayat-forensic-list">
                   {forensicReport.findings.slice(0, 6).map((f) => (
-                    <div
-                      key={f.id}
-                      style={{
-                        fontSize: '12px',
-                        lineHeight: 1.35,
-                        padding: '6px 8px',
-                        borderRadius: '8px',
-                        background: 'var(--surface-subtle)',
-                      }}
-                    >
-                      <strong style={{ color: f.severity === 'CRITICAL' ? 'var(--red)' : 'var(--ink)' }}>
+                    <div key={f.id} className="riwayat-forensic-item">
+                      <strong className={f.severity === 'CRITICAL' ? 'is-critical' : ''}>
                         [{f.severity === 'CRITICAL' ? 'Kritis' : f.severity === 'WARNING' ? 'Peringatan' : 'Info'}] {f.title}
                       </strong>
-                      <div style={{ color: 'var(--muted)', marginTop: '2px' }}>{f.message}</div>
+                      <div className="riwayat-forensic-msg">{f.message}</div>
                     </div>
                   ))}
                   {forensicReport.findings.length > 6 && (
-                    <div style={{ fontSize: '12px', color: 'var(--muted)' }}>
+                    <div className="riwayat-forensic-more">
                       +{forensicReport.findings.length - 6} temuan lainnya tersedia di menu Laporan.
                     </div>
                   )}
@@ -234,7 +208,7 @@ export function RiwayatScreen({
           )}
 
           {forensicReport && forensicReport.findings.length === 0 && forensicReport.totalRecordsChecked > 0 && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: 'var(--muted)', marginBottom: '8px', padding: '0 2px' }}>
+            <div className="riwayat-clean-audit-bar">
               <ShieldCheck size={14} color="var(--green)" aria-hidden="true" />
               <span>Audit forensik bersih ({forensicReport.totalRecordsChecked} catatan diperiksa)</span>
             </div>
@@ -242,10 +216,10 @@ export function RiwayatScreen({
 
           {/* Content: Kartu vs Tabel */}
           {filteredSortedHistory.length === 0 ? (
-            <div className="form-card" style={{ textAlign: 'center', padding: '32px 16px' }}>
-              <History size={28} color="var(--muted)" style={{ margin: '0 auto 8px', opacity: 0.5 }} />
-              <p style={{ fontSize: '14px', fontWeight: 800, margin: '0 0 4px 0' }}>Belum ada catatan</p>
-              <p style={{ fontSize: '12px', color: 'var(--muted)', margin: 0 }}>
+            <div className="form-card riwayat-empty-card">
+              <History size={28} color="var(--muted)" className="riwayat-empty-icon" />
+              <p className="riwayat-empty-title">Belum ada catatan</p>
+              <p className="riwayat-empty-sub">
                 Tidak ada catatan yang cocok dengan filter atau pencarian ini.
               </p>
             </div>
@@ -288,7 +262,7 @@ export function RiwayatScreen({
                     }
                   >
                     <div
-                      className="ledger-row-luxury"
+                      className="ledger-row-luxury riwayat-card-row"
                       onClick={() => {
                         if (riwayatMultiSelect && voidTarget) {
                           toggleRiwayatItem();
@@ -313,17 +287,6 @@ export function RiwayatScreen({
                       onKeyDown={handleRoleButtonKeyDown}
                       role="button"
                       tabIndex={0}
-                      style={{
-                        background: 'var(--paper)',
-                        border: '1px solid var(--border-hairline)',
-                        borderRadius: '14px',
-                        padding: '12px 14px',
-                        cursor: 'pointer',
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        gap: '10px',
-                      }}
                     >
                       {riwayatMultiSelect && voidTarget && (
                         <span
@@ -333,10 +296,10 @@ export function RiwayatScreen({
                           {isChecked ? <CheckSquare size={18} /> : <Square size={18} />}
                         </span>
                       )}
-                      <div style={{ flex: 1, minWidth: 0, marginRight: '10px' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px', flexWrap: 'wrap' }}>
+                      <div className="riwayat-card-body">
+                        <div className="riwayat-badge-row">
                           <span
-                            className={
+                            className={`riwayat-type-tag ${
                               item.type === 'belanja' ? 'tag-chip-belanja' :
                               item.type === 'cek stok' ? 'tag-chip-stok' :
                               item.type === 'setoran' ? 'tag-chip-setoran' :
@@ -344,62 +307,33 @@ export function RiwayatScreen({
                               item.type === 'koreksi' ? 'tag-chip-koreksi' :
                               item.type === 'prive' ? 'tag-chip-prive' :
                               item.type === 'rusak' ? 'tag-chip-rusak' : 'tag-chip-neutral'
-                            }
-                            style={{
-                              fontSize: '12px',
-                              fontWeight: 700,
-                              padding: '2px 8px',
-                              borderRadius: '8px',
-                            }}
+                            }`}
                           >
                             {item.typeLabel}
                           </span>
                           {isLockedByPeriod && (
-                            <span
-                              className="tag-chip-contoh"
-                              style={{
-                                fontSize: '12px',
-                                fontWeight: 700,
-                                padding: '2px 7px',
-                                borderRadius: '6px',
-                                border: '1px solid var(--border-hairline)',
-                                color: 'var(--muted)',
-                              }}
-                            >
+                            <span className="tag-chip-contoh riwayat-meta-chip">
                               Terkunci
                             </span>
                           )}
                           {item.isSample && (
-                            <span className="tag-chip-contoh" style={{
-                              fontSize: '12px',
-                              fontWeight: 700,
-                              padding: '2px 7px',
-                              borderRadius: '6px',
-                              border: '1px solid var(--border-hairline)',
-                            }}>
+                            <span className="tag-chip-contoh riwayat-meta-chip">
                               Contoh
                             </span>
                           )}
                           {item.forensicFlag && (
                             <span
-                              style={{
-                                fontSize: '12px',
-                                fontWeight: 700,
-                                padding: '2px 7px',
-                                borderRadius: '6px',
-                                background: item.forensicFlag.severity === 'CRITICAL' ? 'rgba(220, 38, 38, 0.12)' : 'rgba(217, 119, 6, 0.14)',
-                                color: item.forensicFlag.severity === 'CRITICAL' ? 'var(--red)' : 'var(--amber)',
-                              }}
+                              className={`riwayat-forensic-pill ${item.forensicFlag.severity === 'CRITICAL' ? 'is-critical' : 'is-warning'}`}
                               title={item.forensicFlag.message}
                             >
                               {item.forensicFlag.quarantined ? 'Dikarantina' : 'Perlu Audit'}
                             </span>
                           )}
-                          <span style={{ fontSize: '12px', color: 'var(--muted)' }}>
+                          <span className="riwayat-time-text tabular-nums">
                             {new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(item.time))}
                           </span>
                         </div>
-                        <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--ink)', lineHeight: 1.35 }}>
+                        <div className="riwayat-row-summary">
                           {item.summary}
                         </div>
                       </div>

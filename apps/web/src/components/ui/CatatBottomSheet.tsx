@@ -117,9 +117,9 @@ const EXPENSE_PRESETS = [
 
 const DISCOUNT_PRESETS = [
   'Diskon',
+  'Diskon Gas',
+  'Diskon Token',
   'Berkah Jumat',
-  'Promo Harian',
-  'Diskon Belanja',
 ] as const;
 
 const DISCOUNT_WEEKDAYS = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'] as const;
@@ -880,7 +880,7 @@ export function CatatBottomSheet({
                     />
                   )}
                   <span className="catat-mode-tab-content">
-                    <Icon size={15} strokeWidth={2.1} aria-hidden="true" />
+                    <Icon size={15} strokeWidth={active ? 2.25 : 1.85} aria-hidden="true" />
                     <span>{label}</span>
                   </span>
                 </button>

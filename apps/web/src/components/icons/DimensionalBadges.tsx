@@ -17,7 +17,7 @@ export interface DimensionalBadgeProps {
   className?: string;
 }
 
-function LucideBadgeFrame({
+function DimensionalBadgeFrame({
   size = 48,
   className = '',
   toneClass = '',
@@ -56,81 +56,81 @@ function LucideBadgeFrame({
 
 export function QuickActionBelanjaBadge({ size = 48, className }: DimensionalBadgeProps) {
   return (
-    <LucideBadgeFrame size={size} className={className} background="var(--cta-accent)">
+    <DimensionalBadgeFrame size={size} className={className} background="var(--cta-accent)">
       <ShoppingBag size={Math.round(size * 0.52)} strokeWidth={2.1} aria-hidden="true" />
-    </LucideBadgeFrame>
+    </DimensionalBadgeFrame>
   );
 }
 
 export function QuickActionCekStokBadge({ size = 48, className }: DimensionalBadgeProps) {
   return (
-    <LucideBadgeFrame size={size} className={className} background="var(--blue)">
+    <DimensionalBadgeFrame size={size} className={className} background="var(--blue)">
       <ClipboardCheck size={Math.round(size * 0.52)} strokeWidth={2.1} aria-hidden="true" />
-    </LucideBadgeFrame>
+    </DimensionalBadgeFrame>
   );
 }
 
 export function QuickActionSetoranBadge({ size = 48, className }: DimensionalBadgeProps) {
   return (
-    <LucideBadgeFrame size={size} className={className} background="var(--green)">
+    <DimensionalBadgeFrame size={size} className={className} background="var(--green)">
       <Wallet size={Math.round(size * 0.52)} strokeWidth={2.1} aria-hidden="true" />
-    </LucideBadgeFrame>
+    </DimensionalBadgeFrame>
   );
 }
 
 export function QuickActionBiayaBadge({ size = 48, className }: DimensionalBadgeProps) {
   return (
-    <LucideBadgeFrame size={size} className={className} background="var(--amber)">
+    <DimensionalBadgeFrame size={size} className={className} background="var(--amber)">
       <Receipt size={Math.round(size * 0.52)} strokeWidth={2.1} aria-hidden="true" />
-    </LucideBadgeFrame>
+    </DimensionalBadgeFrame>
   );
 }
 
 export function CategoryMakananBadge({ size = 48, className }: DimensionalBadgeProps) {
   return (
-    <LucideBadgeFrame size={size} className={className} toneClass="is-cat-makanan">
+    <DimensionalBadgeFrame size={size} className={className} toneClass="is-cat-makanan">
       <Utensils size={Math.round(size * 0.54)} strokeWidth={2} aria-hidden="true" />
-    </LucideBadgeFrame>
+    </DimensionalBadgeFrame>
   );
 }
 
 export function CategoryMinumanBadge({ size = 48, className }: DimensionalBadgeProps) {
   return (
-    <LucideBadgeFrame size={size} className={className} toneClass="is-cat-minuman">
+    <DimensionalBadgeFrame size={size} className={className} toneClass="is-cat-minuman">
       <CupSoda size={Math.round(size * 0.54)} strokeWidth={2} aria-hidden="true" />
-    </LucideBadgeFrame>
+    </DimensionalBadgeFrame>
   );
 }
 
 export function CategorySnackBadge({ size = 48, className }: DimensionalBadgeProps) {
   return (
-    <LucideBadgeFrame size={size} className={className} toneClass="is-cat-snack">
+    <DimensionalBadgeFrame size={size} className={className} toneClass="is-cat-snack">
       <Cookie size={Math.round(size * 0.54)} strokeWidth={2} aria-hidden="true" />
-    </LucideBadgeFrame>
+    </DimensionalBadgeFrame>
   );
 }
 
 export function CategorySeduhanBadge({ size = 48, className }: DimensionalBadgeProps) {
   return (
-    <LucideBadgeFrame size={size} className={className} toneClass="is-cat-seduhan">
+    <DimensionalBadgeFrame size={size} className={className} toneClass="is-cat-seduhan">
       <Coffee size={Math.round(size * 0.54)} strokeWidth={2} aria-hidden="true" />
-    </LucideBadgeFrame>
+    </DimensionalBadgeFrame>
   );
 }
 
 export function CategoryRokokBadge({ size = 48, className }: DimensionalBadgeProps) {
   return (
-    <LucideBadgeFrame size={size} className={className} toneClass="is-cat-rokok">
+    <DimensionalBadgeFrame size={size} className={className} toneClass="is-cat-rokok">
       <Cigarette size={Math.round(size * 0.54)} strokeWidth={2} aria-hidden="true" />
-    </LucideBadgeFrame>
+    </DimensionalBadgeFrame>
   );
 }
 
 export function CategoryLainnyaBadge({ size = 48, className }: DimensionalBadgeProps) {
   return (
-    <LucideBadgeFrame size={size} className={className} toneClass="is-cat-lainnya">
+    <DimensionalBadgeFrame size={size} className={className} toneClass="is-cat-lainnya">
       <Package size={Math.round(size * 0.54)} strokeWidth={2} aria-hidden="true" />
-    </LucideBadgeFrame>
+    </DimensionalBadgeFrame>
   );
 }
 

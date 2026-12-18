@@ -202,15 +202,15 @@ export function PengaturanScreen({
   setShowDeleteSampleModal,
 }: PengaturanScreenProps) {
   return (
-    <div className="screen-reveal" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+    <div className="screen-reveal pengaturan-stack">
       <div>
         <div className="settings-section-label">
           <span>Tampilan &amp; Aplikasi</span>
         </div>
-        <div className="menu-inset-group" style={{ marginBottom: 0 }}>
-          <div style={{ padding: '14px 16px' }}>
-            <div style={{ marginBottom: '10px' }}>
-              <span className="menu-inset-title" style={{ display: 'block' }}>Tema Luxury Bento</span>
+        <div className="menu-inset-group pengaturan-group-flush">
+          <div className="pengaturan-theme-pad">
+            <div className="pengaturan-theme-head">
+              <span className="menu-inset-title pengaturan-block-title">Tema Luxury Bento</span>
               <span className="menu-inset-meta">Pilih 4 suasana warna toko secara langsung</span>
             </div>
             <Suspense fallback={<BentoCardSkeleton minHeight={120} />}>
@@ -218,16 +218,15 @@ export function PengaturanScreen({
             </Suspense>
           </div>
 
-          <div className="settings-row-item" style={{ flexWrap: 'wrap', gap: '10px' }}>
-            <div className="menu-inset-text" style={{ minWidth: '180px' }}>
+          <div className="settings-row-item pengaturan-row-wrap">
+            <div className="menu-inset-text pengaturan-row-text-min">
               <span className="menu-inset-title">Aplikasi Layar Utama (PWA)</span>
               <span className="menu-inset-meta">Buka penuh seperti aplikasi native tanpa bar browser</span>
             </div>
             <Suspense
               fallback={
                 <div
-                  className="bento-skeleton-pill"
-                  style={{ width: '132px', height: '44px' }}
+                  className="bento-skeleton-pill pengaturan-pwa-skel"
                   aria-hidden="true"
                 />
               }
@@ -241,11 +240,11 @@ export function PengaturanScreen({
       <div>
         <div className="settings-section-label">
           <span>Status Data</span>
-          <span style={{ fontSize: '12px', fontWeight: 700, textTransform: 'none', letterSpacing: 0 }}>
+          <span className="pengaturan-section-sub">
             {syncStatus.isOnline ? 'Online' : 'Offline'}
           </span>
         </div>
-        <div className="menu-inset-group" style={{ marginBottom: 0 }}>
+        <div className="menu-inset-group pengaturan-group-flush">
           <div className="settings-row-item">
             <div className="menu-inset-icon emerald"><Database size={18} /></div>
             <div className="menu-inset-text">
@@ -263,7 +262,7 @@ export function PengaturanScreen({
               </span>
             </div>
           </div>
-          <div style={{ padding: '12px 16px', fontSize: '12px', lineHeight: 1.5, color: 'var(--muted)' }}>
+          <div className="pengaturan-data-note">
             {serverDataLoaded
               ? 'Semua perubahan disimpan online dan langsung terverifikasi.'
               : 'Memerlukan koneksi internet untuk mencatat transaksi.'}
@@ -274,11 +273,11 @@ export function PengaturanScreen({
       <section aria-labelledby="transaction-diagnostic-title">
         <div className="settings-section-label">
           <span id="transaction-diagnostic-title">Status Simpan Terakhir</span>
-          <span style={{ fontSize: '12px', fontWeight: 700, textTransform: 'none', letterSpacing: 0 }}>
+          <span className="pengaturan-section-sub">
             {lastTransactionDiagnostic ? 'Terakhir diperbarui' : 'Belum ada data'}
           </span>
         </div>
-        <div className="menu-inset-group" style={{ marginBottom: 0, padding: '12px 16px' }}>
+        <div className="menu-inset-group pengaturan-diag-box">
           {lastTransactionDiagnostic ? (
             <div style={{ display: 'grid', gap: '7px', fontSize: '12px' }}>
               <strong>
@@ -323,7 +322,7 @@ export function PengaturanScreen({
 
       <div>
         <div className="settings-section-label"><span>Keamanan Akses</span></div>
-        <div className="menu-inset-group" style={{ marginBottom: 0 }}>
+        <div className="menu-inset-group pengaturan-group-flush">
           <div className="settings-row-item">
             <div className="menu-inset-icon dark"><ShieldCheck size={18} /></div>
             <div className="menu-inset-text">
@@ -332,16 +331,9 @@ export function PengaturanScreen({
             </div>
             <button
               type="button"
-              className="btn btn-paper"
+              className="btn btn-paper pengaturan-logout-btn"
               onClick={handleOwnerLogout}
               disabled={!syncStatus.isOnline}
-              style={{
-                minHeight: '44px',
-                fontSize: '12px',
-                padding: '6px 12px',
-                color: 'var(--red)',
-                borderColor: 'rgba(190, 18, 60, 0.35)',
-              }}
             >
               Keluar
             </button>
@@ -353,14 +345,14 @@ export function PengaturanScreen({
         <div className="settings-section-label">
           <span>Data Contoh Simulasi</span>
         </div>
-        <div className="menu-inset-group" style={{ marginBottom: 0 }}>
+        <div className="menu-inset-group pengaturan-group-flush">
           <div className="settings-row-item">
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0, flex: 1 }}>
+            <div className="pengaturan-sample-lead">
               <div className="menu-inset-icon dark">
                 <Package size={18} />
               </div>
               <div className="menu-inset-text">
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <div className="pengaturan-sample-title-row">
                   <span className={`settings-status-dot ${sampleStats.count > 0 ? 'warn' : 'idle'}`} />
                   <span className="menu-inset-title">Simulasi Toko 1 Minggu</span>
                 </div>
@@ -375,38 +367,18 @@ export function PengaturanScreen({
           <div className="settings-action-strip">
             <button
               type="button"
-              className="btn btn-primary"
+              className="btn btn-primary pengaturan-sample-btn"
               onClick={handleLoadSampleData}
               disabled={!serverDataLoaded || !syncStatus.isOnline}
-              style={{
-                flex: 1,
-                minHeight: '44px',
-                fontSize: '12px',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '6px',
-              }}
             >
               <Database size={15} />
               <span>Muat data contoh</span>
             </button>
             <button
               type="button"
-              className="btn btn-paper"
+              className={`btn btn-paper pengaturan-sample-btn ${sampleStats.count > 0 ? 'is-danger' : 'is-muted'}`}
               onClick={() => setShowDeleteSampleModal(true)}
               disabled={sampleStats.count === 0 || !serverDataLoaded || !syncStatus.isOnline}
-              style={{
-                flex: 1,
-                minHeight: '44px',
-                fontSize: '12px',
-                color: sampleStats.count > 0 ? 'var(--red)' : 'var(--muted)',
-                borderColor: sampleStats.count > 0 ? 'rgba(190, 18, 60, 0.35)' : 'var(--line)',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '6px',
-              }}
             >
               <InteractiveDeleteIcon size={15} />
               <span>Hapus semua contoh</span>
@@ -415,7 +387,7 @@ export function PengaturanScreen({
         </div>
       </div>
 
-      <div className="pro-hint-bar" style={{ justifyContent: 'center', padding: '2px 8px 4px' }}>
+      <div className="pro-hint-bar pengaturan-footer-trust">
         <ShieldCheck size={14} color="var(--cta-accent)" />
         <span>Sesi pemilik terlindungi · Data toko tersimpan terpusat</span>
       </div>

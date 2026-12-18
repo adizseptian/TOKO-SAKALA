@@ -65,8 +65,8 @@ export function DuotonePackIcon({
   ...props
 }: SolarIconProps & { packType: PackUnitType }) {
   const normalized = (packType || '').trim().toLowerCase();
-  const strokeWidth = active ? 2.35 : 1.9;
   const color = props.color ?? 'currentColor';
+  const strokeWidth = active ? 2.15 : 1.85;
 
   if (normalized === 'dus') {
     return <Box size={size} strokeWidth={strokeWidth} className={className} color={color} aria-hidden />;

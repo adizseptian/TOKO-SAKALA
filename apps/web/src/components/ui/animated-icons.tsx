@@ -19,6 +19,7 @@ import {
   CheckCircle2,
   Cigarette,
   CircleDollarSign,
+  Clock,
   Coffee,
   Coins,
   Cookie,
@@ -395,30 +396,33 @@ export function ExpenseSemanticIcon({
     return <ShoppingBag size={size} strokeWidth={2} className={className} aria-hidden="true" />;
   }
   if (text.includes('listrik') || text.includes('token') || text.includes('wifi') || text.includes('pulsa')) {
-    return <Zap size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+    return <Zap size={size} strokeWidth={1.85} className={className} aria-hidden="true" />;
   }
   if (text.includes('gas') || text.includes('elpiji') || text.includes('kompor')) {
-    return <Flame size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+    return <Flame size={size} strokeWidth={1.85} className={className} aria-hidden="true" />;
+  }
+  if (text.includes('diskon') || text.includes('promo') || text.includes('berkah') || text.includes('potongan')) {
+    return <TicketPercent size={size} strokeWidth={1.85} className={className} aria-hidden="true" />;
   }
   if (/\b(es|es batu)\b/.test(text)) {
-    return <Snowflake size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+    return <Snowflake size={size} strokeWidth={1.85} className={className} aria-hidden="true" />;
   }
   if (text.includes('bensin') || text.includes('kurir') || text.includes('ongkir') || text.includes('antar')) {
-    return <Truck size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+    return <Truck size={size} strokeWidth={1.85} className={className} aria-hidden="true" />;
   }
   if (text.includes('parkir') || text.includes('motor') || text.includes('mobil')) {
-    return <Car size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+    return <Car size={size} strokeWidth={1.85} className={className} aria-hidden="true" />;
   }
   if (text.includes('bersih') || text.includes('sabun') || text.includes('pel') || text.includes('sapu')) {
-    return <Sparkles size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+    return <Sparkles size={size} strokeWidth={1.85} className={className} aria-hidden="true" />;
   }
   if (/\b(air|galon)\b/.test(text) || text.includes('galon')) {
-    return <GlassWater size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+    return <GlassWater size={size} strokeWidth={1.85} className={className} aria-hidden="true" />;
   }
   if (text.includes('servis') || text.includes('alat') || text.includes('perbaik')) {
-    return <Wrench size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+    return <Wrench size={size} strokeWidth={1.85} className={className} aria-hidden="true" />;
   }
-  return <Receipt size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+  return <Receipt size={size} strokeWidth={1.85} className={className} aria-hidden="true" />;
 }
 
 export function IncomeSemanticIcon({
@@ -590,10 +594,7 @@ export function KineticStatusClockIcon({
       style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
       aria-hidden="true"
     >
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
-        <circle cx="12" cy="12" r="9.5" />
-        <polyline points="12 7 12 12 15.5 14" />
-      </svg>
+      <Clock size={size} strokeWidth={2} aria-hidden="true" />
     </motion.span>
   );
 }
