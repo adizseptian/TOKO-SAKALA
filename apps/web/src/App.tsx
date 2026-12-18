@@ -6708,23 +6708,6 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                 <ChevronRight size={18} className="menu-inset-chevron" />
               </button>
             </div>
-
-            <button
-              type="button"
-              className="kelola-theme-shortcut"
-              onClick={() => navigateToScreen('pengaturan')}
-            >
-              <div>
-                <div style={{ fontSize: '13.5px', fontWeight: 700 }}>Tema Tampilan Toko</div>
-                <div style={{ fontSize: '12px', color: 'var(--muted)' }}>
-                  Pilih dari 4 tema di Pengaturan
-                </div>
-              </div>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '12px', fontWeight: 700, color: 'var(--brand-tint-text)' }}>
-                <span>Ubah</span>
-                <ChevronRight size={15} />
-              </span>
-            </button>
           </div>
         )}
 

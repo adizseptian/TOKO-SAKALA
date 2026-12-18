@@ -31,8 +31,6 @@ export interface LainnyaScreenProps {
   catalogList: ProductItem[];
   syncStatus: SyncStatusState;
   sampleStats: SampleStats;
-  theme: BentoThemeId;
-  setTheme: (theme: BentoThemeId) => void;
   setStokTab: (tab: 'KATALOG' | 'CEK') => void;
   navigateToScreen: (screen: Screen) => void;
   openCatatSheet: (mode: CatatSheetMode) => void;
@@ -43,8 +41,6 @@ export function LainnyaScreen({
   catalogList,
   syncStatus,
   sampleStats,
-  theme,
-  setTheme,
   setStokTab,
   navigateToScreen,
   openCatatSheet,
@@ -161,18 +157,6 @@ export function LainnyaScreen({
           </div>
           <ChevronRight size={18} className="menu-inset-chevron" />
         </button>
-      </div>
-
-      <div>
-        <div className="settings-section-label">
-          <span>Tampilan</span>
-          <span style={{ fontSize: '12px', fontWeight: 600, textTransform: 'none', letterSpacing: 0 }}>
-            4 Tema Luxury Bento
-          </span>
-        </div>
-        <Suspense fallback={<BentoCardSkeleton minHeight={120} />}>
-          <ThemeSelectorPanel activeTheme={theme} onSelectTheme={setTheme} />
-        </Suspense>
       </div>
     </div>
   );
