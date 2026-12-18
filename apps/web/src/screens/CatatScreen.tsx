@@ -170,7 +170,10 @@ export function CatatScreen({
     (catatSort !== 'default' ? 1 : 0);
 
   return (
-    <div style={{ paddingBottom: purchaseCart.length > 0 ? 'calc(144px + env(safe-area-inset-bottom, 0px))' : '24px' }}>
+    <div
+      className="catat-screen-wrap"
+      style={{ paddingBottom: purchaseCart.length > 0 ? 'calc(144px + env(safe-area-inset-bottom, 0px))' : '24px' }}
+    >
       {activeCatalogList.length === 0 ? (
         <Suspense fallback={<BentoCardSkeleton minHeight={120} />}>
           <OnboardingEmptyCard
@@ -190,8 +193,8 @@ export function CatatScreen({
             liveNowIso={liveClockIso}
           />
 
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', gap: '8px', flexWrap: 'wrap' }}>
-            <h2 style={{ fontSize: '16px', fontWeight: 700, margin: 0 }}>Pilih barang ({activeCatalogList.length})</h2>
+          <div className="catat-screen-header-row">
+            <h2 className="catat-screen-header-title">Pilih barang ({activeCatalogList.length})</h2>
             <div className="catat-screen-utility-row" role="group" aria-label="Aksi cepat katalog belanja">
               <motion.button
                 type="button"
@@ -385,7 +388,7 @@ export function CatatScreen({
                             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                               <strong className="product-info-name" style={{ fontSize: '14px' }}>{item.name}</strong>
                               {item.isSample && (
-                                <span className="tag-chip-contoh" style={{ fontSize: '12px', fontWeight: 700, padding: '1px 6px', borderRadius: '6px', border: '1px solid var(--border-hairline)' }}>
+                                <span className="tag-chip-contoh catat-screen-contoh-chip">
                                   Contoh
                                 </span>
                               )}
@@ -395,7 +398,7 @@ export function CatatScreen({
                                 {unitClean} · {packageModal === null ? 'Modal belum diketahui' : `Modal kemasan Rp${new Intl.NumberFormat('id-ID').format(packageModal)}`}
                               </span>
                               {cartItem && (
-                                <span className="tag-chip-stok tabular-nums" style={{ fontSize: '12px', fontWeight: 700, padding: '2px 8px', borderRadius: '999px', border: '1px solid var(--border-hairline)' }}>
+                                <span className="tag-chip-stok catat-screen-stok-chip tabular-nums">
                                   ×{cartItem.qty} {cartItem.unit === 'pcs' ? 'Pcs' : (cartItem.packTypeLabel || packUnitName)} · +{cartItem.unit === 'pcs' ? cartItem.qty : cartItem.qty * (cartItem.unitsPerPack ?? item.packSize)} pcs · Rp{new Intl.NumberFormat('id-ID').format(cartItem.totalCost)}
                                 </span>
                               )}
@@ -406,40 +409,20 @@ export function CatatScreen({
                           {cartItem && (
                             <button
                               type="button"
+                              className="catat-card-icon-btn is-danger"
                               aria-label={`Hapus ${item.name} dari keranjang`}
                               onClick={() => requestRemoveCartItems([item.id], item.name)}
-                              style={{
-                                width: '44px',
-                                height: '44px',
-                                display: 'grid',
-                                placeItems: 'center',
-                                background: 'transparent',
-                                border: 'none',
-                                color: 'var(--red)',
-                                cursor: 'pointer',
-                                padding: 0,
-                              }}
                             >
                               <InteractiveDeleteIcon size={17} />
                             </button>
                           )}
                           <button
                             type="button"
+                            className="catat-card-icon-btn"
                             aria-label={`Ubah ${item.name}`}
                             onClick={() => handleOpenProductCard(item)}
-                            style={{
-                              width: '44px',
-                              height: '44px',
-                              display: 'grid',
-                              placeItems: 'center',
-                              background: 'transparent',
-                              border: 'none',
-                              color: 'var(--ink)',
-                              cursor: 'pointer',
-                              padding: 0,
-                            }}
                           >
-                            <Pencil size={18} />
+                            <Pencil size={18} aria-hidden="true" />
                           </button>
                         </div>
                       </article>
@@ -452,25 +435,16 @@ export function CatatScreen({
                     id={`prod-card-${item.id}`}
                     key={item.id}
                     data-opened="true"
-                    style={{
-                      border: '1px solid var(--soft-active-border)',
-                      borderRadius: '16px',
-                      background: 'var(--paper)',
-                      padding: '14px',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '12px',
-                      boxShadow: 'var(--shadow)',
-                    }}
+                    className="catat-opened-card"
                   >
                     {/* Header Kartu Terbuka */}
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <div className="product-medallion" style={{ width: '38px', height: '38px' }} aria-hidden="true">
+                    <div className="catat-opened-head">
+                      <div className="catat-opened-product-info">
+                        <div className="product-medallion" style={{ width: '38px', height: '38px', flexShrink: 0 }} aria-hidden="true">
                           <ProductSemanticIcon name={item.name} category={item.category} size={18} />
                         </div>
-                        <div>
-                          <strong style={{ fontSize: '14px', display: 'block' }}>{item.name}</strong>
+                        <div style={{ minWidth: 0 }}>
+                          <strong style={{ fontSize: '14.5px', display: 'block', color: 'var(--ink)' }}>{item.name}</strong>
                           <span className="tabular-nums" style={{ fontSize: '12px', color: 'var(--muted)' }}>
                             Jual: Rp{new Intl.NumberFormat('id-ID').format(item.sellingPricePerUnit)}/pcs
                           </span>
@@ -478,18 +452,9 @@ export function CatatScreen({
                       </div>
                       <button
                         type="button"
+                        className="catat-opened-close-btn"
                         onClick={() => setOpenedCardId(null)}
                         aria-label={`Tutup kartu ${item.name}`}
-                        style={{
-                          width: '44px',
-                          height: '44px',
-                          display: 'grid',
-                          placeItems: 'center',
-                          background: 'transparent',
-                          border: 'none',
-                          color: 'var(--ink)',
-                          cursor: 'pointer',
-                        }}
                       >
                         <X size={18} strokeWidth={2.2} aria-hidden="true" />
                       </button>
@@ -592,15 +557,14 @@ export function CatatScreen({
                     )}
 
                     {/* Switch cepat Kemasan vs Eceran Pcs */}
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
+                    <div className="catat-opened-switch-row">
                       <span style={{ fontSize: '12px', fontWeight: 700 }}>Mode Hitung</span>
-                      <div style={{ display: 'flex', gap: '6px' }}>
+                      <div className="catat-opened-switch-group">
                         <button
                           type="button"
                           className={`filter-chip ${cardDraftUnit === 'kemasan' ? 'active' : ''}`}
                           aria-pressed={cardDraftUnit === 'kemasan'}
                           onClick={() => handleCardUnitChange('kemasan', item)}
-                          style={{ minHeight: '44px', minWidth: '44px', padding: '4px 12px' }}
                         >
                           Kemasan ({cardDraftPackType})
                         </button>
@@ -609,7 +573,6 @@ export function CatatScreen({
                           className={`filter-chip ${cardDraftUnit === 'pcs' ? 'active' : ''}`}
                           aria-pressed={cardDraftUnit === 'pcs'}
                           onClick={() => handleCardUnitChange('pcs', item)}
-                          style={{ minHeight: '44px', minWidth: '44px', padding: '4px 12px' }}
                         >
                           Pcs
                         </button>
@@ -660,15 +623,14 @@ export function CatatScreen({
                     </div>
 
                     {/* 4. Baris Sumber uang */}
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
+                    <div className="catat-opened-switch-row">
                       <span style={{ fontSize: '12px', fontWeight: 700 }}>Sumber uang</span>
-                      <div style={{ display: 'flex', gap: '6px' }}>
+                      <div className="catat-opened-switch-group">
                         <button
                           type="button"
                           className={`filter-chip ${cardDraftSourceMoney === 'SETORAN' ? 'active' : ''}`}
                           aria-pressed={cardDraftSourceMoney === 'SETORAN'}
                           onClick={() => setCardDraftSourceMoney('SETORAN')}
-                          style={{ minHeight: '44px', padding: '4px 12px', fontSize: '12px' }}
                         >
                           Uang toko
                         </button>
@@ -677,7 +639,6 @@ export function CatatScreen({
                           className={`filter-chip ${cardDraftSourceMoney === 'PRIBADI' ? 'active' : ''}`}
                           aria-pressed={cardDraftSourceMoney === 'PRIBADI'}
                           onClick={() => setCardDraftSourceMoney('PRIBADI')}
-                          style={{ minHeight: '44px', padding: '4px 12px', fontSize: '12px' }}
                         >
                           Uang pribadi
                         </button>
@@ -685,31 +646,14 @@ export function CatatScreen({
                     </div>
 
                     {/* 5. Baris Hasil */}
-                    <div style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: '8px',
-                      background: 'var(--surface-subtle)',
-                      border: '1px solid var(--border-hairline)',
-                      padding: '10px 12px',
-                      borderRadius: '12px',
-                      fontSize: '13px',
-                    }}>
+                    <div className="catat-opened-summary-box">
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', minWidth: 0, flex: 1 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                           <strong style={{ color: 'var(--ink)', fontVariantNumeric: 'tabular-nums' }}>
                             +{piecesToAdd} pcs · {newModalPerPcs === null ? 'modal belum diketahui' : `modal nota Rp${new Intl.NumberFormat('id-ID').format(newModalPerPcs)}/pcs`}
                           </strong>
                           {isModalNaik && (
-                            <span style={{
-                              background: 'var(--red-pale)',
-                              color: 'var(--red)',
-                              fontSize: '12px',
-                              fontWeight: 700,
-                              padding: '2px 8px',
-                              borderRadius: '999px',
-                            }}>
+                            <span className="catat-modal-naik-badge tabular-nums">
                               Naik Rp{new Intl.NumberFormat('id-ID').format(modalDiff)}/pcs
                             </span>
                           )}
@@ -750,20 +694,18 @@ export function CatatScreen({
 
                     {/* 6. Tombol Aksi */}
                     {cartItem ? (
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginTop: '2px' }}>
+                      <div className="catat-opened-actions">
                         <button
                           type="button"
                           className="btn btn-primary"
                           onClick={() => handleAddOrUpdateCart(item)}
-                          style={{ height: '48px', fontWeight: 700 }}
                         >
                           Ubah
                         </button>
                         <button
                           type="button"
-                          className="btn btn-paper"
+                          className="btn btn-paper catat-opened-delete-btn"
                           onClick={() => requestRemoveCartItems([item.id], item.name)}
-                          style={{ height: '48px', fontWeight: 700, color: 'var(--red)', borderColor: 'var(--red)' }}
                         >
                           Hapus
                         </button>
@@ -773,7 +715,6 @@ export function CatatScreen({
                         type="button"
                         className="btn btn-primary"
                         onClick={() => handleAddOrUpdateCart(item)}
-                        style={{ height: '48px', width: '100%', fontWeight: 700, marginTop: '2px' }}
                       >
                         Tambah ke keranjang
                       </button>

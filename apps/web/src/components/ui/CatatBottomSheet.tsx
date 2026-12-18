@@ -997,7 +997,7 @@ export function CatatBottomSheet({
             <div className="catat-damage-hero-card">
               <div className="catat-damage-specimen-head">
                 <div className="catat-damage-specimen-left">
-                  <div className="product-medallion" style={{ width: '40px', height: '40px', borderRadius: '12px' }}>
+                  <div className="product-medallion" style={{ width: '40px', height: '40px', borderRadius: '14px' }}>
                     <ProductSemanticIcon name={selectedProduct.name} category={selectedProduct.category} size={20} />
                   </div>
                   <div style={{ minWidth: 0 }}>

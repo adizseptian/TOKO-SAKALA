@@ -102,6 +102,7 @@ export function ReceiptReviewSheet({
   const [itemViewFilter, setItemViewFilter] = useState<'ALL' | 'REVIEW'>('ALL');
   const latestImageDraftRef = useRef<ReceiptImageDraft | null>(initialImageDraft);
   latestImageDraftRef.current = imageDraft;
+  const isSubmittingRef = useRef(false);
 
   const activeCatalog = useMemo(
     () => catalog.filter((p) => p.active !== false),
@@ -322,7 +323,7 @@ export function ReceiptReviewSheet({
 
   const handleSave = async () => {
     if (!draft) return;
-    if (!canMutate || isSyncing) return;
+    if (!canMutate || isSyncing || isSubmittingRef.current) return;
 
     if (!draft.sourceMoney) {
       onToast('Pilih sumber uang belanja dulu: Uang Laci Kasir atau Modal Luar Laci.');
@@ -333,6 +334,7 @@ export function ReceiptReviewSheet({
       return;
     }
 
+    isSubmittingRef.current = true;
     try {
       const todayKey = toLocalDateKey();
       const dateKey = draft.receiptDateKey && draft.receiptDateKey <= todayKey
@@ -374,6 +376,8 @@ export function ReceiptReviewSheet({
       } else {
         onToast('Periksa isian item nota lalu coba simpan lagi.');
       }
+    } finally {
+      isSubmittingRef.current = false;
     }
   };
 
@@ -1094,7 +1098,7 @@ export function ReceiptReviewSheet({
                       <>
                         {/* Nama Produk Baru + Ikon Otomatis */}
                         <div className="receipt-newprod-head">
-                          <div className="product-medallion" style={{ width: '42px', height: '42px', borderRadius: '12px', flexShrink: 0 }}>
+                          <div className="product-medallion" style={{ width: '42px', height: '42px', borderRadius: '12px', flexShrink: 0 }} aria-hidden="true">
                             <ProductSemanticIcon name={item.namaProduk || item.kategori} category={item.kategori} size={20} />
                           </div>
                           <div

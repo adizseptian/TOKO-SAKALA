@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import {
   CheckSquare,
   Contrast,
@@ -131,14 +132,42 @@ export function ProductModals({
   const npPackSizeNum = Math.max(1, Number(newProdPackSize) || 1);
   const npTotalUnits = Math.max(0, newProdPurchasePacks) * npPackSizeNum;
   const npActionDisabled = !serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing;
+  const npHasMissingRequired = !newProdName.trim() || !newProdSellingPrice.trim();
+  const isSubmittingRef = useRef(false);
+
+  const runSaveProductGuarded = async (mode: 'stay' | 'catat') => {
+    if (npActionDisabled || isSubmittingRef.current) return;
+    isSubmittingRef.current = true;
+    try {
+      await handleSaveProduct(mode);
+    } finally {
+      isSubmittingRef.current = false;
+    }
+  };
+
+  const runSaveQuickRestokGuarded = async () => {
+    if (npActionDisabled || isSubmittingRef.current) return;
+    isSubmittingRef.current = true;
+    try {
+      await handleSaveQuickRestok();
+    } finally {
+      isSubmittingRef.current = false;
+    }
+  };
 
   const addProductFooter = (
     <div className="new-prod-footer-stack">
+      {!editingProductId && npHasMissingRequired && !syncStatus.isSyncing && (
+        <p className="ux-readiness-hint" role="status">
+          Lengkapi {!newProdName.trim() ? 'Nama Produk' : 'Harga Jual (Rp/pcs)'} untuk menyimpan ke katalog
+        </p>
+      )}
       {editingProductId ? (
         <button
           type="button"
           className="btn btn-primary new-prod-footer-primary"
-          onClick={() => handleSaveProduct('stay')}
+          aria-busy={syncStatus.isSyncing}
+          onClick={() => void runSaveProductGuarded('stay')}
           disabled={npActionDisabled}
         >
           <InteractiveSaveIcon size={17} active={syncStatus.isSyncing} />
@@ -148,7 +177,8 @@ export function ProductModals({
         <button
           type="button"
           className="btn btn-primary new-prod-footer-primary"
-          onClick={() => handleSaveProduct('stay')}
+          aria-busy={syncStatus.isSyncing}
+          onClick={() => void runSaveProductGuarded('stay')}
           disabled={npActionDisabled}
         >
           <InteractiveSaveIcon size={17} active={syncStatus.isSyncing} />
@@ -173,7 +203,8 @@ export function ProductModals({
           <button
             type="button"
             className="btn btn-paper new-prod-footer-secondary-btn is-accent"
-            onClick={() => handleSaveProduct('catat')}
+            aria-busy={syncStatus.isSyncing}
+            onClick={() => void runSaveProductGuarded('catat')}
             disabled={npActionDisabled}
           >
             Simpan &amp; Belanja →
@@ -505,8 +536,8 @@ export function ProductModals({
                     </button>
                   ))}
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 12px', borderRadius: '14px', background: 'var(--surface-subtle)', border: '1px solid var(--border-hairline)' }}>
-                  <div className="product-medallion" style={{ width: '40px', height: '40px', borderRadius: '12px' }}>
+                <div className="new-prod-icon-preview">
+                  <div className="product-medallion" style={{ width: '40px', height: '40px', borderRadius: '12px', flexShrink: 0 }} aria-hidden="true">
                     <ProductSemanticIcon name={newProdName || newProdCategory} category={newProdCategory} size={20} />
                   </div>
                   <div style={{ fontSize: '12px', color: 'var(--muted)', lineHeight: 1.4 }}>
@@ -752,7 +783,7 @@ export function ProductModals({
                 </div>
               </div>
 
-              <div style={{ padding: '12px', background: 'var(--paper)', borderRadius: '14px', border: '1px solid var(--border-hairline)' }}>
+              <div className="new-prod-info-card">
                 <div style={{ fontSize: '12px', fontWeight: 700, marginBottom: '4px', color: 'var(--ink)' }}>
                   Diskon Digabung di Menu Biaya / Pengeluaran
                 </div>
@@ -882,7 +913,6 @@ export function ProductModals({
                           setQuickRestokUnit('kemasan');
                           updateQuickCostDefault(quickRestokQty, 'kemasan');
                         }}
-                        style={{ minHeight: '44px', padding: '4px 12px', fontSize: '12px' }}
                       >
                         {packLabel} ({restokProd.packSize} pcs)
                       </button>
@@ -894,7 +924,6 @@ export function ProductModals({
                           setQuickRestokUnit('pcs');
                           updateQuickCostDefault(quickRestokQty, 'pcs');
                         }}
-                        style={{ minHeight: '44px', padding: '4px 12px', fontSize: '12px' }}
                       >
                         Pcs
                       </button>
@@ -938,14 +967,15 @@ export function ProductModals({
                   ))}
                 </div>
 
-                <div style={{ marginBottom: '12px', padding: '10px 12px', background: 'var(--paper)', borderRadius: '10px', border: '1.5px solid var(--border-hairline)' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
-                    <label htmlFor="qr-cost" style={{ fontSize: '12px', fontWeight: 600, color: 'var(--ink)' }}>
+                <div className="restok-cost-card">
+                  <div className="restok-cost-head">
+                    <label htmlFor="qr-cost" style={{ fontSize: '12px', fontWeight: 700, color: 'var(--ink)' }}>
                       Total Nota Beli (Rp)
                     </label>
-                    <label style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '12px', fontWeight: 600, color: 'var(--muted)', cursor: 'pointer' }}>
+                    <label className="restok-cost-check-label">
                       <input
                         type="checkbox"
+                        data-vaul-no-drag="true"
                         checked={quickRestokCostUnknown}
                         onChange={(e) => setQuickRestokCostUnknown(e.target.checked)}
                       />
@@ -963,13 +993,13 @@ export function ProductModals({
                         onFocus={(e) => e.target.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' })}
                       />
                       {newUnitCost !== null && (
-                        <div style={{ marginTop: '6px', fontSize: '12px', color: 'var(--muted)', fontWeight: 600 }}>
+                        <div className="tabular-nums" style={{ marginTop: '6px', fontSize: '12px', color: 'var(--muted)', fontWeight: 600 }}>
                           Modal beli batch ini: <strong style={{ color: 'var(--ink)' }}>Rp {new Intl.NumberFormat('id-ID').format(newUnitCost)}/pcs</strong>
                         </div>
                       )}
                     </>
                   ) : (
-                    <div className="tag-chip-contoh" style={{ padding: '8px 10px', borderRadius: '8px', fontSize: '12px', lineHeight: 1.4 }}>
+                    <div className="tag-chip-contoh restok-unknown-note">
                       Stok tetap bertambah +{piecesToAdd} pcs, modalnya tetap dicatat belum diketahui tanpa memotong kas.
                     </div>
                   )}
@@ -1005,9 +1035,10 @@ export function ProductModals({
                   <button
                     type="button"
                     className="btn btn-primary"
-                    onClick={handleSaveQuickRestok}
-                    disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
-                    style={{ minHeight: '46px', width: '100%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
+                    aria-busy={syncStatus.isSyncing}
+                    onClick={() => void runSaveQuickRestokGuarded()}
+                    disabled={npActionDisabled}
+                    style={{ minHeight: '48px', width: '100%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
                   >
                     <InteractiveSaveIcon size={17} active={syncStatus.isSyncing} />
                     <span>{syncStatus.isSyncing ? 'Menyimpan...' : `Simpan Restok (+${piecesToAdd} pcs) →`}</span>
@@ -1053,7 +1084,7 @@ export function ProductModals({
             zIndex={12040}
             snapPoints={[0.72, 0.94]}
           >
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginBottom: '14px', background: 'var(--surface-subtle)', border: '1px solid var(--line)', padding: '10px 12px', borderRadius: '8px' }}>
+            <div className="price-check-summary-box">
               <div className="summary-box-row">
                 <span>Modal lama:</span>
                 <strong style={{ color: 'var(--muted)' }}>
@@ -1086,7 +1117,8 @@ export function ProductModals({
                 id="new-sell-price"
                 type="text"
                 inputMode="numeric"
-                className="field-input"
+                data-vaul-no-drag="true"
+                className="field-input tabular-nums"
                 placeholder={`Contoh: ${selectedProduct.sellingPricePerUnit}`}
                 value={newSellingPriceInput ? formatRupiahInput(newSellingPriceInput) : ''}
                 onChange={(e) => setNewSellingPriceInput(e.target.value)}

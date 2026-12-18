@@ -99,10 +99,10 @@
   --radius-sm: 14px;
   --radius-lg: 22px;
   --radius-hero: 22px;
-  --radius-card: 20px;
-  --radius-inset: 14px;
-  --radius-control: 12px;
-  --radius-chip: 10px;
+  --radius-card: 22px;
+  --radius-inset: 16px;
+  --radius-control: 14px;
+  --radius-chip: 12px;
   --radius-pill: 999px;
   --bento-shadow: 0 2px 6px rgba(15, 23, 42, 0.02), 0 14px 34px -10px rgba(15, 23, 42, 0.07);
   --shadow: 0 2px 6px rgba(15, 23, 42, 0.02), 0 10px 24px -10px rgba(15, 23, 42, 0.06);
@@ -1802,7 +1802,7 @@ a {
   width: 44px;
   height: 44px;
   border: 1px solid var(--border-hairline);
-  border-radius: 12px;
+  border-radius: 999px;
   background: var(--surface-subtle);
   color: var(--ink);
   font-size: 18px;
@@ -1821,7 +1821,7 @@ a {
   width: 54px;
   height: 44px;
   border: 1px solid var(--border-hairline);
-  border-radius: 12px;
+  border-radius: var(--radius-control);
   background: var(--surface-subtle);
   color: var(--ink);
   text-align: center;
@@ -2984,12 +2984,12 @@ a {
 .biaya-source-btn {
   background: var(--paper);
   border: 1px solid var(--border-hairline);
-  border-radius: 14px;
-  padding: 11px 12px;
+  border-radius: 18px;
+  padding: 12px 14px;
   text-align: left;
   cursor: pointer;
   transition: transform 160ms var(--ease-out), border-color 160ms ease, background-color 160ms ease;
-  min-height: 52px;
+  min-height: 54px;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -5980,9 +5980,9 @@ a {
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: 8px;
-  padding: 12px;
+  padding: 14px;
   margin-bottom: 14px;
-  border-radius: 14px;
+  border-radius: 18px;
   background: var(--surface-subtle);
   border: 1px solid var(--border-hairline);
 }
@@ -6012,7 +6012,7 @@ a {
   font-size: 12px;
   font-weight: 700;
   padding: 4px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-chip);
   background: var(--green-pale);
   color: var(--green);
   white-space: nowrap;
@@ -7421,9 +7421,9 @@ a,
 
 .pack-type-select-btn {
   width: 100%;
-  min-height: 44px;
-  padding: 8px 12px;
-  border-radius: 12px;
+  min-height: 46px;
+  padding: 8px 16px;
+  border-radius: 999px;
   border: 1px solid var(--border-hairline);
   background: var(--paper);
   display: flex;
@@ -8182,8 +8182,8 @@ button,
 
 .katalog-danger-zone {
   margin-top: 14px;
-  padding: 12px 14px;
-  border-radius: 14px;
+  padding: 14px;
+  border-radius: 18px;
   background: var(--surface-subtle);
   border: 1px solid var(--border-hairline);
   display: flex;
@@ -8208,8 +8208,8 @@ button,
 .katalog-danger-status {
   font-size: 12px;
   font-weight: 700;
-  padding: 2px 8px;
-  border-radius: 999px;
+  padding: 3px 9px;
+  border-radius: var(--radius-chip);
   border: 1px solid var(--border-hairline);
 }
 
@@ -9485,8 +9485,8 @@ button:active .sakala-trash-lid {
   justify-content: center;
   gap: 6px;
   min-height: 44px;
-  padding: 6px 10px;
-  border-radius: var(--radius-control);
+  padding: 6px 12px;
+  border-radius: 999px;
   border: 1px solid var(--border-hairline);
   background: var(--surface-subtle);
   color: var(--ink);
@@ -9927,8 +9927,8 @@ button:active .sakala-save-check {
 
 .category-chip-25d {
   min-height: 46px;
-  padding: 6px 8px;
-  border-radius: 12px;
+  padding: 6px 12px;
+  border-radius: 999px;
   border: 1px solid var(--border-hairline);
   background: var(--paper);
   color: var(--ink);
@@ -10357,9 +10357,9 @@ button:active .sakala-save-check {
 /* SearchableCombobox (Luxury Bento Hairline List + Product Medallions) */
 .searchable-combobox-trigger {
   width: 100%;
-  min-height: 50px;
-  padding: 8px 12px;
-  border-radius: var(--radius-control);
+  min-height: 52px;
+  padding: 8px 14px;
+  border-radius: 18px;
   border: 1px solid var(--border-hairline);
   background: var(--paper);
   color: var(--ink);
@@ -10426,7 +10426,7 @@ button:active .sakala-save-check {
 
 .searchable-combobox-search-icon {
   position: absolute;
-  left: 14px;
+  left: 16px;
   color: var(--muted);
   display: grid;
   place-items: center;
@@ -10436,8 +10436,8 @@ button:active .sakala-save-check {
 .searchable-combobox-search-input {
   width: 100%;
   min-height: 46px;
-  padding: 0 44px 0 40px;
-  border-radius: var(--radius-control);
+  padding: 0 44px 0 42px;
+  border-radius: 999px;
   border: 1px solid var(--border-hairline);
   background: var(--paper);
   color: var(--ink);
@@ -10462,7 +10462,7 @@ button:active .sakala-save-check {
   height: 44px;
   min-width: 44px;
   min-height: 44px;
-  border-radius: var(--radius-control);
+  border-radius: 999px;
   border: none;
   background: transparent;
   color: var(--muted);
@@ -12250,8 +12250,8 @@ body {
 .catat-header-reset-btn,
 .catat-reset-btn {
   min-height: 44px;
-  padding: 0 12px;
-  border-radius: var(--radius-control);
+  padding: 0 14px;
+  border-radius: 999px;
   border: 1px solid var(--border-hairline);
   background: var(--surface-subtle);
   color: var(--ink);
@@ -12282,7 +12282,7 @@ body {
   justify-content: space-between;
   gap: 10px;
   padding: 12px 14px;
-  border-radius: 18px;
+  border-radius: var(--radius-card);
   background: var(--paper);
   border: 1px solid var(--border-hairline);
 }
@@ -12336,8 +12336,8 @@ body {
 
 .catat-selected-product-change-btn {
   min-height: 44px;
-  padding: 0 14px;
-  border-radius: var(--radius-control);
+  padding: 0 16px;
+  border-radius: 999px;
   border: 1px solid var(--border-hairline);
   background: var(--surface-subtle);
   color: var(--brand-tint-text);
@@ -12357,7 +12357,7 @@ body {
   flex-direction: column;
   gap: 10px;
   padding: 12px;
-  border-radius: 18px;
+  border-radius: var(--radius-card);
   background: var(--surface-subtle);
   border: 1px solid var(--border-hairline);
 }
@@ -12497,10 +12497,10 @@ body {
 }
 
 .catat-thousand-pill {
-  min-width: 54px;
+  min-width: 56px;
   min-height: 44px;
-  padding: 0 12px;
-  border-radius: var(--radius-control);
+  padding: 0 14px;
+  border-radius: 999px;
   border: 1px solid transparent;
   background: var(--brand-tint);
   color: var(--brand-tint-text);
@@ -12550,8 +12550,8 @@ body {
 
 .catat-inline-link {
   min-height: 44px;
-  padding: 0 12px;
-  border-radius: var(--radius-control);
+  padding: 0 14px;
+  border-radius: 999px;
   border: 1px solid transparent;
   background: var(--brand-tint);
   color: var(--brand-tint-text);
@@ -12577,7 +12577,7 @@ body {
 .catat-quick-tile {
   min-height: 70px;
   padding: 8px 6px;
-  border-radius: 18px;
+  border-radius: 16px;
   border: 1px solid var(--border-hairline);
   background: var(--surface-subtle);
   display: flex;
@@ -12627,7 +12627,7 @@ body {
 
 .catat-empty-catalog-box {
   padding: 16px;
-  border-radius: 18px;
+  border-radius: var(--radius-card);
   background: var(--surface-subtle);
   display: flex;
   flex-direction: column;
@@ -12640,9 +12640,9 @@ body {
 
 .catat-all-categories-pill {
   width: 100%;
-  min-height: 48px;
-  padding: 6px 12px;
-  border-radius: var(--radius-control);
+  min-height: 50px;
+  padding: 7px 14px;
+  border-radius: 999px;
   border: 1px solid var(--border-hairline);
   background: var(--surface-subtle);
   color: var(--ink);
@@ -12689,9 +12689,9 @@ body {
 }
 
 .catat-all-cat-icon {
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-chip);
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
   background: var(--brand-tint);
   color: var(--brand-tint-text);
   display: grid;
@@ -12702,8 +12702,8 @@ body {
 .catat-count-badge {
   min-width: 28px;
   height: 24px;
-  padding: 0 8px;
-  border-radius: var(--radius-chip);
+  padding: 0 9px;
+  border-radius: 999px;
   background: var(--brand-tint);
   color: var(--brand-tint-text);
   font-size: 12px;
@@ -12717,7 +12717,7 @@ body {
   flex-direction: column;
   gap: 10px;
   padding: 12px 14px;
-  border-radius: 18px;
+  border-radius: var(--radius-card);
   background: var(--surface-subtle);
   border: 1px solid transparent;
 }
@@ -12865,8 +12865,8 @@ body {
 
 .catat-pill-chip {
   min-height: 44px;
-  padding: 0 12px;
-  border-radius: var(--radius-control);
+  padding: 0 15px;
+  border-radius: 999px;
   border: 1px solid var(--border-hairline);
   background: var(--paper);
   color: var(--ink);
@@ -12891,17 +12891,17 @@ body {
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
   align-items: stretch;
-  gap: 6px;
+  gap: 8px;
 }
 
 .catat-belanja-secondary-btn {
   width: 100%;
   height: 100%;
   min-width: 0;
-  min-height: 44px;
+  min-height: 46px;
   margin: 0;
-  padding: 6px 8px;
-  border-radius: var(--radius-control);
+  padding: 6px 10px;
+  border-radius: 20px;
   border: 1px solid var(--border-hairline);
   background: var(--surface-subtle);
   color: var(--ink);
@@ -12912,7 +12912,7 @@ body {
   flex-direction: row;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 6px;
   text-align: left;
   cursor: pointer;
   transition:
@@ -12922,9 +12922,9 @@ body {
 }
 
 .catat-belanja-secondary-icon {
-  width: 20px;
-  height: 20px;
-  border-radius: var(--radius-chip);
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
   background: var(--paper);
   border: 1px solid transparent;
   color: var(--brand-tint-text);
@@ -12949,7 +12949,8 @@ body {
     flex-direction: column;
     text-align: center;
     gap: 3px;
-    padding: 5px 4px;
+    padding: 6px 4px;
+    border-radius: 18px;
     max-height: 58px;
   }
   .catat-belanja-secondary-icon {
@@ -12996,8 +12997,8 @@ body {
 }
 
 .vaul-sheet-content[data-compact-viewport="true"] .catat-belanja-secondary-btn {
-  min-height: 44px;
-  padding: 5px 5px;
+  min-height: 45px;
+  padding: 5px 6px;
 }
 
 /* Premium Hari Diskon Dropdown */
@@ -13010,9 +13011,9 @@ body {
 
 .catat-day-trigger {
   width: 100%;
-  min-height: 46px;
-  padding: 6px 12px;
-  border-radius: var(--radius-control);
+  min-height: 48px;
+  padding: 6px 14px;
+  border-radius: 18px;
   border: 1px solid var(--border-hairline);
   background: var(--surface-subtle);
   color: var(--ink);
@@ -13043,7 +13044,7 @@ body {
 .catat-day-trigger-icon {
   width: 30px;
   height: 30px;
-  border-radius: var(--radius-chip);
+  border-radius: 999px;
   background: var(--brand-tint);
   color: var(--brand-tint-text);
   display: grid;
@@ -13085,7 +13086,7 @@ body {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
   padding: 8px;
-  border-radius: 18px;
+  border-radius: var(--radius-card);
   border: 1px solid var(--border-hairline);
   background: var(--paper);
   box-shadow: var(--bento-shadow);
@@ -13094,8 +13095,8 @@ body {
 
 .catat-day-option {
   min-height: 44px;
-  padding: 0 12px;
-  border-radius: var(--radius-control);
+  padding: 0 14px;
+  border-radius: 999px;
   border: 1px solid transparent;
   background: var(--surface-subtle);
   color: var(--ink);
@@ -13127,7 +13128,7 @@ body {
   .catat-quick-tile {
     min-height: 68px;
     padding: 8px 3px;
-    border-radius: 18px;
+    border-radius: 16px;
   }
 }
 
@@ -13140,10 +13141,9 @@ body {
 }
 
 .catat-screen-utility-btn {
-  min-height: 44px;
-  height: 100%;
-  padding: 8px 14px;
-  border-radius: var(--radius-control);
+  min-height: 45px;
+  padding: 8px 16px;
+  border-radius: 999px;
   border: 1px solid var(--border-hairline);
   background: var(--paper);
   color: var(--ink);
@@ -13268,8 +13268,9 @@ body {
 
 .catat-submit-cta {
   width: 100%;
-  min-height: 48px;
-  border-radius: var(--radius-control);
+  min-height: 50px;
+  padding: 0 20px;
+  border-radius: 999px;
   border: none;
   background: var(--cta-accent);
   color: var(--cta-fg);
@@ -13317,7 +13318,7 @@ body {
   flex-direction: column;
   gap: 10px;
   padding: 14px;
-  border-radius: 18px;
+  border-radius: var(--radius-card);
   background: var(--red-pale);
   border: 1px solid rgba(190, 18, 60, 0.16);
 }
@@ -13454,8 +13455,8 @@ body {
 .catat-damage-quick-btn {
   flex: 1;
   min-height: 44px;
-  padding: 0 10px;
-  border-radius: var(--radius-control);
+  padding: 0 12px;
+  border-radius: 999px;
   border: 1px solid var(--border-hairline);
   background: var(--paper);
   color: var(--ink);
@@ -13482,8 +13483,8 @@ body {
 
 .catat-damage-reason-card {
   min-height: 54px;
-  padding: 10px 12px;
-  border-radius: var(--radius-control);
+  padding: 11px 14px;
+  border-radius: 18px;
   border: 1px solid var(--border-hairline);
   background: var(--surface-subtle);
   color: var(--ink);
@@ -16021,8 +16022,8 @@ button.setoran-readiness-pill:active {
   min-height: 44px;
   width: 100%;
   min-width: 44px;
-  padding: 0 10px;
-  border-radius: var(--radius-control);
+  padding: 0 12px;
+  border-radius: 999px;
   border: 1px solid var(--border-hairline);
   background: var(--paper);
   color: var(--ink);
@@ -16062,7 +16063,7 @@ button.setoran-readiness-pill:active {
   flex-direction: column;
   gap: 14px;
   padding: 18px;
-  border-radius: 18px;
+  border-radius: var(--radius-card);
   background: var(--hero-gradient);
   border: 1px solid var(--hero-rim);
   color: var(--hero-fg);
@@ -16151,8 +16152,8 @@ button.setoran-readiness-pill:active {
 
 .receipt-studio-primary-btn {
   min-height: 48px;
-  padding: 10px 14px;
-  border-radius: var(--radius-control);
+  padding: 10px 18px;
+  border-radius: 999px;
   border: 1px solid var(--hero-bevel);
   background: var(--hero-cta-surface);
   color: var(--hero-cta-fg);
@@ -16181,8 +16182,8 @@ button.setoran-readiness-pill:active {
 
 .receipt-studio-secondary-btn {
   min-height: 48px;
-  padding: 10px 14px;
-  border-radius: var(--radius-control);
+  padding: 10px 16px;
+  border-radius: 999px;
   border: 1px solid var(--hero-pill-border);
   background: var(--hero-pill-bg);
   color: var(--hero-pill-fg);
@@ -16208,7 +16209,7 @@ button.setoran-readiness-pill:active {
   width: 100%;
   font-size: 12px;
   font-weight: 700;
-  border-radius: var(--radius-control);
+  border-radius: 999px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -16414,9 +16415,9 @@ button.setoran-readiness-pill:active {
 
 .receipt-manual-start-btn,
 .receipt-add-row-btn {
-  min-height: 46px;
+  min-height: 48px;
   width: 100%;
-  border-radius: var(--radius-control);
+  border-radius: 999px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -16430,7 +16431,7 @@ button.setoran-readiness-pill:active {
   flex-direction: column;
   gap: 14px;
   padding: 14px;
-  border-radius: 18px;
+  border-radius: var(--radius-card);
   background: var(--surface-subtle);
   border: 1px solid var(--border-hairline);
 }
@@ -16539,7 +16540,7 @@ button.setoran-readiness-pill:active {
   flex-direction: column;
   gap: 14px;
   padding: 14px;
-  border-radius: 18px;
+  border-radius: var(--radius-card);
   background: var(--paper);
   border: 1px solid var(--border-hairline);
   min-width: 0;
@@ -16570,20 +16571,27 @@ button.setoran-readiness-pill:active {
   color: var(--brand-tint-text);
   background: var(--brand-tint);
   border: 1px solid var(--soft-active-border);
-  border-radius: var(--radius-chip);
-  padding: 3px 8px;
+  border-radius: 999px;
+  padding: 3px 10px;
 }
 
 .receipt-delete-row-btn {
   width: 44px;
   height: 44px;
   margin: -6px -6px -6px 0;
-  border: none;
+  border-radius: 999px;
+  border: 1px solid transparent;
   background: transparent;
   color: var(--red);
   display: grid;
   place-items: center;
   cursor: pointer;
+  transition: transform 140ms var(--ease-out), background-color 140ms ease;
+}
+
+.receipt-delete-row-btn:active {
+  transform: scale(0.95);
+  background: var(--red-pale);
 }
 
 .receipt-mode-switch {
@@ -16591,15 +16599,15 @@ button.setoran-readiness-pill:active {
   grid-template-columns: 1fr 1fr;
   gap: 5px;
   padding: 4px;
-  border-radius: var(--radius-control);
+  border-radius: 999px;
   background: var(--surface-subtle);
   border: 1px solid transparent;
 }
 
 .receipt-mode-btn {
   min-height: 44px;
-  padding: 6px 8px;
-  border-radius: var(--radius-chip);
+  padding: 6px 10px;
+  border-radius: 999px;
   border: 1px solid transparent;
   background: transparent;
   color: var(--muted);
@@ -16636,8 +16644,8 @@ button.setoran-readiness-pill:active {
 
 .receipt-mini-chip {
   min-height: 44px;
-  padding: 6px 10px;
-  border-radius: var(--radius-chip);
+  padding: 6px 14px;
+  border-radius: 999px;
   border: 1px solid transparent;
   background: var(--surface-subtle);
   color: var(--ink);
@@ -16726,10 +16734,10 @@ button.setoran-readiness-pill:active {
 }
 
 .receipt-discount-box {
-  padding: 10px;
-  border-radius: var(--radius-control);
+  padding: 12px;
+  border-radius: var(--radius-inset);
   background: var(--surface-subtle);
-  border: 1px solid transparent;
+  border: 1px solid var(--border-hairline);
 }
 
 .receipt-review-footer {
@@ -16762,17 +16770,17 @@ button.setoran-readiness-pill:active {
 }
 
 .receipt-footer-cancel {
-  min-height: 46px;
-  padding: 0 14px;
-  border-radius: var(--radius-control);
+  min-height: 48px;
+  padding: 0 18px;
+  border-radius: 999px;
   font-size: 14.5px;
   font-weight: 700;
 }
 
 .receipt-footer-save {
   flex: 1;
-  min-height: 46px;
-  border-radius: var(--radius-control);
+  min-height: 48px;
+  border-radius: 999px;
   font-size: 14.5px;
   font-weight: 700;
   display: inline-flex;
@@ -16786,7 +16794,7 @@ button.setoran-readiness-pill:active {
   flex-direction: column;
   gap: 6px;
   padding: 10px 12px;
-  border-radius: 18px;
+  border-radius: var(--radius-card);
   background: var(--surface-subtle);
   border: 1px solid var(--border-hairline);
 }
@@ -16807,8 +16815,8 @@ button.setoran-readiness-pill:active {
 
 .receipt-tool-btn {
   min-height: 44px;
-  padding: 6px 10px;
-  border-radius: 11px;
+  padding: 6px 14px;
+  border-radius: 999px;
   border: 1px solid var(--border-hairline);
   background: var(--surface-subtle);
   color: var(--ink);
@@ -16819,6 +16827,7 @@ button.setoran-readiness-pill:active {
   justify-content: center;
   gap: 6px;
   cursor: pointer;
+  transition: transform 140ms var(--ease-out), background-color 140ms ease, border-color 140ms ease;
 }
 
 .receipt-tool-btn.is-active {
@@ -16893,7 +16902,7 @@ button.setoran-readiness-pill:active {
   flex-direction: column;
   gap: 8px;
   padding: 10px 12px;
-  border-radius: 12px;
+  border-radius: var(--radius-inset);
   background: var(--red-pale);
   border: 1px solid rgba(190, 18, 60, 0.35);
   color: var(--ink);
@@ -16917,7 +16926,7 @@ button.setoran-readiness-pill:active {
 .receipt-duplicate-action-btn {
   min-height: 44px;
   padding: 6px 12px;
-  border-radius: 10px;
+  border-radius: var(--radius-chip);
   border: 1px solid var(--border-soft);
   background: var(--paper);
   color: var(--ink);
@@ -16938,7 +16947,7 @@ button.setoran-readiness-pill:active {
   justify-content: space-between;
   gap: 8px;
   padding: 10px 12px;
-  border-radius: 12px;
+  border-radius: var(--radius-inset);
   background: var(--amber-pale);
   border: 1px solid rgba(217, 119, 6, 0.38);
   color: var(--ink);
@@ -16955,7 +16964,7 @@ button.setoran-readiness-pill:active {
 .receipt-thousands-btn {
   min-height: 45px;
   padding: 10px 14px;
-  border-radius: 10px;
+  border-radius: var(--radius-chip);
   border: 1px solid var(--soft-active-border);
   background: var(--paper);
   color: var(--brand-tint-text);
@@ -16973,8 +16982,8 @@ button.setoran-readiness-pill:active {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 3px 8px;
-  border-radius: 999px;
+  padding: 3px 9px;
+  border-radius: var(--radius-chip);
   background: var(--brand-tint);
   border: 1px solid var(--soft-active-border);
   color: var(--brand-tint-text);
@@ -18888,8 +18897,8 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 
 .quick-nominal-chip {
   min-height: 44px;
-  padding: 8px 13px;
-  border-radius: var(--radius-chip);
+  padding: 8px 15px;
+  border-radius: 999px;
   border: 1px solid transparent;
   background: var(--surface-subtle);
   color: var(--ink);
@@ -18925,9 +18934,9 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 
 .btn-subtle-save {
   width: 100%;
-  min-height: 44px;
+  min-height: 46px;
   margin-top: 10px;
-  border-radius: var(--radius-control);
+  border-radius: 999px;
   border: 1px solid var(--rim-light);
   background: var(--surface-subtle);
   color: var(--ink);
@@ -19156,8 +19165,8 @@ html {
 
 .ux-readiness-hint {
   margin: 0;
-  padding: 6px 10px;
-  border-radius: var(--radius-chip);
+  padding: 7px 14px;
+  border-radius: 999px;
   background: var(--surface-subtle);
   border: 1px solid var(--border-hairline);
   color: var(--muted);
@@ -19192,7 +19201,7 @@ html {
 
 .receipt-filter-chip {
   min-height: 44px;
-  padding: 0 12px;
+  padding: 0 14px;
   border-radius: 999px;
   border: 1px solid var(--border-hairline);
   background: var(--surface-subtle);
@@ -19225,8 +19234,8 @@ html {
 
 .receipt-jump-btn {
   min-height: 44px;
-  padding: 0 12px;
-  border-radius: 12px;
+  padding: 0 14px;
+  border-radius: 999px;
   border: 1px solid rgba(180, 83, 9, 0.32);
   background: var(--amber-pale);
   color: var(--amber);
@@ -19367,9 +19376,259 @@ html {
 @media (prefers-reduced-motion: reduce) {
   .ux-progress-fill,
   .receipt-filter-chip,
-  .receipt-jump-btn {
+  .receipt-jump-btn,
+  .receipt-delete-row-btn,
+  .receipt-tool-btn,
+  .biaya-source-btn,
+  .pack-chip-pill,
+  .category-chip-25d,
+  .catat-opened-close-btn,
+  .catat-card-icon-btn {
     transition: none !important;
   }
 }
+
+/* ============================================================================
+   TAHAP 3: CONCENTRIC BUTTON & CARD HARMONY ACROSS CATAT, PRODUCT, RESTOK
+   ============================================================================ */
+.vaul-sheet-content .btn,
+.catat-screen-wrap .btn {
+  border-radius: 999px;
+}
+
+.vaul-sheet-content .filter-chip,
+.catat-screen-wrap .filter-chip {
+  min-height: 44px;
+  padding: 6px 14px;
+  border-radius: 999px;
+}
+
+.catat-screen-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.catat-screen-header-title {
+  font-size: 16px;
+  font-weight: 700;
+  margin: 0;
+  color: var(--ink);
+}
+
+.catat-card-icon-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 140ms var(--ease-out), background-color 140ms ease;
+}
+
+.catat-card-icon-btn.is-danger {
+  color: var(--red);
+}
+
+.catat-card-icon-btn:active {
+  transform: scale(0.95);
+  background: var(--surface-subtle);
+}
+
+.catat-screen-contoh-chip {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border-hairline);
+}
+
+.catat-screen-stok-chip {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-hairline);
+}
+
+.catat-opened-card {
+  border: 1px solid var(--soft-active-border);
+  border-radius: var(--radius-card);
+  background: var(--paper);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: var(--shadow);
+}
+
+.catat-opened-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.catat-opened-product-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.catat-opened-close-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 140ms var(--ease-out), background-color 140ms ease;
+}
+
+.catat-opened-close-btn:active {
+  transform: scale(0.95);
+  background: var(--surface-subtle);
+}
+
+.catat-opened-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.catat-opened-switch-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.catat-opened-summary-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-hairline);
+  padding: 11px 14px;
+  border-radius: var(--radius-inset);
+  font-size: 13px;
+}
+
+.catat-modal-naik-badge {
+  background: var(--red-pale);
+  color: var(--red);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+.catat-opened-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.catat-opened-delete-btn {
+  color: var(--red);
+  border-color: rgba(190, 18, 60, 0.35);
+}
+
+.new-prod-icon-preview {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--radius-inset);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-hairline);
+}
+
+.new-prod-info-card {
+  padding: 14px 16px;
+  background: var(--surface-subtle);
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border-hairline);
+}
+
+.restok-cost-card {
+  margin-bottom: 14px;
+  padding: 14px;
+  background: var(--surface-subtle);
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border-hairline);
+}
+
+.restok-cost-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.restok-cost-check-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.restok-unknown-note {
+  padding: 9px 12px;
+  border-radius: var(--radius-inset);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.price-check-summary-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-hairline);
+  padding: 12px 14px;
+  border-radius: var(--radius-card);
+}
+
+.catat-screen-wrap .product-select-card {
+  border-radius: var(--radius-card);
+}
+
+[data-theme="obsidian"] .catat-opened-card,
+[data-theme="dark"] .catat-opened-card {
+  background: var(--paper);
+}
+
+[data-theme="obsidian"] .restok-cost-card .field-input,
+[data-theme="dark"] .restok-cost-card .field-input {
+  background: var(--paper);
+  border-color: var(--border-soft);
+}
+
 
 
