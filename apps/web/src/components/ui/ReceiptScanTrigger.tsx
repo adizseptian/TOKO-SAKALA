@@ -218,7 +218,11 @@ export function ReceiptScanTrigger({
         <div className="receipt-compact-stack">
           <div className="receipt-compact-head">
             <div className="receipt-compact-brand">
-              <span className="receipt-trigger-icon is-compact" aria-hidden="true">
+              <span
+                className="receipt-trigger-icon is-compact"
+                data-motion={busyStage ? 'scan' : undefined}
+                aria-hidden="true"
+              >
                 <ReceiptText size={14} strokeWidth={2.2} />
               </span>
               <strong className="receipt-trigger-title">Isi dari Nota / Struk</strong>
@@ -233,7 +237,7 @@ export function ReceiptScanTrigger({
           </div>
 
           {busyStage ? (
-            <div className="receipt-busy-banner is-compact" role="status" aria-live="polite">
+            <div className="receipt-busy-banner is-compact" role="status" aria-live="polite" data-motion="scan">
               <Loader2 size={15} className="receipt-spin-icon" aria-hidden="true" />
               <span>{busyStage}</span>
             </div>
@@ -241,22 +245,26 @@ export function ReceiptScanTrigger({
             <div className="receipt-compact-actions" role="group" aria-label="Pilih sumber foto nota">
               <button
                 type="button"
-                className="receipt-pill-btn is-camera"
+                className="receipt-pill-btn is-camera group"
                 aria-label="Foto Kamera"
                 disabled={disabled || isBusy}
                 onClick={handleDirectCameraClick}
               >
-                <Camera size={15} strokeWidth={2.2} aria-hidden="true" />
+                <span data-hover-motion="hop" style={{ display: 'inline-flex', alignItems: 'center' }}>
+                  <Camera size={15} strokeWidth={2.2} aria-hidden="true" />
+                </span>
                 <span>Foto Kamera</span>
               </button>
               <button
                 type="button"
-                className="receipt-pill-btn"
+                className="receipt-pill-btn group"
                 aria-label="Pilih Galeri"
                 disabled={disabled || isBusy}
                 onClick={() => galleryInputRef.current?.click()}
               >
-                <ImageIcon size={15} strokeWidth={2.1} aria-hidden="true" />
+                <span data-hover-motion="hop" style={{ display: 'inline-flex', alignItems: 'center' }}>
+                  <ImageIcon size={15} strokeWidth={2.1} aria-hidden="true" />
+                </span>
                 <span>Pilih Galeri</span>
               </button>
             </div>
@@ -299,7 +307,7 @@ export function ReceiptScanTrigger({
           )}
 
           {busyStage ? (
-            <div className="receipt-studio-busy" role="status" aria-live="polite">
+            <div className="receipt-studio-busy" role="status" aria-live="polite" data-motion="scan">
               <Loader2 size={16} className="receipt-spin-icon" aria-hidden="true" />
               <span>{busyStage}</span>
             </div>
@@ -307,20 +315,24 @@ export function ReceiptScanTrigger({
             <div className="receipt-studio-actions">
               <button
                 type="button"
-                className="receipt-studio-primary-btn"
+                className="receipt-studio-primary-btn group"
                 disabled={disabled || isBusy}
                 onClick={handleDirectCameraClick}
               >
-                <Camera size={17} strokeWidth={2.2} aria-hidden="true" />
+                <span data-hover-motion="hop" style={{ display: 'inline-flex', alignItems: 'center' }}>
+                  <Camera size={17} strokeWidth={2.2} aria-hidden="true" />
+                </span>
                 <span>Foto Kamera</span>
               </button>
               <button
                 type="button"
-                className="receipt-studio-secondary-btn"
+                className="receipt-studio-secondary-btn group"
                 disabled={disabled || isBusy}
                 onClick={() => galleryInputRef.current?.click()}
               >
-                <ImageIcon size={17} strokeWidth={2.1} aria-hidden="true" />
+                <span data-hover-motion="hop" style={{ display: 'inline-flex', alignItems: 'center' }}>
+                  <ImageIcon size={17} strokeWidth={2.1} aria-hidden="true" />
+                </span>
                 <span>Pilih Galeri</span>
               </button>
             </div>

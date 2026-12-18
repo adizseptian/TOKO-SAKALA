@@ -223,7 +223,9 @@ export function TemporalHeadlineBar({
               aria-label="Kembali ke waktu LIVE"
               title="Kembali ke waktu LIVE"
             >
-              <RotateCcw size={13} />
+              <span data-motion="undo" style={{ display: 'inline-flex', alignItems: 'center' }}>
+                <RotateCcw size={13} />
+              </span>
               <span>Live</span>
             </button>
           )}

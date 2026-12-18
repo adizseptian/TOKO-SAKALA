@@ -880,7 +880,12 @@ export function CatatBottomSheet({
                     />
                   )}
                   <span className="catat-mode-tab-content">
-                    <Icon size={15} strokeWidth={active ? 2.25 : 1.85} aria-hidden="true" />
+                    <span
+                      data-motion={active ? 'press' : undefined}
+                      style={{ display: 'inline-flex', alignItems: 'center' }}
+                    >
+                      <Icon size={15} strokeWidth={active ? 2.25 : 1.85} aria-hidden="true" />
+                    </span>
                     <span>{label}</span>
                   </span>
                 </button>

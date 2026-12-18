@@ -84,12 +84,17 @@ export function ExportReportSheet({
 
         <button
           type="button"
-          className="export-option-card is-primary"
+          className="export-option-card is-primary group"
           onClick={() => void handleRunExport('pdf')}
           disabled={busyKind !== null}
           aria-busy={busyKind === 'pdf'}
         >
-          <span className="export-option-icon is-emerald" aria-hidden="true">
+          <span
+            className="export-option-icon is-emerald"
+            data-motion={busyKind === 'pdf' ? 'drop' : undefined}
+            data-hover-motion="hop"
+            aria-hidden="true"
+          >
             {busyKind === 'pdf' ? <Loader2 size={20} className="is-spinning" /> : <FileDown size={20} />}
           </span>
           <span className="export-option-copy">
@@ -101,12 +106,17 @@ export function ExportReportSheet({
 
         <button
           type="button"
-          className="export-option-card"
+          className="export-option-card group"
           onClick={() => void handleRunExport('xlsx')}
           disabled={busyKind !== null}
           aria-busy={busyKind === 'xlsx'}
         >
-          <span className="export-option-icon is-blue" aria-hidden="true">
+          <span
+            className="export-option-icon is-blue"
+            data-motion={busyKind === 'xlsx' ? 'drop' : undefined}
+            data-hover-motion="hop"
+            aria-hidden="true"
+          >
             {busyKind === 'xlsx' ? <Loader2 size={20} className="is-spinning" /> : <FileSpreadsheet size={20} />}
           </span>
           <span className="export-option-copy">

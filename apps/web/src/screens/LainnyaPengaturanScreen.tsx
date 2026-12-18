@@ -77,13 +77,13 @@ export function LainnyaScreen({
       <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
         <button
           type="button"
-          className="menu-inset-row bento-card kelola-bento-nav-row"
+          className="menu-inset-row bento-card kelola-bento-nav-row group"
           onClick={() => {
             setStokTab('KATALOG');
             navigateToScreen('stok');
           }}
         >
-          <div className="kelola-icon-plate tone-3"><Boxes size={19} /></div>
+          <div className="kelola-icon-plate tone-3" data-hover-motion="hop"><Boxes size={19} /></div>
           <div className="menu-inset-text">
             <span className="menu-inset-title">Menu, Kemasan &amp; HPP</span>
             <span className="menu-inset-meta">{activeCatalogCount} produk · harga jual, modal kemasan &amp; margin</span>
@@ -93,10 +93,10 @@ export function LainnyaScreen({
 
         <button
           type="button"
-          className="menu-inset-row bento-card kelola-bento-nav-row"
+          className="menu-inset-row bento-card kelola-bento-nav-row group"
           onClick={() => navigateToScreen('setoran')}
         >
-          <div className="kelola-icon-plate tone-1"><Wallet size={19} /></div>
+          <div className="kelola-icon-plate tone-1" data-hover-motion="hop"><Wallet size={19} /></div>
           <div className="menu-inset-text">
             <span className="menu-inset-title">Setoran &amp; Tutup Kas</span>
             <span className="menu-inset-meta">Rekonsiliasi laci &amp; serah terima kasir</span>
@@ -106,10 +106,10 @@ export function LainnyaScreen({
 
         <button
           type="button"
-          className="menu-inset-row bento-card kelola-bento-nav-row"
+          className="menu-inset-row bento-card kelola-bento-nav-row group"
           onClick={() => navigateToScreen('biaya')}
         >
-          <div className="kelola-icon-plate tone-2"><Receipt size={19} /></div>
+          <div className="kelola-icon-plate tone-2" data-hover-motion="hop"><Receipt size={19} /></div>
           <div className="menu-inset-text">
             <span className="menu-inset-title">Biaya Rutin &amp; Pemasukan</span>
             <span className="menu-inset-meta">Listrik, gas, perlengkapan &amp; jasa seduh</span>
@@ -119,7 +119,7 @@ export function LainnyaScreen({
 
         <button
           type="button"
-          className="menu-inset-row bento-card kelola-bento-nav-row"
+          className="menu-inset-row bento-card kelola-bento-nav-row group"
           onClick={() => {
             if (activeCatalogCount === 0) {
               showToast('Tambahkan barang dulu lewat katalog produk.');
@@ -128,7 +128,7 @@ export function LainnyaScreen({
             openCatatSheet('RUSAK');
           }}
         >
-          <div className="kelola-icon-plate tone-2"><AlertTriangle size={19} /></div>
+          <div className="kelola-icon-plate tone-2" data-hover-motion="hop"><AlertTriangle size={19} /></div>
           <div className="menu-inset-text">
             <span className="menu-inset-title">Catat Barang Rusak</span>
             <span className="menu-inset-meta">Kedaluwarsa, pecah &amp; susut modal</span>
@@ -138,10 +138,10 @@ export function LainnyaScreen({
 
         <button
           type="button"
-          className="menu-inset-row bento-card kelola-bento-nav-row"
+          className="menu-inset-row bento-card kelola-bento-nav-row group"
           onClick={() => navigateToScreen('riwayat')}
         >
-          <div className="kelola-icon-plate tone-4"><History size={19} /></div>
+          <div className="kelola-icon-plate tone-4" data-hover-motion="hop"><History size={19} /></div>
           <div className="menu-inset-text">
             <span className="menu-inset-title">Koreksi &amp; Audit Ledger</span>
             <span className="menu-inset-meta">Arsip belanja, stok, setoran &amp; koreksi</span>
@@ -151,10 +151,10 @@ export function LainnyaScreen({
 
         <button
           type="button"
-          className="menu-inset-row bento-card kelola-bento-nav-row"
+          className="menu-inset-row bento-card kelola-bento-nav-row group"
           onClick={() => navigateToScreen('pengaturan')}
         >
-          <div className="kelola-icon-plate tone-1"><Settings size={19} /></div>
+          <div className="kelola-icon-plate tone-1" data-hover-motion="hop"><Settings size={19} /></div>
           <div className="menu-inset-text">
             <span className="menu-inset-title">Pengaturan</span>
             <span className="menu-inset-meta">Tema Luxury Bento, keamanan akses &amp; data contoh</span>

@@ -64,7 +64,7 @@ export function FloatingDock({
         layout={prefersReduced ? false : 'position'}
         transition={sharedTransition}
         whileTap={prefersReduced ? undefined : { scale: 0.96 }}
-        className={`dock-item ${isActive ? 'active' : ''}`}
+        className={`dock-item group ${isActive ? 'active' : ''}`}
         onClick={() => onNavigate(id)}
         aria-label={label}
         aria-current={isActive ? 'page' : undefined}
@@ -80,7 +80,13 @@ export function FloatingDock({
           />
         )}
         <span className="dock-item-inner">
-          <Icon size={20} strokeWidth={isActive ? 2.25 : 1.85} aria-hidden="true" />
+          <span
+            data-hover-motion="hop"
+            data-motion={isActive ? 'hop' : undefined}
+            style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
+          >
+            <Icon size={20} strokeWidth={isActive ? 2.25 : 1.85} aria-hidden="true" />
+          </span>
           {isActive && <span className="dock-item-label">{label}</span>}
         </span>
       </motion.button>
@@ -159,7 +165,9 @@ export function FloatingDock({
                   onClick={onBulkUndo}
                   disabled={selectedCount === 0}
                 >
-                  <Undo2 size={15} strokeWidth={2.2} aria-hidden="true" />
+                  <span data-motion="undo" style={{ display: 'inline-flex', alignItems: 'center' }}>
+                    <Undo2 size={15} strokeWidth={2.2} aria-hidden="true" />
+                  </span>
                   <span>Batalkan</span>
                 </button>
               )}

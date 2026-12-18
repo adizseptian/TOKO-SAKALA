@@ -384,17 +384,19 @@ export function BerandaScreen({
       >
         <button
           type="button"
-          className={
+          className={`group ${
             needsReview || recordedCount < totalCount
               ? 'home-quick-pill-featured is-spotlight is-warning'
               : 'home-quick-pill-surface'
-          }
+          }`}
           onClick={() => {
             setStokTab('CEK');
             navigateToScreen('stok');
           }}
         >
-          <ClipboardCheck size={16} strokeWidth={2.2} aria-hidden="true" />
+          <span data-hover-motion="hop" style={{ display: 'inline-flex', alignItems: 'center' }}>
+            <ClipboardCheck size={16} strokeWidth={2.2} aria-hidden="true" />
+          </span>
           <span>Cek Stok</span>
           {recordedCount < totalCount && (
             <span className="home-quick-pill-badge" title={`${totalCount - recordedCount} barang belum diisi stok awal`}>
@@ -405,23 +407,27 @@ export function BerandaScreen({
 
         <button
           type="button"
-          className={
+          className={`group ${
             !needsReview && hasOutstandingHandover
               ? 'home-quick-pill-featured is-spotlight is-primary'
               : 'home-quick-pill-surface'
-          }
+          }`}
           onClick={() => navigateToScreen('setoran')}
         >
-          <Wallet size={16} strokeWidth={2.1} aria-hidden="true" />
+          <span data-hover-motion="hop" style={{ display: 'inline-flex', alignItems: 'center' }}>
+            <Wallet size={16} strokeWidth={2.1} aria-hidden="true" />
+          </span>
           <span>Setoran</span>
         </button>
 
         <button
           type="button"
-          className="home-quick-pill-surface"
+          className="home-quick-pill-surface group"
           onClick={() => openCatatSheet('BIAYA')}
         >
-          <Receipt size={16} strokeWidth={2.1} aria-hidden="true" />
+          <span data-hover-motion="hop" style={{ display: 'inline-flex', alignItems: 'center' }}>
+            <Receipt size={16} strokeWidth={2.1} aria-hidden="true" />
+          </span>
           <span>Biaya</span>
         </button>
       </motion.div>
