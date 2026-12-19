@@ -16,7 +16,7 @@ import {
   FileDown, Coins,
   Boxes,
   CheckSquare, Square,
-  AlertTriangle, BarChart3, ClipboardCheck, Clock, Command, Home, LayoutGrid, Receipt, RefreshCw, Search, Settings, ShoppingBag
+  AlertTriangle, BarChart3, ClipboardCheck, Clock, Home, LayoutGrid, Receipt, RefreshCw, Search, Settings, ShoppingBag
 } from 'lucide-react';
 import { readEvents, appendEventsBatch, toLedgerEvent, checkOwnerSessionStatus, createOwnerSession, endOwnerSession, ApiError, type ApiEvent } from '@/api/client';
 import { classifyTransactionRecovery, type PendingTransactionEvent } from '@/api/transactionRecovery';
@@ -5434,7 +5434,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                 <button
                   type="button"
                   className="home-quick-pill-surface home-quick-pill-command"
-                  aria-label="Buka Cari dan Perintah Cepat"
+                  aria-label="Buka Cari"
                   onPointerDown={() => {
                     void preloadResponsiveSheet();
                   }}
@@ -5443,8 +5443,8 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                     setShowCommandPalette(true);
                   }}
                 >
-                  <Command size={16} strokeWidth={2.1} aria-hidden="true" />
-                  <span>Perintah</span>
+                  <Search size={16} strokeWidth={2.1} aria-hidden="true" />
+                  <span>Cari</span>
                 </button>
               </motion.div>
 

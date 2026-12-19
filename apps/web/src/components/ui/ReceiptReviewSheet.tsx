@@ -15,12 +15,13 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { ResponsiveSheet } from '@/components/ResponsiveSheet';
-import { InteractiveDeleteIcon, InteractiveSaveIcon } from '@/components/icons/SolarIcons';
+import { InteractiveDeleteIcon } from '@/components/icons/SolarIcons';
 import { CurrencyInput } from '@/components/micro/CurrencyInput';
 import { OdometerCounter, OdometerStepper } from '@/components/micro/OdometerStepper';
 import { SearchableCombobox, type ComboboxOption } from '@/components/micro/SearchableCombobox';
 import { CategoryBadge25D, DuotonePackIcon } from '@/components/DuotoneIcons';
 import { ProductSemanticIcon } from '@/components/ui/animated-icons';
+import { AnimatedSaveButton } from '@/components/ui/AnimatedSaveButton';
 import { ReceiptScanTrigger } from '@/components/ui/ReceiptScanTrigger';
 import { PRODUCT_CATEGORIES, type ProductCategory, type TokoSakalaPayload } from '@/storage/types';
 import { extractPackUnitLabel } from '@/utils/catalogUnits';
@@ -103,6 +104,14 @@ export function ReceiptReviewSheet({
   const latestImageDraftRef = useRef<ReceiptImageDraft | null>(initialImageDraft);
   latestImageDraftRef.current = imageDraft;
   const isSubmittingRef = useRef(false);
+  const sourceSectionRef = useRef<HTMLDivElement | null>(null);
+  const [sourceAttention, setSourceAttention] = useState(false);
+
+  useEffect(() => {
+    if (!sourceAttention) return undefined;
+    const timer = window.setTimeout(() => setSourceAttention(false), 850);
+    return () => window.clearTimeout(timer);
+  }, [sourceAttention]);
 
   const activeCatalog = useMemo(
     () => catalog.filter((p) => p.active !== false),
@@ -326,6 +335,12 @@ export function ReceiptReviewSheet({
     if (!canMutate || isSyncing || isSubmittingRef.current) return;
 
     if (!draft.sourceMoney) {
+      setSourceAttention(false);
+      window.requestAnimationFrame(() => setSourceAttention(true));
+      sourceSectionRef.current?.scrollIntoView({
+        behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+        block: 'center',
+      });
       onToast('Pilih sumber uang belanja dulu: Uang Laci Kasir atau Modal Luar Laci.');
       return;
     }
@@ -381,6 +396,8 @@ export function ReceiptReviewSheet({
     }
   };
 
+  const isMissingSource = Boolean(draft && !draft.sourceMoney && !isSyncing);
+
   const footer = draft ? (
     <div className="receipt-review-footer">
       <div className="receipt-review-footer-summary tabular-nums">
@@ -392,11 +409,6 @@ export function ReceiptReviewSheet({
           Total <OdometerCounter prefix="Rp " value={summary.totalCost} />
         </strong>
       </div>
-      {!draft.sourceMoney && !isSyncing && (
-        <p className="ux-readiness-hint" role="status">
-          Pilih Sumber Dana Belanja di atas agar tombol Simpan aktif
-        </p>
-      )}
       <div className="receipt-review-footer-actions">
         <button
           type="button"
@@ -405,22 +417,20 @@ export function ReceiptReviewSheet({
         >
           Tutup
         </button>
-        <button
-          type="button"
-          className="btn btn-primary receipt-footer-save"
-          aria-busy={isSyncing}
+        <AnimatedSaveButton
+          className="receipt-footer-save"
+          isInvalid={isMissingSource}
+          invalidLabel="Pilih Sumber Dana"
+          validLabel={
+            summary.newProductsCount > 0
+              ? 'Simpan Belanja & Produk Baru'
+              : 'Simpan Belanja Nota'
+          }
+          syncingLabel="Menyimpan..."
+          isSyncing={isSyncing}
           disabled={!canMutate || isSyncing || draft.items.length === 0}
           onClick={() => void handleSave()}
-        >
-          <InteractiveSaveIcon size={17} active={isSyncing} />
-          <span>
-            {isSyncing
-              ? 'Menyimpan...'
-              : summary.newProductsCount > 0
-                ? 'Simpan Belanja & Produk Baru'
-                : 'Simpan Belanja Nota'}
-          </span>
-        </button>
+        />
       </div>
     </div>
   ) : undefined;
@@ -738,7 +748,10 @@ export function ReceiptReviewSheet({
                 </div>
               </div>
 
-              <div className="receipt-source-section">
+              <div
+                ref={sourceSectionRef}
+                className={`receipt-source-section ${sourceAttention ? 'np-field-attention-pulse' : ''}`}
+              >
                 <div className="receipt-source-head">
                   <span className="field-label" style={{ fontSize: '12px', margin: 0 }}>
                     Sumber Dana Belanja *
@@ -752,7 +765,10 @@ export function ReceiptReviewSheet({
                     type="button"
                     className={`biaya-source-btn ${draft.sourceMoney === 'SETORAN' ? 'active' : ''}`}
                     aria-pressed={draft.sourceMoney === 'SETORAN'}
-                    onClick={() => setDraft({ ...draft, sourceMoney: 'SETORAN' })}
+                    onClick={() => {
+                      setSourceAttention(false);
+                      setDraft({ ...draft, sourceMoney: 'SETORAN' });
+                    }}
                   >
                     <span className="biaya-source-title">Uang Laci Kasir</span>
                     <span className="biaya-source-sub">Putar dari kas / setoran toko</span>
@@ -761,7 +777,10 @@ export function ReceiptReviewSheet({
                     type="button"
                     className={`biaya-source-btn ${draft.sourceMoney === 'PRIBADI' ? 'active' : ''}`}
                     aria-pressed={draft.sourceMoney === 'PRIBADI'}
-                    onClick={() => setDraft({ ...draft, sourceMoney: 'PRIBADI' })}
+                    onClick={() => {
+                      setSourceAttention(false);
+                      setDraft({ ...draft, sourceMoney: 'PRIBADI' });
+                    }}
                   >
                     <span className="biaya-source-title">Modal Luar Laci</span>
                     <span className="biaya-source-sub">Talangan pribadi / luar laci</span>
@@ -1466,7 +1485,7 @@ export function ReceiptReviewSheet({
                         >
                           {unitCostCalc.unitProfit !== null
                             ? `${unitCostCalc.unitProfit >= 0 ? '+' : '-'}Rp ${fmtId(Math.abs(unitCostCalc.unitProfit))}/pcs`
-                            : 'Lengkapi harga jual & modal'}
+                            : '-'}
                         </strong>
                       </div>
                     </div>

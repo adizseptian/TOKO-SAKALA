@@ -4,7 +4,6 @@ import {
   ArrowUp,
   CalendarClock,
   ChevronRight,
-  Command,
   History,
   Layers,
   Package,
@@ -67,7 +66,7 @@ function getGroupIcon(group: CommandPaletteGroupId) {
       return <CalendarClock size={15} strokeWidth={2.1} aria-hidden="true" />;
     case 'PERINTAH':
     default:
-      return <Command size={15} strokeWidth={2.1} aria-hidden="true" />;
+      return <Search size={15} strokeWidth={2.1} aria-hidden="true" />;
   }
 }
 
@@ -298,8 +297,8 @@ export function CommandPaletteSheet({
     <ResponsiveSheet
       open={open}
       onOpenChange={onOpenChange}
-      title="Cari & Perintah Cepat"
-      description="Prediksi langsung di Katalog, Belanja, Biaya & Diskon, Riwayat, dan Siklus."
+      title="Cari"
+      description="Cari katalog, belanja, biaya, riwayat, & pintasan."
       headerActions={headerActions}
       disableAnimation
       size="default"
@@ -308,7 +307,7 @@ export function CommandPaletteSheet({
       <div className="cmd-palette-shell">
         <div className="cmd-search-bar" data-vaul-no-drag="true">
           <label htmlFor="command-palette-input" className="sr-only">
-            Cari barang, transaksi, atau perintah cepat
+            Cari barang, transaksi, atau pintasan
           </label>
           <span className="cmd-search-icon" aria-hidden="true">
             <Search size={18} strokeWidth={2.2} />
@@ -323,7 +322,7 @@ export function CommandPaletteSheet({
             aria-activedescendant={activeEntryId ? `cmd-option-${activeEntryId}` : undefined}
             data-vaul-no-drag="true"
             className="cmd-search-input"
-            placeholder="Ketik nama barang (misal PIA), biaya, atau perintah..."
+            placeholder="Cari barang, biaya, atau pintasan..."
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
@@ -346,7 +345,7 @@ export function CommandPaletteSheet({
           )}
         </div>
 
-        <div id="command-palette-results" role="listbox" aria-label="Hasil prediksi dan perintah cepat" className="cmd-results-scroll">
+        <div id="command-palette-results" role="listbox" aria-label="Hasil pencarian dan pintasan cepat" className="cmd-results-scroll">
           {customizeMode && !isSearching ? (
             <div className="cmd-group-card">
               <div className="cmd-group-head">
@@ -456,11 +455,11 @@ export function CommandPaletteSheet({
               )}
 
               {unpinnedEntries.length > 0 && (
-                <section className="cmd-group-card" aria-label="Semua Perintah Cepat">
+                <section className="cmd-group-card" aria-label="Pintasan Cepat">
                   <div className="cmd-group-head">
                     <span className="cmd-group-title">
-                      <Command size={14} aria-hidden="true" />
-                      <span>Semua Perintah</span>
+                      <Search size={14} aria-hidden="true" />
+                      <span>Pintasan Cepat</span>
                     </span>
                     <span className="cmd-group-count tabular-nums">{unpinnedEntries.length}</span>
                   </div>

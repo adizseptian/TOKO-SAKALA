@@ -10,9 +10,9 @@ import {
   ClipboardCheck,
   Clock,
   Coins,
-  Command,
   History,
   Receipt,
+  Search,
   ShoppingBag,
   Square,
   Wallet,
@@ -437,13 +437,13 @@ export function BerandaScreen({
         <button
           type="button"
           className="home-quick-pill-surface home-quick-pill-command group"
-          aria-label="Buka Cari dan Perintah Cepat"
+          aria-label="Buka Cari"
           onClick={() => onOpenCommandPalette?.()}
         >
           <span data-hover-motion="hop" style={{ display: 'inline-flex', alignItems: 'center' }}>
-            <Command size={16} strokeWidth={2.1} aria-hidden="true" />
+            <Search size={16} strokeWidth={2.1} aria-hidden="true" />
           </span>
-          <span>Perintah</span>
+          <span>Cari</span>
         </button>
       </motion.div>
 

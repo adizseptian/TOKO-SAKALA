@@ -23,7 +23,7 @@ export const COMMAND_PALETTE_GROUP_META: ReadonlyArray<{
   { id: 'BIAYA_DISKON', label: 'Biaya & Diskon' },
   { id: 'RIWAYAT', label: 'Riwayat Catatan' },
   { id: 'SIKLUS_PERIODE', label: 'Siklus / Periode' },
-  { id: 'PERINTAH', label: 'Perintah Cepat' },
+  { id: 'PERINTAH', label: 'Pintasan Cepat' },
 ];
 
 export type CommandPaletteTarget =
