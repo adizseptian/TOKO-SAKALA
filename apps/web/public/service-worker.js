@@ -1,4 +1,4 @@
-const CACHE_NAME = "toko-sakala-shell-v15";
+const CACHE_NAME = "toko-sakala-shell-v16";
 const APP_SHELL = [
   "/",
   "/favicon.ico?v=2",

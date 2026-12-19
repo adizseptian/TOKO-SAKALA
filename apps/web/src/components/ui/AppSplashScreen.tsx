@@ -27,15 +27,6 @@ export function AppSplashScreen({
   };
 
   useEffect(() => {
-    if (typeof document !== 'undefined') {
-      const bootEl = document.getElementById('sakala-boot-splash');
-      if (bootEl) {
-        bootEl.remove();
-      }
-    }
-  }, []);
-
-  useEffect(() => {
     const prefersReduced =
       typeof window !== 'undefined' &&
       typeof window.matchMedia === 'function' &&

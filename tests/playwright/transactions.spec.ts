@@ -118,6 +118,7 @@ test.describe("TOKO SAKALA owner access shell", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
 
+    await expect(page.locator("#sakala-boot-splash")).toHaveCount(0);
     const splash = page.locator(".sakala-splash");
     await expect(splash).toBeVisible();
     await expect(splash.locator("pattern")).toHaveCount(0);
