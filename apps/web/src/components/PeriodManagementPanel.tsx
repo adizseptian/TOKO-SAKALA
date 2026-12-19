@@ -1031,7 +1031,7 @@ export function PeriodManagementPanel({
               <div><span style={labelStyle}>Stok lanjut utuh</span><strong>{new Intl.NumberFormat("id-ID").format(preview.carryoverStockUnits)} pcs</strong></div>
             </div>
           )}
-          <p style={{ fontSize: "12px", lineHeight: 1.5, margin: 0, color: "var(--muted)" }}>
+          <p className="sakala-prose-note">
             Angka periode yang dikunci tetap aman. Perubahan selanjutnya lewat Koreksi Catatan atau Pemulihan Arsip.
           </p>
           <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", justifyContent: "flex-end" }}>

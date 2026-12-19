@@ -297,7 +297,7 @@ export function PengaturanScreen({
               </span>
             </div>
           ) : (
-            <p style={{ fontSize: '12px', color: 'var(--muted)', margin: 0 }}>
+            <p className="sakala-prose-note">
               Belum ada simpan transaksi pada sesi ini.
             </p>
           )}

@@ -37,10 +37,10 @@ export function DepositCyclesView({
     return (
       <div className="form-card" style={{ textAlign: 'center', padding: '32px 16px' }}>
         <History size={28} color="var(--muted)" style={{ margin: '0 auto 8px', opacity: 0.5 }} />
-        <p style={{ fontSize: '14px', fontWeight: 600, margin: '0 0 4px 0' }}>
+        <p className="sakala-prose-title">
           Belum ada siklus belanja &amp; setoran
         </p>
-        <p style={{ fontSize: '12px', color: 'var(--muted)', margin: '0 0 14px 0' }}>
+        <p className="sakala-empty-copy sakala-prose-note--mb">
           Mulai catat belanja barang pertama. Setiap setoran akan membentuk siklus baru secara otomatis.
         </p>
         {onStartPurchase && (

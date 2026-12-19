@@ -900,7 +900,7 @@ export function LaporanScreen({
               <h3 className="laporan-group-title">Divisi Analisa Untung by Modal (Khusus)</h3>
               <span className="laporan-group-tag">Terpisah</span>
             </div>
-            <p style={{ margin: '10px 16px 8px', fontSize: '12px', color: 'var(--muted)', lineHeight: 1.4 }}>
+            <p className="sakala-prose-note sakala-prose-note--inset">
               Terpisah · Tidak memengaruhi transaksi harian maupun target setoran mitra.
             </p>
             <div style={{ padding: '0 16px 14px' }}>
@@ -1072,7 +1072,7 @@ export function LaporanScreen({
                   {historyInLaporanRange.length} catatan
                 </span>
               </div>
-              <p style={{ margin: '10px 18px 8px', fontSize: '12px', color: 'var(--muted)', lineHeight: 1.45 }}>
+              <p className="sakala-prose-note sakala-prose-note--inset">
                 Hanya menampilkan catatan pada rentang {laporanPeriodCapsuleLabel} (di luar periode yang sudah ditutup).
               </p>
 

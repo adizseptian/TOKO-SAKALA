@@ -503,7 +503,7 @@ export function BiayaScreen({
                 +Rp {new Intl.NumberFormat('id-ID').format(storeSummary.otherIncomeTotal)}
               </strong>
             </div>
-            <p style={{ margin: 0, fontSize: '12px', color: 'var(--muted)', lineHeight: 1.4 }}>
+            <p className="sakala-prose-note">
               Jasa seduh mie, titipan barang, atau komisi sampingan yang menambah Saldo Akhir Toko dan Setoran Mitra.
             </p>
           </div>

@@ -408,7 +408,7 @@ export function DepositAndDateModals({
 
         <div style={{ padding: '10px 12px', background: 'var(--amber-pale)', borderRadius: '10px', border: '1px solid rgba(180, 83, 9, 0.35)', fontSize: '12px', color: 'var(--ink)', marginBottom: '16px' }}>
           <strong>Langkah Pemeriksaan Pemilik:</strong>
-          <p style={{ marginTop: '4px' }}>
+          <p className="sakala-prose-note sakala-prose-note--mt-xs" style={{ color: 'var(--ink)' }}>
             Jika ada selisih kurang, tanyakan kepada mitra apakah terdapat nota belanja darurat, uang kembalian pelanggan di laci kasir, atau transaksi piutang. Catat alasan tersebut di kolom <em>Keterangan</em> sebelum menekan Simpan.
           </p>
         </div>
@@ -496,7 +496,7 @@ export function DepositAndDateModals({
 
         <div style={{ padding: '10px 12px', background: 'var(--paper)', borderRadius: '10px', border: '1px solid var(--border-hairline)', fontSize: '12px', color: 'var(--ink)', marginBottom: '16px' }}>
           <strong>Prinsip:</strong>
-          <p style={{ marginTop: '2px', color: 'var(--muted)' }}>
+          <p className="sakala-prose-note sakala-prose-note--mt-xs">
             Diskon manual digabungkan ke pengeluaran. Selisih lebih/kurang maupun periode berstatus Tutup Periode bersifat selesai dan tidak memengaruhi setoran periode berikutnya.
           </p>
         </div>

@@ -292,6 +292,95 @@ test.describe("TOKO SAKALA owner access shell", () => {
     await expect(page.getByText("Saldo Akhir Toko")).toBeVisible({ timeout: 10000 });
     expect(unexpectedErrors).toEqual([]);
   });
-});
 
+  test("sticky mobile header stays pinned on scroll, omits blur, keeps 44px targets, and fits 320-1440px viewports", async ({ page }) => {
+    await page.route("**/api/auth/session", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ ok: true, previewMode: false }),
+      });
+    });
+
+    await page.route("**/api/v1/events**", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ events: [], nextAfterSeq: 0 }),
+      });
+    });
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    const splash = page.locator(".sakala-splash");
+    if (await splash.isVisible().catch(() => false)) {
+      await splash.click({ timeout: 1500 }).catch(() => {});
+    }
+
+    const homeHeader = page.locator(".home-greeting-bar");
+    await expect(homeHeader).toBeVisible({ timeout: 10000 });
+    await expect(homeHeader).toHaveAttribute("data-scrolled", "false");
+
+    const homeHeaderMetrics = await page.evaluate(() => {
+      const header = document.querySelector(".home-greeting-bar")!;
+      const avatar = document.querySelector(".home-greeting-avatar")!;
+      const bell = document.querySelector(".home-bell-btn")!;
+      const hs = getComputedStyle(header);
+      const ab = avatar.getBoundingClientRect();
+      const bb = bell.getBoundingClientRect();
+      return {
+        position: hs.position,
+        backdropFilter: hs.backdropFilter,
+        minHeight: header.getBoundingClientRect().height,
+        avatarMin: Math.min(ab.width, ab.height),
+        bellMin: Math.min(bb.width, bb.height),
+      };
+    });
+
+    expect(homeHeaderMetrics.position).toBe("sticky");
+    expect(homeHeaderMetrics.backdropFilter === "none" || homeHeaderMetrics.backdropFilter === "").toBe(true);
+    expect(homeHeaderMetrics.minHeight).toBeGreaterThanOrEqual(64);
+    expect(homeHeaderMetrics.avatarMin).toBeGreaterThanOrEqual(44);
+    expect(homeHeaderMetrics.bellMin).toBeGreaterThanOrEqual(44);
+
+    // Scroll window down and confirm header stays pinned near top and activates scrolled hairline
+    await page.evaluate(() => window.scrollTo(0, 180));
+    await expect(homeHeader).toHaveAttribute("data-scrolled", "true");
+    const topAfterScroll = await homeHeader.evaluate((el) => el.getBoundingClientRect().top);
+    expect(topAfterScroll).toBeGreaterThanOrEqual(0);
+    expect(topAfterScroll).toBeLessThanOrEqual(2);
+
+    // Navigate to Stok and verify uniform pill radius, >=44px targets, and zero overflow from 320 to 1440px
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.getByRole("button", { name: "Stok", exact: true }).click();
+    const stokHeader = page.locator(".screen-header-row");
+    await expect(stokHeader).toBeVisible();
+
+    for (const width of [320, 360, 390, 430, 768, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 844 });
+      const stokMetrics = await page.evaluate(() => {
+        const primaryPill = document.querySelector(".stok-pill-primary")!;
+        const dangerPill = document.querySelector(".stok-pill-danger")!;
+        const ps = getComputedStyle(primaryPill);
+        const ds = getComputedStyle(dangerPill);
+        const pb = primaryPill.getBoundingClientRect();
+        const db = dangerPill.getBoundingClientRect();
+        return {
+          docWidth: document.documentElement.scrollWidth,
+          bodyWidth: document.body.scrollWidth,
+          primaryRadius: parseFloat(ps.borderTopLeftRadius),
+          dangerRadius: parseFloat(ds.borderTopLeftRadius),
+          primaryHeight: pb.height,
+          dangerHeight: db.height,
+        };
+      });
+      expect(stokMetrics.docWidth, `doc overflow at ${width}px`).toBeLessThanOrEqual(width);
+      expect(stokMetrics.bodyWidth, `body overflow at ${width}px`).toBeLessThanOrEqual(width);
+      expect(stokMetrics.primaryRadius).toBeGreaterThanOrEqual(999);
+      expect(stokMetrics.dangerRadius).toBeGreaterThanOrEqual(999);
+      expect(stokMetrics.primaryHeight).toBeGreaterThanOrEqual(44);
+      expect(stokMetrics.dangerHeight).toBeGreaterThanOrEqual(44);
+    }
+  });
+});
 

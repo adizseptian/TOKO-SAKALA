@@ -148,7 +148,7 @@ export function LedgerAndReviewModals({
           >
             <div className="bento-peek-list">
               {peekRows.length === 0 ? (
-                <p style={{ margin: 0, fontSize: '13px', color: 'var(--muted)', padding: '12px 0' }}>
+                <p className="sakala-prose-note sakala-prose-note--lead sakala-prose-note--pad-y">
                   Belum ada barang dalam kategori ini pada waktu terpilih.
                 </p>
               ) : (
@@ -280,7 +280,7 @@ export function LedgerAndReviewModals({
             </div>
 
             {detailModal.note && (
-              <p style={{ fontSize: '12px', color: 'var(--muted)', margin: '0 0 12px 0', lineHeight: 1.45 }}>
+              <p className="sakala-prose-note sakala-prose-note--mb">
                 {detailModal.note}
               </p>
             )}
@@ -780,7 +780,7 @@ export function LedgerAndReviewModals({
         }}
         title={confirmActionSheet?.title || 'Konfirmasi'}
       >
-        <p style={{ margin: 0, fontSize: '13.5px', color: 'var(--muted)', lineHeight: 1.5 }}>
+        <p className="sakala-prose-note sakala-prose-note--lead">
           {confirmActionSheet?.message}
         </p>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginTop: '8px' }}>

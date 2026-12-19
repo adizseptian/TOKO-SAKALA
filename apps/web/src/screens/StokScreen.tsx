@@ -667,7 +667,7 @@ export function StokScreen(props: StokScreenProps) {
             <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--ink)' }}>
               Semua Produk Sedang Nonaktif
             </div>
-            <p style={{ fontSize: '12.5px', color: 'var(--muted)', margin: 0, maxWidth: '290px', lineHeight: 1.45 }}>
+            <p className="sakala-empty-copy">
               Terdapat {inactiveCatalogList.length} produk di arsip nonaktif. Aktifkan kembali dari Katalog atau tambahkan produk baru.
             </p>
             <div className="katalog-archive-actions">
@@ -1411,7 +1411,7 @@ export function BarangScreen(props: BarangScreenProps) {
             <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--ink)' }}>
               Semua Produk Sedang Nonaktif
             </div>
-            <p style={{ fontSize: '12.5px', color: 'var(--muted)', margin: 0, maxWidth: '290px', lineHeight: 1.45 }}>
+            <p className="sakala-empty-copy">
               Terdapat {inactiveCatalogList.length} produk di arsip nonaktif. Aktifkan kembali atau hapus permanen dari arsip.
             </p>
             <div className="katalog-archive-actions">
