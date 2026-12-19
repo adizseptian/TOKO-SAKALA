@@ -5004,6 +5004,19 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
         {currentScreen === 'beranda' && (() => {
           const hour = new Date().getHours();
           const greetingTime = hour < 11 ? 'Selamat pagi,' : hour < 15 ? 'Selamat siang,' : hour < 18 ? 'Selamat sore,' : 'Selamat malam,';
+          const anchorDateObj = parseLocalDateKey(ringkasanAnchorDate) ?? new Date();
+          const shortAnchorDate = new Intl.DateTimeFormat('id-ID', {
+            day: 'numeric',
+            month: 'short',
+          }).format(anchorDateObj);
+          const scrolledContextLabel =
+            ringkasanPeriod === 'HARI'
+              ? `Ringkasan · Hari (${shortAnchorDate})`
+              : ringkasanPeriod === 'MINGGU'
+              ? `Ringkasan · Minggu (${shortAnchorDate})`
+              : ringkasanPeriod === 'BULAN'
+              ? `Ringkasan · ${new Intl.DateTimeFormat('id-ID', { month: 'short', year: 'numeric' }).format(anchorDateObj)}`
+              : `Ringkasan · Tahun ${anchorDateObj.getFullYear()}`;
           const syncDotState = !syncStatus.isOnline || syncStatus.lastError
             ? 'error'
             : syncStatus.isSyncing
@@ -5037,21 +5050,38 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                   )}
                 </button>
                 <div className="home-greeting-copy">
-                  <span className="home-greeting-sub">{greetingTime}</span>
+                  <span className="home-greeting-sub-slot">
+                    <span className="home-greeting-sub is-greeting" aria-hidden={isHeaderScrolled}>
+                      {greetingTime}
+                    </span>
+                    <span className="home-greeting-sub is-context" aria-hidden={!isHeaderScrolled}>
+                      {scrolledContextLabel}
+                    </span>
+                  </span>
                   <h1 className="home-greeting-name">Toko Sakala</h1>
                 </div>
               </div>
-              <button
-                type="button"
-                className="home-bell-btn"
-                aria-label="Pengingat dan status kas"
-                onClick={() => {
-                  setBellRingKey((k) => k + 1);
-                  setShowNotificationsSheet(true);
-                }}
-              >
-                <AnimatedBell hasAlert={storeSummary.remainingDeposit > 0} ringKey={bellRingKey} size={20} />
-              </button>
+              <div className="home-header-actions">
+                <button
+                  type="button"
+                  className="home-icon-btn home-search-btn"
+                  aria-label="Cari cepat"
+                  onClick={() => setShowCommandPalette(true)}
+                >
+                  <Search size={19} strokeWidth={2.1} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  className="home-icon-btn home-bell-btn"
+                  aria-label="Pengingat dan status kas"
+                  onClick={() => {
+                    setBellRingKey((k) => k + 1);
+                    setShowNotificationsSheet(true);
+                  }}
+                >
+                  <AnimatedBell hasAlert={storeSummary.remainingDeposit > 0} ringKey={bellRingKey} size={20} />
+                </button>
+              </div>
             </header>
           );
         })()}

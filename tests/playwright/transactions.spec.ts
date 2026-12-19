@@ -324,16 +324,24 @@ test.describe("TOKO SAKALA owner access shell", () => {
     const homeHeaderMetrics = await page.evaluate(() => {
       const header = document.querySelector(".home-greeting-bar")!;
       const avatar = document.querySelector(".home-greeting-avatar")!;
+      const searchBtn = document.querySelector(".home-search-btn")!;
       const bell = document.querySelector(".home-bell-btn")!;
+      const greetingEl = document.querySelector(".home-greeting-sub.is-greeting")!;
+      const contextEl = document.querySelector(".home-greeting-sub.is-context")!;
       const hs = getComputedStyle(header);
       const ab = avatar.getBoundingClientRect();
+      const sb = searchBtn.getBoundingClientRect();
       const bb = bell.getBoundingClientRect();
       return {
         position: hs.position,
         backdropFilter: hs.backdropFilter,
         minHeight: header.getBoundingClientRect().height,
         avatarMin: Math.min(ab.width, ab.height),
+        searchMin: Math.min(sb.width, sb.height),
         bellMin: Math.min(bb.width, bb.height),
+        greetingOpacity: parseFloat(getComputedStyle(greetingEl).opacity),
+        contextOpacity: parseFloat(getComputedStyle(contextEl).opacity),
+        contextText: contextEl.textContent || "",
       };
     });
 
@@ -341,14 +349,44 @@ test.describe("TOKO SAKALA owner access shell", () => {
     expect(homeHeaderMetrics.backdropFilter === "none" || homeHeaderMetrics.backdropFilter === "").toBe(true);
     expect(homeHeaderMetrics.minHeight).toBeGreaterThanOrEqual(64);
     expect(homeHeaderMetrics.avatarMin).toBeGreaterThanOrEqual(44);
+    expect(homeHeaderMetrics.searchMin).toBeGreaterThanOrEqual(44);
     expect(homeHeaderMetrics.bellMin).toBeGreaterThanOrEqual(44);
+    expect(homeHeaderMetrics.greetingOpacity).toBe(1);
+    expect(homeHeaderMetrics.contextOpacity).toBe(0);
+    expect(homeHeaderMetrics.contextText).toMatch(/^Ringkasan · Hari \(/);
 
-    // Scroll window down and confirm header stays pinned near top and activates scrolled hairline
+    // Scroll window down and confirm header stays pinned near top, swaps to context, and keeps height constant
     await page.evaluate(() => window.scrollTo(0, 180));
     await expect(homeHeader).toHaveAttribute("data-scrolled", "true");
-    const topAfterScroll = await homeHeader.evaluate((el) => el.getBoundingClientRect().top);
-    expect(topAfterScroll).toBeGreaterThanOrEqual(0);
-    expect(topAfterScroll).toBeLessThanOrEqual(2);
+    await page.waitForTimeout(220);
+    const scrolledMetrics = await page.evaluate(() => {
+      const header = document.querySelector(".home-greeting-bar")!;
+      const greetingEl = document.querySelector(".home-greeting-sub.is-greeting")!;
+      const contextEl = document.querySelector(".home-greeting-sub.is-context")!;
+      return {
+        top: header.getBoundingClientRect().top,
+        height: header.getBoundingClientRect().height,
+        greetingOpacity: parseFloat(getComputedStyle(greetingEl).opacity),
+        contextOpacity: parseFloat(getComputedStyle(contextEl).opacity),
+      };
+    });
+    expect(scrolledMetrics.top).toBeGreaterThanOrEqual(0);
+    expect(scrolledMetrics.top).toBeLessThanOrEqual(2);
+    expect(Math.abs(scrolledMetrics.height - homeHeaderMetrics.minHeight)).toBeLessThanOrEqual(1);
+    expect(scrolledMetrics.greetingOpacity).toBe(0);
+    expect(scrolledMetrics.contextOpacity).toBe(1);
+
+    // Quick Search button in header opens Cari sheet even while scrolled
+    await page.getByRole("button", { name: "Cari cepat" }).click();
+    await expect(page.getByRole("heading", { name: "Cari", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Tutup Cari", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Cari", exact: true })).toBeHidden({ timeout: 3000 });
+
+    // Confirm Beranda header fits cleanly at 320px without horizontal overflow
+    await page.setViewportSize({ width: 320, height: 844 });
+    const homeOverflow320 = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(homeOverflow320).toBeLessThanOrEqual(320);
+    await page.setViewportSize({ width: 390, height: 844 });
 
     // Navigate to Stok and verify uniform pill radius, >=44px targets, and zero overflow from 320 to 1440px
     await page.evaluate(() => window.scrollTo(0, 0));

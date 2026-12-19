@@ -11007,11 +11007,48 @@ body {
   min-width: 0;
 }
 
+.home-greeting-sub-slot {
+  display: grid;
+  grid-template-areas: "slot";
+  align-items: center;
+  min-width: 0;
+}
+
 .home-greeting-sub {
+  grid-area: slot;
   font-size: 12px;
   font-weight: 500;
   color: var(--muted);
   line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: opacity 160ms var(--ease-out), transform 160ms var(--ease-out);
+}
+
+.home-greeting-sub.is-greeting {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.home-greeting-sub.is-context {
+  opacity: 0;
+  transform: translateY(6px);
+  color: var(--brand-tint-text);
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.home-greeting-bar[data-scrolled="true"] .home-greeting-sub.is-greeting {
+  opacity: 0;
+  transform: translateY(-6px);
+  pointer-events: none;
+}
+
+.home-greeting-bar[data-scrolled="true"] .home-greeting-sub.is-context {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
 }
 
 .home-greeting-sub .editorial-serif {
@@ -11031,6 +11068,14 @@ body {
   text-wrap: balance;
 }
 
+.home-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.home-icon-btn,
 .home-bell-btn {
   width: 44px;
   height: 44px;
@@ -11046,6 +11091,7 @@ body {
   transition: transform 150ms var(--ease-out);
 }
 
+.home-icon-btn:active,
 .home-bell-btn:active {
   transform: scale(0.95);
 }
@@ -14823,6 +14869,9 @@ body {
   .kelola-sync-btn,
   .home-greeting-bar,
   .home-greeting-avatar,
+  .home-greeting-sub,
+  .home-icon-btn,
+  .home-bell-btn,
   .screen-header-row,
   .stok-pill-primary,
   .stok-pill-danger,
