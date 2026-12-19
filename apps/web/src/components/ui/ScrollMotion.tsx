@@ -2,14 +2,10 @@ import type { ReactNode } from 'react';
 import {
   motion,
   useReducedMotion,
-  useScroll,
-  useSpring,
-  useTransform,
 } from 'motion/react';
 import {
   getEnterTransition,
   getStaggerDelay,
-  SAKALA_DURATIONS,
 } from '@/utils/motion';
 
 export interface ScrollRevealProps {
@@ -72,36 +68,3 @@ export function ScrollReveal({
     </motion.div>
   );
 }
-
-/**
- * ScrollProgressHairline:
- * Ultra-subtle 2px GPU-composited scroll progress cue pinned cleanly to top of viewport.
- * Fades in only once scrolled beyond 24px so scrollTop === 0 stays 100% minimal.
- */
-export function ScrollProgressHairline() {
-  const prefersReduced = useReducedMotion();
-  const { scrollY, scrollYProgress } = useScroll();
-  const scaleX = useSpring(scrollYProgress, {
-    stiffness: 340,
-    damping: 36,
-    restDelta: 0.001,
-  });
-  const opacity = useTransform(scrollY, [18, 64], [0, 1]);
-
-  if (prefersReduced) {
-    return null;
-  }
-
-  return (
-    <motion.div
-      className="scroll-progress-hairline no-print"
-      aria-hidden="true"
-      style={{
-        scaleX,
-        opacity,
-        transition: `opacity ${SAKALA_DURATIONS.fade}s ease-out`,
-      }}
-    />
-  );
-}
-

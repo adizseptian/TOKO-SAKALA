@@ -12,7 +12,6 @@ import {
   Coins,
   History,
   Receipt,
-  Search,
   ShoppingBag,
   Square,
   Wallet,
@@ -111,7 +110,6 @@ export function BerandaScreen({
   navigateToScreen,
   setStokTab,
   openCatatSheet,
-  onOpenCommandPalette,
   setDetailModal,
   requestVoidHistoryTargets,
 }: BerandaScreenProps) {
@@ -432,18 +430,6 @@ export function BerandaScreen({
             <Receipt size={16} strokeWidth={2.1} aria-hidden="true" />
           </span>
           <span>Biaya</span>
-        </button>
-
-        <button
-          type="button"
-          className="home-quick-pill-surface home-quick-pill-command group"
-          aria-label="Buka Cari"
-          onClick={() => onOpenCommandPalette?.()}
-        >
-          <span data-hover-motion="hop" style={{ display: 'inline-flex', alignItems: 'center' }}>
-            <Search size={16} strokeWidth={2.1} aria-hidden="true" />
-          </span>
-          <span>Cari</span>
         </button>
       </motion.div>
 

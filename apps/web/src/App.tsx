@@ -117,7 +117,7 @@ const OdometerStepper = lazyWithRetry(() =>
 import { LeafTabs } from '@/components/micro/LeafTabs';
 import { TriStateCheckbox } from '@/components/micro/TriStateCheckbox';
 import { PullToRefreshStage } from '@/components/ui/PullToRefreshStage';
-import { ScrollProgressHairline, ScrollReveal } from '@/components/ui/ScrollMotion';
+import { ScrollReveal } from '@/components/ui/ScrollMotion';
 import { getEnterTransition, getStaggerDelay, prefersReducedMotion, scrollToTopSafe } from '@/utils/motion';
 import { buildDepositCycles, buildReceiptDataForDepositCycle, getDepositReadinessStatus } from '@/domain/deposit-cycles';
 import { computeStockIntelligenceSnapshot, type StockIntelligenceBucket } from '@/domain/stock-intelligence';
@@ -4869,7 +4869,6 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
         />
       ) : (
         <>
-      <ScrollProgressHairline />
       {/* Accessibility skip link */}
       <a href="#main" className="skip">Lewati ke konten utama</a>
 
@@ -5023,15 +5022,27 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
             ? 'syncing'
             : null;
           const profileAriaLabel = syncDotState === 'error'
-            ? 'Profil Toko — koneksi atau sinkronisasi perlu diperiksa'
+            ? 'Pengaturan dan profil toko — koneksi atau sinkronisasi perlu diperiksa'
             : syncDotState === 'syncing'
-            ? 'Profil Toko — sedang menyinkronkan data'
-            : 'Profil Toko';
+            ? 'Pengaturan dan profil toko — sedang menyinkronkan data'
+            : 'Pengaturan dan profil toko';
+          const hasPendingDepositAlert = storeSummary.remainingDeposit > 0;
+          const bellAriaLabel = hasPendingDepositAlert
+            ? 'Pengingat dan status kas — ada setoran perlu dicek'
+            : 'Pengingat dan status kas';
+          const syncLiveStatusText = !syncStatus.isOnline
+            ? 'Koneksi internet terputus.'
+            : syncStatus.lastError
+            ? 'Sinkronisasi data perlu diperiksa.'
+            : '';
           return (
             <header
               className="home-greeting-bar"
               data-scrolled={isHeaderScrolled ? 'true' : 'false'}
             >
+              <span className="sr-only" role="status" aria-live="polite">
+                {syncLiveStatusText}
+              </span>
               <div className="home-greeting-left">
                 <button
                   type="button"
@@ -5066,20 +5077,26 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                   type="button"
                   className="home-icon-btn home-search-btn"
                   aria-label="Cari cepat"
-                  onClick={() => setShowCommandPalette(true)}
+                  onPointerDown={() => {
+                    void preloadResponsiveSheet();
+                  }}
+                  onClick={() => {
+                    void preloadResponsiveSheet();
+                    setShowCommandPalette(true);
+                  }}
                 >
                   <Search size={19} strokeWidth={2.1} aria-hidden="true" />
                 </button>
                 <button
                   type="button"
                   className="home-icon-btn home-bell-btn"
-                  aria-label="Pengingat dan status kas"
+                  aria-label={bellAriaLabel}
                   onClick={() => {
                     setBellRingKey((k) => k + 1);
                     setShowNotificationsSheet(true);
                   }}
                 >
-                  <AnimatedBell hasAlert={storeSummary.remainingDeposit > 0} ringKey={bellRingKey} size={20} />
+                  <AnimatedBell hasAlert={hasPendingDepositAlert} ringKey={bellRingKey} size={20} />
                 </button>
               </div>
             </header>
@@ -5505,22 +5522,6 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                 >
                   <Receipt size={16} strokeWidth={2.1} aria-hidden="true" />
                   <span>Biaya</span>
-                </button>
-
-                <button
-                  type="button"
-                  className="home-quick-pill-surface home-quick-pill-command"
-                  aria-label="Buka Cari"
-                  onPointerDown={() => {
-                    void preloadResponsiveSheet();
-                  }}
-                  onClick={() => {
-                    void preloadResponsiveSheet();
-                    setShowCommandPalette(true);
-                  }}
-                >
-                  <Search size={16} strokeWidth={2.1} aria-hidden="true" />
-                  <span>Cari</span>
                 </button>
               </motion.div>
 

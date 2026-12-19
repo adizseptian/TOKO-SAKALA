@@ -326,6 +326,8 @@ test.describe("TOKO SAKALA owner access shell", () => {
       const avatar = document.querySelector(".home-greeting-avatar")!;
       const searchBtn = document.querySelector(".home-search-btn")!;
       const bell = document.querySelector(".home-bell-btn")!;
+      const hairlineCount = document.querySelectorAll(".scroll-progress-hairline").length;
+      const liveRegion = header.querySelector('[role="status"][aria-live="polite"]');
       const greetingEl = document.querySelector(".home-greeting-sub.is-greeting")!;
       const contextEl = document.querySelector(".home-greeting-sub.is-context")!;
       const hs = getComputedStyle(header);
@@ -337,8 +339,12 @@ test.describe("TOKO SAKALA owner access shell", () => {
         backdropFilter: hs.backdropFilter,
         minHeight: header.getBoundingClientRect().height,
         avatarMin: Math.min(ab.width, ab.height),
+        avatarLabel: avatar.getAttribute("aria-label") || "",
         searchMin: Math.min(sb.width, sb.height),
         bellMin: Math.min(bb.width, bb.height),
+        bellLabel: bell.getAttribute("aria-label") || "",
+        hairlineCount,
+        hasLiveStatus: Boolean(liveRegion),
         greetingOpacity: parseFloat(getComputedStyle(greetingEl).opacity),
         contextOpacity: parseFloat(getComputedStyle(contextEl).opacity),
         contextText: contextEl.textContent || "",
@@ -349,8 +355,12 @@ test.describe("TOKO SAKALA owner access shell", () => {
     expect(homeHeaderMetrics.backdropFilter === "none" || homeHeaderMetrics.backdropFilter === "").toBe(true);
     expect(homeHeaderMetrics.minHeight).toBeGreaterThanOrEqual(64);
     expect(homeHeaderMetrics.avatarMin).toBeGreaterThanOrEqual(44);
+    expect(homeHeaderMetrics.avatarLabel).toContain("Pengaturan dan profil toko");
     expect(homeHeaderMetrics.searchMin).toBeGreaterThanOrEqual(44);
     expect(homeHeaderMetrics.bellMin).toBeGreaterThanOrEqual(44);
+    expect(homeHeaderMetrics.bellLabel).toContain("Pengingat dan status kas");
+    expect(homeHeaderMetrics.hairlineCount).toBe(0);
+    expect(homeHeaderMetrics.hasLiveStatus).toBe(true);
     expect(homeHeaderMetrics.greetingOpacity).toBe(1);
     expect(homeHeaderMetrics.contextOpacity).toBe(0);
     expect(homeHeaderMetrics.contextText).toMatch(/^Ringkasan · Hari \(/);
@@ -388,7 +398,7 @@ test.describe("TOKO SAKALA owner access shell", () => {
     expect(homeOverflow320).toBeLessThanOrEqual(320);
     await page.setViewportSize({ width: 390, height: 844 });
 
-    // Navigate to Stok and verify uniform pill radius, >=44px targets, and zero overflow from 320 to 1440px
+    // Navigate to Stok and verify uniform pill radius, >=44px targets, 320px icon-only Rusak, and zero overflow
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.getByRole("button", { name: "Stok", exact: true }).click();
     const stokHeader = page.locator(".screen-header-row");
@@ -399,6 +409,7 @@ test.describe("TOKO SAKALA owner access shell", () => {
       const stokMetrics = await page.evaluate(() => {
         const primaryPill = document.querySelector(".stok-pill-primary")!;
         const dangerPill = document.querySelector(".stok-pill-danger")!;
+        const dangerLabel = dangerPill.querySelector("span")!;
         const ps = getComputedStyle(primaryPill);
         const ds = getComputedStyle(dangerPill);
         const pb = primaryPill.getBoundingClientRect();
@@ -410,6 +421,8 @@ test.describe("TOKO SAKALA owner access shell", () => {
           dangerRadius: parseFloat(ds.borderTopLeftRadius),
           primaryHeight: pb.height,
           dangerHeight: db.height,
+          dangerWidth: db.width,
+          dangerLabelDisplay: getComputedStyle(dangerLabel).display,
         };
       });
       expect(stokMetrics.docWidth, `doc overflow at ${width}px`).toBeLessThanOrEqual(width);
@@ -418,6 +431,12 @@ test.describe("TOKO SAKALA owner access shell", () => {
       expect(stokMetrics.dangerRadius).toBeGreaterThanOrEqual(999);
       expect(stokMetrics.primaryHeight).toBeGreaterThanOrEqual(44);
       expect(stokMetrics.dangerHeight).toBeGreaterThanOrEqual(44);
+      if (width <= 359) {
+        expect(stokMetrics.dangerLabelDisplay).toBe("none");
+        expect(stokMetrics.dangerWidth).toBeLessThanOrEqual(46);
+      } else {
+        expect(stokMetrics.dangerLabelDisplay).not.toBe("none");
+      }
     }
   });
 });

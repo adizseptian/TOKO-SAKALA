@@ -371,7 +371,7 @@ async function openSeededCrossPeriodStore(page: Page) {
   if (await splash.isVisible().catch(() => false)) {
     await splash.click({ timeout: 1500 }).catch(() => {});
   }
-  await expect(page.getByRole("button", { name: "Buka Cari" })).toBeVisible({
+  await expect(page.getByRole("button", { name: "Cari cepat" })).toBeVisible({
     timeout: 10000,
   });
 
@@ -379,7 +379,7 @@ async function openSeededCrossPeriodStore(page: Page) {
 }
 
 test.describe("Beranda Cari Sheet & Tambah Produk Baru UX", () => {
-  test("places Cari button next to Biaya, shows grouped PI->PIA predictions instantly, and uses iOS 26 Cari sheet UI", async ({ page }) => {
+  test("moves Cari to header next to bell, removes Cari next to Biaya, shows grouped PI->PIA predictions instantly, and uses iOS 26 Cari sheet UI", async ({ page }) => {
     test.setTimeout(60_000);
     await openSeededCrossPeriodStore(page);
 
@@ -388,20 +388,17 @@ test.describe("Beranda Cari Sheet & Tambah Produk Baru UX", () => {
 
       const quickRow = page.locator(".home-quick-actions-row");
       const biayaBtn = quickRow.getByRole("button", { name: "Biaya" });
-      const cariBtn = quickRow.getByRole("button", { name: "Buka Cari" });
+      const headerCariBtn = page.getByRole("button", { name: "Cari cepat" });
 
       await expect(biayaBtn).toBeVisible();
-      await expect(cariBtn).toBeVisible();
-      await expect(cariBtn).toHaveText("Cari");
-      await expect(quickRow.getByText("Perintah")).toHaveCount(0);
+      await expect(quickRow.getByRole("button", { name: "Buka Cari" })).toHaveCount(0);
+      await expect(quickRow.getByRole("button")).toHaveCount(3);
+      await expect(headerCariBtn).toBeVisible();
 
-      const biayaBox = await biayaBtn.boundingBox();
-      const cariBox = await cariBtn.boundingBox();
-      expect(biayaBox).not.toBeNull();
+      const cariBox = await headerCariBtn.boundingBox();
       expect(cariBox).not.toBeNull();
-      expect(cariBox!.height, `Cari button height >=44 at ${width}px`).toBeGreaterThanOrEqual(44);
-      expect(cariBox!.x).toBeGreaterThan(biayaBox!.x);
-      expect(Math.abs(cariBox!.y - biayaBox!.y)).toBeLessThanOrEqual(4);
+      expect(cariBox!.height, `Cari cepat button height >=44 at ${width}px`).toBeGreaterThanOrEqual(44);
+      expect(cariBox!.width, `Cari cepat button width >=44 at ${width}px`).toBeGreaterThanOrEqual(44);
 
       const docWidth = await page.evaluate(() => document.documentElement.scrollWidth);
       expect(docWidth, `no horizontal overflow at ${width}px`).toBeLessThanOrEqual(width);
@@ -409,7 +406,7 @@ test.describe("Beranda Cari Sheet & Tambah Produk Baru UX", () => {
 
     // Exercise Cari sheet UI & live predictions "PI" -> "PIA"
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.getByRole("button", { name: "Buka Cari" }).click();
+    await page.getByRole("button", { name: "Cari cepat" }).click();
 
     await expect(page.getByRole("heading", { name: "Cari", exact: true })).toBeVisible();
     await expect(page.getByText(/Semua Perintah|Cari & Perintah Cepat/i)).toHaveCount(0);
