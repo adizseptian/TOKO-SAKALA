@@ -490,7 +490,7 @@ export function OwnerOnboardingBento({
     >
       {/* Subtle Bento Mosaic kept faintly behind the 3D/clay mascot stage */}
       <div className="sakala-mosaic-stage" aria-hidden="true">
-        <div className={`sakala-mosaic-tilt ${pageHidden ? 'is-paused' : ''}`}>
+        <div className={`sakala-mosaic-tilt ${pageHidden || expanded ? 'is-paused' : ''}`}>
           <MosaicStreamColumn cards={COLUMN_A_CARDS} direction="up" durationClass="is-speed-1" columnClass="is-col-a" />
           <MosaicStreamColumn cards={COLUMN_B_CARDS} direction="down" durationClass="is-speed-2" columnClass="is-col-b" />
           <MosaicStreamColumn cards={COLUMN_C_CARDS} direction="up" durationClass="is-speed-3" columnClass="is-col-c" />

@@ -1,5 +1,5 @@
-import React from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+import React, { useEffect } from 'react';
+import { motion, useAnimationControls, useReducedMotion } from 'motion/react';
 import { SAKALA_DURATIONS, SAKALA_EASE_OUT, SAKALA_SPRING } from '@/utils/motion';
 import {
   AlertTriangle,
@@ -75,13 +75,26 @@ export function AnimatedBell({
   className?: string;
 }) {
   const prefersReducedMotion = useReducedMotion();
+  const controls = useAnimationControls();
+
+  useEffect(() => {
+    if (prefersReducedMotion) {
+      controls.set({ rotate: 0 });
+      return;
+    }
+    if (hasAlert || ringKey > 0) {
+      void controls.start({
+        rotate: [0, -12, 10, -6, 3, 0],
+        transition: { duration: 0.45, ease: SAKALA_EASE_OUT },
+      });
+    }
+  }, [controls, hasAlert, prefersReducedMotion, ringKey]);
+
   return (
     <motion.span
-      key={ringKey}
       className={`animated-icon-wrap ${className}`.trim()}
-      initial={prefersReducedMotion ? false : hasAlert || ringKey > 0 ? { rotate: 0 } : false}
-      animate={prefersReducedMotion ? { rotate: 0 } : hasAlert || ringKey > 0 ? { rotate: [0, -12, 10, -6, 3, 0] } : { rotate: 0 }}
-      transition={prefersReducedMotion ? { duration: SAKALA_DURATIONS.fade, ease: 'easeOut' } : { duration: 0.45, ease: SAKALA_EASE_OUT }}
+      initial={false}
+      animate={controls}
       whileTap={prefersReducedMotion ? undefined : { rotate: -10, scale: 0.94 }}
       style={{ display: 'inline-flex', position: 'relative', alignItems: 'center', justifyContent: 'center' }}
     >

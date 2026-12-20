@@ -168,6 +168,15 @@ test.describe("TOKO SAKALA owner access shell", () => {
       });
     });
 
+    let releaseApp!: () => void;
+    const appGate = new Promise<void>((resolve) => {
+      releaseApp = resolve;
+    });
+    await page.route(/\/src\/App\.tsx/, async (route) => {
+      await appGate;
+      await route.continue();
+    });
+
     let releaseEvents!: () => void;
     let eventsGate = new Promise<void>((resolve) => {
       releaseEvents = resolve;
@@ -193,6 +202,9 @@ test.describe("TOKO SAKALA owner access shell", () => {
 
     const skeleton = page.locator(".sakala-beranda-skeleton");
     await expect(skeleton).toBeVisible({ timeout: 8000 });
+    await expect(skeleton.locator(".sakala-beranda-sk-actions-right .sakala-beranda-sk-bell")).toHaveCount(2);
+    releaseApp();
+
     await expect(skeleton.locator(".sakala-beranda-sk-hero")).toBeVisible();
     await expect(skeleton.locator(".sakala-beranda-sk-action-pill")).toHaveCount(3);
     await expect(skeleton.locator(".sakala-beranda-sk-bento-card")).toHaveCount(4);
@@ -413,17 +425,42 @@ test.describe("TOKO SAKALA owner access shell", () => {
     await page.getByRole("button", { name: "Tutup Cari", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Cari", exact: true })).toBeHidden({ timeout: 3000 });
 
+    // Tap-to-Top on header title restores scrollY to top
+    await page.locator(".home-greeting-name").click();
+    await expect(homeHeader).toHaveAttribute("data-scrolled", "false", { timeout: 3000 });
+    const resetScrollY = await page.evaluate(() => window.scrollY);
+    expect(resetScrollY).toBeLessThanOrEqual(8);
+
     // Confirm Beranda header fits cleanly at 320px without horizontal overflow
     await page.setViewportSize({ width: 320, height: 844 });
     const homeOverflow320 = await page.evaluate(() => document.documentElement.scrollWidth);
     expect(homeOverflow320).toBeLessThanOrEqual(320);
     await page.setViewportSize({ width: 390, height: 844 });
 
-    // Navigate to Stok and verify uniform pill radius, >=44px targets, 320px icon-only Rusak, and zero overflow
+    // Navigate to Stok and verify scroll context subtitle, constant header height, uniform pill radius, >=44px targets, and zero overflow
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.getByRole("button", { name: "Stok", exact: true }).click();
     const stokHeader = page.locator(".screen-header-row");
     await expect(stokHeader).toBeVisible();
+    const stokInitHeight = await stokHeader.evaluate((el) => el.getBoundingClientRect().height);
+    const hasScrollableStok = await page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight + 120);
+    if (hasScrollableStok) {
+      await page.evaluate(() => window.scrollTo(0, 160));
+      await expect(stokHeader).toHaveAttribute("data-scrolled", "true");
+      await page.waitForTimeout(200);
+      const stokScrollMetrics = await stokHeader.evaluate((el) => {
+        const sub = el.querySelector(".screen-header-sub")!;
+        return {
+          height: el.getBoundingClientRect().height,
+          subOpacity: parseFloat(getComputedStyle(sub).opacity),
+          subText: sub.textContent || "",
+        };
+      });
+      expect(Math.abs(stokScrollMetrics.height - stokInitHeight)).toBeLessThanOrEqual(1);
+      expect(stokScrollMetrics.subOpacity).toBe(1);
+      expect(stokScrollMetrics.subText).toContain("Tab Katalog");
+      await page.evaluate(() => window.scrollTo(0, 0));
+    }
 
     for (const width of [320, 360, 390, 430, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 844 });

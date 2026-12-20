@@ -1734,6 +1734,13 @@ body {
   height: 17px;
 }
 
+.sakala-beranda-sk-actions-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
 .sakala-beranda-sk-bell {
   display: block;
   width: 44px;

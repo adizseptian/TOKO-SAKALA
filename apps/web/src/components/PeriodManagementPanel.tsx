@@ -671,7 +671,7 @@ export function PeriodManagementPanel({
               <div className="ux-progress-track" aria-hidden="true">
                 <div
                   className={`ux-progress-fill ${step2Done ? "is-ready" : ""}`}
-                  style={{ width: `${closeProgressPct}%` }}
+                  style={{ transform: `scaleX(${closeProgressPct / 100})` }}
                 />
               </div>
             </div>
