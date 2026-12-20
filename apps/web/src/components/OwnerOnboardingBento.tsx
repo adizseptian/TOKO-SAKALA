@@ -534,6 +534,26 @@ export function OwnerOnboardingBento({
                     onClick={handleMascotTap}
                   >
                     <span>{MASCOT_BUBBLES[bubbleIndex]}</span>
+                    <svg
+                      className="sakala-mascot-bubble-tail"
+                      viewBox="0 0 24 14"
+                      width="24"
+                      height="14"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M1 0 L21 0 C18 4.8 18 9.2 22.5 13 C13 11.8 6 7.2 1 0 Z"
+                        className="sakala-bubble-tail-fill"
+                      />
+                      <path
+                        d="M1.4 1.2 C6.2 7.2 12.8 11.5 22 12.7 C18.2 9 18.1 4.8 20.6 1.2"
+                        fill="none"
+                        className="sakala-bubble-tail-stroke"
+                        strokeWidth="1.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
                   </button>
                 ) : (
                   <AnimatePresence mode="wait" initial={false}>
@@ -548,11 +568,29 @@ export function OwnerOnboardingBento({
                       transition={{ duration: 0.24, ease: SAKALA_EASE_OUT }}
                     >
                       <span>{currentBubble}</span>
+                      <svg
+                        className="sakala-mascot-bubble-tail"
+                        viewBox="0 0 24 14"
+                        width="24"
+                        height="14"
+                        aria-hidden="true"
+                      >
+                        <path
+                          d="M1 0 L21 0 C18 4.8 18 9.2 22.5 13 C13 11.8 6 7.2 1 0 Z"
+                          className="sakala-bubble-tail-fill"
+                        />
+                        <path
+                          d="M1.4 1.2 C6.2 7.2 12.8 11.5 22 12.7 C18.2 9 18.1 4.8 20.6 1.2"
+                          fill="none"
+                          className="sakala-bubble-tail-stroke"
+                          strokeWidth="1.5"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
                     </motion.button>
                   </AnimatePresence>
                 )}
-                <span className="sakala-mascot-bubble-dot is-lg" aria-hidden="true" />
-                <span className="sakala-mascot-bubble-dot is-sm" aria-hidden="true" />
               </div>
 
               <motion.div
@@ -655,9 +693,31 @@ export function OwnerOnboardingBento({
                         className={`sakala-sheet-mascot-note ${errorMessage ? 'is-calm' : ''}`}
                         aria-live="polite"
                       >
-                        {errorMessage
-                          ? 'Pelan-pelan, cek lagi kuncinya'
-                          : 'Kunci aman · tidak disimpan di HP'}
+                        <span>
+                          {errorMessage
+                            ? 'Pelan-pelan, cek lagi kuncinya'
+                            : 'Kunci aman · tidak disimpan di HP'}
+                        </span>
+                        <svg
+                          className="sakala-sheet-note-tail"
+                          viewBox="0 0 11 16"
+                          width="11"
+                          height="16"
+                          aria-hidden="true"
+                        >
+                          <path
+                            d="M0 1 L0 14 C3.8 11.5 7 11.2 10 13.5 C7.5 8.5 4.2 3.8 0 1 Z"
+                            className="sakala-sheet-note-tail-fill"
+                          />
+                          <path
+                            d="M0.8 1.5 C4.4 4.2 7.5 8.5 9.8 13.2 C6.8 11.2 3.8 11.4 0.8 13.6"
+                            fill="none"
+                            className="sakala-sheet-note-tail-stroke"
+                            strokeWidth="1.2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
                       </div>
                     )}
                     <SakalaClayMascot

@@ -1083,31 +1083,32 @@ body {
   flex-direction: column;
   align-items: flex-end;
   align-self: center;
-  transform: translateX(-20px);
-  margin-bottom: -8px;
-  min-height: 48px;
+  transform: translateX(-16px);
+  margin-bottom: 4px;
+  min-height: 52px;
   z-index: 3;
   max-width: calc(100vw - 44px);
 }
 
 .sakala-mascot-bubble {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 40px;
-  max-width: min(304px, calc(100vw - 48px));
-  padding: 8px 16px;
-  border-radius: 18px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  background: var(--brand-primary);
-  color: var(--cta-fg);
+  min-height: 44px;
+  max-width: min(300px, calc(100vw - 48px));
+  padding: 10px 18px;
+  border-radius: 24px 24px 6px 24px;
+  border: 1.5px solid var(--border-soft);
+  background: var(--paper);
+  color: var(--ink);
   font-family: inherit;
   font-size: 13px;
   font-weight: 700;
-  line-height: 1.32;
+  line-height: 1.34;
   letter-spacing: -0.01em;
   text-align: center;
-  box-shadow: 0 10px 24px -6px rgba(15, 23, 42, 0.25);
+  box-shadow: 0 12px 28px -8px rgba(15, 23, 42, 0.14);
 }
 
 .sakala-mascot-bubble:focus-visible {
@@ -1115,26 +1116,21 @@ body {
   outline-offset: 2px;
 }
 
-.sakala-mascot-bubble-dot {
+.sakala-mascot-bubble-tail {
+  position: absolute;
+  right: 18px;
+  bottom: -11.5px;
   display: block;
-  border-radius: 999px;
-  background: var(--brand-primary);
-  opacity: 0.92;
+  pointer-events: none;
+  overflow: visible;
 }
 
-.sakala-mascot-bubble-dot.is-lg {
-  width: 9px;
-  height: 9px;
-  margin-top: 4px;
-  margin-right: 22px;
+.sakala-bubble-tail-fill {
+  fill: var(--paper);
 }
 
-.sakala-mascot-bubble-dot.is-sm {
-  width: 5.5px;
-  height: 5.5px;
-  margin-top: 3px;
-  margin-right: 12px;
-  opacity: 0.78;
+.sakala-bubble-tail-stroke {
+  stroke: var(--border-soft);
 }
 
 .sakala-mascot-entrance {
@@ -1409,23 +1405,49 @@ body {
 }
 
 .sakala-sheet-mascot-note {
+  position: relative;
   max-width: 158px;
-  padding: 6px 10px;
-  border-radius: 12px;
+  padding: 7px 12px;
+  border-radius: 16px 16px 4px 16px;
   background: var(--surface-subtle);
-  border: 1px solid var(--border-hairline);
+  border: 1px solid var(--border-soft);
   color: var(--ink);
   font-size: 12px;
   font-weight: 600;
-  line-height: 1.3;
+  line-height: 1.32;
   text-align: left;
   box-shadow: var(--shadow);
 }
 
 .sakala-sheet-mascot-note.is-calm {
   background: var(--amber-pale);
-  border-color: rgba(180, 83, 9, 0.24);
+  border-color: rgba(180, 83, 9, 0.28);
   color: var(--ink);
+}
+
+.sakala-sheet-note-tail {
+  position: absolute;
+  right: -8.5px;
+  bottom: 5px;
+  display: block;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.sakala-sheet-note-tail-fill {
+  fill: var(--surface-subtle);
+}
+
+.sakala-sheet-note-tail-stroke {
+  stroke: var(--border-soft);
+}
+
+.sakala-sheet-mascot-note.is-calm .sakala-sheet-note-tail-fill {
+  fill: var(--amber-pale);
+}
+
+.sakala-sheet-mascot-note.is-calm .sakala-sheet-note-tail-stroke {
+  stroke: rgba(180, 83, 9, 0.28);
 }
 
 .sakala-mascot-bubble.is-interactive {
@@ -1563,12 +1585,12 @@ body {
 
   .sakala-mascot-bubble-slot {
     transform: translateX(-10px);
-    margin-bottom: -12px;
+    margin-bottom: 2px;
   }
 
   .sakala-mascot-bubble {
-    font-size: 12px;
-    padding: 7px 13px;
+    font-size: 12.5px;
+    padding: 9px 15px;
   }
 
   .sakala-onboarding-trigger {

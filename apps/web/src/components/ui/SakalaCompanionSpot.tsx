@@ -243,11 +243,27 @@ export function SakalaCompanionSpot({
                   </motion.span>
                 </AnimatePresence>
               )}
+              <svg
+                className="sakala-companion-bubble-tail"
+                viewBox="0 0 20 12"
+                width="20"
+                height="12"
+                aria-hidden="true"
+              >
+                <path
+                  d="M1 0 L18 0 C15.2 4.2 15.2 8 18.8 11.2 C10.8 10.2 5 6.2 1 0 Z"
+                  className="sakala-companion-tail-fill"
+                />
+                <path
+                  d="M1.4 1.1 C5.2 6.2 10.8 9.9 18.4 10.9 C15.2 7.8 15.1 4.2 17.5 1.1"
+                  fill="none"
+                  className="sakala-companion-tail-stroke"
+                  strokeWidth="1.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
             </button>
-            <div className="sakala-companion-bubble-dots" aria-hidden="true">
-              <span className="sakala-companion-bubble-dot is-lg" />
-              <span className="sakala-companion-bubble-dot is-sm" />
-            </div>
           </div>
         )}
         <div className="sakala-companion-mascot-anchor">{mascotEl}</div>
@@ -274,6 +290,26 @@ export function SakalaCompanionSpot({
               onClick={handleTap}
             >
               <span>{activeTip}</span>
+              <svg
+                className="sakala-companion-bubble-tail"
+                viewBox="0 0 20 12"
+                width="20"
+                height="12"
+                aria-hidden="true"
+              >
+                <path
+                  d="M1 0 L18 0 C15.2 4.2 15.2 8 18.8 11.2 C10.8 10.2 5 6.2 1 0 Z"
+                  className="sakala-companion-tail-fill"
+                />
+                <path
+                  d="M1.4 1.1 C5.2 6.2 10.8 9.9 18.4 10.9 C15.2 7.8 15.1 4.2 17.5 1.1"
+                  fill="none"
+                  className="sakala-companion-tail-stroke"
+                  strokeWidth="1.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
             </button>
           </div>
         )}

@@ -20928,28 +20928,29 @@ html {
   transform: scale(0.95);
 }
 
-/* Shared bubble pills */
+/* Shared organic speech bubbles */
 .sakala-companion-bubble-slot {
   display: inline-flex;
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
-  min-height: 36px;
+  min-height: 44px;
   max-width: 100%;
-  margin-bottom: 2px;
+  margin-bottom: 6px;
 }
 
 .sakala-companion-bubble {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 40px;
+  min-height: 42px;
   max-width: min(300px, 100%);
-  padding: 8px 14px;
-  border-radius: 16px;
-  background: var(--soft-active-bg);
-  color: var(--soft-active-fg);
-  border: 1px solid var(--pastel-border, var(--border-hairline));
+  padding: 9px 16px;
+  border-radius: 20px 20px 6px 20px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--border-soft);
   font-family: inherit;
   font-size: 12px;
   font-weight: 700;
@@ -20974,33 +20975,24 @@ html {
 .sakala-companion-bubble.is-soft {
   background: var(--paper);
   color: var(--ink);
-  border-color: var(--border-hairline);
+  border-color: var(--border-soft);
 }
 
-.sakala-companion-bubble-dots {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  margin-top: 3px;
-}
-
-.sakala-companion-bubble-dot {
+.sakala-companion-bubble-tail {
+  position: absolute;
+  right: 22px;
+  bottom: -10px;
   display: block;
-  border-radius: 999px;
-  background: var(--soft-active-bg);
-  border: 1px solid var(--pastel-border, var(--border-hairline));
+  pointer-events: none;
+  overflow: visible;
 }
 
-.sakala-companion-bubble-dot.is-lg {
-  width: 7px;
-  height: 7px;
+.sakala-companion-tail-fill {
+  fill: var(--paper);
 }
 
-.sakala-companion-bubble-dot.is-sm {
-  width: 4.5px;
-  height: 4.5px;
-  margin-left: 8px;
+.sakala-companion-tail-stroke {
+  stroke: var(--border-soft);
 }
 
 /* Variant 1: Empty State (72-88px SAKA) */
