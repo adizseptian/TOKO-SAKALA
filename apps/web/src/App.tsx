@@ -355,6 +355,33 @@ function AppInner({
   const lastLoadedSeqRef = useRef<number>(lastLoadedSeq);
   lastLoadedSeqRef.current = lastLoadedSeq;
   const mainContentRef = useRef<HTMLElement | null>(null);
+  const headerSentinelRef = useRef<HTMLDivElement | null>(null);
+  const [isHeaderScrolled, setIsHeaderScrolled] = useState(false);
+
+  useEffect(() => {
+    if (!ownerAuthenticated || typeof window === 'undefined') {
+      setIsHeaderScrolled(false);
+      return;
+    }
+    const sentinel = headerSentinelRef.current;
+    if (!sentinel || typeof IntersectionObserver === 'undefined') {
+      setIsHeaderScrolled(window.scrollY > 8);
+      return;
+    }
+    setIsHeaderScrolled(window.scrollY > 8);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        const scrolledPast = !entry.isIntersecting && entry.boundingClientRect.top <= 0;
+        setIsHeaderScrolled(scrolledPast);
+      },
+      { threshold: 0 }
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [ownerAuthenticated, currentScreen]);
+
   // Only safe session diagnostics; never store transaction payloads, event IDs, or credentials.
   const [lastTransactionDiagnostic, setLastTransactionDiagnostic] = useState<TransactionDiagnostic | null>(null);
 
@@ -4993,37 +5020,105 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
             Boolean(confirmActionSheet)
           }
         >
+        <div ref={headerSentinelRef} className="header-scroll-sentinel" aria-hidden="true" />
         {/* Top Greeting Bar (Beranda) */}
         {currentScreen === 'beranda' && (() => {
           const hour = new Date().getHours();
           const greetingTime = hour < 11 ? 'Selamat pagi,' : hour < 15 ? 'Selamat siang,' : hour < 18 ? 'Selamat sore,' : 'Selamat malam,';
+          const periodLabel =
+            ringkasanPeriod === 'HARI'
+              ? 'Hari'
+              : ringkasanPeriod === 'MINGGU'
+              ? 'Minggu'
+              : ringkasanPeriod === 'BULAN'
+              ? 'Bulan'
+              : 'Tahun';
+          const anchorDateObj = parseLocalDateKey(ringkasanAnchorDate) ?? new Date();
+          const shortAnchorDate = new Intl.DateTimeFormat('id-ID', {
+            day: 'numeric',
+            month: 'short',
+          }).format(anchorDateObj);
+          const contextSummary = `Ringkasan · ${periodLabel} (${shortAnchorDate})`;
+          const liveStatusLabel = !syncStatus.isOnline
+            ? 'Offline'
+            : syncStatus.isSyncing
+            ? 'Menyinkronkan data toko'
+            : syncStatus.lastError
+            ? 'Sinkronisasi perlu dicoba ulang'
+            : 'Data toko terhubung';
+          const liveStatusTone = !syncStatus.isOnline
+            ? 'is-offline'
+            : syncStatus.isSyncing
+            ? 'is-syncing'
+            : syncStatus.lastError
+            ? 'is-error'
+            : 'is-online';
+
           return (
-            <header className="home-greeting-bar">
+            <header
+              className="home-greeting-bar"
+              data-scrolled={isHeaderScrolled ? 'true' : 'false'}
+              onClick={(e) => {
+                if (!isHeaderScrolled) return;
+                const target = e.target as HTMLElement | null;
+                if (target?.closest('button, a, input')) return;
+                scrollToTopSafe();
+              }}
+            >
               <div className="home-greeting-left">
                 <button
                   type="button"
                   className="home-greeting-avatar"
-                  aria-label="Profil Toko"
+                  aria-label="Pengaturan dan profil toko"
                   onClick={() => navigateToScreen('pengaturan')}
                 >
                   <SakalaMonogramMark size={44} />
                 </button>
                 <div className="home-greeting-copy">
-                  <span className="home-greeting-sub">{greetingTime}</span>
-                  <h1 className="home-greeting-name">Toko Sakala</h1>
+                  <div className="home-greeting-sub-slot">
+                    <span className="home-greeting-sub is-greeting">{greetingTime}</span>
+                    <span className="home-greeting-sub is-context">{contextSummary}</span>
+                  </div>
+                  <div className="home-greeting-name-row">
+                    <h1 className="home-greeting-name">Toko Sakala</h1>
+                    <span
+                      className={`home-live-status-dot ${liveStatusTone}`}
+                      role="status"
+                      aria-live="polite"
+                      title={liveStatusLabel}
+                    >
+                      <span className="sr-only">{liveStatusLabel}</span>
+                    </span>
+                  </div>
                 </div>
               </div>
-              <button
-                type="button"
-                className="home-bell-btn"
-                aria-label="Pengingat dan status kas"
-                onClick={() => {
-                  setBellRingKey((k) => k + 1);
-                  setShowNotificationsSheet(true);
-                }}
-              >
-                <AnimatedBell hasAlert={storeSummary.remainingDeposit > 0} ringKey={bellRingKey} size={20} />
-              </button>
+              <div className="home-greeting-actions">
+                <button
+                  type="button"
+                  className="home-search-btn"
+                  aria-label="Cari cepat"
+                  onPointerDown={() => {
+                    void preloadResponsiveSheet();
+                  }}
+                  onClick={() => {
+                    void preloadResponsiveSheet();
+                    setShowCommandPalette(true);
+                  }}
+                >
+                  <Search size={19} strokeWidth={2.1} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  className="home-bell-btn"
+                  aria-label="Pengingat dan status kas"
+                  onClick={() => {
+                    setBellRingKey((k) => k + 1);
+                    setShowNotificationsSheet(true);
+                  }}
+                >
+                  <AnimatedBell hasAlert={storeSummary.remainingDeposit > 0} ringKey={bellRingKey} size={20} />
+                </button>
+              </div>
             </header>
           );
         })()}
@@ -5032,8 +5127,56 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
         {currentScreen !== 'beranda' && (() => {
           const isPrimaryTab = ['stok', 'laporan', 'lainnya'].includes(currentScreen);
           const isSecondaryTool = ['biaya', 'riwayat', 'barang', 'pengaturan'].includes(currentScreen);
+          const screenContextSub = (() => {
+            if (currentScreen === 'stok') {
+              return stokTab === 'CEK' ? 'Tab Cek Sisa Stok' : `Tab Katalog (${activeCatalogList.length})`;
+            }
+            if (currentScreen === 'laporan') {
+              return `${laporanPeriodCapsuleLabel} · ${
+                showTutupKoreksiInLaporan
+                  ? 'Tutup & Koreksi'
+                  : laporanTab === 'RINGKASAN'
+                  ? 'Ringkasan'
+                  : 'Setoran Mitra'
+              }`;
+            }
+            if (currentScreen === 'riwayat') {
+              return riwayatViewMode === 'siklus'
+                ? 'Per Siklus Setoran'
+                : `${filteredSortedHistory.length} catatan`;
+            }
+            if (currentScreen === 'biaya') {
+              return biayaTab === 'PENGELUARAN' ? 'Pengeluaran & Diskon' : 'Pemasukan Lain';
+            }
+            if (currentScreen === 'setoran') {
+              return depositDate;
+            }
+            if (currentScreen === 'catat') {
+              return purchaseCart.length > 0 ? `${purchaseCart.length} item di keranjang` : 'Pilih barang masuk';
+            }
+            if (currentScreen === 'barang') {
+              return `${activeCatalogList.length} produk aktif`;
+            }
+            if (currentScreen === 'pengaturan') {
+              return syncStatus.isOnline ? 'Sinkronisasi online' : 'Offline';
+            }
+            if (currentScreen === 'lainnya') {
+              return `${catalogList.length} produk · ${syncStatus.isOnline ? 'Online' : 'Offline'}`;
+            }
+            return '';
+          })();
+
           return (
-            <div className="screen-header-row">
+            <header
+              className="screen-header-row"
+              data-scrolled={isHeaderScrolled ? 'true' : 'false'}
+              onClick={(e) => {
+                if (!isHeaderScrolled) return;
+                const target = e.target as HTMLElement | null;
+                if (target?.closest('button, a, input')) return;
+                scrollToTopSafe();
+              }}
+            >
               <div className="screen-header-left">
                 {!isPrimaryTab && (
                   <button
@@ -5045,18 +5188,23 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                     <ArrowLeft size={18} />
                   </button>
                 )}
-                <h1 className="screen-header-title">
-                  {currentScreen === 'catat' && 'Catat Belanja'}
-                  {currentScreen === 'stok' && (stokTab === 'CEK' ? 'Stok & Cek Rak' : `Katalog (${activeCatalogList.length})`)}
-                  {currentScreen === 'setoran' && 'Setoran Mitra'}
-                  {currentScreen === 'biaya' && 'Biaya & Pemasukan'}
-                  {currentScreen === 'laporan' && 'Laporan'}
-                  {currentScreen === 'riwayat' && 'Riwayat Catatan'}
-                  {currentScreen === 'barang' && `Katalog Produk (${activeCatalogList.length})`}
-                  {currentScreen === 'asisten' && 'Asisten Pencatatan'}
-                  {currentScreen === 'pengaturan' && 'Pengaturan'}
-                  {currentScreen === 'lainnya' && 'Kelola'}
-                </h1>
+                <div className="screen-header-title-stack">
+                  <h1 className="screen-header-title">
+                    {currentScreen === 'catat' && 'Catat Belanja'}
+                    {currentScreen === 'stok' && (stokTab === 'CEK' ? 'Stok & Cek Rak' : `Katalog (${activeCatalogList.length})`)}
+                    {currentScreen === 'setoran' && 'Setoran Mitra'}
+                    {currentScreen === 'biaya' && 'Biaya & Pemasukan'}
+                    {currentScreen === 'laporan' && 'Laporan'}
+                    {currentScreen === 'riwayat' && 'Riwayat Catatan'}
+                    {currentScreen === 'barang' && `Katalog Produk (${activeCatalogList.length})`}
+                    {currentScreen === 'asisten' && 'Asisten Pencatatan'}
+                    {currentScreen === 'pengaturan' && 'Pengaturan'}
+                    {currentScreen === 'lainnya' && 'Kelola'}
+                  </h1>
+                  {screenContextSub && (
+                    <span className="screen-header-sub">{screenContextSub}</span>
+                  )}
+                </div>
               </div>
 
               {currentScreen === 'stok' && (
@@ -5123,7 +5271,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                   <RefreshCw size={18} className={syncStatus.isSyncing ? 'is-spinning' : ''} aria-hidden="true" />
                 </button>
               )}
-            </div>
+            </header>
           );
         })()}
 

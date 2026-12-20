@@ -211,7 +211,7 @@ test.describe("Onboarding & SAKA interactive companion", () => {
     await expect(page.locator("input[placeholder*='Tanya' i], textarea[placeholder*='AI' i]")).toHaveCount(0);
 
     // 2. Command Palette empty search state shows curious SAKA (74px)
-    await page.getByRole("button", { name: "Cari" }).click();
+    await page.getByRole("button", { name: "Cari", exact: true }).click();
     const searchInput = page.locator(".cmd-search-input");
     await expect(searchInput).toBeVisible();
     await searchInput.fill("produk-tidak-ada-xyz");

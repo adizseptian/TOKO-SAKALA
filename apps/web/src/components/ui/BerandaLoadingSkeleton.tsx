@@ -49,7 +49,10 @@ export function BerandaLoadingSkeleton({
                 <span className="sakala-beranda-sk-shimmer sakala-beranda-sk-line is-brand" />
               </div>
             </div>
-            <span className="sakala-beranda-sk-shimmer sakala-beranda-sk-bell" />
+            <div className="sakala-beranda-sk-actions-right">
+              <span className="sakala-beranda-sk-shimmer sakala-beranda-sk-search" />
+              <span className="sakala-beranda-sk-shimmer sakala-beranda-sk-bell" />
+            </div>
           </div>
 
           <div className="sakala-beranda-sk-period-bar">
