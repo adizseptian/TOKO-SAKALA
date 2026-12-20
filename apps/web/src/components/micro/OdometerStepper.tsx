@@ -27,12 +27,17 @@ export function OdometerCounter({
   className = '',
 }: OdometerCounterProps) {
   const prefersReduced = Boolean(useReducedMotion());
-  const prevValueRef = useRef<number>(value);
-  const dir: 1 | -1 = value >= prevValueRef.current ? 1 : -1;
+  const [track, setTrack] = useState<{ current: number; dir: 1 | -1 }>({
+    current: value,
+    dir: 1,
+  });
 
-  useEffect(() => {
-    prevValueRef.current = value;
-  }, [value]);
+  if (track.current !== value) {
+    setTrack({
+      current: value,
+      dir: value >= track.current ? 1 : -1,
+    });
+  }
 
   const formatted = `${prefix}${format(value)}${suffix}`;
 
@@ -41,7 +46,7 @@ export function OdometerCounter({
       <AnimatePresence mode="popLayout" initial={false}>
         <motion.span
           key={formatted}
-          initial={prefersReduced ? { opacity: 0 } : { y: dir * 8, opacity: 0 }}
+          initial={prefersReduced ? { opacity: 0 } : { y: track.dir * 8, opacity: 0 }}
           animate={{
             y: 0,
             opacity: 1,
@@ -52,7 +57,7 @@ export function OdometerCounter({
           exit={
             prefersReduced
               ? { opacity: 0, transition: { duration: 0.08, ease: 'easeIn' } }
-              : { y: dir * -8, opacity: 0, transition: { duration: 0.11, ease: SAKALA_EASE_EXIT } }
+              : { y: track.dir * -8, opacity: 0, transition: { duration: 0.11, ease: SAKALA_EASE_EXIT } }
           }
           style={{ display: 'inline-block' }}
         >
@@ -108,15 +113,18 @@ export function OdometerStepper({
   const [isEditing, setIsEditing] = useState(false);
   const [popoverOpen, setPopoverOpen] = useState(false);
   const numericTrackVal = value ?? 0;
-  const prevValueRef = useRef<number>(numericTrackVal);
-  const dir: 1 | -1 = numericTrackVal >= prevValueRef.current ? 1 : -1;
+  const [track, setTrack] = useState<{ current: number; dir: 1 | -1 }>({
+    current: numericTrackVal,
+    dir: 1,
+  });
   const containerRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
-    if (value !== null) {
-      prevValueRef.current = value;
-    }
-  }, [value]);
+  if (value !== null && track.current !== value) {
+    setTrack({
+      current: value,
+      dir: value >= track.current ? 1 : -1,
+    });
+  }
 
   useEffect(() => {
     if (!popoverOpen) return;
@@ -161,7 +169,7 @@ export function OdometerStepper({
               <AnimatePresence mode="popLayout" initial={false}>
                 <motion.span
                   key={value}
-                  initial={prefersReduced ? { opacity: 0 } : { y: dir * 9, opacity: 0 }}
+                  initial={prefersReduced ? { opacity: 0 } : { y: track.dir * 9, opacity: 0 }}
                   animate={{
                     y: 0,
                     opacity: 1,
@@ -172,7 +180,7 @@ export function OdometerStepper({
                   exit={
                     prefersReduced
                       ? { opacity: 0, transition: { duration: 0.08, ease: 'easeIn' } }
-                      : { y: dir * -9, opacity: 0, transition: { duration: 0.1, ease: SAKALA_EASE_EXIT } }
+                      : { y: track.dir * -9, opacity: 0, transition: { duration: 0.1, ease: SAKALA_EASE_EXIT } }
                   }
                   style={{ display: 'inline-block' }}
                 >

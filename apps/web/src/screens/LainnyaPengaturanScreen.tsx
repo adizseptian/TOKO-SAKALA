@@ -164,9 +164,15 @@ export function LainnyaScreen({
         variant="hub"
         mood="idle"
         size={58}
-        kicker="Sapa SAKA · Tips Toko"
+        kicker="Kenalan dengan SAKA"
+        title="Alur Harian TOKO SAKALA"
+        steps={[
+          { label: '1. Belanja', detail: 'Catat barang masuk & modal belanja dulu lewat Catat atau nota agar stok dasar akurat.' },
+          { label: '2. Cek Stok', detail: 'Hitung sisa fisik di rak di menu Stok — selisihnya otomatis jadi omzet terjual hari itu.' },
+          { label: '3. Setoran', detail: 'Cocokkan uang kas & catat Setoran Mitra. Jika COCOK, hari kerja bisa ditutup dengan tenang!' },
+        ]}
         tips={[
-          'Cek sisa fisik dulu sebelum hitung setoran biar angka penjualan selalu pasti.',
+          'Ketuk langkah 1–3 di bawah atau sapa SAKA untuk ringkasan alur harian.',
           'Dapat bonus 10+1 dari agen? Catat modal Rp 0 agar rata-rata modal otomatis menyesuaikan.',
           'Gunakan tombol Cari cepat di Beranda untuk langsung lompat ke produk atau catatan.',
           'Selisih setoran periode lalu dicatat rapi dan tidak membebani siklus baru.',
@@ -385,6 +391,40 @@ export function PengaturanScreen({
           </div>
         </div>
       </div>
+
+      {!syncStatus.isOnline && (
+        <SakalaCompanionSpot
+          variant="strip"
+          mood="calm"
+          tone="warning"
+          size={48}
+          kicker="SAKA · Mode Offline"
+          title="Sinyalnya lagi putus"
+          tips={[
+            'Sinyalnya lagi putus, kita coba lagi pelan-pelan ya.',
+            'Catatan yang sudah tersimpan tetap aman di server.',
+          ]}
+        />
+      )}
+
+      <SakalaCompanionSpot
+        variant="hub"
+        mood="idle"
+        size={58}
+        kicker="Kenalan dengan SAKA"
+        title="Alur Harian TOKO SAKALA"
+        steps={[
+          { label: '1. Belanja', detail: 'Catat barang masuk & modal belanja dulu lewat Catat atau nota agar stok dasar akurat.' },
+          { label: '2. Cek Stok', detail: 'Hitung sisa fisik di rak di menu Stok — selisihnya otomatis jadi omzet terjual hari itu.' },
+          { label: '3. Setoran', detail: 'Cocokkan uang kas & catat Setoran Mitra. Jika COCOK, hari kerja bisa ditutup dengan tenang!' },
+        ]}
+        tips={[
+          'Halo, aku SAKA! Ketuk langkah 1–3 atau sapa aku kapan saja sebagai pengingat alur toko.',
+          'Cek sisa fisik dulu sebelum hitung setoran biar angka penjualan selalu pasti.',
+          'SAKA hanya pengingat sentuh — pencatatan kasir & laporan tetap langsung oleh kamu.',
+        ]}
+        mascotAriaLabel="Kenalan dengan SAKA di Pengaturan"
+      />
 
       <div className="pro-hint-bar pengaturan-footer-trust">
         <ShieldCheck size={14} color="var(--cta-accent)" />

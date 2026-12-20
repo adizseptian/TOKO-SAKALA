@@ -5,12 +5,19 @@ import { SAKALA_EASE_OUT } from '@/utils/motion';
 
 export type SakalaCompanionVariant = 'empty' | 'strip' | 'celebration' | 'hub' | 'recovery';
 
+export interface SakalaFlowStep {
+  label: string;
+  detail: string;
+}
+
 export interface SakalaCompanionSpotProps {
   variant: SakalaCompanionVariant;
   mood?: SakalaMascotMood;
   size?: number;
   /** Rotating speech/tip messages shown interactively on mascot tap */
   tips?: readonly string[];
+  /** Optional interactive workflow steps (e.g. Belanja -> Cek Stok -> Setoran) for Hub card */
+  steps?: readonly SakalaFlowStep[];
   /** Static label/overline above copy (for strip & hub variants) */
   kicker?: string;
   /** Main heading / title (for empty / strip / recovery) */
@@ -39,6 +46,7 @@ export function SakalaCompanionSpot({
   mood = 'curious',
   size,
   tips,
+  steps,
   kicker,
   title,
   description,
@@ -52,6 +60,7 @@ export function SakalaCompanionSpot({
   const reducedMotion = Boolean(useReducedMotion());
   const [tapKey, setTapKey] = useState(0);
   const [tipIndex, setTipIndex] = useState(0);
+  const [selectedStepIdx, setSelectedStepIdx] = useState<number | null>(null);
   const [pageHidden, setPageHidden] = useState(false);
   const idleTimerRef = useRef<number | null>(null);
 
@@ -71,10 +80,16 @@ export function SakalaCompanionSpot({
       : 52);
 
   const firstTip = tips?.[0];
-  const activeTip = tips && tips.length > 0 ? tips[tipIndex % tips.length] : null;
+  const activeTip =
+    steps && selectedStepIdx !== null && steps[selectedStepIdx]
+      ? steps[selectedStepIdx].detail
+      : tips && tips.length > 0
+      ? tips[tipIndex % tips.length]
+      : null;
 
   useEffect(() => {
     setTipIndex(0);
+    setSelectedStepIdx(null);
   }, [firstTip]);
 
   useEffect(() => {
@@ -117,9 +132,16 @@ export function SakalaCompanionSpot({
 
   const handleTap = () => {
     setTapKey((k) => k + 1);
+    setSelectedStepIdx(null);
     if (tips && tips.length > 1) {
       setTipIndex((prev) => (prev + 1) % tips.length);
     }
+    onMascotTap?.();
+  };
+
+  const handleStepSelect = (idx: number) => {
+    setTapKey((k) => k + 1);
+    setSelectedStepIdx((prev) => (prev === idx ? null : idx));
     onMascotTap?.();
   };
 
@@ -151,7 +173,7 @@ export function SakalaCompanionSpot({
         onPointerLeave={handlePointerLeave}
       >
         {activeTip && (
-          <div className="sakala-companion-bubble-slot" aria-live="polite">
+          <div className="sakala-companion-bubble-slot" aria-live="polite" onClick={handleTap}>
             {reducedMotion ? (
               <div className="sakala-companion-bubble">{activeTip}</div>
             ) : (
@@ -168,6 +190,10 @@ export function SakalaCompanionSpot({
                 </motion.div>
               </AnimatePresence>
             )}
+            <div className="sakala-companion-bubble-dots" aria-hidden="true">
+              <span className="sakala-companion-bubble-dot is-lg" />
+              <span className="sakala-companion-bubble-dot is-sm" />
+            </div>
           </div>
         )}
         <div className="sakala-companion-mascot-anchor">{mascotEl}</div>
@@ -186,7 +212,7 @@ export function SakalaCompanionSpot({
         onPointerLeave={handlePointerLeave}
       >
         {activeTip && (
-          <div className="sakala-companion-bubble-slot" aria-live="polite">
+          <div className="sakala-companion-bubble-slot" aria-live="polite" onClick={handleTap}>
             <div className="sakala-companion-bubble is-soft">{activeTip}</div>
           </div>
         )}
@@ -197,9 +223,12 @@ export function SakalaCompanionSpot({
 
   if (variant === 'celebration') {
     return (
-      <div
+      <motion.div
         className={`sakala-companion-celebration is-${tone} ${className}`.trim()}
         aria-label={ariaLabel}
+        initial={reducedMotion ? false : { opacity: 0, y: 12, scale: 0.97 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={reducedMotion ? { duration: 0.08 } : { duration: 0.28, ease: SAKALA_EASE_OUT }}
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
       >
@@ -226,7 +255,7 @@ export function SakalaCompanionSpot({
           )}
         </div>
         {action && <div className="sakala-companion-action">{action}</div>}
-      </div>
+      </motion.div>
     );
   }
 
@@ -234,53 +263,77 @@ export function SakalaCompanionSpot({
     return (
       <section
         className={`sakala-companion-hub bento-card ${className}`.trim()}
-        aria-label={ariaLabel ?? 'Sapa SAKA, pendamping toko'}
+        aria-label={ariaLabel ?? 'Kenalan dengan SAKA, pendamping toko'}
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
       >
-        <div className="sakala-companion-mascot-anchor">{mascotEl}</div>
-        <div className="sakala-companion-copy">
-          <div className="sakala-companion-head-row">
-            <span className="sakala-companion-kicker">{kicker ?? 'SAKA · Pendamping Toko'}</span>
-            {tips && tips.length > 1 && (
-              <span className="sakala-companion-step tabular-nums">
-                {tipIndex + 1}/{tips.length}
-              </span>
-            )}
-          </div>
-          {title && <strong className="sakala-companion-title">{title}</strong>}
-          <div aria-live="polite">
-            {activeTip ? (
-              reducedMotion ? (
-                <p className="sakala-companion-desc">{activeTip}</p>
+        <div className="sakala-companion-hub-top">
+          <div className="sakala-companion-mascot-anchor">{mascotEl}</div>
+          <div className="sakala-companion-copy">
+            <div className="sakala-companion-head-row">
+              <span className="sakala-companion-kicker">{kicker ?? 'Kenalan dengan SAKA'}</span>
+              {tips && tips.length > 1 && selectedStepIdx === null && (
+                <span className="sakala-companion-step tabular-nums">
+                  {tipIndex + 1}/{tips.length}
+                </span>
+              )}
+            </div>
+            {title && <strong className="sakala-companion-title">{title}</strong>}
+            <div aria-live="polite">
+              {activeTip ? (
+                reducedMotion ? (
+                  <p className="sakala-companion-desc">{activeTip}</p>
+                ) : (
+                  <AnimatePresence mode="wait" initial={false}>
+                    <motion.p
+                      key={activeTip}
+                      className="sakala-companion-desc"
+                      initial={{ opacity: 0, y: 4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -4 }}
+                      transition={{ duration: 0.18, ease: SAKALA_EASE_OUT }}
+                    >
+                      {activeTip}
+                    </motion.p>
+                  </AnimatePresence>
+                )
               ) : (
-                <AnimatePresence mode="wait" initial={false}>
-                  <motion.p
-                    key={activeTip}
-                    className="sakala-companion-desc"
-                    initial={{ opacity: 0, y: 4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -4 }}
-                    transition={{ duration: 0.18, ease: SAKALA_EASE_OUT }}
-                  >
-                    {activeTip}
-                  </motion.p>
-                </AnimatePresence>
-              )
-            ) : (
-              description && <p className="sakala-companion-desc">{description}</p>
-            )}
+                description && <p className="sakala-companion-desc">{description}</p>
+              )}
+            </div>
           </div>
         </div>
-        {tips && tips.length > 1 && (
-          <button
-            type="button"
-            className="sakala-companion-next-btn"
-            onClick={handleTap}
-          >
-            Tips lain
-          </button>
+
+        {steps && steps.length > 0 && (
+          <div className="sakala-companion-hub-steps" role="group" aria-label="Alur harian TOKO SAKALA">
+            {steps.map((step, idx) => (
+              <button
+                key={step.label}
+                type="button"
+                className={`sakala-companion-step-pill ${selectedStepIdx === idx ? 'active' : ''}`}
+                aria-pressed={selectedStepIdx === idx}
+                onClick={() => handleStepSelect(idx)}
+              >
+                {step.label}
+              </button>
+            ))}
+          </div>
         )}
+
+        {(tips && tips.length > 1) || action ? (
+          <div className="sakala-companion-hub-foot">
+            {action}
+            {tips && tips.length > 1 && (
+              <button
+                type="button"
+                className="sakala-companion-next-btn"
+                onClick={handleTap}
+              >
+                Tips lain
+              </button>
+            )}
+          </div>
+        ) : null}
       </section>
     );
   }

@@ -301,7 +301,7 @@ export function OwnerOnboardingBento({
       setBubbleIndex((prev) => (prev + 1) % MASCOT_BUBBLES.length);
     }, PHRASE_INTERVAL_MS);
     return () => window.clearInterval(timer);
-  }, [reducedMotion, pageHidden, expanded]);
+  }, [reducedMotion, pageHidden, expanded, mascotTapKey]);
 
   useEffect(() => {
     if (defaultExpanded) {
@@ -523,14 +523,14 @@ export function OwnerOnboardingBento({
             }
           >
             <div className="sakala-mascot-stage">
-              <div className="sakala-mascot-bubble-slot" aria-live="polite">
+              <div className="sakala-mascot-bubble-slot" aria-live="polite" onClick={handleMascotTap}>
                 {reducedMotion ? (
-                  <div className="sakala-mascot-bubble">{MASCOT_BUBBLES[0]}</div>
+                  <div className="sakala-mascot-bubble is-interactive">{MASCOT_BUBBLES[bubbleIndex]}</div>
                 ) : (
                   <AnimatePresence mode="wait" initial={false}>
                     <motion.div
                       key={currentBubble}
-                      className="sakala-mascot-bubble"
+                      className="sakala-mascot-bubble is-interactive"
                       initial={{ opacity: 0, y: 8, scale: 0.94 }}
                       animate={{ opacity: 1, y: 0, scale: 1 }}
                       exit={{ opacity: 0, y: -5, scale: 0.95 }}
@@ -638,6 +638,17 @@ export function OwnerOnboardingBento({
 
                 <div className="sakala-sheet-brand-row">
                   <SakalaBrandLogo size="md" subtitle="Pencatatan Toko Modern" />
+                  <div className="sakala-sheet-mascot-peek">
+                    <SakalaClayMascot
+                      size={44}
+                      mood={errorMessage ? 'calm' : 'curious'}
+                      paused={pageHidden}
+                      reducedMotion={reducedMotion}
+                      tapKey={mascotTapKey}
+                      ariaLabel="Ketuk SAKA"
+                      onTap={() => setMascotTapKey((prev) => prev + 1)}
+                    />
+                  </div>
                 </div>
 
                 <h1 id={titleId} className="sakala-sheet-heading">

@@ -2,6 +2,7 @@ import { AlertTriangle, CheckCircle2, HandCoins, ReceiptText } from 'lucide-reac
 import { CurrencyInput } from '@/components/micro/CurrencyInput';
 import { InteractiveDeleteIcon, InteractiveSaveIcon } from '@/components/icons/SolarIcons';
 import { ScrollReveal } from '@/components/ui/ScrollMotion';
+import { SakalaCompanionSpot } from '@/components/ui/SakalaCompanionSpot';
 import { findClosedPeriodForDate } from '@/domain/correction-helpers';
 import { runStoreFinancialEngine, type StoreFinancialSummary } from '@/engine/v1/engineBridge';
 import type { TokoSakalaPayload } from '@/storage';
@@ -472,7 +473,7 @@ export function BiayaScreen({
               );
             })()}
 
-            {sortedExpenses.length > 0 && (
+            {sortedExpenses.length > 0 ? (
               <div className="biaya-recorded-section">
                 <span className="biaya-recorded-kicker">
                   Biaya &amp; Diskon Tercatat ({sortedExpenses.length})
@@ -519,6 +520,20 @@ export function BiayaScreen({
                     );
                   })}
                 </div>
+              </div>
+            ) : (
+              <div className="biaya-recorded-section" style={{ paddingTop: '14px' }}>
+                <SakalaCompanionSpot
+                  variant="empty"
+                  mood="curious"
+                  size={72}
+                  tips={[
+                    'Belum ada catatan biaya hari ini, santai saja.',
+                    'Pilih preset cepat di atas kalau baru beli plastik atau gas.',
+                  ]}
+                  title="Belum ada biaya tercatat"
+                  description="Setiap biaya dari laci kasir atau potongan diskon akan otomatis merapikan hitungan setoran."
+                />
               </div>
             )}
           </div>
@@ -689,7 +704,7 @@ export function BiayaScreen({
               );
             })()}
 
-            {sortedOtherIncomes.length > 0 && (
+            {sortedOtherIncomes.length > 0 ? (
               <div style={{ marginTop: '16px', borderTop: '1px solid var(--border-hairline)', paddingTop: '12px' }}>
                 <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--muted)', display: 'block', marginBottom: '8px' }}>
                   Pemasukan Tercatat ({sortedOtherIncomes.length})
@@ -732,6 +747,20 @@ export function BiayaScreen({
                     );
                   })}
                 </div>
+              </div>
+            ) : (
+              <div style={{ marginTop: '16px', borderTop: '1px solid var(--border-hairline)', paddingTop: '14px' }}>
+                <SakalaCompanionSpot
+                  variant="empty"
+                  mood="curious"
+                  size={72}
+                  tips={[
+                    'Belum ada pemasukan jasa atau titipan tercatat.',
+                    'Pemasukan kecil seperti jasa seduh atau kardus bisa dicatat cepat di atas.',
+                  ]}
+                  title="Belum ada pemasukan lain"
+                  description="Setiap pemasukan tambahan akan otomatis menambah target uang siap setoran."
+                />
               </div>
             )}
           </div>

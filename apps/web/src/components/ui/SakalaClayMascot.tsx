@@ -500,6 +500,12 @@ export function SakalaClayMascot({
               <ellipse cx="76" cy="160" rx="64" ry="50" fill={`url(#${leftBellyLavenderId})`} />
               <ellipse cx="152" cy="156" rx="68" ry="56" fill={`url(#${pinkBellyGlowId})`} />
               <ellipse cx="122" cy="172" rx="44" ry="38" fill={`url(#${softCreaseId})`} />
+              {mood === 'celebrate' && (
+                <>
+                  <ellipse cx="56" cy="126" rx="18" ry="11" fill="#F472B6" opacity="0.34" />
+                  <ellipse cx="168" cy="126" rx="18" ry="11" fill="#F472B6" opacity="0.34" />
+                </>
+              )}
               <path d={CLOUD_BODY_PATH} fill={`url(#${ambientShadeId})`} />
             </g>
 
@@ -616,6 +622,7 @@ export function SakalaClayMascot({
     'sakala-clay-mascot-wrap',
     isCompact ? 'is-compact' : '',
     mood === 'calm' ? 'is-calm' : '',
+    mood === 'celebrate' ? 'is-celebrate' : '',
     paused ? 'is-paused' : '',
     reducedMotion ? 'is-reduced' : '',
     className,
@@ -627,6 +634,7 @@ export function SakalaClayMascot({
     return (
       <button
         type="button"
+        data-mood={mood}
         className={`${stateClasses} is-interactive`}
         style={{
           width: Math.max(44, widthPx),
@@ -642,6 +650,7 @@ export function SakalaClayMascot({
 
   return (
     <div
+      data-mood={mood}
       className={stateClasses}
       style={{
         width: widthPx,

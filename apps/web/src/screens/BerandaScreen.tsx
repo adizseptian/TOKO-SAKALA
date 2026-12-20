@@ -448,6 +448,102 @@ export function BerandaScreen({
         </button>
       </motion.div>
 
+      {catalogList.length > 0 && (() => {
+        const isOfflineOrError = !syncStatus.isOnline || (Boolean(syncStatus.lastError) && !serverDataLoaded);
+        if (isOfflineOrError) {
+          return (
+            <SakalaCompanionSpot
+              variant="strip"
+              mood="calm"
+              tone="warning"
+              size={48}
+              kicker="SAKA · Jaringan Terputus"
+              title="Sinyalnya lagi putus"
+              tips={[
+                'Sinyalnya lagi putus, kita coba lagi pelan-pelan ya.',
+                'Catatan yang sudah tersimpan tetap aman di server.',
+              ]}
+              mascotAriaLabel="Ketuk SAKA untuk tips mode offline"
+            />
+          );
+        }
+        if (needsReview || recordedCount < totalCount) {
+          return (
+            <SakalaCompanionSpot
+              variant="strip"
+              mood="nudge"
+              tone="warning"
+              size={48}
+              kicker="SAKA · Pengingat Hari Ini"
+              title={
+                recordedCount < totalCount
+                  ? `${totalCount - recordedCount} produk belum punya catatan stok`
+                  : 'Ada sisa stok yang belum dicek fisik'
+              }
+              tips={[
+                'Ketuk SAKA kapan saja untuk melihat tips singkat hari ini.',
+                'Cek sisa fisik di rak dulu supaya omzet & setoran langsung pasti.',
+                'Ketuk tombol Cek Stok di kanan untuk lanjut mengecek.',
+              ]}
+              action={
+                <button
+                  type="button"
+                  className="sakala-companion-strip-btn"
+                  onClick={() => {
+                    setStokTab('CEK');
+                    navigateToScreen('stok');
+                  }}
+                >
+                  Cek Stok
+                </button>
+              }
+              mascotAriaLabel="Ketuk SAKA untuk pengingat cek stok"
+            />
+          );
+        }
+        if (hasOutstandingHandover) {
+          return (
+            <SakalaCompanionSpot
+              variant="strip"
+              mood="curious"
+              tone="ready"
+              size={48}
+              kicker="SAKA · Siap Disetor"
+              title="Stok rapi, setoran menunggu dihitung"
+              tips={[
+                'Stok fisik sudah dicek — tinggal serahkan & catat setoran mitra.',
+                'Ketuk Setoran di kanan untuk langsung rekonsiliasi kas hari ini.',
+              ]}
+              action={
+                <button
+                  type="button"
+                  className="sakala-companion-strip-btn"
+                  onClick={() => navigateToScreen('setoran')}
+                >
+                  Setoran
+                </button>
+              }
+              mascotAriaLabel="Ketuk SAKA untuk tips setoran hari ini"
+            />
+          );
+        }
+        return (
+          <SakalaCompanionSpot
+            variant="strip"
+            mood="celebrate"
+            tone="success"
+            size={48}
+            kicker="SAKA · Toko Rapi"
+            title="Stok & setoran hari ini sudah cocok"
+            tips={[
+              'Semua catatan hari ini aman dan selaras!',
+              'Kalau ada belanja baru atau barang rusak, langsung ketuk Catat di bawah.',
+            ]}
+            mascotAriaLabel="Sapa SAKA untuk tips singkat toko"
+          />
+        );
+      })()}
+
       {/* Section Header ("Hari ini") & 2x2 Bento Grid */}
       <ScrollReveal yOffset={10} staggerIndex={2} immediate>
       <div className="home-today-header">
@@ -632,10 +728,10 @@ export function BerandaScreen({
             <SakalaCompanionSpot
               variant="empty"
               mood="curious"
-              size={68}
+              size={72}
               tips={[
-                'Belum ada catatan di tanggal ini.',
-                'Ketuk Catat di tengah bawah untuk catat belanja atau cek stok!',
+                'Belum ada catatan hari ini, santai saja.',
+                'Ketuk Belanja atau Catat untuk mulai mencatat stok hari ini.',
               ]}
               title="Belum ada aktivitas pada waktu ini"
               description="Tidak ada catatan belanja, stok, atau setoran di rentang tanggal terpilih."

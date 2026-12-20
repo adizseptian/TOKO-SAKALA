@@ -371,36 +371,45 @@ export function CommandPaletteSheet({
             {isSearching ? (
               predictions.groups.length === 0 ? (
                 <div className="cmd-empty-state">
-                  <Layers size={22} strokeWidth={1.8} className="cmd-empty-icon" aria-hidden="true" />
-                  <div className="cmd-empty-title">
-                    Tidak ada hasil untuk &ldquo;{query.trim()}&rdquo;
-                  </div>
-                  <div className="cmd-empty-actions">
-                    <button
-                      type="button"
-                      className="btn btn-primary"
-                      style={{ minHeight: '44px' }}
-                      onClick={() => {
-                        const clean = query.trim();
-                        onOpenChange(false);
-                        onCreateProductFromQuery(clean);
-                      }}
-                    >
-                      <Plus size={15} aria-hidden="true" />
-                      <span>Catat &ldquo;{query.trim()}&rdquo; Baru</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-paper"
-                      style={{ minHeight: '44px' }}
-                      onClick={() => {
-                        setQuery('');
-                        inputRef.current?.focus();
-                      }}
-                    >
-                      Reset
-                    </button>
-                  </div>
+                  <SakalaCompanionSpot
+                    variant="empty"
+                    mood="curious"
+                    size={74}
+                    tips={[
+                      `Produk "${query.trim()}" belum ketemu, coba kata lain ya.`,
+                      'Bisa juga langsung daftarkan barang baru lewat tombol di bawah.',
+                    ]}
+                    title={`Tidak ada hasil untuk "${query.trim()}"`}
+                    description="Periksa ejaan atau tambahkan langsung sebagai barang baru."
+                    action={
+                      <div className="cmd-empty-actions">
+                        <button
+                          type="button"
+                          className="btn btn-primary"
+                          style={{ minHeight: '44px' }}
+                          onClick={() => {
+                            const clean = query.trim();
+                            onOpenChange(false);
+                            onCreateProductFromQuery(clean);
+                          }}
+                        >
+                          <Plus size={15} aria-hidden="true" />
+                          <span>Catat &ldquo;{query.trim()}&rdquo; Baru</span>
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-paper"
+                          style={{ minHeight: '44px' }}
+                          onClick={() => {
+                            setQuery('');
+                            inputRef.current?.focus();
+                          }}
+                        >
+                          Reset
+                        </button>
+                      </div>
+                    }
+                  />
                 </div>
               ) : (
                 <div className="cmd-groups-stack">

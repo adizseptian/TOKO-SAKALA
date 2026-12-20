@@ -36,25 +36,31 @@ export function DepositCyclesView({
 
   if (meaningfulCycles.length === 0) {
     return (
-      <div className="form-card" style={{ textAlign: 'center', padding: '32px 16px' }}>
-        <History size={28} color="var(--muted)" style={{ margin: '0 auto 8px', opacity: 0.5 }} />
-        <p className="sakala-prose-title">
-          Belum ada siklus belanja &amp; setoran
-        </p>
-        <p className="sakala-empty-copy sakala-prose-note--mb">
-          Mulai catat belanja barang pertama. Setiap setoran akan membentuk siklus baru secara otomatis.
-        </p>
-        {onStartPurchase && (
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={onStartPurchase}
-            style={{ minHeight: '44px', padding: '0 16px', fontWeight: 600 }}
-          >
-            <ShoppingCart size={15} />
-            <span>Catat Belanja Pertama</span>
-          </button>
-        )}
+      <div className="form-card" style={{ textAlign: 'center', padding: '28px 16px' }}>
+        <SakalaCompanionSpot
+          variant="empty"
+          mood="curious"
+          size={76}
+          tips={[
+            'Belum ada siklus belanja & setoran, santai saja.',
+            'Setiap belanja dan setoran akan membentuk siklus otomatis di sini.',
+          ]}
+          title="Belum ada siklus belanja & setoran"
+          description="Mulai catat belanja barang pertama. Setiap setoran akan membentuk siklus baru secara otomatis."
+          action={
+            onStartPurchase ? (
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={onStartPurchase}
+                style={{ minHeight: '44px', padding: '0 16px', fontWeight: 600 }}
+              >
+                <ShoppingCart size={15} />
+                <span>Catat Belanja Pertama</span>
+              </button>
+            ) : undefined
+          }
+        />
       </div>
     );
   }
