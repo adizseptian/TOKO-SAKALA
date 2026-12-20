@@ -135,10 +135,21 @@ test.describe("Onboarding & SAKA interactive companion", () => {
     await expect(bubbleBtn).toBeVisible();
     await expect(triggerBtn).toBeVisible();
 
-    // Touch target & non-clipping inside compact 375x667 viewport
+    // Touch target, horizontal center alignment of TOKO SAKALA brand above headline, and upper eyelids
     const triggerBox = await triggerBtn.boundingBox();
     expect(triggerBox?.height ?? 0).toBeGreaterThanOrEqual(44);
     expect((triggerBox?.y ?? 0) + (triggerBox?.height ?? 0)).toBeLessThanOrEqual(667);
+
+    const brandBox = await page.locator(".sakala-onboarding-brand").boundingBox();
+    const headlineBox = await page.locator(".sakala-onboarding-headline").boundingBox();
+    expect(brandBox && headlineBox).toBeTruthy();
+    if (brandBox && headlineBox) {
+      const brandCenter = brandBox.x + brandBox.width / 2;
+      const headlineCenter = headlineBox.x + headlineBox.width / 2;
+      expect(Math.abs(brandCenter - headlineCenter)).toBeLessThanOrEqual(4);
+    }
+
+    await expect(page.locator(".sakala-clay-eyelid")).toHaveCount(2);
 
     // Tapping both speech bubble and mascot cycles messages (wait cleanly for AnimatePresence transition)
     const initialBubbleText = (await bubbleBtn.textContent()) ?? "";
@@ -149,11 +160,14 @@ test.describe("Onboarding & SAKA interactive companion", () => {
     await mascotBtn.click();
     await expect(bubbleBtn).not.toHaveText(afterBubbleTap);
 
-    // Expand Stage 2 -> pauses tilted mosaic & shows mini SAKA peek
+    // Expand Stage 2 -> pauses tilted mosaic & shows interactive mini SAKA peek
     await triggerBtn.click();
-    await expect(page.getByRole("heading", { name: "Akses Pemilik TOKO SAKALA" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Masuk sebagai Pemilik" })).toBeVisible();
     await expect(page.locator(".sakala-mosaic-tilt")).toHaveClass(/is-paused/);
-    await expect(page.locator(".sakala-sheet-mascot-peek .sakala-clay-mascot-wrap.is-interactive")).toBeVisible();
+    const miniMascotBtn = page.locator(".sakala-sheet-mascot-peek .sakala-clay-mascot-wrap.is-interactive");
+    await expect(miniMascotBtn).toBeVisible();
+    await miniMascotBtn.click();
+    await expect(page.locator(".sakala-sheet-mascot-note")).toContainText(/Kunci aman/i);
 
     // Collapse back via Escape
     await page.keyboard.press("Escape");
@@ -186,9 +200,12 @@ test.describe("Onboarding & SAKA interactive companion", () => {
     expect(heroBox && stripBox ? stripBox.y >= heroBox.y + heroBox.height : false).toBe(true);
 
     const stripDesc = strip.locator(".sakala-companion-desc");
+    const stripCounter = strip.locator(".sakala-companion-step");
+    await expect(stripCounter).toHaveText(/^1\/\d+$/);
     const firstStripTip = (await stripDesc.textContent()) ?? "";
     await strip.getByRole("button", { name: /SAKA/i }).click();
     await expect(stripDesc).not.toHaveText(firstStripTip);
+    await expect(stripCounter).toHaveText(/^2\/\d+$/);
 
     // Ensure no AI chat prompt / floating corner mascot bubble exists
     await expect(page.locator("input[placeholder*='Tanya' i], textarea[placeholder*='AI' i]")).toHaveCount(0);

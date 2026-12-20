@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring } from 'motion/react';
-import { SakalaClayMascot, type SakalaMascotMood } from '@/components/ui/SakalaClayMascot';
+import {
+  SakalaClayMascot,
+  type SakalaLookTarget,
+  type SakalaMascotMood,
+} from '@/components/ui/SakalaClayMascot';
 import { SAKALA_EASE_OUT } from '@/utils/motion';
 
 export type SakalaCompanionVariant = 'empty' | 'strip' | 'celebration' | 'hub' | 'recovery';
@@ -38,8 +42,9 @@ export interface SakalaCompanionSpotProps {
 /**
  * Interactive SAKA Mascot Companion container.
  * Gives every in-app SAKA placement natural pointer gaze tracking,
+ * mobile tap directional gaze toward tapped steps/actions,
  * soft clay squish-bounce on tap, cycling contextual Indonesian micro-tips,
- * and WCAG-compliant keyboard/touch accessibility without blur filters.
+ * and WCAG-compliant button semantics without blur filters.
  */
 export function SakalaCompanionSpot({
   variant,
@@ -61,8 +66,13 @@ export function SakalaCompanionSpot({
   const [tapKey, setTapKey] = useState(0);
   const [tipIndex, setTipIndex] = useState(0);
   const [selectedStepIdx, setSelectedStepIdx] = useState<number | null>(null);
+  const [lookTarget, setLookTarget] = useState<SakalaLookTarget | null>(null);
+  const [celebratePulse, setCelebratePulse] = useState(false);
   const [pageHidden, setPageHidden] = useState(false);
+
   const idleTimerRef = useRef<number | null>(null);
+  const lookTargetTimerRef = useRef<number | null>(null);
+  const celebrateTimerRef = useRef<number | null>(null);
 
   const rawLookX = useMotionValue(0);
   const rawLookY = useMotionValue(0);
@@ -72,7 +82,7 @@ export function SakalaCompanionSpot({
   const resolvedSize =
     size ??
     (variant === 'empty'
-      ? 76
+      ? 78
       : variant === 'recovery'
       ? 92
       : variant === 'hub'
@@ -90,6 +100,7 @@ export function SakalaCompanionSpot({
   useEffect(() => {
     setTipIndex(0);
     setSelectedStepIdx(null);
+    setLookTarget(null);
   }, [firstTip]);
 
   useEffect(() => {
@@ -98,11 +109,22 @@ export function SakalaCompanionSpot({
     document.addEventListener('visibilitychange', handleVisibility);
     return () => {
       document.removeEventListener('visibilitychange', handleVisibility);
-      if (idleTimerRef.current !== null) {
-        window.clearTimeout(idleTimerRef.current);
-      }
+      if (idleTimerRef.current !== null) window.clearTimeout(idleTimerRef.current);
+      if (lookTargetTimerRef.current !== null) window.clearTimeout(lookTargetTimerRef.current);
+      if (celebrateTimerRef.current !== null) window.clearTimeout(celebrateTimerRef.current);
     };
   }, []);
+
+  const aimMascotTemporarily = (target: SakalaLookTarget, durationMs = 1550) => {
+    if (reducedMotion) return;
+    setLookTarget(target);
+    if (lookTargetTimerRef.current !== null) {
+      window.clearTimeout(lookTargetTimerRef.current);
+    }
+    lookTargetTimerRef.current = window.setTimeout(() => {
+      setLookTarget(null);
+    }, durationMs);
+  };
 
   const handlePointerMove = (e: PointerEvent<HTMLDivElement>) => {
     if (reducedMotion) return;
@@ -131,28 +153,54 @@ export function SakalaCompanionSpot({
   };
 
   const handleTap = () => {
-    setTapKey((k) => k + 1);
+    const nextTap = tapKey + 1;
+    setTapKey(nextTap);
     setSelectedStepIdx(null);
     if (tips && tips.length > 1) {
       setTipIndex((prev) => (prev + 1) % tips.length);
     }
+
+    // Direction-aware mobile glance toward the bubble/copy/action zone
+    if (variant === 'empty' || variant === 'recovery') {
+      aimMascotTemporarily({ x: -1.6, y: -4.8 }, 1350);
+    } else if (variant === 'strip' || variant === 'celebration') {
+      aimMascotTemporarily({ x: 5.8, y: action ? 1.8 : -1.0 }, 1400);
+    } else {
+      aimMascotTemporarily({ x: 5.4, y: -1.4 }, 1400);
+    }
+
+    // Every 3rd consecutive tap, reward user with a cheerful squint pulse
+    if (nextTap % 3 === 0 && mood !== 'calm') {
+      setCelebratePulse(true);
+      if (celebrateTimerRef.current !== null) window.clearTimeout(celebrateTimerRef.current);
+      celebrateTimerRef.current = window.setTimeout(() => setCelebratePulse(false), 1250);
+    }
+
     onMascotTap?.();
   };
 
   const handleStepSelect = (idx: number) => {
     setTapKey((k) => k + 1);
     setSelectedStepIdx((prev) => (prev === idx ? null : idx));
+
+    // Aim gaze directly toward the tapped workflow step pill (left / center / right)
+    const stepTarget: SakalaLookTarget =
+      idx === 0 ? { x: -4.8, y: 4.8 } : idx === 1 ? { x: 0.4, y: 5.0 } : { x: 6.2, y: 4.8 };
+    aimMascotTemporarily(stepTarget, 1650);
     onMascotTap?.();
   };
+
+  const resolvedMood: SakalaMascotMood = celebratePulse ? 'celebrate' : mood;
 
   const mascotEl = (
     <SakalaClayMascot
       size={resolvedSize}
-      mood={mood}
+      mood={resolvedMood}
       paused={pageHidden}
       reducedMotion={reducedMotion}
       gazeX={reducedMotion ? undefined : gazeX}
       gazeY={reducedMotion ? undefined : gazeY}
+      lookTarget={lookTarget}
       bubbleKey={activeTip ?? tipIndex}
       tapKey={tapKey}
       ariaLabel={
@@ -173,23 +221,29 @@ export function SakalaCompanionSpot({
         onPointerLeave={handlePointerLeave}
       >
         {activeTip && (
-          <div className="sakala-companion-bubble-slot" aria-live="polite" onClick={handleTap}>
-            {reducedMotion ? (
-              <div className="sakala-companion-bubble">{activeTip}</div>
-            ) : (
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.div
-                  key={activeTip}
-                  className="sakala-companion-bubble"
-                  initial={{ opacity: 0, y: 6, scale: 0.96 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -4, scale: 0.96 }}
-                  transition={{ duration: 0.2, ease: SAKALA_EASE_OUT }}
-                >
-                  <span>{activeTip}</span>
-                </motion.div>
-              </AnimatePresence>
-            )}
+          <div className="sakala-companion-bubble-slot" aria-live="polite">
+            <button
+              type="button"
+              className="sakala-companion-bubble"
+              aria-label="Lihat pesan SAKA berikutnya"
+              onClick={handleTap}
+            >
+              {reducedMotion ? (
+                <span>{activeTip}</span>
+              ) : (
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.span
+                    key={activeTip}
+                    initial={{ opacity: 0, y: 5, scale: 0.96 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -4, scale: 0.96 }}
+                    transition={{ duration: 0.2, ease: SAKALA_EASE_OUT }}
+                  >
+                    {activeTip}
+                  </motion.span>
+                </AnimatePresence>
+              )}
+            </button>
             <div className="sakala-companion-bubble-dots" aria-hidden="true">
               <span className="sakala-companion-bubble-dot is-lg" />
               <span className="sakala-companion-bubble-dot is-sm" />
@@ -212,8 +266,15 @@ export function SakalaCompanionSpot({
         onPointerLeave={handlePointerLeave}
       >
         {activeTip && (
-          <div className="sakala-companion-bubble-slot" aria-live="polite" onClick={handleTap}>
-            <div className="sakala-companion-bubble is-soft">{activeTip}</div>
+          <div className="sakala-companion-bubble-slot" aria-live="polite">
+            <button
+              type="button"
+              className="sakala-companion-bubble is-soft"
+              aria-label="Lihat panduan SAKA berikutnya"
+              onClick={handleTap}
+            >
+              <span>{activeTip}</span>
+            </button>
           </div>
         )}
         <div className="sakala-companion-mascot-anchor">{mascotEl}</div>
@@ -348,7 +409,16 @@ export function SakalaCompanionSpot({
     >
       <div className="sakala-companion-mascot-anchor">{mascotEl}</div>
       <div className="sakala-companion-copy" aria-live="polite">
-        {kicker && <span className="sakala-companion-kicker">{kicker}</span>}
+        {(kicker || (tips && tips.length > 1)) && (
+          <div className="sakala-companion-head-row">
+            {kicker ? <span className="sakala-companion-kicker">{kicker}</span> : <span />}
+            {tips && tips.length > 1 && (
+              <span className="sakala-companion-step tabular-nums">
+                {tipIndex + 1}/{tips.length}
+              </span>
+            )}
+          </div>
+        )}
         {title && <strong className="sakala-companion-title">{title}</strong>}
         {activeTip ? (
           reducedMotion ? (
@@ -371,7 +441,14 @@ export function SakalaCompanionSpot({
           description && <span className="sakala-companion-desc">{description}</span>
         )}
       </div>
-      {action && <div className="sakala-companion-action">{action}</div>}
+      {action && (
+        <div
+          className="sakala-companion-action"
+          onPointerDown={() => aimMascotTemporarily({ x: 6.4, y: 1.4 }, 1100)}
+        >
+          {action}
+        </div>
+      )}
     </section>
   );
 }

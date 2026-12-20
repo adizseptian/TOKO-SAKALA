@@ -44,10 +44,10 @@ const ROTATING_PHRASES = [
 ] as const;
 
 const MASCOT_BUBBLES = [
-  'Aku SAKA, akan bantu kamu',
-  'Biar urusan tokomu terasa lebih ringan',
-  'Kasir, stok, dan setoran kutemani rapi',
-  'Santai saja, kita rapikan pelan-pelan',
+  'Halo, aku SAKA · Kasir & stok jadi rapi',
+  'Cek sisa rak, omzet langsung ketahuan',
+  'Setoran harian tinggal cocokkan pelan-pelan',
+  'Ketuk aku kapan saja untuk tips toko',
 ] as const;
 
 const PHRASE_INTERVAL_MS = 2800;
@@ -259,6 +259,7 @@ export function OwnerOnboardingBento({
   const [phraseIndex, setPhraseIndex] = useState(0);
   const [bubbleIndex, setBubbleIndex] = useState(0);
   const [mascotTapKey, setMascotTapKey] = useState(0);
+  const [miniHintOpen, setMiniHintOpen] = useState(false);
   const [reducedMotion, setReducedMotion] = useState<boolean>(() => prefersReducedMotion());
 
   const peekY = useMotionValue(0);
@@ -323,6 +324,7 @@ export function OwnerOnboardingBento({
     sheetY.set(0);
     setPhraseIndex(0);
     setBubbleIndex(0);
+    setMiniHintOpen(false);
     setSheetClosing(false);
     setExpanded(true);
     onKeyInputFocus?.();
@@ -330,6 +332,7 @@ export function OwnerOnboardingBento({
 
   const closeSheet = () => {
     setShowKey(false);
+    setMiniHintOpen(false);
     setSheetClosing(true);
     setExpanded(false);
     window.setTimeout(() => {
@@ -523,21 +526,29 @@ export function OwnerOnboardingBento({
             }
           >
             <div className="sakala-mascot-stage">
-              <div className="sakala-mascot-bubble-slot" aria-live="polite" onClick={handleMascotTap}>
+              <div className="sakala-mascot-bubble-slot" aria-live="polite">
                 {reducedMotion ? (
-                  <div className="sakala-mascot-bubble is-interactive">{MASCOT_BUBBLES[bubbleIndex]}</div>
+                  <button
+                    type="button"
+                    className="sakala-mascot-bubble is-interactive"
+                    onClick={handleMascotTap}
+                  >
+                    <span>{MASCOT_BUBBLES[bubbleIndex]}</span>
+                  </button>
                 ) : (
                   <AnimatePresence mode="wait" initial={false}>
-                    <motion.div
+                    <motion.button
                       key={currentBubble}
+                      type="button"
                       className="sakala-mascot-bubble is-interactive"
+                      onClick={handleMascotTap}
                       initial={{ opacity: 0, y: 8, scale: 0.94 }}
                       animate={{ opacity: 1, y: 0, scale: 1 }}
                       exit={{ opacity: 0, y: -5, scale: 0.95 }}
                       transition={{ duration: 0.24, ease: SAKALA_EASE_OUT }}
                     >
                       <span>{currentBubble}</span>
-                    </motion.div>
+                    </motion.button>
                   </AnimatePresence>
                 )}
                 <span className="sakala-mascot-bubble-dot is-lg" aria-hidden="true" />
@@ -637,22 +648,36 @@ export function OwnerOnboardingBento({
                 </div>
 
                 <div className="sakala-sheet-brand-row">
-                  <SakalaBrandLogo size="md" subtitle="Pencatatan Toko Modern" />
+                  <SakalaBrandLogo size="sm" subtitle="Kasir & Stok Harian" />
                   <div className="sakala-sheet-mascot-peek">
+                    {(errorMessage || miniHintOpen) && (
+                      <div
+                        className={`sakala-sheet-mascot-note ${errorMessage ? 'is-calm' : ''}`}
+                        aria-live="polite"
+                      >
+                        {errorMessage
+                          ? 'Pelan-pelan, cek lagi kuncinya'
+                          : 'Kunci aman · tidak disimpan di HP'}
+                      </div>
+                    )}
                     <SakalaClayMascot
-                      size={44}
-                      mood={errorMessage ? 'calm' : 'curious'}
+                      size={48}
+                      mood={errorMessage ? 'calm' : keyInput.trim() ? 'nudge' : 'curious'}
                       paused={pageHidden}
                       reducedMotion={reducedMotion}
+                      lookTarget={keyInput.trim() && !errorMessage ? { x: -2.2, y: 5.2 } : null}
                       tapKey={mascotTapKey}
-                      ariaLabel="Ketuk SAKA"
-                      onTap={() => setMascotTapKey((prev) => prev + 1)}
+                      ariaLabel="Ketuk SAKA untuk melihat tips kunci"
+                      onTap={() => {
+                        setMascotTapKey((prev) => prev + 1);
+                        setMiniHintOpen((prev) => !prev);
+                      }}
                     />
                   </div>
                 </div>
 
                 <h1 id={titleId} className="sakala-sheet-heading">
-                  Akses Pemilik TOKO SAKALA
+                  Masuk sebagai Pemilik
                 </h1>
 
                 <p id={statusId} className="auth-desc sakala-sheet-desc">
@@ -707,7 +732,7 @@ export function OwnerOnboardingBento({
                   className="auth-submit sakala-sheet-submit"
                   disabled={!sessionChecked || busy || !keyInput.trim()}
                 >
-                  {busy ? 'Memverifikasi...' : 'Masuk ke TOKO SAKALA'}
+                  {busy ? 'Memverifikasi...' : 'Buka Kasir & Stok'}
                 </button>
 
                 <p className="sakala-sheet-trust">

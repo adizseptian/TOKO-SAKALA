@@ -13,7 +13,7 @@ test.describe("TOKO SAKALA owner access shell", () => {
     await expect(trigger).toHaveAttribute("aria-controls", /.+/);
     await trigger.click();
 
-    await expect(page.getByRole("heading", { name: "Akses Pemilik TOKO SAKALA" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Masuk sebagai Pemilik" })).toBeVisible();
     await expect(page.locator(".sakala-onboarding-sheet").getByText(/tiap hari|lebih rapi|dari HP-mu|tanpa ribet/i)).toHaveCount(0);
     await expect(page.locator(".sakala-onboarding-peek")).toHaveCount(0);
     const keyInput = page.getByLabel("Kunci akses pemilik");
@@ -31,7 +31,7 @@ test.describe("TOKO SAKALA owner access shell", () => {
     await expect(keyInput).toHaveAttribute("type", "text");
     await expect(page.getByRole("button", { name: "Sembunyikan kunci akses" })).toBeVisible();
 
-    await expect(page.getByRole("button", { name: "Masuk ke TOKO SAKALA" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Buka Kasir & Stok" })).toBeDisabled();
 
     // Pressing Escape collapses the sheet cleanly back to the peek prompt and resets key visibility
     await page.keyboard.press("Escape");
@@ -51,7 +51,7 @@ test.describe("TOKO SAKALA owner access shell", () => {
     await expect(page.getByRole("dialog")).toHaveAttribute("aria-modal", "true");
     await page.getByRole("button", { name: /Geser ke atas/i }).click();
 
-    await expect(page.getByRole("heading", { name: "Akses Pemilik TOKO SAKALA" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Masuk sebagai Pemilik" })).toBeVisible();
     await expect(page.getByLabel("Kunci akses pemilik")).toHaveAttribute("type", "password");
     await expect(page.getByRole("navigation", { name: "Navigasi Bawah" })).toHaveCount(0);
     await expect(page.getByText("Halo, Juragan")).toHaveCount(0);
@@ -79,14 +79,14 @@ test.describe("TOKO SAKALA owner access shell", () => {
       const mascotBox = await mascotSvg.boundingBox();
       expect(mascotBox?.width ?? 0, `SAKA mascot width at ${width}px`).toBeGreaterThanOrEqual(150);
       await expect(page.locator(".sakala-mascot-bubble")).toBeVisible();
-      await expect(page.locator(".sakala-mascot-bubble")).toContainText(/SAKA|ringan|rapi|pelan/i);
+      await expect(page.locator(".sakala-mascot-bubble")).toContainText(/SAKA|rak|omzet|setoran|tips/i);
       await expect(page.getByText(/Kelola stok barang/i)).toHaveCount(0);
       await expect(page.locator(".sakala-onboarding-bloom")).toBeAttached();
       await expect(page.locator(".sakala-mosaic-stage")).toBeAttached();
       if (width === 390) {
-        await expect(page.locator(".sakala-mascot-bubble")).toContainText("Aku SAKA, akan bantu kamu");
+        await expect(page.locator(".sakala-mascot-bubble")).toContainText("Halo, aku SAKA");
         await page.getByRole("button", { name: /Sapa SAKA/i }).click();
-        await expect(page.locator(".sakala-mascot-bubble")).not.toContainText("Aku SAKA, akan bantu kamu");
+        await expect(page.locator(".sakala-mascot-bubble")).not.toContainText("Halo, aku SAKA");
       }
       const triggerBox = await trigger.boundingBox();
       expect(triggerBox?.height ?? 0, `trigger min touch height at ${width}px`).toBeGreaterThanOrEqual(44);
@@ -118,7 +118,7 @@ test.describe("TOKO SAKALA owner access shell", () => {
       expect(sheetBounds!.x + sheetBounds!.width, `sheet right edge outside viewport at ${width}px`).toBeLessThanOrEqual(width + 1);
 
       const input = await page.getByLabel("Kunci akses pemilik").boundingBox();
-      const submit = await page.getByRole("button", { name: "Masuk ke TOKO SAKALA" }).boundingBox();
+      const submit = await page.getByRole("button", { name: "Buka Kasir & Stok" }).boundingBox();
       const collapse = await page.getByRole("button", { name: "Tutup panel masuk" }).boundingBox();
       expect(input?.height ?? 0, "password input touch target").toBeGreaterThanOrEqual(44);
       expect(submit?.height ?? 0, "login button touch target").toBeGreaterThanOrEqual(44);

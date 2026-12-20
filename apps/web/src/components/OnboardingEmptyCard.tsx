@@ -27,15 +27,13 @@ export function OnboardingEmptyCard({
   return (
     <section className="onboarding-card" aria-labelledby="onboarding-empty-title">
       <div className="onboarding-card-top">
-        <div className="sakala-companion-mascot-anchor">
-          <SakalaCompanionSpot
-            variant="recovery"
-            mood="nudge"
-            size={66}
-            tips={EMPTY_CATALOG_TIPS}
-            mascotAriaLabel="Ketuk SAKA untuk melihat panduan mulai toko"
-          />
-        </div>
+        <SakalaCompanionSpot
+          variant="recovery"
+          mood="nudge"
+          size={66}
+          tips={EMPTY_CATALOG_TIPS}
+          mascotAriaLabel="Ketuk SAKA untuk melihat panduan mulai toko"
+        />
         <div>
           <h2 id="onboarding-empty-title" className="onboarding-card-title">
             {contextTitle}

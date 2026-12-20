@@ -4835,6 +4835,14 @@ a {
   gap: 12px;
 }
 
+@media (max-width: 390px) {
+  .onboarding-card-top {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+}
+
 .onboarding-card-icon {
   width: 44px;
   height: 44px;
@@ -15012,6 +15020,12 @@ body {
   min-width: 0;
 }
 
+.sakala-onboarding-copy > .sakala-brand-lockup.sakala-onboarding-brand {
+  align-self: center;
+  justify-content: center;
+  margin: 0 auto 12px;
+}
+
 .sakala-emblem.is-sm,
 .sakala-brand-lockup.is-sm {
   gap: 8px;
@@ -20929,20 +20943,32 @@ html {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  min-height: 40px;
   max-width: min(300px, 100%);
-  padding: 7px 14px;
-  border-radius: 999px;
+  padding: 8px 14px;
+  border-radius: 16px;
   background: var(--soft-active-bg);
   color: var(--soft-active-fg);
   border: 1px solid var(--pastel-border, var(--border-hairline));
+  font-family: inherit;
   font-size: 12px;
   font-weight: 700;
   line-height: 1.35;
   text-align: center;
   box-shadow: var(--shadow);
   cursor: pointer;
+  transition: transform 130ms ease;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+}
+
+.sakala-companion-bubble:active {
+  transform: scale(0.97);
+}
+
+.sakala-companion-bubble:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 .sakala-companion-bubble.is-soft {
