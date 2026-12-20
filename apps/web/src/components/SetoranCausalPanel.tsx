@@ -8,7 +8,7 @@ import {
   Plus,
   ReceiptText,
 } from 'lucide-react';
-import { InteractiveDeleteIcon, InteractiveSaveIcon } from '@/components/icons/SolarIcons';
+import { InteractiveDeleteIcon } from '@/components/icons/SolarIcons';
 import { CurrencyInput } from './micro';
 import {
   runStoreFinancialEngine,
@@ -19,6 +19,7 @@ import { findClosedPeriodForDate } from '@/domain/correction-helpers';
 import type { DepositCycleSummary } from '@/domain/deposit-cycles';
 import type { TokoSakalaPayload } from '@/storage/types';
 import { getEnterTransition, getExitTransition } from '@/utils/motion';
+import { AnimatedSaveButton } from './ui/AnimatedSaveButton';
 import { MoneyDisplay } from './ui/MoneyDisplay';
 
 type CausalWeekday = 'Senin' | 'Selasa' | 'Rabu' | 'Kamis' | 'Jumat' | 'Sabtu' | 'Minggu';
@@ -517,16 +518,39 @@ export function SetoranCausalPanel({
               </div>
             )}
 
-            <button
-              type="button"
-              className="btn btn-primary"
-              disabled={!canMutate || isSyncing || !expDesc.trim() || parseRupiahDigits(expAmountStr) <= 0}
-              onClick={handleSubmitExpense}
-              style={{ width: '100%', minHeight: '48px', fontSize: '14px', fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
-            >
-              <InteractiveSaveIcon size={17} active={isSyncing} />
-              <span>{isSyncing ? 'Menyimpan...' : 'Simpan Biaya ke Setoran'}</span>
-            </button>
+            {(() => {
+              const missingExpDesc = !expDesc.trim();
+              const missingExpAmt = parseRupiahDigits(expAmountStr) <= 0;
+              const isExpInvalid = canMutate && !isSyncing && (missingExpDesc || missingExpAmt);
+              const expInvalidLabel =
+                missingExpDesc && missingExpAmt
+                  ? 'Belum lengkap · Ada yang belum terisi'
+                  : missingExpDesc
+                    ? 'Belum lengkap · Isi keperluan biaya'
+                    : missingExpAmt
+                      ? 'Belum lengkap · Isi nominal'
+                      : null;
+              return (
+                <AnimatedSaveButton
+                  isInvalid={isExpInvalid}
+                  invalidLabel={expInvalidLabel}
+                  validLabel="Simpan Biaya ke Setoran"
+                  isSyncing={isSyncing}
+                  disabled={!canMutate || isSyncing}
+                  onClick={() => {
+                    if (isExpInvalid) {
+                      const focusTarget = document.getElementById(
+                        missingExpDesc ? 'setoran-exp-desc' : 'setoran-exp-amt',
+                      ) as HTMLElement | null;
+                      focusTarget?.focus();
+                      focusTarget?.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth', block: 'center' });
+                      return;
+                    }
+                    void handleSubmitExpense();
+                  }}
+                />
+              );
+            })()}
           </motion.div>
         )}
       </AnimatePresence>
@@ -630,16 +654,39 @@ export function SetoranCausalPanel({
               </div>
             )}
 
-            <button
-              type="button"
-              className="btn btn-primary"
-              disabled={!canMutate || isSyncing || !incName.trim() || parseRupiahDigits(incNominalStr) <= 0}
-              onClick={handleSubmitIncome}
-              style={{ width: '100%', minHeight: '48px', fontSize: '14px', fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
-            >
-              <InteractiveSaveIcon size={17} active={isSyncing} />
-              <span>{isSyncing ? 'Menyimpan...' : 'Simpan Pemasukan ke Setoran'}</span>
-            </button>
+            {(() => {
+              const missingIncName = !incName.trim();
+              const missingIncAmt = parseRupiahDigits(incNominalStr) <= 0;
+              const isIncInvalid = canMutate && !isSyncing && (missingIncName || missingIncAmt);
+              const incInvalidLabel =
+                missingIncName && missingIncAmt
+                  ? 'Belum lengkap · Ada yang belum terisi'
+                  : missingIncName
+                    ? 'Belum lengkap · Isi nama pemasukan'
+                    : missingIncAmt
+                      ? 'Belum lengkap · Isi tarif pemasukan'
+                      : null;
+              return (
+                <AnimatedSaveButton
+                  isInvalid={isIncInvalid}
+                  invalidLabel={incInvalidLabel}
+                  validLabel="Simpan Pemasukan ke Setoran"
+                  isSyncing={isSyncing}
+                  disabled={!canMutate || isSyncing}
+                  onClick={() => {
+                    if (isIncInvalid) {
+                      const focusTarget = document.getElementById(
+                        missingIncName ? 'setoran-inc-name' : 'setoran-inc-nom',
+                      ) as HTMLElement | null;
+                      focusTarget?.focus();
+                      focusTarget?.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth', block: 'center' });
+                      return;
+                    }
+                    void handleSubmitIncome();
+                  }}
+                />
+              );
+            })()}
           </motion.div>
         )}
       </AnimatePresence>

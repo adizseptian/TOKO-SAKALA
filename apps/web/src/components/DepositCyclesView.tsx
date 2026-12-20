@@ -42,11 +42,9 @@ export function DepositCyclesView({
           mood="curious"
           size={76}
           tips={[
-            'Belum ada siklus belanja & setoran, santai saja.',
+            'Belum ada siklus belanja & setoran, santai saja. Catat belanja pertama yuk!',
             'Setiap belanja dan setoran akan membentuk siklus otomatis di sini.',
           ]}
-          title="Belum ada siklus belanja & setoran"
-          description="Mulai catat belanja barang pertama. Setiap setoran akan membentuk siklus baru secara otomatis."
           action={
             onStartPurchase ? (
               <button

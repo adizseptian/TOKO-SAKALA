@@ -12,7 +12,6 @@ import {
   Coins,
   History,
   Receipt,
-  Search,
   ShoppingBag,
   Square,
   Wallet,
@@ -37,7 +36,11 @@ import { MoneyDisplay } from '@/components/ui/MoneyDisplay';
 import { SolarCalendarIcon } from '@/components/icons/SolarIcons';
 import type { CatatSheetMode } from '@/components/ui/CatatBottomSheet';
 import type { HistoryCancellationTarget } from '@/domain/ledger-void';
-import type { DateRangePeriodSummary, StoreFinancialSummary } from '@/engine/v1/engineBridge';
+import {
+  findActiveCutoffClosedPeriod,
+  type DateRangePeriodSummary,
+  type StoreFinancialSummary,
+} from '@/engine/v1/engineBridge';
 import type { TokoSakalaPayload } from '@/storage';
 import { parseLocalDateKey } from '@/utils/localDate';
 import { getEnterTransition, getStaggerDelay } from '@/utils/motion';
@@ -89,6 +92,7 @@ export interface BerandaScreenProps {
 }
 
 export function BerandaScreen({
+  docPayload,
   catalogList,
   storeSummary,
   ringkasanRange,
@@ -112,7 +116,7 @@ export function BerandaScreen({
   navigateToScreen,
   setStokTab,
   openCatatSheet,
-  onOpenCommandPalette,
+  onOpenCommandPalette: _onOpenCommandPalette,
   setDetailModal,
   requestVoidHistoryTargets,
 }: BerandaScreenProps) {
@@ -130,8 +134,13 @@ export function BerandaScreen({
 
   const rangeStartMs = Date.parse(ringkasanRange.start);
   const rangeEndMs = Date.parse(ringkasanRange.end);
+  const cutoffClosed = findActiveCutoffClosedPeriod(docPayload.closedPeriods, rangeEndMs);
+  const cutoffMs = cutoffClosed ? Date.parse(cutoffClosed.periodEnd) : -Infinity;
+  const effectiveRangeStartMs = Number.isFinite(cutoffMs)
+    ? Math.max(rangeStartMs, cutoffMs + 1)
+    : rangeStartMs;
   const historyInSelectedRange = allHistoryItems.filter(
-    (item) => Number.isFinite(item.timeMs) && item.timeMs >= rangeStartMs && item.timeMs <= rangeEndMs
+    (item) => Number.isFinite(item.timeMs) && item.timeMs >= effectiveRangeStartMs && item.timeMs <= rangeEndMs
   );
   const rangeSoldUnits = ringkasanData.soldUnits;
   const anchorDateObj = parseLocalDateKey(ringkasanAnchorDate) ?? new Date();
@@ -434,18 +443,6 @@ export function BerandaScreen({
           </span>
           <span>Biaya</span>
         </button>
-
-        <button
-          type="button"
-          className="home-quick-pill-surface home-quick-pill-command group"
-          aria-label="Cari"
-          onClick={() => onOpenCommandPalette?.()}
-        >
-          <span data-hover-motion="hop" style={{ display: 'inline-flex', alignItems: 'center' }}>
-            <Search size={16} strokeWidth={2.2} aria-hidden="true" />
-          </span>
-          <span>Cari</span>
-        </button>
       </motion.div>
 
       {catalogList.length > 0 && (() => {
@@ -457,8 +454,7 @@ export function BerandaScreen({
               mood="calm"
               tone="warning"
               size={48}
-              kicker="SAKA · Jaringan Terputus"
-              title="Sinyalnya lagi putus"
+              kicker="Jaringan Terputus"
               tips={[
                 'Sinyalnya lagi putus, kita coba lagi pelan-pelan ya.',
                 'Catatan yang sudah tersimpan tetap aman di server.',
@@ -474,15 +470,12 @@ export function BerandaScreen({
               mood="nudge"
               tone="warning"
               size={48}
-              kicker="SAKA · Pengingat Hari Ini"
-              title={
-                recordedCount < totalCount
-                  ? `${totalCount - recordedCount} produk belum punya catatan stok`
-                  : 'Ada sisa stok yang belum dicek fisik'
-              }
+              kicker="Pengingat Hari Ini"
               tips={[
-                'Ketuk SAKA kapan saja untuk melihat tips singkat hari ini.',
-                'Cek sisa fisik di rak dulu supaya omzet & setoran langsung pasti.',
+                recordedCount < totalCount
+                  ? `${totalCount - recordedCount} produk belum punya catatan stok awal — cek fisik dulu yuk.`
+                  : 'Ada sisa stok yang belum dicek fisik — cek dulu supaya omzet pasti.',
+                'Cek sisa fisik di rak dulu supaya omzet & setoran langsung akurat.',
                 'Ketuk tombol Cek Stok di kanan untuk lanjut mengecek.',
               ]}
               action={
@@ -508,10 +501,9 @@ export function BerandaScreen({
               mood="curious"
               tone="ready"
               size={48}
-              kicker="SAKA · Siap Disetor"
-              title="Stok rapi, setoran menunggu dihitung"
+              kicker="Siap Disetor"
               tips={[
-                'Stok fisik sudah dicek — tinggal serahkan & catat setoran mitra.',
+                'Stok fisik sudah rapi — tinggal hitung & catat setoran mitra hari ini.',
                 'Ketuk Setoran di kanan untuk langsung rekonsiliasi kas hari ini.',
               ]}
               action={
@@ -527,21 +519,7 @@ export function BerandaScreen({
             />
           );
         }
-        return (
-          <SakalaCompanionSpot
-            variant="strip"
-            mood="celebrate"
-            tone="success"
-            size={48}
-            kicker="SAKA · Toko Rapi"
-            title="Stok & setoran hari ini sudah cocok"
-            tips={[
-              'Semua catatan hari ini aman dan selaras!',
-              'Kalau ada belanja baru atau barang rusak, langsung ketuk Catat di bawah.',
-            ]}
-            mascotAriaLabel="Sapa SAKA untuk tips singkat toko"
-          />
-        );
+        return null;
       })()}
 
       {/* Section Header ("Hari ini") & 2x2 Bento Grid */}
@@ -730,11 +708,9 @@ export function BerandaScreen({
               mood="curious"
               size={72}
               tips={[
-                'Belum ada catatan hari ini, santai saja.',
-                'Ketuk Belanja atau Catat untuk mulai mencatat stok hari ini.',
+                'Belum ada aktivitas di rentang ini. Pilih tanggal lain atau catat transaksi baru ya!',
+                'Ketuk + Catat di bawah untuk mulai mencatat belanja, biaya, atau barang rusak.',
               ]}
-              title="Belum ada aktivitas pada waktu ini"
-              description="Tidak ada catatan belanja, stok, atau setoran di rentang tanggal terpilih."
             />
           </div>
         ) : (

@@ -455,25 +455,21 @@ function UnifiedCatalogSection(props: SharedCatalogSectionProps) {
             variant="empty"
             mood="curious"
             size={74}
-            tips={[
+            tips={
               isViewingArchive
-                ? 'Arsip produk nonaktif masih kosong.'
-                : 'Tidak ketemu? Coba reset filter atau cek ejaan nama barang.',
-              'Barang baru juga bisa langsung ditambahkan lewat tombol +.',
-            ]}
-            title={
-              isViewingArchive
-                ? 'Belum Ada Produk Nonaktif'
+                ? [
+                    'Arsip produk nonaktif masih kosong. Barang yang dinonaktifkan tersimpan aman di sini.',
+                    'Kamu bisa mengaktifkan kembali kapan saja.',
+                  ]
                 : hasClosedPeriod && katalogStockFilter === 'TERSEDIA' && stockedItemCount === 0 && emptyItemCount > 0
-                ? 'Belum Ada Stok Tersisa (0 pcs)'
-                : 'Produk Tidak Ditemukan'
-            }
-            description={
-              isViewingArchive
-                ? 'Produk yang Anda nonaktifkan akan tersimpan aman di sini dan bisa diaktifkan kembali kapan saja.'
-                : hasClosedPeriod && katalogStockFilter === 'TERSEDIA' && stockedItemCount === 0 && emptyItemCount > 0
-                ? `Semua ${emptyItemCount} produk saat ini bersaldo 0 pcs. Aktifkan "Stok Habis" atau restok barang untuk menampilkannya lagi.`
-                : 'Tidak ada produk yang cocok dengan filter atau pencarian saat ini.'
+                ? [
+                    `Semua ${emptyItemCount} produk bersaldo 0 pcs. Aktifkan "Stok Habis" atau restok barang ya.`,
+                    'Barang baru juga bisa langsung ditambahkan lewat tombol +.',
+                  ]
+                : [
+                    'Produk tidak ditemukan. Coba reset filter atau cek ejaan nama barang ya.',
+                    'Barang baru juga bisa langsung ditambahkan lewat tombol +.',
+                  ]
             }
             action={
               <button
@@ -1305,11 +1301,9 @@ export function StokScreen(props: StokScreenProps) {
                   mood="curious"
                   size={74}
                   tips={[
-                    'Coba hapus kata kunci pencarian atau pilih kategori Semua.',
-                    'Setelah ketemu, tinggal isi sisa fisik per produk ya.',
+                    'Barang belum ketemu. Coba hapus kata kunci atau pilih kategori Semua ya.',
+                    'Setelah ketemu, tinggal isi sisa fisik per produk.',
                   ]}
-                  title="Barang Tidak Ditemukan"
-                  description="Tidak ada barang yang cocok dengan kata kunci atau filter terpilih."
                   action={
                     <button
                       type="button"

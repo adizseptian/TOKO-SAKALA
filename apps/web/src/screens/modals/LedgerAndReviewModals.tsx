@@ -1,6 +1,7 @@
 import { ArrowRight, Calendar, Pencil } from 'lucide-react';
 import { ResponsiveSheet } from '@/components/ResponsiveSheet';
 import { SwipeableItemCard } from '@/components/SwipeableItemCard';
+import { AnimatedSaveButton } from '@/components/ui/AnimatedSaveButton';
 import { InteractiveDeleteIcon, InteractiveSaveIcon } from '@/components/icons/SolarIcons';
 import { HoldToConfirm } from '@/components/micro/HoldToConfirm';
 import {
@@ -576,15 +577,41 @@ export function LedgerAndReviewModals({
                   )}
 
                   <div style={{ display: 'grid', gap: '8px' }}>
-                    <button
-                      type="submit"
-                      className="btn btn-primary"
-                      disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing || !sourceEvent}
-                      style={{ minHeight: '44px', width: '100%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
-                    >
-                      <InteractiveSaveIcon size={16} active={syncStatus.isSyncing} />
-                      <span>{syncStatus.isSyncing ? 'Menyimpan...' : 'Simpan Koreksi'}</span>
-                    </button>
+                    {(() => {
+                      const canEditCorrection = serverDataLoaded && syncStatus.isOnline && Boolean(sourceEvent);
+                      const missingVal = !directCorrectionValue.trim();
+                      const missingSec = isPurchase && !directCorrectionSecondaryValue.trim();
+                      const shortReason = directCorrectionReason.trim().length < 3;
+                      const isDcInvalid = canEditCorrection && !syncStatus.isSyncing && (missingVal || missingSec || shortReason);
+                      const dcInvalidLabel =
+                        missingVal || missingSec
+                          ? 'Belum lengkap · Isi nominal baru'
+                          : shortReason
+                            ? 'Belum lengkap · Isi alasan perubahan'
+                            : null;
+                      return (
+                        <AnimatedSaveButton
+                          type="submit"
+                          isInvalid={isDcInvalid}
+                          invalidLabel={dcInvalidLabel}
+                          validLabel="Simpan Koreksi"
+                          isSyncing={syncStatus.isSyncing}
+                          disabled={!canEditCorrection || syncStatus.isSyncing}
+                          onClick={() => {
+                            if (isDcInvalid) {
+                              const targetEl = document.getElementById(
+                                missingVal ? 'dc-val' : missingSec ? 'dc-sec-val' : 'dc-reason',
+                              ) as HTMLElement | null;
+                              targetEl?.focus();
+                              targetEl?.scrollIntoView({
+                                behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+                                block: 'center',
+                              });
+                            }
+                          }}
+                        />
+                      );
+                    })()}
                     <button
                       type="button"
                       className="btn btn-paper"

@@ -223,11 +223,9 @@ export function RiwayatScreen({
                 mood="curious"
                 size={74}
                 tips={[
-                  'Belum ada riwayat untuk filter ini.',
-                  'Semua belanja, cek stok, dan setoran akan tersimpan kronologis di sini.',
+                  'Belum ada catatan untuk filter ini.',
+                  'Semua belanja, cek stok, dan setoran tersimpan kronologis di sini.',
                 ]}
-                title="Belum ada catatan"
-                description="Tidak ada catatan yang cocok dengan filter atau pencarian ini."
               />
             </div>
           ) : riwayatViewMode === 'kartu' ? (

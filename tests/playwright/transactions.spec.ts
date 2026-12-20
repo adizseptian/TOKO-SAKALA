@@ -345,7 +345,7 @@ test.describe("TOKO SAKALA owner access shell", () => {
     const homeHeaderMetrics = await page.evaluate(() => {
       const header = document.querySelector(".home-greeting-bar")!;
       const avatar = document.querySelector(".home-greeting-avatar")!;
-      const searchBtn = document.querySelector(".home-search-btn")!;
+      const searchBtn = document.querySelector(".home-saka-btn")!;
       const bell = document.querySelector(".home-bell-btn")!;
       const hairlineCount = document.querySelectorAll(".scroll-progress-hairline").length;
       const liveRegion = header.querySelector('[role="status"][aria-live="polite"]');

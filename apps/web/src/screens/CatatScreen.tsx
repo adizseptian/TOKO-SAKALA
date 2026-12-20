@@ -1,20 +1,22 @@
 import { Suspense, useDeferredValue, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { CheckSquare, ChevronDown, Pencil, Plus, ReceiptText, SlidersHorizontal, Square, X } from 'lucide-react';
+import { AlertTriangle, CheckSquare, ChevronDown, Pencil, Plus, ReceiptText, Square, X } from 'lucide-react';
 import { ExpandableSearch } from '@/components/ExpandableSearch';
 import { SwipeableItemCard } from '@/components/SwipeableItemCard';
 import { TemporalHeadlineBar } from '@/components/TemporalHeadlineBar';
 import { DuotonePackIcon } from '@/components/DuotoneIcons';
-import { InteractiveDeleteIcon } from '@/components/icons/SolarIcons';
+import { InteractiveDeleteIcon, InteractiveSaveIcon, SolarFilterIcon } from '@/components/icons/SolarIcons';
+import { TriStateCheckbox } from '@/components/micro/TriStateCheckbox';
 import { ProductSemanticIcon } from '@/components/ui/animated-icons';
 import { BentoCardSkeleton } from '@/components/ui/BentoSkeleton';
+import { SakalaCompanionSpot } from '@/components/ui/SakalaCompanionSpot';
 import { useNativeGestures } from '@/hooks/useNativeGestures';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import { getProductAverageUnitCost } from '@/engine/v1/engineBridge';
 import { calculateCartRetailSummary, calculatePurchasePreview } from '@/engine/v1/purchase-preview';
 import type { TokoSakalaPayload } from '@/storage';
 import { extractPackUnitLabel, formatCatalogUnitDisplay } from '@/utils/catalogUnits';
-import { getEnterTransition, getStaggerDelay } from '@/utils/motion';
+import { getEnterTransition, getStaggerDelay, prefersReducedMotion } from '@/utils/motion';
 import {
   formatRupiahInput,
   InfoButton,
@@ -241,7 +243,7 @@ export function CatatScreen({
               onClick={() => setShowCatatFilterSheet(true)}
               aria-label={`Buka filter belanja (${catatFilterCount} aktif)`}
             >
-              <SlidersHorizontal size={15} />
+              <SolarFilterIcon size={15} active={catatFilterCount > 0} />
               <span>Filter</span>
               {catatFilterCount > 0 && (
                 <span className="utility-filter-badge tabular-nums">{catatFilterCount}</span>
@@ -281,27 +283,37 @@ export function CatatScreen({
               if (filteredCatalog.length === 0) {
                 return (
                   <div className="catat-empty-catalog-box">
-                    <span>Tidak ada barang yang cocok dengan pencarian atau filter saat ini.</span>
-                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', justifyContent: 'center' }}>
-                      {catatSearch.trim().length > 0 && (
-                        <button
-                          type="button"
-                          className="btn btn-paper"
-                          onClick={() => setCatatSearch('')}
-                        >
-                          Hapus Pencarian
-                        </button>
-                      )}
-                      {catatFilterCount > 0 && (
-                        <button
-                          type="button"
-                          className="btn btn-paper"
-                          onClick={() => setShowCatatFilterSheet(true)}
-                        >
-                          Ubah Filter
-                        </button>
-                      )}
-                    </div>
+                    <SakalaCompanionSpot
+                      variant="empty"
+                      mood="curious"
+                      size={68}
+                      tips={[
+                        'Belum ketemu barang yang cocok. Coba ketik sebagian nama, misalnya "mie" atau "kopi".',
+                        'Atau ketuk Hapus Pencarian / Ubah Filter untuk menampilkan semua stok.',
+                      ]}
+                      action={
+                        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', justifyContent: 'center' }}>
+                          {catatSearch.trim().length > 0 && (
+                            <button
+                              type="button"
+                              className="btn btn-paper"
+                              onClick={() => setCatatSearch('')}
+                            >
+                              Hapus Pencarian
+                            </button>
+                          )}
+                          {catatFilterCount > 0 && (
+                            <button
+                              type="button"
+                              className="btn btn-paper"
+                              onClick={() => setShowCatatFilterSheet(true)}
+                            >
+                              Ubah Filter
+                            </button>
+                          )}
+                        </div>
+                      }
+                    />
                   </div>
                 );
               }
@@ -361,11 +373,9 @@ export function CatatScreen({
                         className={`product-select-card ${cartItem ? 'in-cart' : ''}`}
                       >
                         {catatMultiSelect && cartItem && (
-                          <input
-                            type="checkbox"
-                            className="bulk-select-checkbox"
+                          <TriStateCheckbox
                             checked={isCartSelected}
-                            aria-label={`Pilih ${item.name} di keranjang`}
+                            ariaLabel={`Pilih ${item.name} di keranjang`}
                             onChange={() => {
                               setSelectedCartIds((prev) => {
                                 const next = new Set(prev);
@@ -693,32 +703,49 @@ export function CatatScreen({
                     </div>
 
                     {/* 6. Tombol Aksi */}
-                    {cartItem ? (
-                      <div className="catat-opened-actions">
+                    {(() => {
+                      const isNotaIncomplete = totalCost <= 0;
+                      const focusNotaIfIncomplete = () => {
+                        if (isNotaIncomplete) {
+                          const el = document.getElementById(`cost-nota-${item.id}`) as HTMLElement | null;
+                          el?.focus();
+                          el?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' });
+                        }
+                        handleAddOrUpdateCart(item);
+                      };
+                      return cartItem ? (
+                        <div className="catat-opened-actions">
+                          <button
+                            type="button"
+                            className={`btn btn-primary ${isNotaIncomplete ? 'is-incomplete' : ''}`}
+                            data-incomplete={isNotaIncomplete ? 'true' : undefined}
+                            onClick={focusNotaIfIncomplete}
+                            style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '7px' }}
+                          >
+                            {isNotaIncomplete ? <AlertTriangle size={15} aria-hidden="true" /> : <InteractiveSaveIcon size={15} />}
+                            <span>{isNotaIncomplete ? 'Isi total nota' : 'Ubah'}</span>
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-paper catat-opened-delete-btn"
+                            onClick={() => requestRemoveCartItems([item.id], item.name)}
+                          >
+                            Hapus
+                          </button>
+                        </div>
+                      ) : (
                         <button
                           type="button"
-                          className="btn btn-primary"
-                          onClick={() => handleAddOrUpdateCart(item)}
+                          className={`btn btn-primary ${isNotaIncomplete ? 'is-incomplete' : ''}`}
+                          data-incomplete={isNotaIncomplete ? 'true' : undefined}
+                          onClick={focusNotaIfIncomplete}
+                          style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
                         >
-                          Ubah
+                          {isNotaIncomplete ? <AlertTriangle size={16} aria-hidden="true" /> : <InteractiveSaveIcon size={16} />}
+                          <span>{isNotaIncomplete ? 'Belum lengkap · Isi total nota' : 'Tambah ke keranjang'}</span>
                         </button>
-                        <button
-                          type="button"
-                          className="btn btn-paper catat-opened-delete-btn"
-                          onClick={() => requestRemoveCartItems([item.id], item.name)}
-                        >
-                          Hapus
-                        </button>
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        className="btn btn-primary"
-                        onClick={() => handleAddOrUpdateCart(item)}
-                      >
-                        Tambah ke keranjang
-                      </button>
-                    )}
+                      );
+                    })()}
                   </div>
                 );
               });

@@ -16,7 +16,7 @@ import {
   FileDown, Coins,
   Boxes,
   CheckSquare, Square,
-  AlertTriangle, BarChart3, ClipboardCheck, Clock, Home, LayoutGrid, Receipt, RefreshCw, Search, Settings, ShoppingBag
+  AlertTriangle, BarChart3, ClipboardCheck, Clock, Home, LayoutGrid, Receipt, RefreshCw, Settings, ShoppingBag
 } from 'lucide-react';
 import { readEvents, appendEventsBatch, toLedgerEvent, checkOwnerSessionStatus, createOwnerSession, endOwnerSession, ApiError, type ApiEvent } from '@/api/client';
 import { classifyTransactionRecovery, type PendingTransactionEvent } from '@/api/transactionRecovery';
@@ -48,6 +48,7 @@ import {
 import type { BentoThemeId } from '@/components/ui/ThemeSelectorPanel';
 import { FloatingDock, type PrimaryDockTab } from '@/components/ui/FloatingDock';
 import { SakalaBrandLogo, SakalaMonogramMark } from '@/components/ui/SakalaBrandLogo';
+import { SakalaClayMascot } from '@/components/ui/SakalaClayMascot';
 import { SakalaCompanionSpot } from '@/components/ui/SakalaCompanionSpot';
 import type { CatatSheetMode } from '@/components/ui/CatatBottomSheet';
 import { CommandPaletteSheet } from '@/components/ui/CommandPaletteSheet';
@@ -335,6 +336,7 @@ function AppInner({
   const [showNotificationsSheet, setShowNotificationsSheet] = useState(false);
   const [showReviewChecklistSheet, setShowReviewChecklistSheet] = useState(false);
   const [bellRingKey, setBellRingKey] = useState(0);
+  const [topSakaTapKey, setTopSakaTapKey] = useState(0);
 
   // Single validated business data payload from schema + TanStack Query 0ms cache
   const queryClient = useQueryClient();
@@ -4634,25 +4636,21 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
               variant="empty"
               mood="curious"
               size={74}
-              tips={[
+              tips={
                 isViewingArchive
-                  ? 'Arsip produk nonaktif masih kosong.'
-                  : 'Produknya belum ketemu, coba kata lain atau reset filter ya.',
-                'Barang baru juga bisa langsung ditambahkan lewat tombol +.',
-              ]}
-              title={
-                isViewingArchive
-                  ? 'Belum Ada Produk Nonaktif'
+                  ? [
+                      'Arsip produk nonaktif masih kosong. Barang yang dinonaktifkan akan tersimpan aman di sini.',
+                      'Kamu bisa mengaktifkan kembali produk dari arsip kapan saja.',
+                    ]
                   : hasClosedPeriod && katalogStockFilter === 'TERSEDIA' && stockedItemCount === 0 && emptyItemCount > 0
-                  ? 'Belum Ada Stok Tersisa (0 pcs)'
-                  : 'Produk Tidak Ditemukan'
-              }
-              description={
-                isViewingArchive
-                  ? 'Produk yang Anda nonaktifkan akan tersimpan aman di sini dan bisa diaktifkan kembali kapan saja.'
-                  : hasClosedPeriod && katalogStockFilter === 'TERSEDIA' && stockedItemCount === 0 && emptyItemCount > 0
-                  ? `Semua ${emptyItemCount} produk saat ini bersaldo 0 pcs. Aktifkan "Stok Habis" atau restok barang untuk menampilkannya lagi.`
-                  : 'Tidak ada produk yang cocok dengan filter atau pencarian saat ini.'
+                  ? [
+                      `Semua ${emptyItemCount} produk saat ini bersaldo 0 pcs. Aktifkan "Stok Habis" atau restok barang ya.`,
+                      'Ketuk tombol di bawah untuk melihat daftar barang habis atau menambah belanja.',
+                    ]
+                  : [
+                      'Produknya belum ketemu, coba kata lain atau reset filter ya.',
+                      'Barang baru juga bisa langsung ditambahkan lewat tombol +.',
+                    ]
               }
               action={
                 <button
@@ -5054,6 +5052,25 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
             ? 'is-error'
             : 'is-online';
 
+          const topRecordedCount = catalogList.filter((p) => hasRecordedStock(p.id)).length;
+          const topUncheckedCount = Math.max(0, catalogList.length - topRecordedCount);
+          const topNeedsReview = storeSummary.depositCertainty !== 'PASTI';
+          const topHasHandover = storeSummary.remainingDeposit > 0;
+          const topOfflineOrError =
+            !syncStatus.isOnline || (Boolean(syncStatus.lastError) && !serverDataLoaded);
+          const topSakaMood = topOfflineOrError
+            ? 'calm'
+            : topUncheckedCount > 0 || topNeedsReview
+            ? 'nudge'
+            : topHasHandover
+            ? 'curious'
+            : 'celebrate';
+          const topSakaAlertTone = topOfflineOrError || topUncheckedCount > 0 || topNeedsReview
+            ? 'has-alert is-warning'
+            : topHasHandover
+            ? 'has-alert is-ready'
+            : '';
+
           return (
             <header
               className="home-greeting-bar"
@@ -5095,17 +5112,24 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
               <div className="home-greeting-actions">
                 <button
                   type="button"
-                  className="home-search-btn"
-                  aria-label="Cari cepat"
+                  className={`home-saka-btn ${topSakaAlertTone}`.trim()}
+                  aria-label="SAKA dan cari cepat"
+                  title="Sapa SAKA & cari cepat"
                   onPointerDown={() => {
                     void preloadResponsiveSheet();
                   }}
                   onClick={() => {
+                    setTopSakaTapKey((k) => k + 1);
                     void preloadResponsiveSheet();
                     setShowCommandPalette(true);
                   }}
                 >
-                  <Search size={19} strokeWidth={2.1} aria-hidden="true" />
+                  <SakalaClayMascot
+                    size={42}
+                    mood={topSakaMood}
+                    tapKey={topSakaTapKey}
+                    paused={currentScreen !== 'beranda'}
+                  />
                 </button>
                 <button
                   type="button"
@@ -5549,17 +5573,19 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
               >
                 <button
                   type="button"
-                  className={
+                  className={`group ${
                     needsReview || recordedCount < totalCount
                       ? 'home-quick-pill-featured is-spotlight is-warning'
                       : 'home-quick-pill-surface'
-                  }
+                  }`}
                   onClick={() => {
                     setStokTab('CEK');
                     navigateToScreen('stok');
                   }}
                 >
-                  <ClipboardCheck size={16} strokeWidth={2.2} aria-hidden="true" />
+                  <span data-hover-motion="hop" style={{ display: 'inline-flex', alignItems: 'center' }} aria-hidden="true">
+                    <ClipboardCheck size={16} strokeWidth={2.2} aria-hidden="true" />
+                  </span>
                   <span>Cek Stok</span>
                   {recordedCount < totalCount && (
                     <span className="home-quick-pill-badge" title={`${totalCount - recordedCount} barang belum diisi stok awal`}>
@@ -5570,44 +5596,32 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
 
                 <button
                   type="button"
-                  className={
+                  className={`group ${
                     !needsReview && hasOutstandingHandover
                       ? 'home-quick-pill-featured is-spotlight is-primary'
                       : 'home-quick-pill-surface'
-                  }
+                  }`}
                   onClick={() => navigateToScreen('setoran')}
                 >
-                  <Wallet size={16} strokeWidth={2.1} aria-hidden="true" />
+                  <span data-hover-motion="hop" style={{ display: 'inline-flex', alignItems: 'center' }} aria-hidden="true">
+                    <Wallet size={16} strokeWidth={2.1} aria-hidden="true" />
+                  </span>
                   <span>Setoran</span>
                 </button>
 
                 <button
                   type="button"
-                  className="home-quick-pill-surface"
+                  className="group home-quick-pill-surface"
                   onClick={() => {
                     setCatatInitialProductId(null);
                     setCatatSheetMode('BIAYA');
                     setShowCatatSheet(true);
                   }}
                 >
-                  <Receipt size={16} strokeWidth={2.1} aria-hidden="true" />
+                  <span data-hover-motion="hop" style={{ display: 'inline-flex', alignItems: 'center' }} aria-hidden="true">
+                    <Receipt size={16} strokeWidth={2.1} aria-hidden="true" />
+                  </span>
                   <span>Biaya</span>
-                </button>
-
-                <button
-                  type="button"
-                  className="home-quick-pill-surface home-quick-pill-command"
-                  aria-label="Cari"
-                  onPointerDown={() => {
-                    void preloadResponsiveSheet();
-                  }}
-                  onClick={() => {
-                    void preloadResponsiveSheet();
-                    setShowCommandPalette(true);
-                  }}
-                >
-                  <Search size={16} strokeWidth={2.2} aria-hidden="true" />
-                  <span>Cari</span>
                 </button>
               </motion.div>
 
@@ -5620,8 +5634,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                       mood="calm"
                       tone="warning"
                       size={48}
-                      kicker="SAKA · Jaringan Terputus"
-                      title="Sinyalnya lagi putus"
+                      kicker="Jaringan Terputus"
                       tips={[
                         'Sinyalnya lagi putus, kita coba lagi pelan-pelan ya.',
                         'Catatan yang sudah tersimpan tetap aman di server.',
@@ -5647,15 +5660,12 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                       mood="nudge"
                       tone="warning"
                       size={48}
-                      kicker="SAKA · Pengingat Hari Ini"
-                      title={
-                        recordedCount < totalCount
-                          ? `${totalCount - recordedCount} produk belum punya catatan stok`
-                          : 'Ada sisa stok yang belum dicek fisik'
-                      }
+                      kicker="Pengingat Hari Ini"
                       tips={[
-                        'Ketuk SAKA kapan saja untuk melihat tips singkat hari ini.',
-                        'Cek sisa fisik di rak dulu supaya omzet & setoran langsung pasti.',
+                        recordedCount < totalCount
+                          ? `${totalCount - recordedCount} produk belum punya catatan stok awal — cek fisik dulu yuk.`
+                          : 'Ada sisa stok yang belum dicek fisik — cek dulu supaya omzet pasti.',
+                        'Cek sisa fisik di rak dulu supaya omzet & setoran langsung akurat.',
                         'Ketuk tombol Cek Stok di kanan untuk lanjut mengecek.',
                       ]}
                       action={
@@ -5681,10 +5691,9 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                       mood="curious"
                       tone="ready"
                       size={48}
-                      kicker="SAKA · Siap Disetor"
-                      title="Stok rapi, setoran menunggu dihitung"
+                      kicker="Siap Disetor"
                       tips={[
-                        'Stok fisik sudah dicek — tinggal serahkan & catat setoran mitra.',
+                        'Stok fisik sudah rapi — tinggal hitung & catat setoran mitra hari ini.',
                         'Ketuk Setoran di kanan untuk langsung rekonsiliasi kas hari ini.',
                       ]}
                       action={
@@ -5700,21 +5709,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                     />
                   );
                 }
-                return (
-                  <SakalaCompanionSpot
-                    variant="strip"
-                    mood="celebrate"
-                    tone="success"
-                    size={48}
-                    kicker="SAKA · Toko Rapi"
-                    title="Stok & setoran hari ini sudah cocok"
-                    tips={[
-                      'Semua catatan hari ini aman dan selaras!',
-                      'Kalau ada belanja baru atau barang rusak, langsung ketuk Catat di bawah.',
-                    ]}
-                    mascotAriaLabel="Sapa SAKA untuk tips singkat toko"
-                  />
-                );
+                return null;
               })()}
 
               {/* Section Header ("Hari ini") & 2x2 Bento Grid */}
@@ -5899,11 +5894,9 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                       mood="curious"
                       size={72}
                       tips={[
-                        'Belum ada catatan hari ini, santai saja.',
-                        'Ketuk Belanja atau Catat untuk mulai mencatat stok hari ini.',
+                        'Belum ada aktivitas di rentang ini. Pilih tanggal lain atau catat transaksi baru ya!',
+                        'Ketuk + Catat di bawah untuk mulai catat belanja, biaya, atau barang rusak.',
                       ]}
-                      title="Belum ada aktivitas pada rentang waktu ini"
-                      description="Pilih tanggal atau periode lain, atau catat transaksi baru."
                     />
                   </div>
                 ) : (
@@ -6104,10 +6097,8 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                     size={72}
                     tips={[
                       `Ada ${inactiveCatalogList.length} produk tersimpan aman di arsip nonaktif.`,
-                      'Aktifkan kembali kapan saja atau tambah produk baru.',
+                      'Aktifkan kembali kapan saja dari Katalog atau tambah produk baru.',
                     ]}
-                    title="Semua Produk Sedang Nonaktif"
-                    description={`Terdapat ${inactiveCatalogList.length} produk di arsip nonaktif. Aktifkan kembali dari Katalog atau tambahkan produk baru.`}
                     action={
                       <div className="katalog-archive-actions">
                         <button
@@ -6471,16 +6462,10 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                       size={74}
                       tips={[
                         onlyHiddenByEmptyStock
-                          ? 'Semua produk habis setelah tutup periode. Aktifkan Stok Habis untuk melihatnya.'
+                          ? 'Semua produk bersaldo 0 pcs setelah tutup periode. Aktifkan Stok Habis untuk melihatnya.'
                           : 'Produknya belum ketemu, coba kata lain atau reset filter ya.',
                         'Tips cepat: geser kartu barang ke kanan saat cek stok untuk menandai Pas.',
                       ]}
-                      title={onlyHiddenByEmptyStock ? 'Belum Ada Stok Tersisa (0 pcs)' : 'Barang Tidak Ditemukan'}
-                      description={
-                        onlyHiddenByEmptyStock
-                          ? 'Semua barang saat ini bersaldo 0 pcs setelah tutup periode. Aktifkan "Stok Habis" atau restok barang.'
-                          : 'Tidak ada barang yang cocok dengan kata kunci atau filter terpilih.'
-                      }
                       action={
                         <button
                           type="button"
@@ -7201,7 +7186,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                 <div className="kelola-profile-copy">
                   <strong className="kelola-profile-title">Toko Sakala</strong>
                   <span className="kelola-profile-sub">
-                    {catalogList.length} produk · {syncStatus.isOnline ? 'Online' : 'Offline'}
+                    {activeCatalogList.length} produk · {syncStatus.isOnline ? 'Online' : 'Offline'}
                     {sampleStats.count > 0 ? ` · ${sampleStats.count} contoh aktif` : ''}
                   </span>
                 </div>
@@ -7217,26 +7202,34 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
               <button
                 type="button"
-                className="menu-inset-row bento-card kelola-bento-nav-row"
+                className="group menu-inset-row bento-card kelola-bento-nav-row"
                 onClick={() => {
                   setStokTab('KATALOG');
                   navigateToScreen('stok');
                 }}
               >
-                <div className="kelola-icon-plate tone-3"><Boxes size={19} /></div>
+                <div className="kelola-icon-plate tone-3">
+                  <span data-hover-motion="hop" style={{ display: 'inline-flex', alignItems: 'center' }} aria-hidden="true">
+                    <Boxes size={19} />
+                  </span>
+                </div>
                 <div className="menu-inset-text">
                   <span className="menu-inset-title">Menu, Kemasan &amp; HPP</span>
-                  <span className="menu-inset-meta">{catalogList.length} produk · harga jual, modal kemasan &amp; margin</span>
+                  <span className="menu-inset-meta">{activeCatalogList.length} produk · harga jual, modal kemasan &amp; margin</span>
                 </div>
                 <ChevronRight size={18} className="menu-inset-chevron" />
               </button>
 
               <button
                 type="button"
-                className="menu-inset-row bento-card kelola-bento-nav-row"
+                className="group menu-inset-row bento-card kelola-bento-nav-row"
                 onClick={() => navigateToScreen('setoran')}
               >
-                <div className="kelola-icon-plate tone-1"><Wallet size={19} /></div>
+                <div className="kelola-icon-plate tone-1">
+                  <span data-hover-motion="hop" style={{ display: 'inline-flex', alignItems: 'center' }} aria-hidden="true">
+                    <Wallet size={19} />
+                  </span>
+                </div>
                 <div className="menu-inset-text">
                   <span className="menu-inset-title">Setoran &amp; Tutup Kas</span>
                   <span className="menu-inset-meta">Rekonsiliasi laci &amp; serah terima kasir</span>
@@ -7246,10 +7239,14 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
 
               <button
                 type="button"
-                className="menu-inset-row bento-card kelola-bento-nav-row"
+                className="group menu-inset-row bento-card kelola-bento-nav-row"
                 onClick={() => navigateToScreen('biaya')}
               >
-                <div className="kelola-icon-plate tone-2"><Receipt size={19} /></div>
+                <div className="kelola-icon-plate tone-2">
+                  <span data-hover-motion="hop" style={{ display: 'inline-flex', alignItems: 'center' }} aria-hidden="true">
+                    <Receipt size={19} />
+                  </span>
+                </div>
                 <div className="menu-inset-text">
                   <span className="menu-inset-title">Biaya Rutin &amp; Pemasukan</span>
                   <span className="menu-inset-meta">Listrik, gas, perlengkapan &amp; jasa seduh</span>
@@ -7259,9 +7256,9 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
 
               <button
                 type="button"
-                className="menu-inset-row bento-card kelola-bento-nav-row"
+                className="group menu-inset-row bento-card kelola-bento-nav-row"
                 onClick={() => {
-                  if (catalogList.length === 0) {
+                  if (activeCatalogList.length === 0) {
                     showToast('Tambahkan barang dulu lewat katalog produk.');
                     return;
                   }
@@ -7269,7 +7266,11 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                   setShowCatatSheet(true);
                 }}
               >
-                <div className="kelola-icon-plate tone-2"><AlertTriangle size={19} /></div>
+                <div className="kelola-icon-plate tone-2">
+                  <span data-hover-motion="hop" style={{ display: 'inline-flex', alignItems: 'center' }} aria-hidden="true">
+                    <AlertTriangle size={19} />
+                  </span>
+                </div>
                 <div className="menu-inset-text">
                   <span className="menu-inset-title">Catat Barang Rusak</span>
                   <span className="menu-inset-meta">Kedaluwarsa, pecah &amp; susut modal</span>
@@ -7279,10 +7280,14 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
 
               <button
                 type="button"
-                className="menu-inset-row bento-card kelola-bento-nav-row"
+                className="group menu-inset-row bento-card kelola-bento-nav-row"
                 onClick={() => navigateToScreen('riwayat')}
               >
-                <div className="kelola-icon-plate tone-4"><History size={19} /></div>
+                <div className="kelola-icon-plate tone-4">
+                  <span data-hover-motion="hop" style={{ display: 'inline-flex', alignItems: 'center' }} aria-hidden="true">
+                    <History size={19} />
+                  </span>
+                </div>
                 <div className="menu-inset-text">
                   <span className="menu-inset-title">Koreksi &amp; Audit Ledger</span>
                   <span className="menu-inset-meta">Arsip belanja, stok, setoran &amp; koreksi</span>
@@ -7292,10 +7297,14 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
 
               <button
                 type="button"
-                className="menu-inset-row bento-card kelola-bento-nav-row"
+                className="group menu-inset-row bento-card kelola-bento-nav-row"
                 onClick={() => navigateToScreen('pengaturan')}
               >
-                <div className="kelola-icon-plate tone-1"><Settings size={19} /></div>
+                <div className="kelola-icon-plate tone-1">
+                  <span data-hover-motion="hop" style={{ display: 'inline-flex', alignItems: 'center' }} aria-hidden="true">
+                    <Settings size={19} />
+                  </span>
+                </div>
                 <div className="menu-inset-text">
                   <span className="menu-inset-title">Pengaturan</span>
                   <span className="menu-inset-meta">Tema Luxury Bento, keamanan akses &amp; data contoh</span>
@@ -7311,9 +7320,11 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                   mood="calm"
                   tone="warning"
                   size={48}
-                  kicker="SAKA · Jaringan Terputus"
-                  title="Sinyalnya lagi putus"
-                  tips={['Sinyalnya lagi putus, kita coba lagi pelan-pelan ya.']}
+                  kicker="Jaringan Terputus"
+                  tips={[
+                    'Sinyalnya lagi putus, kita coba lagi pelan-pelan ya.',
+                    'Catatan yang sudah tersimpan tetap aman di server.',
+                  ]}
                   action={
                     <button
                       type="button"
@@ -7327,28 +7338,6 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                 />
               </div>
             )}
-
-            <div style={{ marginTop: '12px' }}>
-              <SakalaCompanionSpot
-                variant="hub"
-                mood="idle"
-                size={58}
-                kicker="Kenalan dengan SAKA"
-                title="Alur Harian TOKO SAKALA"
-                steps={[
-                  { label: '1. Belanja', detail: 'Catat barang masuk & modal belanja dulu lewat Catat atau nota agar stok dasar akurat.' },
-                  { label: '2. Cek Stok', detail: 'Hitung sisa fisik di rak di menu Stok — selisihnya otomatis jadi omzet terjual hari itu.' },
-                  { label: '3. Setoran', detail: 'Cocokkan uang kas & catat Setoran Mitra. Jika COCOK, hari kerja bisa ditutup dengan tenang!' },
-                ]}
-                tips={[
-                  'Ketuk langkah 1–3 di bawah atau sapa SAKA untuk ringkasan alur harian.',
-                  'Dapat bonus 10+1 dari agen? Catat modal Rp 0 agar rata-rata modal otomatis menyesuaikan.',
-                  'Gunakan tombol Cari cepat di Beranda untuk langsung lompat ke produk atau catatan.',
-                  'Selisih setoran periode lalu dicatat rapi dan tidak membebani siklus baru.',
-                ]}
-                mascotAriaLabel="Ketuk SAKA untuk melihat tips alur harian toko"
-              />
-            </div>
           </div>
         )}
 
@@ -7366,10 +7355,8 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                     size={72}
                     tips={[
                       `Ada ${inactiveCatalogList.length} produk tersimpan aman di arsip nonaktif.`,
-                      'Aktifkan kembali kapan saja atau tambah produk baru.',
+                      'Aktifkan kembali kapan saja atau hapus permanen dari arsip.',
                     ]}
-                    title="Semua Produk Sedang Nonaktif"
-                    description={`Terdapat ${inactiveCatalogList.length} produk di arsip nonaktif. Aktifkan kembali atau hapus permanen dari arsip.`}
                     action={
                       <div className="katalog-archive-actions">
                         <button
@@ -7422,16 +7409,16 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
         )}
 
         {currentScreen === 'pengaturan' && (
-          <div className="screen-reveal" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          <div className="screen-reveal" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
             {/* SEKSI 1: TAMPILAN & APLIKASI */}
             <div>
               <div className="settings-section-label">
                 <span>Tampilan &amp; Aplikasi</span>
               </div>
-              <div className="menu-inset-group" style={{ marginBottom: 0 }}>
-                <div style={{ padding: '14px 16px' }}>
-                  <div style={{ marginBottom: '10px' }}>
-                    <span className="menu-inset-title" style={{ display: 'block' }}>Tema Luxury Bento</span>
+              <div className="menu-inset-group pengaturan-group-flush">
+                <div className="pengaturan-theme-pad">
+                  <div className="pengaturan-theme-head">
+                    <span className="menu-inset-title pengaturan-block-title">Tema Luxury Bento</span>
                     <span className="menu-inset-meta">Pilih 4 suasana warna toko secara langsung</span>
                   </div>
                   <Suspense fallback={<BentoCardSkeleton minHeight={120} lines={3} />}>
@@ -7439,12 +7426,12 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                   </Suspense>
                 </div>
 
-                <div className="settings-row-item" style={{ flexWrap: 'wrap', gap: '10px' }}>
-                  <div className="menu-inset-text" style={{ minWidth: '180px' }}>
+                <div className="settings-row-item pengaturan-row-wrap">
+                  <div className="menu-inset-text pengaturan-row-text-min">
                     <span className="menu-inset-title">Aplikasi Layar Utama (PWA)</span>
                     <span className="menu-inset-meta">Buka penuh seperti aplikasi native tanpa bar browser</span>
                   </div>
-                  <Suspense fallback={null}>
+                  <Suspense fallback={<div className="bento-skeleton pengaturan-pwa-skel" />}>
                     <PWAInstallButton />
                   </Suspense>
                 </div>
@@ -7453,8 +7440,11 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
 
             {/* SEKSI 2: STATUS DATA TOKO */}
             <div>
-              <div className="settings-section-label"><span>Status Data</span><span style={{ fontSize: '12px', fontWeight: 700, textTransform: 'none', letterSpacing: 0 }}>{syncStatus.isOnline ? 'Online' : 'Offline'}</span></div>
-              <div className="menu-inset-group" style={{ marginBottom: 0 }}>
+              <div className="settings-section-label">
+                <span>Status Data</span>
+                <span className="pengaturan-section-sub">{syncStatus.isOnline ? 'Online' : 'Offline'}</span>
+              </div>
+              <div className="menu-inset-group pengaturan-group-flush">
                 <div className="settings-row-item">
                   <div className="menu-inset-icon emerald"><Database size={18} /></div>
                   <div className="menu-inset-text">
@@ -7472,7 +7462,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                     </span>
                   </div>
                 </div>
-                <div style={{ padding: '12px 16px', fontSize: '12px', lineHeight: 1.5, color: 'var(--muted)' }}>
+                <div className="pengaturan-data-note">
                   {serverDataLoaded
                     ? 'Semua perubahan disimpan online dan langsung terverifikasi.'
                     : 'Memerlukan koneksi internet untuk mencatat transaksi.'}
@@ -7484,11 +7474,11 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
             <section aria-labelledby="transaction-diagnostic-title">
               <div className="settings-section-label">
                 <span id="transaction-diagnostic-title">Status Simpan Terakhir</span>
-                <span style={{ fontSize: '12px', fontWeight: 700, textTransform: 'none', letterSpacing: 0 }}>
+                <span className="pengaturan-section-sub">
                   {lastTransactionDiagnostic ? 'Terakhir diperbarui' : 'Belum ada data'}
                 </span>
               </div>
-              <div className="menu-inset-group" style={{ marginBottom: 0, padding: '12px 16px' }}>
+              <div className="menu-inset-group pengaturan-diag-box">
                 {lastTransactionDiagnostic ? (
                   <div style={{ display: 'grid', gap: '7px', fontSize: '12px' }}>
                     <strong>
@@ -7532,35 +7522,39 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
             {/* SEKSI 4: KEAMANAN AKSES */}
             <div>
               <div className="settings-section-label"><span>Keamanan Akses</span></div>
-              <div className="menu-inset-group" style={{ marginBottom: 0 }}>
+              <div className="menu-inset-group pengaturan-group-flush">
                 <div className="settings-row-item">
                   <div className="menu-inset-icon dark"><ShieldCheck size={18} /></div>
                   <div className="menu-inset-text">
                     <span className="menu-inset-title">Sesi pemilik aktif</span>
                     <span className="menu-inset-meta">Sesi berakhir otomatis setelah masa berlaku keamanan habis</span>
                   </div>
-                  <button type="button" className="btn btn-paper" onClick={handleOwnerLogout}
+                  <button
+                    type="button"
+                    className="btn btn-paper pengaturan-logout-btn"
+                    onClick={handleOwnerLogout}
                     disabled={!syncStatus.isOnline}
-                    style={{ minHeight: '44px', fontSize: '12px', padding: '6px 12px', color: 'var(--red)', borderColor: 'rgba(190, 18, 60, 0.35)' }}>
+                    style={{ color: 'var(--red)', borderColor: 'rgba(190, 18, 60, 0.34)' }}
+                  >
                     Keluar
                   </button>
                 </div>
               </div>
             </div>
 
-            {/* SEKSI 4: DATA CONTOH & PRIVASI */}
+            {/* SEKSI 5: DATA CONTOH & PRIVASI */}
             <div>
               <div className="settings-section-label">
                 <span>Data Contoh Simulasi</span>
               </div>
-              <div className="menu-inset-group" style={{ marginBottom: 0 }}>
+              <div className="menu-inset-group pengaturan-group-flush">
                 <div className="settings-row-item">
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0, flex: 1 }}>
+                  <div className="pengaturan-sample-lead">
                     <div className="menu-inset-icon dark">
                       <Package size={18} />
                     </div>
                     <div className="menu-inset-text">
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <div className="pengaturan-sample-title-row">
                         <span className={`settings-status-dot ${sampleStats.count > 0 ? 'warn' : 'idle'}`} />
                         <span className="menu-inset-title">Simulasi Toko 1 Minggu</span>
                       </div>
@@ -7575,30 +7569,18 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                 <div className="settings-action-strip">
                   <button
                     type="button"
-                    className="btn btn-primary"
+                    className="btn btn-primary pengaturan-sample-btn"
                     onClick={handleLoadSampleData}
                     disabled={!serverDataLoaded || !syncStatus.isOnline}
-                    style={{ flex: 1, minHeight: '44px', fontSize: '12px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
                   >
                     <Database size={15} />
                     <span>Muat data contoh</span>
                   </button>
                   <button
                     type="button"
-                    className="btn btn-paper"
+                    className={`btn btn-paper pengaturan-sample-btn ${sampleStats.count > 0 ? 'is-danger' : 'is-muted'}`}
                     onClick={() => setShowDeleteSampleModal(true)}
                     disabled={sampleStats.count === 0 || !serverDataLoaded || !syncStatus.isOnline}
-                    style={{
-                      flex: 1,
-                      minHeight: '44px',
-                      fontSize: '12px',
-                      color: sampleStats.count > 0 ? 'var(--red)' : 'var(--muted)',
-                      borderColor: sampleStats.count > 0 ? 'rgba(190, 18, 60, 0.35)' : 'var(--line)',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '6px'
-                    }}
                   >
                     <InteractiveDeleteIcon size={15} />
                     <span>Hapus semua contoh</span>
@@ -7613,8 +7595,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                 mood="calm"
                 tone="warning"
                 size={48}
-                kicker="SAKA · Mode Offline"
-                title="Sinyalnya lagi putus"
+                kicker="Mode Offline"
                 tips={[
                   'Sinyalnya lagi putus, kita coba lagi pelan-pelan ya.',
                   'Catatan yang sudah tersimpan tetap aman di server.',
@@ -7632,31 +7613,10 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
               />
             )}
 
-            <SakalaCompanionSpot
-              variant="hub"
-              mood="idle"
-              size={58}
-              kicker="Kenalan dengan SAKA"
-              title="Alur Harian TOKO SAKALA"
-              steps={[
-                { label: '1. Belanja', detail: 'Catat barang masuk & modal belanja dulu lewat Catat atau nota agar stok dasar akurat.' },
-                { label: '2. Cek Stok', detail: 'Hitung sisa fisik di rak di menu Stok — selisihnya otomatis jadi omzet terjual hari itu.' },
-                { label: '3. Setoran', detail: 'Cocokkan uang kas & catat Setoran Mitra. Jika COCOK, hari kerja bisa ditutup dengan tenang!' },
-              ]}
-              tips={[
-                'Halo, aku SAKA! Ketuk langkah 1–3 atau sapa aku kapan saja sebagai pengingat alur toko.',
-                'Cek sisa fisik dulu sebelum hitung setoran biar angka penjualan selalu pasti.',
-                'SAKA hanya pengingat sentuh — pencatatan kasir & laporan tetap langsung oleh kamu.',
-              ]}
-              mascotAriaLabel="Kenalan dengan SAKA di Pengaturan"
-            />
-
-            <div className="pro-hint-bar" style={{ justifyContent: 'center', padding: '2px 8px 4px' }}>
+            <div className="pro-hint-bar pengaturan-footer-trust">
               <ShieldCheck size={14} color="var(--cta-accent)" />
               <span>Sesi pemilik terlindungi · Data toko tersimpan terpusat</span>
             </div>
-
-
           </div>
         )}
         </PullToRefreshStage>
@@ -8373,6 +8333,14 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
               onChangePrefs={handleCommandPalettePrefsChange}
               onExecuteTarget={handleExecuteCommandPaletteTarget}
               onCreateProductFromQuery={(q) => openAddProductModal(q)}
+              needsReview={storeSummary.depositCertainty !== 'PASTI'}
+              uncheckedCount={catalogList.filter((p) => !hasRecordedStock(p.id)).length}
+              hasOutstandingHandover={storeSummary.remainingDeposit > 0}
+              syncOnline={syncStatus.isOnline}
+              onQuickNavigate={(screen) => {
+                if (screen === 'stok') setStokTab('CEK');
+                navigateToScreen(screen);
+              }}
             />
 
             <Suspense fallback={null}>

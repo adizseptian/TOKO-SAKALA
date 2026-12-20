@@ -700,9 +700,9 @@ export function SetoranScreen({
                 mood="celebrate"
                 size={50}
                 tone="success"
-                title="Pas! Uang setoran cocok"
+                kicker="Setoran Cocok"
                 tips={[
-                  'Nominal diterima persis sesuai target setoran siklus ini.',
+                  'Pas! Nominal diterima cocok persis dengan target setoran siklus ini.',
                   'Tinggal geser konfirmasi di bawah untuk menyimpan setoran rapi.',
                 ]}
                 mascotAriaLabel="Ketuk SAKA untuk merayakan setoran cocok"

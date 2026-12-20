@@ -775,114 +775,116 @@ export function ProductModals({
                     {editingProductId ? 'Stok & Isi Kemasan' : 'Jumlah & Isi Kemasan'}
                   </span>
                 </div>
-                <div className="form-row-pair">
-                  <div className="field-group">
-                    <label htmlFor="np-packs" className="field-label" style={{ fontSize: '12px' }}>
-                      {editingProductId ? 'Total Kemasan' : 'Jumlah Masuk'}
-                    </label>
-                    <div className="catat-stepper-inline" data-vaul-no-drag="true">
-                      <button
-                        type="button"
-                        className="catat-mini-step"
-                        aria-label="Kurangi jumlah kemasan"
-                        onClick={() => {
-                          setPacksDraft(null);
-                          setNewProdPurchasePacks(Math.max(0, newProdPurchasePacks - 1));
-                          if (editingProductId) setEditStockDirty?.(true);
-                        }}
-                      >
-                        −
-                      </button>
-                      <input
-                        id="np-packs"
-                        type="text"
-                        inputMode="numeric"
-                        pattern="[0-9]*"
-                        data-vaul-no-drag="true"
-                        aria-label={editingProductId ? 'Total kemasan stok' : 'Jumlah kemasan dibeli'}
-                        className="catat-stepper-input tabular-nums"
-                        value={packsDraft !== null ? packsDraft : String(newProdPurchasePacks)}
-                        onChange={(e) => {
-                          const clean = e.target.value.replace(/\D/g, '');
-                          setPacksDraft(clean);
-                          const nextVal = clean === '' ? 0 : Math.min(99999, Number(clean));
-                          setNewProdPurchasePacks(nextVal);
-                          if (editingProductId) setEditStockDirty?.(true);
-                        }}
-                        onBlur={() => setPacksDraft(null)}
-                      />
-                      <button
-                        type="button"
-                        className="catat-mini-step"
-                        aria-label="Tambah jumlah kemasan"
-                        onClick={() => {
-                          setPacksDraft(null);
-                          setNewProdPurchasePacks(Math.min(99999, newProdPurchasePacks + 1));
-                          if (editingProductId) setEditStockDirty?.(true);
-                        }}
-                      >
-                        +
-                      </button>
+                <div className="catat-detail-strip new-prod-stepper-strip">
+                  <div className="form-row-pair">
+                    <div className="field-group">
+                      <label htmlFor="np-packs" className="field-label" style={{ fontSize: '12px' }}>
+                        {editingProductId ? 'Total Kemasan' : 'Jumlah Masuk'}
+                      </label>
+                      <div className="catat-stepper-inline" data-vaul-no-drag="true">
+                        <button
+                          type="button"
+                          className="catat-mini-step"
+                          aria-label="Kurangi jumlah kemasan"
+                          onClick={() => {
+                            setPacksDraft(null);
+                            setNewProdPurchasePacks(Math.max(0, newProdPurchasePacks - 1));
+                            if (editingProductId) setEditStockDirty?.(true);
+                          }}
+                        >
+                          −
+                        </button>
+                        <input
+                          id="np-packs"
+                          type="text"
+                          inputMode="numeric"
+                          pattern="[0-9]*"
+                          data-vaul-no-drag="true"
+                          aria-label={editingProductId ? 'Total kemasan stok' : 'Jumlah kemasan dibeli'}
+                          className="catat-stepper-input tabular-nums"
+                          value={packsDraft !== null ? packsDraft : String(newProdPurchasePacks)}
+                          onChange={(e) => {
+                            const clean = e.target.value.replace(/\D/g, '');
+                            setPacksDraft(clean);
+                            const nextVal = clean === '' ? 0 : Math.min(99999, Number(clean));
+                            setNewProdPurchasePacks(nextVal);
+                            if (editingProductId) setEditStockDirty?.(true);
+                          }}
+                          onBlur={() => setPacksDraft(null)}
+                        />
+                        <button
+                          type="button"
+                          className="catat-mini-step"
+                          aria-label="Tambah jumlah kemasan"
+                          onClick={() => {
+                            setPacksDraft(null);
+                            setNewProdPurchasePacks(Math.min(99999, newProdPurchasePacks + 1));
+                            if (editingProductId) setEditStockDirty?.(true);
+                          }}
+                        >
+                          +
+                        </button>
+                      </div>
                     </div>
-                  </div>
 
-                  <div className={`field-group ${receiptPackSizeCheck ? 'receipt-field-attention' : ''}`}>
-                    <label htmlFor="np-packsize" className="field-label" style={{ fontSize: '12px' }}>
-                      Isi / Kemasan (pcs)
-                    </label>
-                    <div className="catat-stepper-inline" data-vaul-no-drag="true">
-                      <button
-                        type="button"
-                        className="catat-mini-step"
-                        aria-label="Kurangi isi per kemasan"
-                        onClick={() => {
-                          setPackSizeDraft(null);
-                          setNewProdPackSize(Math.max(1, newProdPackSize - 1));
-                          setReceiptPackSizeCheck?.(false);
-                        }}
-                      >
-                        −
-                      </button>
-                      <input
-                        id="np-packsize"
-                        type="text"
-                        inputMode="numeric"
-                        pattern="[0-9]*"
-                        data-vaul-no-drag="true"
-                        aria-label="Isi per kemasan (pcs)"
-                        className="catat-stepper-input tabular-nums"
-                        value={packSizeDraft !== null ? packSizeDraft : String(newProdPackSize)}
-                        onChange={(e) => {
-                          const clean = e.target.value.replace(/\D/g, '');
-                          setPackSizeDraft(clean);
-                          if (clean !== '') {
-                            setNewProdPackSize(Math.max(1, Math.min(9999, Number(clean))));
-                          }
-                          setReceiptPackSizeCheck?.(false);
-                        }}
-                        onBlur={() => {
-                          setPackSizeDraft(null);
-                          if (newProdPackSize < 1) setNewProdPackSize(1);
-                        }}
-                      />
-                      <button
-                        type="button"
-                        className="catat-mini-step"
-                        aria-label="Tambah isi per kemasan"
-                        onClick={() => {
-                          setPackSizeDraft(null);
-                          setNewProdPackSize(Math.min(9999, newProdPackSize + 1));
-                          setReceiptPackSizeCheck?.(false);
-                        }}
-                      >
-                        +
-                      </button>
+                    <div className={`field-group ${receiptPackSizeCheck ? 'receipt-field-attention' : ''}`}>
+                      <label htmlFor="np-packsize" className="field-label" style={{ fontSize: '12px' }}>
+                        Isi / Kemasan (pcs)
+                      </label>
+                      <div className="catat-stepper-inline" data-vaul-no-drag="true">
+                        <button
+                          type="button"
+                          className="catat-mini-step"
+                          aria-label="Kurangi isi per kemasan"
+                          onClick={() => {
+                            setPackSizeDraft(null);
+                            setNewProdPackSize(Math.max(1, newProdPackSize - 1));
+                            setReceiptPackSizeCheck?.(false);
+                          }}
+                        >
+                          −
+                        </button>
+                        <input
+                          id="np-packsize"
+                          type="text"
+                          inputMode="numeric"
+                          pattern="[0-9]*"
+                          data-vaul-no-drag="true"
+                          aria-label="Isi per kemasan (pcs)"
+                          className="catat-stepper-input tabular-nums"
+                          value={packSizeDraft !== null ? packSizeDraft : String(newProdPackSize)}
+                          onChange={(e) => {
+                            const clean = e.target.value.replace(/\D/g, '');
+                            setPackSizeDraft(clean);
+                            if (clean !== '') {
+                              setNewProdPackSize(Math.max(1, Math.min(9999, Number(clean))));
+                            }
+                            setReceiptPackSizeCheck?.(false);
+                          }}
+                          onBlur={() => {
+                            setPackSizeDraft(null);
+                            if (newProdPackSize < 1) setNewProdPackSize(1);
+                          }}
+                        />
+                        <button
+                          type="button"
+                          className="catat-mini-step"
+                          aria-label="Tambah isi per kemasan"
+                          onClick={() => {
+                            setPackSizeDraft(null);
+                            setNewProdPackSize(Math.min(9999, newProdPackSize + 1));
+                            setReceiptPackSizeCheck?.(false);
+                          }}
+                        >
+                          +
+                        </button>
+                      </div>
+                      {receiptPackSizeCheck && (
+                        <span className="receipt-attention-note">
+                          Isi kemasan tidak tertulis di nota — cek angka ini
+                        </span>
+                      )}
                     </div>
-                    {receiptPackSizeCheck && (
-                      <span className="receipt-attention-note">
-                        Isi kemasan tidak tertulis di nota — cek angka ini
-                      </span>
-                    )}
                   </div>
                 </div>
                 <div className="field-group" style={{ marginTop: '6px' }}>

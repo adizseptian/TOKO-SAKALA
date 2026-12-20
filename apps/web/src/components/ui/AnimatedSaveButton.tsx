@@ -11,8 +11,9 @@ export interface AnimatedSaveButtonProps {
   syncingLabel?: string;
   isSyncing: boolean;
   disabled?: boolean;
+  type?: 'button' | 'submit';
   className?: string;
-  onClick: () => void;
+  onClick?: () => void;
   ariaLabel?: string;
 }
 
@@ -23,6 +24,7 @@ export function AnimatedSaveButton({
   syncingLabel = 'Menyimpan...',
   isSyncing,
   disabled = false,
+  type = 'button',
   className = '',
   onClick,
   ariaLabel,
@@ -56,21 +58,22 @@ export function AnimatedSaveButton({
     if (isInvalid && !isSyncing) {
       setShakeCount((prev) => prev + 1);
     }
-    onClick();
+    onClick?.();
   };
 
   return (
     <motion.button
-      type="button"
+      type={type}
       className={`btn sakala-animated-save-btn ${
         isInvalid
-          ? 'btn-danger is-invalid-required'
+          ? 'btn-danger is-invalid-required is-incomplete'
           : `btn-primary ${justUnlocked ? 'is-just-unlocked' : ''}`
       } ${className}`.trim()}
       aria-busy={isSyncing}
       aria-disabled={disabled || undefined}
       aria-label={ariaLabel}
       data-shake-count={shakeCount}
+      data-incomplete={isInvalid && !isSyncing ? 'true' : undefined}
       data-save-state={isSyncing ? 'syncing' : isInvalid ? 'invalid' : 'ready'}
       disabled={disabled}
       onClick={handlePress}
