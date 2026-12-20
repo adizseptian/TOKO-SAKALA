@@ -1,5 +1,5 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { animate, AnimatePresence, motion, useMotionValue } from 'motion/react';
+import { useEffect, useId, useRef, useState, type FormEvent, type PointerEvent } from 'react';
+import { animate, AnimatePresence, motion, useMotionValue, useSpring } from 'motion/react';
 import { useDrag } from '@use-gesture/react';
 import {
   AlertTriangle,
@@ -19,6 +19,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { SakalaBrandLogo } from '@/components/ui/SakalaBrandLogo';
+import { SakalaClayMascot } from '@/components/ui/SakalaClayMascot';
 import { prefersReducedMotion, SAKALA_EASE_OUT, SAKALA_SPRING } from '@/utils/motion';
 
 export interface OwnerOnboardingBentoProps {
@@ -42,7 +43,14 @@ const ROTATING_PHRASES = [
   'dari HP-mu',
 ] as const;
 
-const PHRASE_INTERVAL_MS = 2300;
+const MASCOT_BUBBLES = [
+  'Aku SAKA, akan bantu kamu',
+  'Biar urusan tokomu terasa lebih ringan',
+  'Kasir, stok, dan setoran kutemani rapi',
+  'Santai saja, kita rapikan pelan-pelan',
+] as const;
+
+const PHRASE_INTERVAL_MS = 2800;
 
 type MosaicCardTone = 'paper' | 'hero' | 'pastel-1' | 'pastel-2' | 'pastel-3' | 'pastel-4';
 type MosaicIconTint = 'tint-1' | 'tint-2' | 'tint-3' | 'tint-4';
@@ -249,14 +257,21 @@ export function OwnerOnboardingBento({
     typeof document !== 'undefined' ? document.hidden : false,
   );
   const [phraseIndex, setPhraseIndex] = useState(0);
+  const [bubbleIndex, setBubbleIndex] = useState(0);
+  const [mascotTapKey, setMascotTapKey] = useState(0);
   const [reducedMotion, setReducedMotion] = useState<boolean>(() => prefersReducedMotion());
 
   const peekY = useMotionValue(0);
   const sheetY = useMotionValue(0);
+  const rawLookX = useMotionValue(0);
+  const rawLookY = useMotionValue(0);
+  const gazeX = useSpring(rawLookX, { stiffness: 180, damping: 22, mass: 0.55 });
+  const gazeY = useSpring(rawLookY, { stiffness: 180, damping: 22, mass: 0.55 });
 
   const sheetScrollRef = useRef<HTMLFormElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const gazeIdleTimerRef = useRef<number | null>(null);
   const titleId = useId();
   const sheetId = useId();
   const inputId = useId();
@@ -283,6 +298,7 @@ export function OwnerOnboardingBento({
     if (reducedMotion || pageHidden || expanded) return;
     const timer = window.setInterval(() => {
       setPhraseIndex((prev) => (prev + 1) % ROTATING_PHRASES.length);
+      setBubbleIndex((prev) => (prev + 1) % MASCOT_BUBBLES.length);
     }, PHRASE_INTERVAL_MS);
     return () => window.clearInterval(timer);
   }, [reducedMotion, pageHidden, expanded]);
@@ -306,6 +322,7 @@ export function OwnerOnboardingBento({
     peekY.set(0);
     sheetY.set(0);
     setPhraseIndex(0);
+    setBubbleIndex(0);
     setSheetClosing(false);
     setExpanded(true);
     onKeyInputFocus?.();
@@ -323,6 +340,45 @@ export function OwnerOnboardingBento({
   const handleFormSubmit = (event: FormEvent<HTMLFormElement>) => {
     setShowKey(false);
     onSubmit(event);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (gazeIdleTimerRef.current !== null) {
+        window.clearTimeout(gazeIdleTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handlePeekPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    if (reducedMotion || expanded || typeof window === 'undefined') return;
+    const vw = Math.max(320, window.innerWidth);
+    const vh = Math.max(480, window.innerHeight);
+    const nx = Math.max(-1, Math.min(1, (e.clientX - vw * 0.5) / (vw * 0.42)));
+    const ny = Math.max(-1, Math.min(1, (e.clientY - vh * 0.34) / (vh * 0.32)));
+    rawLookX.set(nx * 8.2);
+    rawLookY.set(ny * 5.8);
+    if (gazeIdleTimerRef.current !== null) {
+      window.clearTimeout(gazeIdleTimerRef.current);
+    }
+    gazeIdleTimerRef.current = window.setTimeout(() => {
+      rawLookX.set(0);
+      rawLookY.set(0);
+    }, 1500);
+  };
+
+  const handlePeekPointerLeave = () => {
+    if (gazeIdleTimerRef.current !== null) {
+      window.clearTimeout(gazeIdleTimerRef.current);
+      gazeIdleTimerRef.current = null;
+    }
+    rawLookX.set(0);
+    rawLookY.set(0);
+  };
+
+  const handleMascotTap = () => {
+    setMascotTapKey((prev) => prev + 1);
+    setBubbleIndex((prev) => (prev + 1) % MASCOT_BUBBLES.length);
   };
 
   const bindPeekDrag = useDrag(
@@ -383,6 +439,7 @@ export function OwnerOnboardingBento({
   );
 
   const currentPhrase = ROTATING_PHRASES[phraseIndex];
+  const currentBubble = MASCOT_BUBBLES[bubbleIndex];
   const peekHidden = expanded || sheetClosing || introPending;
 
   const statusText = !sessionChecked
@@ -431,7 +488,7 @@ export function OwnerOnboardingBento({
         }
       }}
     >
-      {/* Decorative Infinite Tilted Luxury Bento Mosaic */}
+      {/* Subtle Bento Mosaic kept faintly behind the 3D/clay mascot stage */}
       <div className="sakala-mosaic-stage" aria-hidden="true">
         <div className={`sakala-mosaic-tilt ${pageHidden ? 'is-paused' : ''}`}>
           <MosaicStreamColumn cards={COLUMN_A_CARDS} direction="up" durationClass="is-speed-1" columnClass="is-col-a" />
@@ -442,44 +499,110 @@ export function OwnerOnboardingBento({
         </div>
       </div>
 
-      {/* Solid gradient fade to canvas (Zero-Blur Guarantee) */}
+      {/* Video-inspired Bottom-Up Radial Theme Bloom + Solid Canvas Fade (Zero Blur) */}
+      <div className="sakala-onboarding-bloom" aria-hidden="true" />
       <div className="sakala-onboarding-scrim" aria-hidden="true" />
 
-      {/* Stage 1: Peek Prompt (never overlaps exiting sheet; smoothly settles after sheet closes) */}
+      {/* Stage 1: Centered Mascot Stage + Editorial Copy + Single Pill CTA */}
       {!expanded && !sheetClosing && (
         <div
           className={`sakala-onboarding-peek ${peekHidden ? 'is-hidden' : ''}`}
+          onPointerMove={handlePeekPointerMove}
+          onPointerLeave={handlePeekPointerLeave}
           {...bindPeekDrag()}
         >
           <motion.div
             className="sakala-onboarding-peek-inner"
             style={{ y: peekY }}
-            initial={reducedMotion ? false : { opacity: 0, y: 18 }}
-            animate={introPending ? { opacity: 0, y: 18 } : { opacity: 1, y: 0 }}
+            initial={reducedMotion ? false : { opacity: 0, y: 20 }}
+            animate={introPending ? { opacity: 0, y: 20 } : { opacity: 1, y: 0 }}
             transition={
               reducedMotion
                 ? { duration: 0.08 }
-                : { duration: 0.34, ease: SAKALA_EASE_OUT }
+                : { duration: 0.36, ease: SAKALA_EASE_OUT }
             }
           >
-            <SakalaBrandLogo size="md" className="sakala-onboarding-brand" />
-            <h1 id={titleId} className="sakala-sr-only">
-              TOKO SAKALA, catat kasir dan stok toko
-            </h1>
-            {renderKineticHeadline(false)}
+            <div className="sakala-mascot-stage">
+              <div className="sakala-mascot-bubble-slot" aria-live="polite">
+                {reducedMotion ? (
+                  <div className="sakala-mascot-bubble">{MASCOT_BUBBLES[0]}</div>
+                ) : (
+                  <AnimatePresence mode="wait" initial={false}>
+                    <motion.div
+                      key={currentBubble}
+                      className="sakala-mascot-bubble"
+                      initial={{ opacity: 0, y: 8, scale: 0.94 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: -5, scale: 0.95 }}
+                      transition={{ duration: 0.24, ease: SAKALA_EASE_OUT }}
+                    >
+                      <span>{currentBubble}</span>
+                    </motion.div>
+                  </AnimatePresence>
+                )}
+                <span className="sakala-mascot-bubble-dot is-lg" aria-hidden="true" />
+                <span className="sakala-mascot-bubble-dot is-sm" aria-hidden="true" />
+              </div>
 
-            <button
-              ref={triggerRef}
-              type="button"
-              className="sakala-onboarding-trigger"
-              onClick={openSheet}
-              aria-expanded={false}
-              aria-controls={sheetId}
-              aria-label="Geser ke atas untuk membuka akses pemilik TOKO SAKALA"
-            >
-              <ChevronUp size={16} strokeWidth={2.4} aria-hidden="true" />
-              <span>Geser ke atas</span>
-            </button>
+              <motion.div
+                className="sakala-mascot-entrance"
+                initial={reducedMotion ? false : { opacity: 0, y: 235, scale: 0.42 }}
+                animate={
+                  introPending
+                    ? { opacity: 0, y: 235, scale: 0.42 }
+                    : reducedMotion
+                    ? { opacity: 1, y: 0, scale: 1 }
+                    : {
+                        opacity: [0, 1, 1],
+                        y: [235, -16, 0],
+                        scale: [0.42, 1.03, 1],
+                      }
+                }
+                transition={
+                  reducedMotion
+                    ? { duration: 0.08 }
+                    : {
+                        duration: 0.92,
+                        times: [0, 0.56, 1],
+                        ease: [0.22, 1, 0.36, 1],
+                        delay: 0.04,
+                      }
+                }
+              >
+                <SakalaClayMascot
+                  className="sakala-mascot-character"
+                  size={196}
+                  paused={pageHidden || expanded}
+                  reducedMotion={reducedMotion}
+                  gazeX={reducedMotion ? undefined : gazeX}
+                  gazeY={reducedMotion ? undefined : gazeY}
+                  bubbleKey={currentBubble}
+                  tapKey={mascotTapKey}
+                  onTap={handleMascotTap}
+                />
+              </motion.div>
+            </div>
+
+            <div className="sakala-onboarding-copy">
+              <SakalaBrandLogo size="sm" className="sakala-onboarding-brand" />
+              <h1 id={titleId} className="sakala-sr-only">
+                TOKO SAKALA, catat kasir dan stok toko
+              </h1>
+              {renderKineticHeadline(false)}
+
+              <button
+                ref={triggerRef}
+                type="button"
+                className="sakala-onboarding-trigger"
+                onClick={openSheet}
+                aria-expanded={false}
+                aria-controls={sheetId}
+                aria-label="Geser ke atas untuk membuka akses pemilik TOKO SAKALA"
+              >
+                <ChevronUp size={17} strokeWidth={2.4} aria-hidden="true" />
+                <span>Lanjut · Masuk Toko</span>
+              </button>
+            </div>
           </motion.div>
         </div>
       )}

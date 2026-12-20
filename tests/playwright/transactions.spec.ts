@@ -74,6 +74,20 @@ test.describe("TOKO SAKALA owner access shell", () => {
 
       const trigger = page.getByRole("button", { name: /Geser ke atas/i });
       await expect(trigger).toBeVisible();
+      const mascotSvg = page.locator(".sakala-clay-mascot-svg");
+      await expect(mascotSvg).toBeVisible();
+      const mascotBox = await mascotSvg.boundingBox();
+      expect(mascotBox?.width ?? 0, `SAKA mascot width at ${width}px`).toBeGreaterThanOrEqual(150);
+      await expect(page.locator(".sakala-mascot-bubble")).toBeVisible();
+      await expect(page.locator(".sakala-mascot-bubble")).toContainText(/SAKA|ringan|rapi|pelan/i);
+      await expect(page.getByText(/Kelola stok barang/i)).toHaveCount(0);
+      await expect(page.locator(".sakala-onboarding-bloom")).toBeAttached();
+      await expect(page.locator(".sakala-mosaic-stage")).toBeAttached();
+      if (width === 390) {
+        await expect(page.locator(".sakala-mascot-bubble")).toContainText("Aku SAKA, akan bantu kamu");
+        await page.getByRole("button", { name: /Sapa SAKA/i }).click();
+        await expect(page.locator(".sakala-mascot-bubble")).not.toContainText("Aku SAKA, akan bantu kamu");
+      }
       const triggerBox = await trigger.boundingBox();
       expect(triggerBox?.height ?? 0, `trigger min touch height at ${width}px`).toBeGreaterThanOrEqual(44);
 
@@ -81,10 +95,13 @@ test.describe("TOKO SAKALA owner access shell", () => {
         document: document.documentElement.scrollWidth,
         body: document.body.scrollWidth,
         backdropFilter: getComputedStyle(document.querySelector(".sakala-onboarding-shell")!).backdropFilter,
+        mosaicOpacity: parseFloat(getComputedStyle(document.querySelector(".sakala-mosaic-stage")!).opacity),
       }));
       expect(peekOverflow.document, `peek document overflow at ${width}px`).toBeLessThanOrEqual(width);
       expect(peekOverflow.body, `peek body overflow at ${width}px`).toBeLessThanOrEqual(width);
       expect(peekOverflow.backdropFilter === "none" || peekOverflow.backdropFilter === "").toBe(true);
+      expect(peekOverflow.mosaicOpacity).toBeGreaterThan(0.1);
+      expect(peekOverflow.mosaicOpacity).toBeLessThanOrEqual(0.4);
       await page.screenshot({
         path: testInfo.outputPath(`onboarding-peek-${width}.png`),
         fullPage: true,
@@ -131,7 +148,9 @@ test.describe("TOKO SAKALA owner access shell", () => {
     expect(backdropFilter === "none" || backdropFilter === "").toBe(true);
 
     // Tap/click anywhere dismisses splash cleanly into unified bento onboarding
-    await splash.click();
+    if (await splash.isVisible().catch(() => false)) {
+      await splash.click({ timeout: 1500 }).catch(() => {});
+    }
     await expect(splash).toBeHidden({ timeout: 2000 });
     await expect(page.getByRole("button", { name: /Geser ke atas/i })).toBeVisible();
 
@@ -285,6 +304,8 @@ test.describe("TOKO SAKALA owner access shell", () => {
     }
 
     await expect(page.getByRole("heading", { name: "Gagal memuat ruang toko" })).toBeVisible({ timeout: 12000 });
+    await expect(page.locator(".sakala-companion-recovery .sakala-clay-mascot-wrap.is-calm")).toBeVisible();
+    await expect(page.getByText("Tenang, catatan toko tetap aman. Muat ulang sebentar ya.")).toBeVisible();
     expect(unexpectedErrors).toEqual([]);
 
     blockApp = false;

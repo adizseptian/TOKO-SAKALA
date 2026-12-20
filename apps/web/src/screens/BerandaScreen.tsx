@@ -12,6 +12,7 @@ import {
   Coins,
   History,
   Receipt,
+  Search,
   ShoppingBag,
   Square,
   Wallet,
@@ -22,6 +23,7 @@ import {
   KineticHeroTrendIcon,
 } from '@/components/ui/animated-icons';
 import { ScrollReveal } from '@/components/ui/ScrollMotion';
+import { SakalaCompanionSpot } from '@/components/ui/SakalaCompanionSpot';
 import {
   SakalaCardMark,
   SakalaCardWaves,
@@ -110,6 +112,7 @@ export function BerandaScreen({
   navigateToScreen,
   setStokTab,
   openCatatSheet,
+  onOpenCommandPalette,
   setDetailModal,
   requestVoidHistoryTargets,
 }: BerandaScreenProps) {
@@ -431,6 +434,18 @@ export function BerandaScreen({
           </span>
           <span>Biaya</span>
         </button>
+
+        <button
+          type="button"
+          className="home-quick-pill-surface home-quick-pill-command group"
+          aria-label="Cari"
+          onClick={() => onOpenCommandPalette?.()}
+        >
+          <span data-hover-motion="hop" style={{ display: 'inline-flex', alignItems: 'center' }}>
+            <Search size={16} strokeWidth={2.2} aria-hidden="true" />
+          </span>
+          <span>Cari</span>
+        </button>
       </motion.div>
 
       {/* Section Header ("Hari ini") & 2x2 Bento Grid */}
@@ -613,9 +628,18 @@ export function BerandaScreen({
 
       <div className="home-activity-card bento-card">
         {historyInSelectedRange.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '48px 24px', color: 'var(--muted)' }}>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--ink)' }}>Belum ada aktivitas pada waktu ini</div>
-            <div style={{ fontSize: '12px', marginTop: '6px' }}>Tidak ada catatan belanja, stok, atau setoran di rentang tanggal terpilih.</div>
+          <div style={{ textAlign: 'center', padding: '28px 20px', color: 'var(--muted)' }}>
+            <SakalaCompanionSpot
+              variant="empty"
+              mood="curious"
+              size={68}
+              tips={[
+                'Belum ada catatan di tanggal ini.',
+                'Ketuk Catat di tengah bawah untuk catat belanja atau cek stok!',
+              ]}
+              title="Belum ada aktivitas pada waktu ini"
+              description="Tidak ada catatan belanja, stok, atau setoran di rentang tanggal terpilih."
+            />
           </div>
         ) : (
           historyInSelectedRange.slice(0, 3).map((item) => {

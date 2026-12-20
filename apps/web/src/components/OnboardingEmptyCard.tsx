@@ -1,4 +1,5 @@
-import { Boxes, Database, Plus } from 'lucide-react';
+import { Database, Plus } from 'lucide-react';
+import { SakalaCompanionSpot } from '@/components/ui/SakalaCompanionSpot';
 
 interface OnboardingEmptyCardProps {
   contextTitle?: string;
@@ -8,6 +9,12 @@ interface OnboardingEmptyCardProps {
   canMutate: boolean;
   isBusy?: boolean;
 }
+
+const EMPTY_CATALOG_TIPS = [
+  'Mulai dari 1 barang dulu — aku SAKA siap menemani.',
+  'Belum sempat input? Coba Data Contoh 1 Minggu dulu juga bisa.',
+  'Sudah punya nota kulakan? Di Tambah Barang ada fitur baca nota otomatis.',
+] as const;
 
 export function OnboardingEmptyCard({
   contextTitle = 'Mulai Catat Barang Toko Anda',
@@ -20,8 +27,14 @@ export function OnboardingEmptyCard({
   return (
     <section className="onboarding-card" aria-labelledby="onboarding-empty-title">
       <div className="onboarding-card-top">
-        <div className="onboarding-card-icon" aria-hidden="true">
-          <Boxes size={22} />
+        <div className="sakala-companion-mascot-anchor">
+          <SakalaCompanionSpot
+            variant="recovery"
+            mood="nudge"
+            size={66}
+            tips={EMPTY_CATALOG_TIPS}
+            mascotAriaLabel="Ketuk SAKA untuk melihat panduan mulai toko"
+          />
         </div>
         <div>
           <h2 id="onboarding-empty-title" className="onboarding-card-title">

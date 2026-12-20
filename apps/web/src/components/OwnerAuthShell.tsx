@@ -4,6 +4,7 @@ import { OwnerOnboardingBento } from '@/components/OwnerOnboardingBento';
 import { AppSplashScreen } from '@/components/ui/AppSplashScreen';
 import { BerandaLoadingSkeleton } from '@/components/ui/BerandaLoadingSkeleton';
 import { SakalaBrandLogo } from '@/components/ui/SakalaBrandLogo';
+import { SakalaCompanionSpot } from '@/components/ui/SakalaCompanionSpot';
 import { importWithRetry, isDynamicImportFetchError } from '@/lib/lazyWithRetry';
 
 let inFlightAppPromise: Promise<typeof import('../App')> | null = null;
@@ -19,6 +20,16 @@ function AuthenticatedAppLoadFallback({
     <div className="auth-overlay" data-theme={theme}>
       <div className="auth-card" role="alert">
         <SakalaBrandLogo size="lg" className="auth-brand-lockup" subtitle="TOKO MODE" />
+        <SakalaCompanionSpot
+          variant="recovery"
+          mood="calm"
+          size={90}
+          tips={[
+            'Tenang, catatan toko tetap aman. Muat ulang sebentar ya.',
+            'Kalau koneksi baru pulih, ketuk Coba Muat Ulang Komponen.',
+          ]}
+          mascotAriaLabel="SAKA menemani saat memuat ulang halaman"
+        />
         <h1 className="auth-title">Gagal memuat ruang toko</h1>
         <p className="auth-desc">
           Koneksi terputus sementara atau aplikasi baru saja diperbarui. Muat ulang halaman untuk melanjutkan.

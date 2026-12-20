@@ -117,7 +117,7 @@ const OdometerStepper = lazyWithRetry(() =>
 import { LeafTabs } from '@/components/micro/LeafTabs';
 import { TriStateCheckbox } from '@/components/micro/TriStateCheckbox';
 import { PullToRefreshStage } from '@/components/ui/PullToRefreshStage';
-import { ScrollReveal } from '@/components/ui/ScrollMotion';
+import { ScrollProgressHairline, ScrollReveal } from '@/components/ui/ScrollMotion';
 import { getEnterTransition, getStaggerDelay, prefersReducedMotion, scrollToTopSafe } from '@/utils/motion';
 import { buildDepositCycles, buildReceiptDataForDepositCycle, getDepositReadinessStatus } from '@/domain/deposit-cycles';
 import { computeStockIntelligenceSnapshot, type StockIntelligenceBucket } from '@/domain/stock-intelligence';
@@ -322,6 +322,7 @@ function AppInner({
   const [showFabActionSheet, setShowFabActionSheet] = useState(false);
   const [showCatatSheet, setShowCatatSheet] = useState(false);
   const [catatSheetMode, setCatatSheetMode] = useState<CatatSheetMode>('BELANJA');
+  const [catatInitialExpenseCategory, setCatatInitialExpenseCategory] = useState<'OPERASIONAL' | 'DISKON' | null>(null);
   const [catatInitialProductId, setCatatInitialProductId] = useState<string | null>(null);
   const [showCommandPalette, setShowCommandPalette] = useState(false);
   const [commandPalettePrefs, setCommandPalettePrefs] = useState<CommandPalettePrefs>(() =>
@@ -353,28 +354,6 @@ function AppInner({
   const lastLoadedSeqRef = useRef<number>(lastLoadedSeq);
   lastLoadedSeqRef.current = lastLoadedSeq;
   const mainContentRef = useRef<HTMLElement | null>(null);
-  const [isHeaderScrolled, setIsHeaderScrolled] = useState(false);
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    let rafId: number | null = null;
-    const syncScrolledState = () => {
-      rafId = null;
-      const next = (window.scrollY || document.documentElement.scrollTop || 0) > 8;
-      setIsHeaderScrolled((prev) => (prev === next ? prev : next));
-    };
-    const handleScroll = () => {
-      if (rafId !== null) return;
-      rafId = window.requestAnimationFrame(syncScrolledState);
-    };
-    syncScrolledState();
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => {
-      window.removeEventListener('scroll', handleScroll);
-      if (rafId !== null) window.cancelAnimationFrame(rafId);
-    };
-  }, [currentScreen]);
-
   // Only safe session diagnostics; never store transaction payloads, event IDs, or credentials.
   const [lastTransactionDiagnostic, setLastTransactionDiagnostic] = useState<TransactionDiagnostic | null>(null);
 
@@ -3449,6 +3428,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
           return;
         case 'cmd-catat-biaya':
           setCatatInitialProductId(null);
+          setCatatInitialExpenseCategory('OPERASIONAL');
           setCatatSheetMode('BIAYA');
           setMountedLazySheets((prev) => (prev.catat ? prev : { ...prev, catat: true }));
           void importWithRetry(() => import('@/components/ui/CatatBottomSheet'));
@@ -3526,6 +3506,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
         return;
       }
       setCatatInitialProductId(null);
+      setCatatInitialExpenseCategory(target.isDiscount ? 'DISKON' : 'OPERASIONAL');
       setCatatSheetMode('BIAYA');
       setMountedLazySheets((prev) => (prev.catat ? prev : { ...prev, catat: true }));
       void importWithRetry(() => import('@/components/ui/CatatBottomSheet'));
@@ -4869,6 +4850,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
         />
       ) : (
         <>
+      <ScrollProgressHairline />
       {/* Accessibility skip link */}
       <a href="#main" className="skip">Lewati ke konten utama</a>
 
@@ -5003,102 +4985,33 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
         {currentScreen === 'beranda' && (() => {
           const hour = new Date().getHours();
           const greetingTime = hour < 11 ? 'Selamat pagi,' : hour < 15 ? 'Selamat siang,' : hour < 18 ? 'Selamat sore,' : 'Selamat malam,';
-          const anchorDateObj = parseLocalDateKey(ringkasanAnchorDate) ?? new Date();
-          const shortAnchorDate = new Intl.DateTimeFormat('id-ID', {
-            day: 'numeric',
-            month: 'short',
-          }).format(anchorDateObj);
-          const scrolledContextLabel =
-            ringkasanPeriod === 'HARI'
-              ? `Ringkasan · Hari (${shortAnchorDate})`
-              : ringkasanPeriod === 'MINGGU'
-              ? `Ringkasan · Minggu (${shortAnchorDate})`
-              : ringkasanPeriod === 'BULAN'
-              ? `Ringkasan · ${new Intl.DateTimeFormat('id-ID', { month: 'short', year: 'numeric' }).format(anchorDateObj)}`
-              : `Ringkasan · Tahun ${anchorDateObj.getFullYear()}`;
-          const syncDotState = !syncStatus.isOnline || syncStatus.lastError
-            ? 'error'
-            : syncStatus.isSyncing
-            ? 'syncing'
-            : null;
-          const profileAriaLabel = syncDotState === 'error'
-            ? 'Pengaturan dan profil toko — koneksi atau sinkronisasi perlu diperiksa'
-            : syncDotState === 'syncing'
-            ? 'Pengaturan dan profil toko — sedang menyinkronkan data'
-            : 'Pengaturan dan profil toko';
-          const hasPendingDepositAlert = storeSummary.remainingDeposit > 0;
-          const bellAriaLabel = hasPendingDepositAlert
-            ? 'Pengingat dan status kas — ada setoran perlu dicek'
-            : 'Pengingat dan status kas';
-          const syncLiveStatusText = !syncStatus.isOnline
-            ? 'Koneksi internet terputus.'
-            : syncStatus.lastError
-            ? 'Sinkronisasi data perlu diperiksa.'
-            : '';
           return (
-            <header
-              className="home-greeting-bar"
-              data-scrolled={isHeaderScrolled ? 'true' : 'false'}
-            >
-              <span className="sr-only" role="status" aria-live="polite">
-                {syncLiveStatusText}
-              </span>
+            <header className="home-greeting-bar">
               <div className="home-greeting-left">
                 <button
                   type="button"
                   className="home-greeting-avatar"
-                  aria-label={profileAriaLabel}
+                  aria-label="Profil Toko"
                   onClick={() => navigateToScreen('pengaturan')}
                 >
-                  <span className="home-greeting-avatar-clip">
-                    <SakalaMonogramMark size={44} />
-                  </span>
-                  {syncDotState && (
-                    <span
-                      className={`home-sync-dot ${syncDotState === 'error' ? 'is-error' : 'is-syncing'}`}
-                      aria-hidden="true"
-                    />
-                  )}
+                  <SakalaMonogramMark size={44} />
                 </button>
                 <div className="home-greeting-copy">
-                  <span className="home-greeting-sub-slot">
-                    <span className="home-greeting-sub is-greeting" aria-hidden={isHeaderScrolled}>
-                      {greetingTime}
-                    </span>
-                    <span className="home-greeting-sub is-context" aria-hidden={!isHeaderScrolled}>
-                      {scrolledContextLabel}
-                    </span>
-                  </span>
+                  <span className="home-greeting-sub">{greetingTime}</span>
                   <h1 className="home-greeting-name">Toko Sakala</h1>
                 </div>
               </div>
-              <div className="home-header-actions">
-                <button
-                  type="button"
-                  className="home-icon-btn home-search-btn"
-                  aria-label="Cari cepat"
-                  onPointerDown={() => {
-                    void preloadResponsiveSheet();
-                  }}
-                  onClick={() => {
-                    void preloadResponsiveSheet();
-                    setShowCommandPalette(true);
-                  }}
-                >
-                  <Search size={19} strokeWidth={2.1} aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  className="home-icon-btn home-bell-btn"
-                  aria-label={bellAriaLabel}
-                  onClick={() => {
-                    setBellRingKey((k) => k + 1);
-                    setShowNotificationsSheet(true);
-                  }}
-                >
-                  <AnimatedBell hasAlert={hasPendingDepositAlert} ringKey={bellRingKey} size={20} />
-                </button>
-              </div>
+              <button
+                type="button"
+                className="home-bell-btn"
+                aria-label="Pengingat dan status kas"
+                onClick={() => {
+                  setBellRingKey((k) => k + 1);
+                  setShowNotificationsSheet(true);
+                }}
+              >
+                <AnimatedBell hasAlert={storeSummary.remainingDeposit > 0} ringKey={bellRingKey} size={20} />
+              </button>
             </header>
           );
         })()}
@@ -5108,10 +5021,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
           const isPrimaryTab = ['stok', 'laporan', 'lainnya'].includes(currentScreen);
           const isSecondaryTool = ['biaya', 'riwayat', 'barang', 'pengaturan'].includes(currentScreen);
           return (
-            <header
-              className="screen-header-row"
-              data-scrolled={isHeaderScrolled ? 'true' : 'false'}
-            >
+            <div className="screen-header-row">
               <div className="screen-header-left">
                 {!isPrimaryTab && (
                   <button
@@ -5201,7 +5111,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                   <RefreshCw size={18} className={syncStatus.isSyncing ? 'is-spinning' : ''} aria-hidden="true" />
                 </button>
               )}
-            </header>
+            </div>
           );
         })()}
 
@@ -5522,6 +5432,22 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                 >
                   <Receipt size={16} strokeWidth={2.1} aria-hidden="true" />
                   <span>Biaya</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="home-quick-pill-surface home-quick-pill-command"
+                  aria-label="Cari"
+                  onPointerDown={() => {
+                    void preloadResponsiveSheet();
+                  }}
+                  onClick={() => {
+                    void preloadResponsiveSheet();
+                    setShowCommandPalette(true);
+                  }}
+                >
+                  <Search size={16} strokeWidth={2.2} aria-hidden="true" />
+                  <span>Cari</span>
                 </button>
               </motion.div>
 
@@ -5901,7 +5827,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                   <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--ink)' }}>
                     Semua Produk Sedang Nonaktif
                   </div>
-                  <p className="sakala-empty-copy">
+                  <p style={{ fontSize: '12.5px', color: 'var(--muted)', margin: 0, maxWidth: '290px', lineHeight: 1.45 }}>
                     Terdapat {inactiveCatalogList.length} produk di arsip nonaktif. Aktifkan kembali dari Katalog atau tambahkan produk baru.
                   </p>
                   <div className="katalog-archive-actions">
@@ -7101,7 +7027,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                   <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--ink)' }}>
                     Semua Produk Sedang Nonaktif
                   </div>
-                  <p className="sakala-empty-copy">
+                  <p style={{ fontSize: '12.5px', color: 'var(--muted)', margin: 0, maxWidth: '290px', lineHeight: 1.45 }}>
                     Terdapat {inactiveCatalogList.length} produk di arsip nonaktif. Aktifkan kembali atau hapus permanen dari arsip.
                   </p>
                   <div className="katalog-archive-actions">
@@ -7253,7 +7179,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                     </span>
                   </div>
                 ) : (
-                  <p className="sakala-prose-note">
+                  <p style={{ fontSize: '12px', color: 'var(--muted)', margin: 0 }}>
                     Belum ada simpan transaksi pada sesi ini.
                   </p>
                 )}
@@ -8068,9 +7994,13 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                   open={showCatatSheet}
                   onOpenChange={(nextOpen) => {
                     setShowCatatSheet(nextOpen);
-                    if (!nextOpen) setCatatInitialProductId(null);
+                    if (!nextOpen) {
+                      setCatatInitialProductId(null);
+                      setCatatInitialExpenseCategory(null);
+                    }
                   }}
                   initialMode={catatSheetMode}
+                  initialExpenseCategory={catatInitialExpenseCategory}
                   initialProductId={catatInitialProductId}
                   catalog={activeCatalogList}
                   closedPeriods={docPayload.closedPeriods}
@@ -8104,6 +8034,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                   }}
                   onOpenAddProduct={openAddProductModal}
                   onOpenReceiptScanner={openReceiptScanner}
+                  onToast={showToast}
                 />
               )}
 

@@ -54,6 +54,7 @@ export interface CatatBottomSheetProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   initialMode?: CatatSheetMode;
+  initialExpenseCategory?: 'OPERASIONAL' | 'DISKON' | null;
   initialProductId?: string | null;
   catalog: CatalogProduct[];
   closedPeriods?: ClosedPeriodRecord[];
@@ -106,6 +107,7 @@ export interface CatatBottomSheetProps {
   }) => void;
   onOpenAddProduct: (prefillName?: string) => void;
   onOpenReceiptScanner?: () => void;
+  onToast?: (message: string) => void;
 }
 
 const EXPENSE_PRESETS = [
@@ -203,6 +205,7 @@ export function CatatBottomSheet({
   open,
   onOpenChange,
   initialMode = 'BELANJA',
+  initialExpenseCategory = null,
   initialProductId = null,
   catalog,
   closedPeriods,
@@ -218,6 +221,7 @@ export function CatatBottomSheet({
   onOpenFullShoppingCart,
   onOpenAddProduct,
   onOpenReceiptScanner,
+  onToast,
 }: CatatBottomSheetProps) {
   const prefersReduced = Boolean(useReducedMotion());
   const initialSavedDraft = useMemo(() => readSessionCatatDraft(), []);
@@ -303,6 +307,7 @@ export function CatatBottomSheet({
 
   const [dayDropdownOpen, setDayDropdownOpen] = useState(false);
   const [isSubmittingLocal, setIsSubmittingLocal] = useState(false);
+  const [submitAttempted, setSubmitAttempted] = useState(false);
 
   const wasOpenRef = useRef(false);
   const submitGuardRef = useRef(false);
@@ -360,11 +365,19 @@ export function CatatBottomSheet({
       setDayDropdownOpen(false);
       submitGuardRef.current = false;
       setIsSubmittingLocal(false);
+      setSubmitAttempted(false);
       return;
     }
     if (!justOpened) return;
 
     setMode(initialMode);
+    setSubmitAttempted(false);
+    if (initialMode === 'BIAYA' && initialExpenseCategory) {
+      setExpenseCategory(initialExpenseCategory);
+      if (initialExpenseCategory === 'DISKON' && !expenseTitle.trim()) {
+        setExpenseTitle('Diskon');
+      }
+    }
     setBelanjaPickerOpen(false);
     setDayDropdownOpen(false);
 
@@ -396,7 +409,7 @@ export function CatatBottomSheet({
         }
       }
     }
-  }, [open, initialMode, initialProductId, catalog, stockByProduct]);
+  }, [open, initialMode, initialExpenseCategory, initialProductId, catalog, stockByProduct]);
 
   useEffect(() => {
     if (!open) return;
@@ -663,8 +676,154 @@ export function CatatBottomSheet({
     damageReason,
   ]);
 
+  const focusMissingField = (targetId?: string) => {
+    if (!targetId || typeof document === 'undefined') return;
+    const el = document.getElementById(targetId) as HTMLElement | null;
+    if (!el) return;
+    el.focus();
+    el.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth', block: 'center' });
+  };
+
+  const incompleteInfo = useMemo<{
+    ctaLabel: string;
+    toastMessage: string;
+    focusId?: string;
+  } | null>(() => {
+    if (!canMutate || isSyncing || !closedDateCheck.ok) return null;
+    if (mode === 'BELANJA') {
+      if (!selectedProduct) {
+        return {
+          ctaLabel: 'Belum lengkap · Pilih barang',
+          toastMessage: 'Belum lengkap: pilih barang belanja terlebih dahulu.',
+        };
+      }
+      if (purchaseQty < 1) {
+        return {
+          ctaLabel: 'Belum lengkap · Isi jumlah',
+          toastMessage: 'Belum lengkap: isi jumlah barang minimal 1.',
+        };
+      }
+      if (numericAmount <= 0) {
+        return {
+          ctaLabel: 'Belum lengkap · Isi total nota',
+          toastMessage: 'Belum lengkap: isi total nota belanja terlebih dahulu.',
+          focusId: 'catat-nominal-input',
+        };
+      }
+      return null;
+    }
+    if (mode === 'BIAYA') {
+      const missingName = !expenseTitle.trim();
+      const missingNominal = numericAmount <= 0;
+      if (missingName && missingNominal) {
+        return {
+          ctaLabel: 'Belum lengkap · Ada yang belum terisi',
+          toastMessage:
+            expenseCategory === 'DISKON'
+              ? 'Belum lengkap: isi keterangan dan nominal diskon.'
+              : 'Belum lengkap: isi nama biaya dan nominal pengeluaran.',
+          focusId: 'catat-expense-name',
+        };
+      }
+      if (missingName) {
+        return {
+          ctaLabel: expenseCategory === 'DISKON' ? 'Belum lengkap · Isi nama diskon' : 'Belum lengkap · Isi nama biaya',
+          toastMessage:
+            expenseCategory === 'DISKON'
+              ? 'Belum lengkap: keterangan diskon wajib diisi.'
+              : 'Belum lengkap: nama pengeluaran wajib diisi.',
+          focusId: 'catat-expense-name',
+        };
+      }
+      if (missingNominal) {
+        return {
+          ctaLabel: 'Belum lengkap · Isi nominal',
+          toastMessage: 'Belum lengkap: nominal pengeluaran harus lebih dari Rp 0.',
+          focusId: 'catat-nominal-input',
+        };
+      }
+      return null;
+    }
+    if (mode === 'PEMASUKAN') {
+      const missingName = !incomeTitle.trim();
+      const missingNominal = numericAmount <= 0;
+      if (missingName && missingNominal) {
+        return {
+          ctaLabel: 'Belum lengkap · Ada yang belum terisi',
+          toastMessage: 'Belum lengkap: isi nama pemasukan dan nominalnya.',
+          focusId: 'catat-income-name',
+        };
+      }
+      if (missingName) {
+        return {
+          ctaLabel: 'Belum lengkap · Isi nama pemasukan',
+          toastMessage: 'Belum lengkap: nama pemasukan wajib diisi.',
+          focusId: 'catat-income-name',
+        };
+      }
+      if (incomeQty < 1 || missingNominal) {
+        return {
+          ctaLabel: 'Belum lengkap · Isi nominal',
+          toastMessage: 'Belum lengkap: isi nominal pemasukan lebih dari Rp 0.',
+          focusId: 'catat-nominal-input',
+        };
+      }
+      return null;
+    }
+    if (mode === 'RUSAK') {
+      if (!selectedProduct) {
+        return {
+          ctaLabel: 'Belum lengkap · Pilih barang',
+          toastMessage: 'Belum lengkap: pilih barang rusak terlebih dahulu.',
+        };
+      }
+      if (hasKnownStockMap && damageAvail <= 0) {
+        return {
+          ctaLabel: 'Belum lengkap · Stok barang kosong',
+          toastMessage: 'Stok barang ini 0 pcs. Pilih barang lain yang masih memiliki stok.',
+        };
+      }
+      if (effectiveDamageQty < 1) {
+        return {
+          ctaLabel: 'Belum lengkap · Isi jumlah rusak',
+          toastMessage: 'Belum lengkap: isi jumlah barang rusak minimal 1 pcs.',
+        };
+      }
+      return null;
+    }
+    if (numericAmount <= 0) {
+      return {
+        ctaLabel: 'Belum lengkap · Isi nominal',
+        toastMessage: 'Belum lengkap: isi nominal pengambilan pemilik (> Rp 0).',
+        focusId: 'catat-nominal-input',
+      };
+    }
+    return null;
+  }, [
+    canMutate,
+    isSyncing,
+    closedDateCheck,
+    mode,
+    selectedProduct,
+    purchaseQty,
+    numericAmount,
+    expenseTitle,
+    expenseCategory,
+    incomeTitle,
+    incomeQty,
+    hasKnownStockMap,
+    damageAvail,
+    effectiveDamageQty,
+  ]);
+
   const handleSubmit = async () => {
-    if (!canSubmit || submitGuardRef.current) return;
+    if (!canMutate || isSyncing || submitGuardRef.current) return;
+    if (!canSubmit || incompleteInfo) {
+      setSubmitAttempted(true);
+      onToast?.(incompleteInfo?.toastMessage ?? 'Belum lengkap: lengkapi bagian wajib sebelum menyimpan.');
+      focusMissingField(incompleteInfo?.focusId);
+      return;
+    }
     submitGuardRef.current = true;
     setIsSubmittingLocal(true);
     try {
@@ -717,6 +876,7 @@ export function CatatBottomSheet({
       }
 
       if (ok) {
+        setSubmitAttempted(false);
         resetModeDraft(mode);
         onOpenChange(false);
       }
@@ -743,6 +903,7 @@ export function CatatBottomSheet({
     if (nextIndex === null) return;
     e.preventDefault();
     const nextMode = tabs[nextIndex].id;
+    setSubmitAttempted(false);
     setMode(nextMode);
     tabButtonRefs.current[nextMode]?.focus();
   };
@@ -760,7 +921,10 @@ export function CatatBottomSheet({
     <button
       type="button"
       className="catat-header-reset-btn"
-      onClick={() => resetModeDraft(mode)}
+      onClick={() => {
+        setSubmitAttempted(false);
+        resetModeDraft(mode);
+      }}
       aria-label="Reset form pencatatan"
     >
       <RotateCcw size={14} strokeWidth={2.2} aria-hidden="true" />
@@ -768,55 +932,8 @@ export function CatatBottomSheet({
     </button>
   ) : null;
 
-  const submitReadinessHint = useMemo(() => {
-    if (canSubmit || isSyncing) return null;
-    if (!canMutate) return 'Menunggu data toko siap...';
-    if (!closedDateCheck.ok) return null;
-    if (mode === 'BELANJA') {
-      if (!selectedProduct) return 'Pilih barang belanja terlebih dahulu';
-      if (purchaseQty < 1) return 'Isi jumlah barang minimal 1';
-      if (numericAmount <= 0) return 'Isi total nota belanja (> Rp 0)';
-      return null;
-    }
-    if (mode === 'BIAYA') {
-      if (!expenseTitle.trim()) return expenseCategory === 'DISKON' ? 'Isi nama diskon terlebih dahulu' : 'Isi nama biaya terlebih dahulu';
-      if (numericAmount <= 0) return expenseCategory === 'DISKON' ? 'Isi nominal diskon (> Rp 0)' : 'Isi nominal biaya (> Rp 0)';
-      return null;
-    }
-    if (mode === 'PEMASUKAN') {
-      if (!incomeTitle.trim()) return 'Isi nama pemasukan terlebih dahulu';
-      if (incomeQty < 1) return 'Isi jumlah kali minimal 1';
-      if (numericAmount <= 0) return 'Isi nominal pemasukan (> Rp 0)';
-      return null;
-    }
-    if (mode === 'RUSAK') {
-      if (!selectedProduct) return 'Pilih barang rusak terlebih dahulu';
-      if (hasKnownStockMap && damageAvail <= 0) return 'Stok barang ini sedang kosong (0 pcs)';
-      if (effectiveDamageQty < 1) return 'Isi jumlah barang rusak minimal 1 pcs';
-      return null;
-    }
-    if (numericAmount <= 0) return 'Isi nominal prive (> Rp 0)';
-    return null;
-  }, [
-    canSubmit,
-    isSyncing,
-    canMutate,
-    closedDateCheck.ok,
-    mode,
-    selectedProduct,
-    purchaseQty,
-    incomeQty,
-    effectiveDamageQty,
-    numericAmount,
-    expenseTitle,
-    expenseCategory,
-    incomeTitle,
-    hasKnownStockMap,
-    damageAvail,
-  ]);
-
   const isBusy = isSyncing || isSubmittingLocal;
-  const isReadinessWarning = mode === 'RUSAK' && hasKnownStockMap && damageAvail <= 0;
+  const isIncompleteActive = Boolean(incompleteInfo) && !isBusy && canMutate && closedDateCheck.ok;
 
   const stickyFooter = (
     <div className="catat-sticky-footer">
@@ -825,24 +942,27 @@ export function CatatBottomSheet({
           Mengurangi stok fisik &amp; dicatat sebagai rugi modal di Laporan (tidak memotong tagihan setoran kasir).
         </p>
       )}
-      {submitReadinessHint && (
-        <p className={`ux-readiness-hint ${isReadinessWarning ? 'is-warning' : ''}`} role="status">
-          {submitReadinessHint}
-        </p>
-      )}
       <motion.button
         type="button"
-        className="catat-submit-cta"
+        className={`catat-submit-cta ${isIncompleteActive ? 'is-incomplete' : ''}`}
         aria-busy={isBusy}
-        disabled={!canSubmit || isBusy}
+        aria-disabled={!canMutate || isBusy || !closedDateCheck.ok ? 'true' : undefined}
+        data-incomplete={isIncompleteActive ? 'true' : undefined}
+        disabled={!canMutate || isBusy || !closedDateCheck.ok}
         onClick={handleSubmit}
         whileTap={!prefersReduced && canSubmit && !isBusy ? { scale: 0.985 } : undefined}
         transition={{ duration: SAKALA_DURATIONS.tap, ease: 'easeOut' }}
       >
-        <InteractiveSaveIcon size={17} active={isBusy} />
+        {isIncompleteActive ? (
+          <AlertTriangle size={17} aria-hidden="true" />
+        ) : (
+          <InteractiveSaveIcon size={17} active={isBusy} />
+        )}
         <span>
           {isBusy
             ? 'Menyimpan...'
+            : isIncompleteActive && incompleteInfo
+            ? incompleteInfo.ctaLabel
             : mode === 'RUSAK'
             ? 'Simpan Barang Rusak'
             : 'Simpan'}
@@ -879,7 +999,10 @@ export function CatatBottomSheet({
                   aria-controls={`catat-panel-${id}`}
                   tabIndex={active ? 0 : -1}
                   className={`catat-mode-tab ${active ? 'active' : ''}`}
-                  onClick={() => setMode(id)}
+                  onClick={() => {
+                    setSubmitAttempted(false);
+                    setMode(id);
+                  }}
                   onKeyDown={(e) => handleModeTabKeyDown(e, tabIdx)}
                 >
                   {active && (
@@ -961,10 +1084,12 @@ export function CatatBottomSheet({
                 <div className="catat-nominal-input-row">
                   <span className="catat-nominal-rp">Rp</span>
                   <input
+                    id="catat-nominal-input"
                     type="text"
                     inputMode="numeric"
                     data-vaul-no-drag="true"
                     aria-label={mode === 'PEMASUKAN' ? 'Nominal per kali pemasukan' : 'Nominal transaksi'}
+                    aria-invalid={submitAttempted && numericAmount <= 0 ? 'true' : undefined}
                     className="catat-nominal-input tabular-nums"
                     placeholder="0"
                     value={numericAmount > 0 ? fmtId(numericAmount) : ''}
@@ -1437,10 +1562,12 @@ export function CatatBottomSheet({
                 <div className="catat-nominal-input-row">
                   <span className="catat-nominal-rp">Rp</span>
                   <input
+                    id="catat-nominal-input"
                     type="text"
                     inputMode="numeric"
                     data-vaul-no-drag="true"
                     aria-label="Nominal transaksi"
+                    aria-invalid={submitAttempted && numericAmount <= 0 ? 'true' : undefined}
                     className="catat-nominal-input tabular-nums"
                     placeholder="0"
                     value={numericAmount > 0 ? fmtId(numericAmount) : ''}
@@ -1746,6 +1873,7 @@ export function CatatBottomSheet({
                   id="catat-expense-name"
                   type="text"
                   data-vaul-no-drag="true"
+                  aria-invalid={submitAttempted && !expenseTitle.trim() ? 'true' : undefined}
                   className="catat-text-input"
                   placeholder={
                     expenseCategory === 'DISKON'
@@ -1817,6 +1945,7 @@ export function CatatBottomSheet({
                   id="catat-income-name"
                   type="text"
                   data-vaul-no-drag="true"
+                  aria-invalid={submitAttempted && !incomeTitle.trim() ? 'true' : undefined}
                   className="catat-text-input"
                   placeholder="Tulis pemasukan, misal: Jasa seduh mie, Kardus bekas..."
                   value={incomeTitle}
@@ -1939,33 +2068,32 @@ export function CatatBottomSheet({
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
               />
+              {/* Clickable Note Templates per active mode */}
+              <div className="template-chip-row">
+                {(mode === 'BELANJA'
+                  ? ['Nota supplier', 'Belanja rutin', 'Bayar tunai']
+                  : mode === 'BIAYA'
+                  ? expenseCategory === 'DISKON'
+                    ? ['Berkah Jumat', 'Promo harian', 'Potongan nota']
+                    : ['Keperluan toko', 'Listrik / Token', 'Pembelian mendadak']
+                  : mode === 'PEMASUKAN'
+                  ? ['Transfer masuk', 'Penjualan tambahan']
+                  : mode === 'RUSAK'
+                  ? ['Kemasan sobek', 'Kedaluwarsa', 'Cacat fisik']
+                  : ['Keperluan pribadi', 'Tarik keuntungan', 'Operasional keluarga']
+                ).map((tpl) => (
+                  <button
+                    key={tpl}
+                    type="button"
+                    className={`template-chip-btn ${notes === tpl ? 'active' : ''}`}
+                    aria-pressed={notes === tpl}
+                    onClick={() => setNotes(notes === tpl ? '' : tpl)}
+                  >
+                    {tpl}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
-
-          {/* Clickable Note Templates per active mode */}
-          <div className="template-chip-row" style={{ marginBottom: 0 }}>
-            {(mode === 'BELANJA'
-              ? ['Nota supplier', 'Belanja rutin', 'Bayar tunai']
-              : mode === 'BIAYA'
-              ? expenseCategory === 'DISKON'
-                ? ['Berkah Jumat', 'Promo harian', 'Potongan nota']
-                : ['Keperluan toko', 'Listrik / Token', 'Pembelian mendadak']
-              : mode === 'PEMASUKAN'
-              ? ['Transfer masuk', 'Penjualan tambahan']
-              : mode === 'RUSAK'
-              ? ['Kemasan sobek', 'Kedaluwarsa', 'Cacat fisik']
-              : ['Keperluan pribadi', 'Tarik keuntungan', 'Operasional keluarga']
-            ).map((tpl) => (
-              <button
-                key={tpl}
-                type="button"
-                className={`template-chip-btn ${notes === tpl ? 'active' : ''}`}
-                aria-pressed={notes === tpl}
-                onClick={() => setNotes(notes === tpl ? '' : tpl)}
-              >
-                {tpl}
-              </button>
-            ))}
           </div>
         </div>
 

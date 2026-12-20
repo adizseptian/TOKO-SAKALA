@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { ChevronDown, ChevronUp, Coins, History, Package, ShoppingCart } from 'lucide-react';
+import { ChevronDown, ChevronUp, Coins, Package, ShoppingCart } from 'lucide-react';
 import type { DepositCycleSummary } from '@/domain/deposit-cycles';
 import { ProductSemanticIcon } from './ui/animated-icons';
+import { SakalaCompanionSpot } from './ui/SakalaCompanionSpot';
 
 interface DepositCyclesViewProps {
   cycles: DepositCycleSummary[];

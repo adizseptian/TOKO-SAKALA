@@ -1,5 +1,5 @@
 import { Suspense, useState, type Dispatch, type SetStateAction } from 'react';
-import { AlertTriangle, CheckSquare, History, ShieldCheck, SlidersHorizontal, Square } from 'lucide-react';
+import { AlertTriangle, CheckSquare, ShieldCheck, SlidersHorizontal, Square } from 'lucide-react';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import { BentoCardSkeleton } from '@/components/ui/BentoSkeleton';
 import type { DepositCycleSummary } from '@/domain/deposit-cycles';
@@ -8,6 +8,7 @@ import type { HistoryCancellationTarget } from '@/domain/ledger-void';
 import { ExpandableSearch } from '@/components/ExpandableSearch';
 import { SwipeableItemCard } from '@/components/SwipeableItemCard';
 import { ScrollReveal } from '@/components/ui/ScrollMotion';
+import { SakalaCompanionSpot } from '@/components/ui/SakalaCompanionSpot';
 import {
   handleRoleButtonKeyDown,
   type DetailModalState,
@@ -217,11 +218,17 @@ export function RiwayatScreen({
           {/* Content: Kartu vs Tabel */}
           {filteredSortedHistory.length === 0 ? (
             <div className="form-card riwayat-empty-card">
-              <History size={28} color="var(--muted)" className="riwayat-empty-icon" />
-              <p className="riwayat-empty-title">Belum ada catatan</p>
-              <p className="riwayat-empty-sub">
-                Tidak ada catatan yang cocok dengan filter atau pencarian ini.
-              </p>
+              <SakalaCompanionSpot
+                variant="empty"
+                mood="curious"
+                size={74}
+                tips={[
+                  'Belum ada riwayat untuk filter ini.',
+                  'Semua belanja, cek stok, dan setoran akan tersimpan kronologis di sini.',
+                ]}
+                title="Belum ada catatan"
+                description="Tidak ada catatan yang cocok dengan filter atau pencarian ini."
+              />
             </div>
           ) : riwayatViewMode === 'kartu' ? (
             <ScrollReveal className="home-activity-card riwayat-unified-list" yOffset={10}>

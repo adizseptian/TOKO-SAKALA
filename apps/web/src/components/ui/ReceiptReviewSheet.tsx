@@ -15,13 +15,12 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { ResponsiveSheet } from '@/components/ResponsiveSheet';
-import { InteractiveDeleteIcon } from '@/components/icons/SolarIcons';
+import { InteractiveDeleteIcon, InteractiveSaveIcon } from '@/components/icons/SolarIcons';
 import { CurrencyInput } from '@/components/micro/CurrencyInput';
 import { OdometerCounter, OdometerStepper } from '@/components/micro/OdometerStepper';
 import { SearchableCombobox, type ComboboxOption } from '@/components/micro/SearchableCombobox';
 import { CategoryBadge25D, DuotonePackIcon } from '@/components/DuotoneIcons';
 import { ProductSemanticIcon } from '@/components/ui/animated-icons';
-import { AnimatedSaveButton } from '@/components/ui/AnimatedSaveButton';
 import { ReceiptScanTrigger } from '@/components/ui/ReceiptScanTrigger';
 import { PRODUCT_CATEGORIES, type ProductCategory, type TokoSakalaPayload } from '@/storage/types';
 import { extractPackUnitLabel } from '@/utils/catalogUnits';
@@ -104,14 +103,6 @@ export function ReceiptReviewSheet({
   const latestImageDraftRef = useRef<ReceiptImageDraft | null>(initialImageDraft);
   latestImageDraftRef.current = imageDraft;
   const isSubmittingRef = useRef(false);
-  const sourceSectionRef = useRef<HTMLDivElement | null>(null);
-  const [sourceAttention, setSourceAttention] = useState(false);
-
-  useEffect(() => {
-    if (!sourceAttention) return undefined;
-    const timer = window.setTimeout(() => setSourceAttention(false), 850);
-    return () => window.clearTimeout(timer);
-  }, [sourceAttention]);
 
   const activeCatalog = useMemo(
     () => catalog.filter((p) => p.active !== false),
@@ -330,22 +321,74 @@ export function ReceiptReviewSheet({
     };
   }, [draft]);
 
+  const receiptMissingInfo = useMemo<{
+    ctaLabel: string;
+    toastMessage: string;
+    focusSelector?: string;
+  } | null>(() => {
+    if (!draft) return null;
+    if (!draft.sourceMoney) {
+      return {
+        ctaLabel: 'Belum lengkap · Pilih sumber dana',
+        toastMessage: 'Belum lengkap: pilih Sumber Dana Belanja dulu (Uang Laci Kasir atau Modal Luar Laci).',
+        focusSelector: '.receipt-source-section button',
+      };
+    }
+    if (draft.items.length === 0) {
+      return {
+        ctaLabel: 'Belum lengkap · Tambah item nota',
+        toastMessage: 'Belum lengkap: tambahkan minimal 1 barang nota sebelum menyimpan.',
+        focusSelector: '.receipt-add-row-btn',
+      };
+    }
+    for (let i = 0; i < draft.items.length; i += 1) {
+      const it = draft.items[i];
+      if (!it.namaProduk.trim()) {
+        return {
+          ctaLabel: 'Belum lengkap · Isi nama barang',
+          toastMessage: `Belum lengkap: isi nama barang pada baris #${i + 1}.`,
+          focusSelector: `#rcpt-name-${it.id}`,
+        };
+      }
+      if (it.mode === 'RESTOCK' && !it.matchedProductId) {
+        return {
+          ctaLabel: 'Belum lengkap · Pilih produk katalog',
+          toastMessage: `Belum lengkap: pilih produk katalog pada baris #${i + 1}.`,
+          focusSelector: `#rcpt-cat-${it.id}`,
+        };
+      }
+      const normName = it.namaProduk.trim().toLowerCase();
+      const linkedBonus =
+        it.isFreeBonus &&
+        Boolean(normName) &&
+        draft.items.some(
+          (other, otherIdx) =>
+            otherIdx !== i && !other.isFreeBonus && other.namaProduk.trim().toLowerCase() === normName,
+        );
+      if (it.mode === 'NEW_PRODUCT' && !linkedBonus && (!it.hargaJualPerPcs || it.hargaJualPerPcs <= 0)) {
+        return {
+          ctaLabel: 'Belum lengkap · Isi harga jual',
+          toastMessage: `Belum lengkap: isi Harga Jual (Rp/pcs) * untuk "${it.namaProduk || `baris #${i + 1}`}".`,
+          focusSelector: `#rcpt-sell-${it.id}`,
+        };
+      }
+    }
+    return null;
+  }, [draft]);
+
   const handleSave = async () => {
     if (!draft) return;
     if (!canMutate || isSyncing || isSubmittingRef.current) return;
 
-    if (!draft.sourceMoney) {
-      setSourceAttention(false);
-      window.requestAnimationFrame(() => setSourceAttention(true));
-      sourceSectionRef.current?.scrollIntoView({
-        behavior: prefersReducedMotion() ? 'auto' : 'smooth',
-        block: 'center',
-      });
-      onToast('Pilih sumber uang belanja dulu: Uang Laci Kasir atau Modal Luar Laci.');
-      return;
-    }
-    if (draft.items.length === 0) {
-      onToast('Tambahkan minimal 1 barang nota sebelum menyimpan.');
+    if (receiptMissingInfo) {
+      onToast(receiptMissingInfo.toastMessage);
+      if (receiptMissingInfo.focusSelector && typeof document !== 'undefined') {
+        const target = document.querySelector(receiptMissingInfo.focusSelector) as HTMLElement | null;
+        if (target) {
+          target.focus();
+          target.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth', block: 'center' });
+        }
+      }
       return;
     }
 
@@ -396,7 +439,7 @@ export function ReceiptReviewSheet({
     }
   };
 
-  const isMissingSource = Boolean(draft && !draft.sourceMoney && !isSyncing);
+  const isReceiptIncompleteActive = Boolean(receiptMissingInfo) && canMutate && !isSyncing;
 
   const footer = draft ? (
     <div className="receipt-review-footer">
@@ -417,20 +460,30 @@ export function ReceiptReviewSheet({
         >
           Tutup
         </button>
-        <AnimatedSaveButton
-          className="receipt-footer-save"
-          isInvalid={isMissingSource}
-          invalidLabel="Pilih Sumber Dana"
-          validLabel={
-            summary.newProductsCount > 0
-              ? 'Simpan Belanja & Produk Baru'
-              : 'Simpan Belanja Nota'
-          }
-          syncingLabel="Menyimpan..."
-          isSyncing={isSyncing}
-          disabled={!canMutate || isSyncing || draft.items.length === 0}
+        <button
+          type="button"
+          className={`btn btn-primary receipt-footer-save ${isReceiptIncompleteActive ? 'is-incomplete' : ''}`}
+          aria-busy={isSyncing}
+          aria-disabled={!canMutate || isSyncing ? 'true' : undefined}
+          data-incomplete={isReceiptIncompleteActive ? 'true' : undefined}
+          disabled={!canMutate || isSyncing}
           onClick={() => void handleSave()}
-        />
+        >
+          {isReceiptIncompleteActive ? (
+            <AlertTriangle size={17} aria-hidden="true" />
+          ) : (
+            <InteractiveSaveIcon size={17} active={isSyncing} />
+          )}
+          <span>
+            {isSyncing
+              ? 'Menyimpan...'
+              : isReceiptIncompleteActive && receiptMissingInfo
+                ? receiptMissingInfo.ctaLabel
+                : summary.newProductsCount > 0
+                  ? 'Simpan Belanja & Produk Baru'
+                  : 'Simpan Belanja Nota'}
+          </span>
+        </button>
       </div>
     </div>
   ) : undefined;
@@ -748,10 +801,7 @@ export function ReceiptReviewSheet({
                 </div>
               </div>
 
-              <div
-                ref={sourceSectionRef}
-                className={`receipt-source-section ${sourceAttention ? 'np-field-attention-pulse' : ''}`}
-              >
+              <div className="receipt-source-section">
                 <div className="receipt-source-head">
                   <span className="field-label" style={{ fontSize: '12px', margin: 0 }}>
                     Sumber Dana Belanja *
@@ -765,10 +815,7 @@ export function ReceiptReviewSheet({
                     type="button"
                     className={`biaya-source-btn ${draft.sourceMoney === 'SETORAN' ? 'active' : ''}`}
                     aria-pressed={draft.sourceMoney === 'SETORAN'}
-                    onClick={() => {
-                      setSourceAttention(false);
-                      setDraft({ ...draft, sourceMoney: 'SETORAN' });
-                    }}
+                    onClick={() => setDraft({ ...draft, sourceMoney: 'SETORAN' })}
                   >
                     <span className="biaya-source-title">Uang Laci Kasir</span>
                     <span className="biaya-source-sub">Putar dari kas / setoran toko</span>
@@ -777,10 +824,7 @@ export function ReceiptReviewSheet({
                     type="button"
                     className={`biaya-source-btn ${draft.sourceMoney === 'PRIBADI' ? 'active' : ''}`}
                     aria-pressed={draft.sourceMoney === 'PRIBADI'}
-                    onClick={() => {
-                      setSourceAttention(false);
-                      setDraft({ ...draft, sourceMoney: 'PRIBADI' });
-                    }}
+                    onClick={() => setDraft({ ...draft, sourceMoney: 'PRIBADI' })}
                   >
                     <span className="biaya-source-title">Modal Luar Laci</span>
                     <span className="biaya-source-sub">Talangan pribadi / luar laci</span>
@@ -1485,7 +1529,7 @@ export function ReceiptReviewSheet({
                         >
                           {unitCostCalc.unitProfit !== null
                             ? `${unitCostCalc.unitProfit >= 0 ? '+' : '-'}Rp ${fmtId(Math.abs(unitCostCalc.unitProfit))}/pcs`
-                            : '-'}
+                            : 'Lengkapi harga jual & modal'}
                         </strong>
                       </div>
                     </div>

@@ -17,7 +17,6 @@ import {
   History,
   Package,
   Plus,
-  Search,
   Square,
 } from 'lucide-react';
 import { CategoryBadge25D } from '@/components/DuotoneIcons';
@@ -32,6 +31,7 @@ import type { VirtualizedCardStackProps } from '@/components/micro/VirtualizedCa
 import { ProductSemanticIcon } from '@/components/ui/animated-icons';
 import { BentoCardSkeleton, BentoListSkeleton, BentoSheetSkeleton } from '@/components/ui/BentoSkeleton';
 import { MoneyDisplay } from '@/components/ui/MoneyDisplay';
+import { SakalaCompanionSpot } from '@/components/ui/SakalaCompanionSpot';
 import type { computeStockIntelligenceSnapshot, StockIntelligenceBucket } from '@/domain/stock-intelligence';
 import type { StoreFinancialSummary } from '@/engine/v1/engineBridge';
 import { useNativeGestures } from '@/hooks/useNativeGestures';
@@ -451,43 +451,55 @@ function UnifiedCatalogSection(props: SharedCatalogSectionProps) {
 
       {filteredProducts.length === 0 ? (
         <div className="stock-empty-state">
-          <Package size={36} strokeWidth={1.6} style={{ opacity: 0.65 }} />
-          <div style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--ink)' }}>
-            {isViewingArchive
-              ? 'Belum Ada Produk Nonaktif'
-              : hasClosedPeriod && katalogStockFilter === 'TERSEDIA' && stockedItemCount === 0 && emptyItemCount > 0
-              ? 'Belum Ada Stok Tersisa (0 pcs)'
-              : 'Produk Tidak Ditemukan'}
-          </div>
-          <div style={{ fontSize: '12px', color: 'var(--muted)', maxWidth: '250px', lineHeight: 1.45 }}>
-            {isViewingArchive
-              ? 'Produk yang Anda nonaktifkan akan tersimpan aman di sini dan bisa diaktifkan kembali kapan saja.'
-              : hasClosedPeriod && katalogStockFilter === 'TERSEDIA' && stockedItemCount === 0 && emptyItemCount > 0
-              ? `Semua ${emptyItemCount} produk saat ini bersaldo 0 pcs. Aktifkan "Stok Habis" atau restok barang untuk menampilkannya lagi.`
-              : 'Tidak ada produk yang cocok dengan filter atau pencarian saat ini.'}
-          </div>
-          <button
-            type="button"
-            className="btn btn-paper"
-            onClick={() => {
-              setActiveSearch('');
-              setActiveCat('Semua');
-              setKatalogStockFilter(
-                hasClosedPeriod && stockedItemCount === 0 && emptyItemCount > 0 && katalogStockFilter === 'TERSEDIA'
-                  ? 'SEMUA'
-                  : defaultCatalogStockFilter
-              );
-              setKatalogSort('default');
-              setStockIntelBucket(null);
-            }}
-            style={{ minHeight: '44px', fontSize: '12px', fontWeight: 700, padding: '4px 14px', marginTop: '4px' }}
-          >
-            {isViewingArchive
-              ? 'Kembali ke Produk Aktif'
-              : hasClosedPeriod && katalogStockFilter === 'TERSEDIA' && stockedItemCount === 0 && emptyItemCount > 0
-              ? 'Tampilkan Stok Habis'
-              : 'Reset Filter'}
-          </button>
+          <SakalaCompanionSpot
+            variant="empty"
+            mood="curious"
+            size={74}
+            tips={[
+              isViewingArchive
+                ? 'Arsip produk nonaktif masih kosong.'
+                : 'Tidak ketemu? Coba reset filter atau cek ejaan nama barang.',
+              'Barang baru juga bisa langsung ditambahkan lewat tombol +.',
+            ]}
+            title={
+              isViewingArchive
+                ? 'Belum Ada Produk Nonaktif'
+                : hasClosedPeriod && katalogStockFilter === 'TERSEDIA' && stockedItemCount === 0 && emptyItemCount > 0
+                ? 'Belum Ada Stok Tersisa (0 pcs)'
+                : 'Produk Tidak Ditemukan'
+            }
+            description={
+              isViewingArchive
+                ? 'Produk yang Anda nonaktifkan akan tersimpan aman di sini dan bisa diaktifkan kembali kapan saja.'
+                : hasClosedPeriod && katalogStockFilter === 'TERSEDIA' && stockedItemCount === 0 && emptyItemCount > 0
+                ? `Semua ${emptyItemCount} produk saat ini bersaldo 0 pcs. Aktifkan "Stok Habis" atau restok barang untuk menampilkannya lagi.`
+                : 'Tidak ada produk yang cocok dengan filter atau pencarian saat ini.'
+            }
+            action={
+              <button
+                type="button"
+                className="btn btn-paper"
+                onClick={() => {
+                  setActiveSearch('');
+                  setActiveCat('Semua');
+                  setKatalogStockFilter(
+                    hasClosedPeriod && stockedItemCount === 0 && emptyItemCount > 0 && katalogStockFilter === 'TERSEDIA'
+                      ? 'SEMUA'
+                      : defaultCatalogStockFilter
+                  );
+                  setKatalogSort('default');
+                  setStockIntelBucket(null);
+                }}
+                style={{ minHeight: '44px', fontSize: '12px', fontWeight: 700, padding: '4px 14px' }}
+              >
+                {isViewingArchive
+                  ? 'Kembali ke Produk Aktif'
+                  : hasClosedPeriod && katalogStockFilter === 'TERSEDIA' && stockedItemCount === 0 && emptyItemCount > 0
+                  ? 'Tampilkan Stok Habis'
+                  : 'Reset Filter'}
+              </button>
+            }
+          />
         </div>
       ) : (
         <Suspense fallback={<BentoListSkeleton rows={5} />}>
@@ -1288,25 +1300,33 @@ export function StokScreen(props: StokScreenProps) {
 
             {filteredCatalog.length === 0 ? (
               <div className="stock-empty-state">
-                <Search size={42} strokeWidth={1.6} style={{ opacity: 0.65, color: 'var(--brand-tint-text)' }} />
-                <div style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--ink)' }}>Barang Tidak Ditemukan</div>
-                <div style={{ fontSize: '12px', color: 'var(--muted)', maxWidth: '240px', lineHeight: 1.4 }}>
-                  Tidak ada barang yang cocok dengan kata kunci atau filter terpilih.
-                </div>
-                <button
-                  type="button"
-                  className="btn btn-paper"
-                  onClick={() => {
-                    setStokSearch('');
-                    setStokCategory('Semua');
-                    setStokStatusFilter('SEMUA');
-                    setStokSort('default');
-                    setStockIntelBucket(null);
-                  }}
-                  style={{ minHeight: '44px', fontSize: '12px', fontWeight: 700, padding: '4px 14px', marginTop: '4px' }}
-                >
-                  Reset Filter Pencarian
-                </button>
+                <SakalaCompanionSpot
+                  variant="empty"
+                  mood="curious"
+                  size={74}
+                  tips={[
+                    'Coba hapus kata kunci pencarian atau pilih kategori Semua.',
+                    'Setelah ketemu, tinggal isi sisa fisik per produk ya.',
+                  ]}
+                  title="Barang Tidak Ditemukan"
+                  description="Tidak ada barang yang cocok dengan kata kunci atau filter terpilih."
+                  action={
+                    <button
+                      type="button"
+                      className="btn btn-paper"
+                      onClick={() => {
+                        setStokSearch('');
+                        setStokCategory('Semua');
+                        setStokStatusFilter('SEMUA');
+                        setStokSort('default');
+                        setStockIntelBucket(null);
+                      }}
+                      style={{ minHeight: '44px', fontSize: '12px', fontWeight: 700, padding: '4px 14px' }}
+                    >
+                      Reset Filter Pencarian
+                    </button>
+                  }
+                />
               </div>
             ) : (
               <Suspense fallback={<BentoListSkeleton rows={5} />}>

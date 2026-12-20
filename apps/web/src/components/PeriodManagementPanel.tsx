@@ -42,6 +42,7 @@ import {
   type DeletionGroupTypeFilter,
 } from "@/domain/period-close";
 import { ResponsiveSheet } from "./ResponsiveSheet";
+import { SakalaCompanionSpot } from "./ui/SakalaCompanionSpot";
 
 interface Props {
   payload: TokoSakalaPayload;
@@ -983,6 +984,18 @@ export function PeriodManagementPanel({
                 Tutup
               </button>
             </div>
+            <SakalaCompanionSpot
+              variant="celebration"
+              mood="celebrate"
+              size={48}
+              tone="success"
+              title="Buku periode rapi terkunci"
+              tips={[
+                'Angka periode dikunci aman; stok lanjut otomatis ke periode baru.',
+                'Jika ada salah catat nanti, bisa diperbaiki lewat Koreksi Catatan.',
+              ]}
+              mascotAriaLabel="Ketuk SAKA untuk melihat catatan periode terkunci"
+            />
             <div style={{ fontSize: "12px", color: "var(--ink)", fontWeight: 600 }}>
               {lastClosedSnapshot.label || `${formatDateTimeShort(lastClosedSnapshot.periodStart)} – ${formatDateTimeShort(lastClosedSnapshot.periodEnd)}`}
             </div>

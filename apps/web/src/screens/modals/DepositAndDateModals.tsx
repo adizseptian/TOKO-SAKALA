@@ -1,4 +1,4 @@
-import { Check, SlidersHorizontal, Wallet } from 'lucide-react';
+import { AlertTriangle, Check, SlidersHorizontal, Wallet } from 'lucide-react';
 import { ResponsiveSheet } from '@/components/ResponsiveSheet';
 import { InteractiveSaveIcon } from '@/components/icons/SolarIcons';
 import { CurrencyInput } from '@/components/micro/CurrencyInput';
@@ -608,16 +608,44 @@ export function DepositAndDateModals({
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={handleSaveWithdrawal}
-            disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
-            style={{ minHeight: '48px', width: '100%', fontSize: '13.5px', fontWeight: 600, borderRadius: '14px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
-          >
-            <InteractiveSaveIcon size={17} active={syncStatus.isSyncing} />
-            <span>{syncStatus.isSyncing ? 'Menyimpan...' : 'Simpan Pengambilan Uang'}</span>
-          </button>
+          {(() => {
+            const withdrawIncomplete =
+              serverDataLoaded &&
+              syncStatus.isOnline &&
+              !syncStatus.isSyncing &&
+              parseRupiahInput(withdrawAmountStr) <= 0;
+            return (
+              <button
+                type="button"
+                className={`btn btn-primary biaya-submit-btn ${withdrawIncomplete ? 'is-incomplete' : ''}`}
+                aria-disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing ? 'true' : undefined}
+                data-incomplete={withdrawIncomplete ? 'true' : undefined}
+                onClick={() => {
+                  if (withdrawIncomplete) {
+                    const input = document.getElementById('with-amount') as HTMLElement | null;
+                    input?.focus();
+                    input?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' });
+                  }
+                  handleSaveWithdrawal();
+                }}
+                disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
+                style={{ minHeight: '48px', width: '100%', fontSize: '13.5px', fontWeight: 600, borderRadius: '14px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
+              >
+                {withdrawIncomplete ? (
+                  <AlertTriangle size={17} aria-hidden="true" />
+                ) : (
+                  <InteractiveSaveIcon size={17} active={syncStatus.isSyncing} />
+                )}
+                <span>
+                  {syncStatus.isSyncing
+                    ? 'Menyimpan...'
+                    : withdrawIncomplete
+                    ? 'Belum lengkap · Isi nominal'
+                    : 'Simpan Pengambilan Uang'}
+                </span>
+              </button>
+            );
+          })()}
           <button
             type="button"
             className="btn btn-paper"

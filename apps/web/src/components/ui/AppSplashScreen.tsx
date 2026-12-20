@@ -8,9 +8,9 @@ export interface AppSplashScreenProps {
   onFinished?: () => void;
 }
 
-const MIN_SPLASH_MS = 920;
-const FADE_OUT_MS = 360;
-const REDUCED_MOTION_MS = 220;
+const MIN_SPLASH_MS = 750;
+const FADE_OUT_MS = 220;
+const REDUCED_MOTION_MS = 140;
 
 export function AppSplashScreen({
   theme,

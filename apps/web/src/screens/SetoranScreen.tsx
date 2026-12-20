@@ -18,6 +18,7 @@ import { useNativeGestures } from '@/hooks/useNativeGestures';
 import { SwipeableItemCard } from '@/components/SwipeableItemCard';
 import { MoneyDisplay } from '@/components/ui/MoneyDisplay';
 import { BentoCardSkeleton } from '@/components/ui/BentoSkeleton';
+import { SakalaCompanionSpot } from '@/components/ui/SakalaCompanionSpot';
 import type { DepositReceiptData } from '@/components/ui/DepositReceiptSheet';
 import type { CorrectionType } from '@/domain/correction-helpers';
 import { buildReceiptDataForDepositCycle, type buildDepositCycles, type getDepositReadinessStatus } from '@/domain/deposit-cycles';
@@ -692,6 +693,21 @@ export function SetoranScreen({
                 />
               )}
             </div>
+
+            {isCashCounted && storeSummary.depositCertainty === 'PASTI' && !awaitingInitialSalesCheck && actualReceived === expectedAmount && (
+              <SakalaCompanionSpot
+                variant="celebration"
+                mood="celebrate"
+                size={50}
+                tone="success"
+                title="Pas! Uang setoran cocok"
+                tips={[
+                  'Nominal diterima persis sesuai target setoran siklus ini.',
+                  'Tinggal geser konfirmasi di bawah untuk menyimpan setoran rapi.',
+                ]}
+                mascotAriaLabel="Ketuk SAKA untuk merayakan setoran cocok"
+              />
+            )}
 
             {isCashCounted && (discrepancy > 0 || actualReceived > cycleNetAfterOpsAndDamage) && (
               <div className="setoran-surplus-card" role="note">

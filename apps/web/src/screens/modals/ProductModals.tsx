@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   CheckSquare,
   Contrast,
   History,
@@ -21,7 +22,6 @@ import {
 } from '@/utils/productNameSuggestions';
 import { ResponsiveSheet } from '@/components/ResponsiveSheet';
 import { SwipeableItemCard } from '@/components/SwipeableItemCard';
-import { AnimatedSaveButton } from '@/components/ui/AnimatedSaveButton';
 import { ReceiptScanTrigger } from '@/components/ui/ReceiptScanTrigger';
 import { CategoryBadge25D, DuotonePackIcon } from '@/components/DuotoneIcons';
 import { InteractiveDeleteIcon, InteractiveSaveIcon } from '@/components/icons/SolarIcons';
@@ -141,48 +141,49 @@ export function ProductModals({
   const npPackSizeNum = Math.max(1, Number(newProdPackSize) || 1);
   const npTotalUnits = Math.max(0, newProdPurchasePacks) * npPackSizeNum;
   const npActionDisabled = !serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing;
-  const npSellNum = parseRupiahInput(newProdSellingPrice);
-  const npCostNum = !newProdIsCostUnknown && parseRupiahInput(newProdCostPerPack) > 0
-    ? parseRupiahInput(newProdCostPerPack)
-    : null;
-  const npMissingRequiredField: 'name' | 'sell' | 'source' | null =
-    !newProdName.trim()
-      ? 'name'
-      : npSellNum <= 0
-      ? 'sell'
-      : !editingProductId && receiptSingleMeta && npTotalUnits > 0 && npCostNum !== null && npCostNum > 0 && !receiptSingleSourceMoney
-      ? 'source'
-      : null;
-  const npMissingReason =
-    npMissingRequiredField === 'name'
-      ? 'Isi Nama Produk'
-      : npMissingRequiredField === 'sell'
-      ? 'Isi Harga Jual'
-      : npMissingRequiredField === 'source'
-      ? 'Pilih Sumber Dana'
-      : null;
+  const npSellNum = Math.max(0, parseRupiahInput(newProdSellingPrice));
+  const npCostNum =
+    newProdIsCostUnknown || !newProdCostPerPack.trim()
+      ? null
+      : Math.max(0, parseRupiahInput(newProdCostPerPack));
+  const npMissingName = !newProdName.trim();
+  const npMissingSell = npSellNum <= 0;
+  const npMissingReceiptSource = Boolean(
+    receiptSingleMeta &&
+    !editingProductId &&
+    npTotalUnits > 0 &&
+    npCostNum !== null &&
+    npCostNum > 0 &&
+    !receiptSingleSourceMoney
+  );
+  const npHasMissingRequired = npMissingName || npMissingSell || npMissingReceiptSource;
+  const npIsIncompleteActive = npHasMissingRequired && !syncStatus.isSyncing;
   const isSubmittingRef = useRef(false);
-  const sourceSectionRef = useRef<HTMLDivElement>(null);
-  const suggestionBtnRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const [packSizeDraft, setPackSizeDraft] = useState<string | null>(null);
   const [isNameSuggestionsOpen, setIsNameSuggestionsOpen] = useState(false);
   const [activeSuggestionIdx, setActiveSuggestionIdx] = useState(-1);
-  const [attentionField, setAttentionField] = useState<'name' | 'sell' | 'source' | null>(null);
+  const [npSaveAttempted, setNpSaveAttempted] = useState(false);
+  const [packsDraft, setPacksDraft] = useState<string | null>(null);
+  const [packSizeDraft, setPackSizeDraft] = useState<string | null>(null);
 
   useEffect(() => {
     if (!showAddProductModal) {
       setIsNameSuggestionsOpen(false);
       setActiveSuggestionIdx(-1);
+      setNpSaveAttempted(false);
+      setPacksDraft(null);
       setPackSizeDraft(null);
-      setAttentionField(null);
     }
   }, [showAddProductModal]);
 
   useEffect(() => {
-    if (!attentionField) return undefined;
-    const timer = window.setTimeout(() => setAttentionField(null), 850);
-    return () => window.clearTimeout(timer);
-  }, [attentionField]);
+    setPackSizeDraft(null);
+  }, [newProdPreset]);
+
+  useEffect(() => {
+    if (!npHasMissingRequired && npSaveAttempted) {
+      setNpSaveAttempted(false);
+    }
+  }, [npHasMissingRequired, npSaveAttempted]);
 
   const trimmedNameQuery = newProdName.trim();
 
@@ -192,11 +193,9 @@ export function ProductModals({
       query: newProdName,
       catalogList,
       storeSummary,
-      limit: 20,
+      limit: 12,
     });
   }, [editingProductId, trimmedNameQuery, newProdName, catalogList, storeSummary]);
-
-  const isHorizontalQuickPick = nameSuggestions.length > 3;
 
   const exactSuggestion = useMemo(
     () => nameSuggestions.find((s) => s.isExactMatch) ?? null,
@@ -211,13 +210,9 @@ export function ProductModals({
 
   useEffect(() => {
     if (!showSuggestionsPanel || activeSuggestionIdx < 0) return;
-    const btn = suggestionBtnRefs.current[activeSuggestionIdx];
-    btn?.scrollIntoView({
-      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
-      block: 'nearest',
-      inline: 'nearest',
-    });
-  }, [activeSuggestionIdx, showSuggestionsPanel]);
+    const target = document.getElementById(`np-name-opt-${activeSuggestionIdx}`);
+    target?.scrollIntoView({ behavior: 'auto', inline: 'nearest', block: 'nearest' });
+  }, [showSuggestionsPanel, activeSuggestionIdx]);
 
   const handleSelectNameSuggestion = (suggestion: PureProductNameSuggestion) => {
     onApplyProductSuggestion?.(suggestion.primaryProduct);
@@ -227,31 +222,31 @@ export function ProductModals({
     setActiveSuggestionIdx(-1);
   };
 
-  const focusMissingRequiredField = () => {
-    const behavior = prefersReducedMotion() ? 'auto' : 'smooth';
-    if (npMissingRequiredField) {
-      setAttentionField(null);
-      window.requestAnimationFrame(() => setAttentionField(npMissingRequiredField));
-    }
-    if (npMissingRequiredField === 'name') {
-      const el = document.getElementById('np-name') as HTMLInputElement | null;
-      el?.scrollIntoView({ behavior, block: 'center' });
-      el?.focus();
-    } else if (npMissingRequiredField === 'sell') {
-      const el = document.getElementById('np-sell') as HTMLInputElement | null;
-      el?.scrollIntoView({ behavior, block: 'center' });
-      el?.focus();
-    } else if (npMissingRequiredField === 'source') {
-      sourceSectionRef.current?.scrollIntoView({ behavior, block: 'center' });
-    }
+  const focusFieldById = (fieldId: string) => {
+    const el = document.getElementById(fieldId) as HTMLElement | null;
+    if (!el) return;
+    el.focus();
+    el.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' });
   };
 
   const runSaveProductGuarded = async (mode: 'stay' | 'catat') => {
-    if (npMissingReason && !syncStatus.isSyncing) {
-      focusMissingRequiredField();
+    if (npActionDisabled || isSubmittingRef.current) return;
+    if (npHasMissingRequired) {
+      setNpSaveAttempted(true);
+      if (npMissingName && npMissingSell) {
+        showToast('Belum lengkap: isi Nama Produk dan Harga Jual wajib dulu.');
+        focusFieldById('np-name');
+      } else if (npMissingName) {
+        showToast('Belum lengkap: Nama Produk wajib diisi.');
+        focusFieldById('np-name');
+      } else if (npMissingSell) {
+        showToast('Belum lengkap: Harga Jual (Rp/pcs) wajib diisi.');
+        focusFieldById('np-sell');
+      } else if (npMissingReceiptSource) {
+        showToast('Belum lengkap: pilih Sumber Dana belanja dulu.');
+      }
       return;
     }
-    if (npActionDisabled || isSubmittingRef.current) return;
     isSubmittingRef.current = true;
     try {
       await handleSaveProduct(mode);
@@ -260,8 +255,13 @@ export function ProductModals({
     }
   };
 
-  const runSaveQuickRestokGuarded = async () => {
+  const runSaveQuickRestokGuarded = async (missingCost: boolean) => {
     if (npActionDisabled || isSubmittingRef.current) return;
+    if (missingCost) {
+      showToast('Belum lengkap: isi total nota beli atau centang modal belum diketahui.');
+      focusFieldById('qr-cost');
+      return;
+    }
     isSubmittingRef.current = true;
     try {
       await handleSaveQuickRestok();
@@ -270,30 +270,47 @@ export function ProductModals({
     }
   };
 
-  const normalSaveLabel = editingProductId
-    ? 'Simpan Perubahan'
-    : exactSuggestion && newProdReuseMode === 'reuse_existing'
-    ? npTotalUnits > 0
-      ? `Simpan Batch (+${npTotalUnits} pcs)`
-      : 'Simpan & Aktifkan Batch'
-    : npTotalUnits > 0
-    ? `Simpan Produk (+${npTotalUnits} pcs)`
-    : 'Simpan Produk Baru';
-
-  const isInvalidSaveState = Boolean(npMissingReason) && !syncStatus.isSyncing;
+  const npIncompleteLabel =
+    npMissingName && npMissingSell
+      ? 'Belum lengkap · Ada yang belum terisi'
+      : npMissingName
+      ? 'Belum lengkap · Isi nama produk'
+      : npMissingSell
+      ? 'Belum lengkap · Isi harga jual'
+      : 'Belum lengkap · Pilih sumber dana';
 
   const addProductFooter = (
     <div className="new-prod-footer-stack">
-      <AnimatedSaveButton
-        className="new-prod-footer-primary"
-        isInvalid={isInvalidSaveState}
-        invalidLabel={npMissingReason}
-        validLabel={normalSaveLabel}
-        syncingLabel="Menyimpan..."
-        isSyncing={syncStatus.isSyncing}
-        disabled={npActionDisabled}
+      <button
+        type="button"
+        className={`btn btn-primary new-prod-footer-primary ${npIsIncompleteActive ? 'is-incomplete' : ''}`}
+        aria-busy={syncStatus.isSyncing}
+        aria-disabled={npActionDisabled ? 'true' : undefined}
+        data-incomplete={npIsIncompleteActive ? 'true' : undefined}
         onClick={() => void runSaveProductGuarded('stay')}
-      />
+        disabled={npActionDisabled}
+      >
+        {npIsIncompleteActive ? (
+          <AlertTriangle size={17} aria-hidden="true" />
+        ) : (
+          <InteractiveSaveIcon size={17} active={syncStatus.isSyncing} />
+        )}
+        <span>
+          {syncStatus.isSyncing
+            ? 'Menyimpan...'
+            : npIsIncompleteActive
+            ? npIncompleteLabel
+            : editingProductId
+            ? 'Simpan Perubahan'
+            : exactSuggestion && newProdReuseMode === 'reuse_existing'
+            ? npTotalUnits > 0
+              ? `Simpan Batch (+${npTotalUnits} pcs)`
+              : 'Simpan & Aktifkan Batch'
+            : npTotalUnits > 0
+            ? `Simpan Produk (+${npTotalUnits} pcs)`
+            : 'Simpan Produk Baru'}
+        </span>
+      </button>
     </div>
   );
 
@@ -405,7 +422,7 @@ export function ProductModals({
           };
 
           return (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <>
               {!editingProductId && onReceiptScanInAddProduct && (
                 <ReceiptScanTrigger
                   compact
@@ -428,7 +445,7 @@ export function ProductModals({
                       <strong className="tabular-nums">
                         Foto Sementara ({Math.max(1, Math.round(receiptSingleImageDraft.compressedBytes / 1024))} KB WebP)
                       </strong>
-                      <span>Hanya di memori · otomatis dibuang saat simpan/tutup.</span>
+                      <span>Hanya di RAM · hilang saat simpan/tutup.</span>
                     </div>
                     {onDiscardSingleReceiptImage && (
                       <button
@@ -447,7 +464,7 @@ export function ProductModals({
                       {receiptSingleReprocessing ? (
                         <div className="receipt-busy-banner" style={{ width: '100%' }} role="status" aria-live="polite">
                           <Loader2 size={15} className="receipt-spin-icon" aria-hidden="true" />
-                          <span>Memproses ulang foto nota...</span>
+                          <span>Memproses ulang foto...</span>
                         </div>
                       ) : (
                         <>
@@ -528,7 +545,7 @@ export function ProductModals({
                       )}
                     </span>
                     <span className="receipt-provider-desc">
-                      Detail nota terdeteksi (bisa diedit)
+                      Detail nota (bisa diedit)
                     </span>
                   </div>
                   <div className="form-row-pair receipt-header-pair">
@@ -575,8 +592,9 @@ export function ProductModals({
                 </section>
               )}
 
+              {/* Step 1: Nama Produk */}
               <div
-                className="np-name-combobox-wrap"
+                className="field-group np-name-combobox-wrap"
                 onBlur={(e) => {
                   if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
                     setIsNameSuggestionsOpen(false);
@@ -592,10 +610,11 @@ export function ProductModals({
                   type="text"
                   role="combobox"
                   data-vaul-no-drag="true"
-                  className={`field-input ${attentionField === 'name' ? 'np-field-attention-pulse' : ''}`}
+                  className="field-input"
                   placeholder="Contoh: Mie Suksess"
                   value={newProdName}
                   autoComplete="off"
+                  aria-invalid={npSaveAttempted && npMissingName ? 'true' : undefined}
                   aria-autocomplete="list"
                   aria-expanded={showSuggestionsPanel}
                   aria-controls={showSuggestionsPanel ? 'np-name-suggestions-list' : undefined}
@@ -627,19 +646,11 @@ export function ProductModals({
                   }}
                   onKeyDown={(e) => {
                     if (editingProductId) return;
-                    if (
-                      (e.key === 'ArrowDown' || (isHorizontalQuickPick && e.key === 'ArrowRight')) &&
-                      trimmedNameQuery.length >= 1 &&
-                      nameSuggestions.length > 0
-                    ) {
+                    if (e.key === 'ArrowDown' && trimmedNameQuery.length >= 1 && nameSuggestions.length > 0) {
                       e.preventDefault();
                       setIsNameSuggestionsOpen(true);
                       setActiveSuggestionIdx((prev) => (prev + 1) % nameSuggestions.length);
-                    } else if (
-                      (e.key === 'ArrowUp' || (isHorizontalQuickPick && e.key === 'ArrowLeft')) &&
-                      showSuggestionsPanel &&
-                      nameSuggestions.length > 0
-                    ) {
+                    } else if (e.key === 'ArrowUp' && showSuggestionsPanel && nameSuggestions.length > 0) {
                       e.preventDefault();
                       setActiveSuggestionIdx((prev) => (prev <= 0 ? nameSuggestions.length - 1 : prev - 1));
                     } else if (e.key === 'Enter' && showSuggestionsPanel && activeSuggestionIdx >= 0) {
@@ -659,13 +670,13 @@ export function ProductModals({
                 />
 
                 {showSuggestionsPanel && (
-                  <div className={`np-suggestion-panel ${isHorizontalQuickPick ? 'is-horizontal-quickpick' : ''}`}>
+                  <div className="np-suggestion-panel">
                     <div
                       id="np-name-suggestions-list"
                       role="listbox"
                       aria-label="Daftar saran nama produk"
-                      aria-orientation={isHorizontalQuickPick ? 'horizontal' : 'vertical'}
-                      className={`np-suggestion-list ${isHorizontalQuickPick ? 'is-horizontal-quickpick' : ''}`}
+                      className="np-suggestion-strip"
+                      data-vaul-no-drag="true"
                     >
                       {nameSuggestions.map((s, idx) => {
                         const isSelected = newProdReuseTargetId === s.primaryProduct.id;
@@ -673,16 +684,11 @@ export function ProductModals({
                         return (
                           <button
                             key={s.name}
-                            ref={(el) => {
-                              suggestionBtnRefs.current[idx] = el;
-                            }}
                             id={`np-name-opt-${idx}`}
                             type="button"
                             role="option"
                             aria-selected={isSelected || isHighlighted}
-                            className={`np-suggestion-pick-btn ${isHorizontalQuickPick ? 'is-chip' : ''} ${
-                              isSelected || isHighlighted ? 'is-selected' : ''
-                            }`}
+                            className={`np-suggestion-pick-btn ${isSelected || isHighlighted ? 'is-selected' : ''}`}
                             onMouseDown={(e) => e.preventDefault()}
                             onClick={() => handleSelectNameSuggestion(s)}
                           >
@@ -695,7 +701,8 @@ export function ProductModals({
                 )}
               </div>
 
-              <div>
+              {/* Kategori */}
+              <div className="field-group">
                 <div className="new-prod-step-label">
                   <span>Kategori</span>
                 </div>
@@ -725,7 +732,8 @@ export function ProductModals({
                 </div>
               </div>
 
-              <div>
+              {/* Kemasan */}
+              <div className="field-group">
                 <div className="new-prod-step-label">
                   <span>Kemasan</span>
                 </div>
@@ -755,125 +763,129 @@ export function ProductModals({
                       <DuotonePackIcon packType={retailPreset.unit} size={15} active={newProdPreset === retailPreset.label} />
                       <span>{retailPreset.label}</span>
                     </span>
-                    <span className="pack-chip-retail-hint">Satuan</span>
+                    <span className="pack-chip-retail-hint">Satuan 1 pcs</span>
                   </button>
                 </div>
               </div>
 
-              <div>
+              {/* Jumlah & Isi Kemasan */}
+              <div className="field-group">
                 <div className="new-prod-step-label">
-                  <span>{editingProductId ? 'Stok & Isi Kemasan' : 'Stok Masuk & Isi Kemasan'}</span>
+                  <span>
+                    {editingProductId ? 'Stok & Isi Kemasan' : 'Jumlah & Isi Kemasan'}
+                  </span>
                 </div>
-                <div className="catat-detail-strip np-stepper-tray">
-                  <div className="form-row-pair">
-                    <div className="field-group">
-                      <label htmlFor="np-packs" className="field-label" style={{ fontSize: '12px' }}>
-                        {editingProductId ? 'Jumlah Kemasan' : 'Kemasan Dibeli'}
-                      </label>
-                      <div className="catat-stepper-inline np-belanja-stepper" data-vaul-no-drag="true">
-                        <button
-                          type="button"
-                          className="catat-mini-step"
-                          aria-label="Kurangi jumlah kemasan"
-                          onClick={() => {
-                            setNewProdPurchasePacks(Math.max(0, newProdPurchasePacks - 1));
-                            if (editingProductId) setEditStockDirty?.(true);
-                          }}
-                        >
-                          −
-                        </button>
-                        <input
-                          id="np-packs"
-                          type="text"
-                          inputMode="numeric"
-                          pattern="[0-9]*"
-                          data-vaul-no-drag="true"
-                          aria-label={editingProductId ? 'Total kemasan stok' : 'Jumlah kemasan dibeli'}
-                          className="catat-stepper-input tabular-nums"
-                          value={newProdPurchasePacks}
-                          onChange={(e) => {
-                            const clean = e.target.value.replace(/\D/g, '');
-                            const next = clean === '' ? 0 : Math.min(9999, Number(clean));
-                            setNewProdPurchasePacks(next);
-                            if (editingProductId) setEditStockDirty?.(true);
-                          }}
-                        />
-                        <button
-                          type="button"
-                          className="catat-mini-step"
-                          aria-label="Tambah jumlah kemasan"
-                          onClick={() => {
-                            setNewProdPurchasePacks(Math.min(9999, newProdPurchasePacks + 1));
-                            if (editingProductId) setEditStockDirty?.(true);
-                          }}
-                        >
-                          +
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className={`field-group ${receiptPackSizeCheck ? 'receipt-field-attention' : ''}`}>
-                      <label htmlFor="np-packsize" className="field-label" style={{ fontSize: '12px' }}>
-                        Isi per Kemasan (pcs)
-                      </label>
-                      <div className="catat-stepper-inline np-belanja-stepper" data-vaul-no-drag="true">
-                        <button
-                          type="button"
-                          className="catat-mini-step"
-                          aria-label="Kurangi isi per kemasan"
-                          onClick={() => {
-                            setPackSizeDraft(null);
-                            setNewProdPackSize(Math.max(1, packSizeNum - 1));
-                            setReceiptPackSizeCheck?.(false);
-                          }}
-                        >
-                          −
-                        </button>
-                        <input
-                          id="np-packsize"
-                          type="text"
-                          inputMode="numeric"
-                          pattern="[0-9]*"
-                          data-vaul-no-drag="true"
-                          aria-label="Isi per kemasan (pcs)"
-                          className="catat-stepper-input tabular-nums"
-                          value={packSizeDraft !== null ? packSizeDraft : packSizeNum}
-                          onChange={(e) => {
-                            const clean = e.target.value.replace(/\D/g, '');
-                            setPackSizeDraft(clean);
-                            if (clean !== '') {
-                              setNewProdPackSize(Math.min(9999, Math.max(1, Number(clean))));
-                            }
-                            setReceiptPackSizeCheck?.(false);
-                          }}
-                          onBlur={() => {
-                            const committed = Math.min(9999, Math.max(1, Number(packSizeDraft ?? newProdPackSize) || 1));
-                            setNewProdPackSize(committed);
-                            setPackSizeDraft(null);
-                          }}
-                        />
-                        <button
-                          type="button"
-                          className="catat-mini-step"
-                          aria-label="Tambah isi per kemasan"
-                          onClick={() => {
-                            setPackSizeDraft(null);
-                            setNewProdPackSize(Math.min(9999, packSizeNum + 1));
-                            setReceiptPackSizeCheck?.(false);
-                          }}
-                        >
-                          +
-                        </button>
-                      </div>
-                      {receiptPackSizeCheck && (
-                        <span className="receipt-attention-note">
-                          Isi kemasan tidak tertulis di nota — cek angka ini
-                        </span>
-                      )}
+                <div className="form-row-pair">
+                  <div className="field-group">
+                    <label htmlFor="np-packs" className="field-label" style={{ fontSize: '12px' }}>
+                      {editingProductId ? 'Total Kemasan' : 'Jumlah Masuk'}
+                    </label>
+                    <div className="catat-stepper-inline" data-vaul-no-drag="true">
+                      <button
+                        type="button"
+                        className="catat-mini-step"
+                        aria-label="Kurangi jumlah kemasan"
+                        onClick={() => {
+                          setPacksDraft(null);
+                          setNewProdPurchasePacks(Math.max(0, newProdPurchasePacks - 1));
+                          if (editingProductId) setEditStockDirty?.(true);
+                        }}
+                      >
+                        −
+                      </button>
+                      <input
+                        id="np-packs"
+                        type="text"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        data-vaul-no-drag="true"
+                        aria-label={editingProductId ? 'Total kemasan stok' : 'Jumlah kemasan dibeli'}
+                        className="catat-stepper-input tabular-nums"
+                        value={packsDraft !== null ? packsDraft : String(newProdPurchasePacks)}
+                        onChange={(e) => {
+                          const clean = e.target.value.replace(/\D/g, '');
+                          setPacksDraft(clean);
+                          const nextVal = clean === '' ? 0 : Math.min(99999, Number(clean));
+                          setNewProdPurchasePacks(nextVal);
+                          if (editingProductId) setEditStockDirty?.(true);
+                        }}
+                        onBlur={() => setPacksDraft(null)}
+                      />
+                      <button
+                        type="button"
+                        className="catat-mini-step"
+                        aria-label="Tambah jumlah kemasan"
+                        onClick={() => {
+                          setPacksDraft(null);
+                          setNewProdPurchasePacks(Math.min(99999, newProdPurchasePacks + 1));
+                          if (editingProductId) setEditStockDirty?.(true);
+                        }}
+                      >
+                        +
+                      </button>
                     </div>
                   </div>
+
+                  <div className={`field-group ${receiptPackSizeCheck ? 'receipt-field-attention' : ''}`}>
+                    <label htmlFor="np-packsize" className="field-label" style={{ fontSize: '12px' }}>
+                      Isi / Kemasan (pcs)
+                    </label>
+                    <div className="catat-stepper-inline" data-vaul-no-drag="true">
+                      <button
+                        type="button"
+                        className="catat-mini-step"
+                        aria-label="Kurangi isi per kemasan"
+                        onClick={() => {
+                          setPackSizeDraft(null);
+                          setNewProdPackSize(Math.max(1, newProdPackSize - 1));
+                          setReceiptPackSizeCheck?.(false);
+                        }}
+                      >
+                        −
+                      </button>
+                      <input
+                        id="np-packsize"
+                        type="text"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        data-vaul-no-drag="true"
+                        aria-label="Isi per kemasan (pcs)"
+                        className="catat-stepper-input tabular-nums"
+                        value={packSizeDraft !== null ? packSizeDraft : String(newProdPackSize)}
+                        onChange={(e) => {
+                          const clean = e.target.value.replace(/\D/g, '');
+                          setPackSizeDraft(clean);
+                          if (clean !== '') {
+                            setNewProdPackSize(Math.max(1, Math.min(9999, Number(clean))));
+                          }
+                          setReceiptPackSizeCheck?.(false);
+                        }}
+                        onBlur={() => {
+                          setPackSizeDraft(null);
+                          if (newProdPackSize < 1) setNewProdPackSize(1);
+                        }}
+                      />
+                      <button
+                        type="button"
+                        className="catat-mini-step"
+                        aria-label="Tambah isi per kemasan"
+                        onClick={() => {
+                          setPackSizeDraft(null);
+                          setNewProdPackSize(Math.min(9999, newProdPackSize + 1));
+                          setReceiptPackSizeCheck?.(false);
+                        }}
+                      >
+                        +
+                      </button>
+                    </div>
+                    {receiptPackSizeCheck && (
+                      <span className="receipt-attention-note">
+                        Isi kemasan tidak tertulis di nota — cek angka ini
+                      </span>
+                    )}
+                  </div>
                 </div>
-                <div className="field-group" style={{ marginTop: '10px' }}>
+                <div className="field-group" style={{ marginTop: '6px' }}>
                   <label htmlFor="np-unit" className="field-label" style={{ fontSize: '12px' }}>
                     Satuan Kemasan
                   </label>
@@ -882,7 +894,7 @@ export function ProductModals({
                     type="text"
                     data-vaul-no-drag="true"
                     className="field-input"
-                    placeholder="Contoh: Dus, Renceng, Pack, Pcs"
+                    placeholder="Dus, Renceng, Pack, Pcs"
                     value={newProdUnit}
                     onChange={(e) => setNewProdUnit(e.target.value)}
                     style={{ width: '100%', boxSizing: 'border-box' }}
@@ -890,17 +902,14 @@ export function ProductModals({
                 </div>
               </div>
 
-              <div>
+              {/* Harga & Modal */}
+              <div className="field-group">
                 <div className="new-prod-step-label">
-                  <span>Harga &amp; Modal</span>
+                  <span>Harga Jual &amp; Modal</span>
                 </div>
 
-                <div className="form-row-pair" style={{ marginBottom: '10px' }}>
-                  <div
-                    className={`field-group ${receiptSingleMeta && !newProdSellingPrice.trim() ? 'receipt-field-required' : ''} ${
-                      attentionField === 'sell' ? 'np-field-attention-pulse' : ''
-                    }`}
-                  >
+                <div className="form-row-pair">
+                  <div className={`field-group ${receiptSingleMeta && !newProdSellingPrice.trim() ? 'receipt-field-required' : ''}`}>
                     <label htmlFor="np-sell" className="field-label" style={{ fontSize: '12px' }}>
                       Harga Jual (Rp/pcs) *
                     </label>
@@ -909,6 +918,7 @@ export function ProductModals({
                       value={newProdSellingPrice.replace(/\D/g, '')}
                       placeholder="Contoh: 4.000"
                       className="field-input tabular-nums"
+                      aria-invalid={npSaveAttempted && npMissingSell ? 'true' : undefined}
                       onValueChange={(raw) => setNewProdSellingPrice(raw)}
                       onFocus={(e) => e.target.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' })}
                     />
@@ -925,7 +935,7 @@ export function ProductModals({
                       id="np-cost"
                       disabled={newProdIsCostUnknown}
                       value={!newProdIsCostUnknown ? newProdCostPerPack.replace(/\D/g, '') : ''}
-                      placeholder={newProdIsCostUnknown ? 'Belum diketahui' : 'Opsional'}
+                      placeholder={newProdIsCostUnknown ? 'Belum diketahui' : 'Boleh kosong'}
                       prefix={newProdIsCostUnknown ? '' : 'Rp '}
                       className="field-input tabular-nums"
                       onValueChange={(raw) => setNewProdCostPerPack(raw)}
@@ -934,7 +944,7 @@ export function ProductModals({
                   </div>
                 </div>
 
-                <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', minHeight: '44px', fontSize: '12px', color: 'var(--muted)', cursor: 'pointer' }}>
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', minHeight: '44px', fontSize: '12px', fontWeight: 600, color: 'var(--ink)', marginTop: '2px', cursor: 'pointer' }}>
                   <input
                     type="checkbox"
                     data-vaul-no-drag="true"
@@ -945,15 +955,14 @@ export function ProductModals({
                 </label>
 
                 {receiptSingleMeta && !editingProductId && totalUnits > 0 && costNum !== null && costNum > 0 && setReceiptSingleSourceMoney && (
-                  <div
-                    ref={sourceSectionRef}
-                    className={`receipt-source-section ${attentionField === 'source' ? 'np-field-attention-pulse' : ''}`}
-                    style={{ marginTop: '8px' }}
-                  >
+                  <div className="receipt-source-section" style={{ marginTop: '10px' }}>
                     <div className="receipt-source-head">
                       <span className="field-label" style={{ fontSize: '12px', margin: 0 }}>
-                        Sumber Dana Belanja *
+                        Sumber Dana *
                       </span>
+                      {!receiptSingleSourceMoney && (
+                        <span className="receipt-required-hint">Pilih salah satu</span>
+                      )}
                     </div>
                     <div className="biaya-source-grid" style={{ marginBottom: 0 }}>
                       <button
@@ -963,7 +972,7 @@ export function ProductModals({
                         onClick={() => setReceiptSingleSourceMoney('SETORAN')}
                       >
                         <span className="biaya-source-title">Uang Laci Kasir</span>
-                        <span className="biaya-source-sub">Kas / setoran toko</span>
+                        <span className="biaya-source-sub">Dari uang toko</span>
                       </button>
                       <button
                         type="button"
@@ -972,7 +981,7 @@ export function ProductModals({
                         onClick={() => setReceiptSingleSourceMoney('PRIBADI')}
                       >
                         <span className="biaya-source-title">Modal Luar Laci</span>
-                        <span className="biaya-source-sub">Talangan luar laci</span>
+                        <span className="biaya-source-sub">Uang pribadi</span>
                       </button>
                     </div>
                   </div>
@@ -984,13 +993,13 @@ export function ProductModals({
                       ? `${newProdPurchasePacks} ${packLabel} × ${packSizeNum} pcs = ${totalUnits} pcs`
                       : editStockDirty
                       ? `${newProdPurchasePacks} ${packLabel} × ${packSizeNum} pcs = ${totalUnits} pcs`
-                      : `Stok: ${editOriginalStockUnits} pcs · 1 ${packLabel} = ${packSizeNum} pcs`}
+                      : `${editOriginalStockUnits} pcs · 1 ${packLabel} = ${packSizeNum} pcs`}
                   </div>
                   <div className="new-prod-emerald-row">
-                    <span style={{ color: 'var(--muted)' }}>Modal per pcs</span>
+                    <span style={{ color: 'var(--muted)' }}>Modal / pcs</span>
                     <strong style={{ color: newModalPerPcs === null ? 'var(--muted)' : 'var(--ink)', fontWeight: newModalPerPcs === null ? 600 : 700 }}>
                       {newModalPerPcs === null
-                        ? (newProdIsCostUnknown ? 'Belum diketahui' : 'Opsional')
+                        ? (newProdIsCostUnknown ? 'Belum diketahui' : 'Belum diisi')
                         : `Rp ${new Intl.NumberFormat('id-ID').format(newModalPerPcs)}/pcs`}
                     </strong>
                   </div>
@@ -1012,21 +1021,23 @@ export function ProductModals({
                                 { label: `Modal beli per pcs (${costNum !== null ? `Rp ${new Intl.NumberFormat('id-ID').format(costNum)} / ${packSizeNum}` : 'Belum diketahui'})`, value: `-Rp ${new Intl.NumberFormat('id-ID').format(newModalPerPcs || 0)}`, isNegative: true },
                                 { label: 'Untung per pcs', value: `Rp ${new Intl.NumberFormat('id-ID').format(unitProfit)}`, isHighlight: true },
                               ],
-                              note: 'Harga jual dikurangi modal per pcs.',
+                              note: 'Modal per pcs = modal kemasan ÷ isi kemasan.',
                             })}
                             label="Rincian untung produk baru"
                           />
                         </>
                       ) : (
                         <span style={{ color: 'var(--muted)' }}>
-                          {newProdIsCostUnknown ? 'Modal belum diketahui' : '-'}
+                          {sellNum > 0
+                            ? (newProdIsCostUnknown ? 'Modal belum diketahui' : 'Isi modal')
+                            : 'Isi harga jual'}
                         </span>
                       )}
                     </div>
                   </div>
                 </div>
               </div>
-            </div>
+            </>
           );
         })()}
 
@@ -1046,10 +1057,10 @@ export function ProductModals({
               </div>
               <p className="katalog-danger-note">
                 {impact.hasClosedPeriodHistory
-                  ? 'Produk ini memiliki transaksi pada periode yang sudah ditutup sehingga riwayatnya dikunci. Gunakan Nonaktifkan Sementara untuk menyembunyikannya dari daftar jualan.'
+                  ? 'Periode tutup terkunci. Nonaktifkan sementara untuk menyembunyikan.'
                   : impact.totalLinkedCount === 0
-                  ? 'Produk belum punya transaksi belanja atau cek stok. Aman untuk dinonaktifkan sementara atau dihapus permanen.'
-                  : `Terkait ${impact.purchaseCount} belanja, ${impact.movementCount} cek stok, dan ${impact.saleCount} penjualan di periode berjalan. Menghapus produk ikut membersihkan catatan terkait dan menghitung ulang setoran.`}
+                  ? 'Belum ada transaksi. Aman dinonaktifkan atau dihapus.'
+                  : `Terkait ${impact.purchaseCount} belanja, ${impact.movementCount} cek stok, ${impact.saleCount} penjualan. Hapus akan hitung ulang setoran.`}
               </p>
               <div className="katalog-danger-actions">
                 <button
@@ -1267,17 +1278,35 @@ export function ProductModals({
                 )}
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    aria-busy={syncStatus.isSyncing}
-                    onClick={() => void runSaveQuickRestokGuarded()}
-                    disabled={npActionDisabled}
-                    style={{ minHeight: '48px', width: '100%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
-                  >
-                    <InteractiveSaveIcon size={17} active={syncStatus.isSyncing} />
-                    <span>{syncStatus.isSyncing ? 'Menyimpan...' : `Simpan Restok (+${piecesToAdd} pcs) →`}</span>
-                  </button>
+                  {(() => {
+                    const qrMissingCost = !quickRestokCostUnknown && parsedCost <= 0;
+                    const qrIncomplete = qrMissingCost && !syncStatus.isSyncing;
+                    return (
+                      <button
+                        type="button"
+                        className={`btn btn-primary ${qrIncomplete ? 'is-incomplete' : ''}`}
+                        aria-busy={syncStatus.isSyncing}
+                        aria-disabled={npActionDisabled ? 'true' : undefined}
+                        data-incomplete={qrIncomplete ? 'true' : undefined}
+                        onClick={() => void runSaveQuickRestokGuarded(qrMissingCost)}
+                        disabled={npActionDisabled}
+                        style={{ minHeight: '48px', width: '100%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
+                      >
+                        {qrIncomplete ? (
+                          <AlertTriangle size={17} aria-hidden="true" />
+                        ) : (
+                          <InteractiveSaveIcon size={17} active={syncStatus.isSyncing} />
+                        )}
+                        <span>
+                          {syncStatus.isSyncing
+                            ? 'Menyimpan...'
+                            : qrIncomplete
+                            ? 'Belum lengkap · Isi total nota beli'
+                            : `Simpan Restok (+${piecesToAdd} pcs) →`}
+                        </span>
+                      </button>
+                    );
+                  })()}
                   <button
                     type="button"
                     className="btn btn-paper"
@@ -1367,16 +1396,40 @@ export function ProductModals({
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() => handleUpdateSellingPrice(newSellPrice)}
-                disabled={newSellPrice <= 0 || !serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
-                style={{ minHeight: '44px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
-              >
-                <InteractiveSaveIcon size={16} active={syncStatus.isSyncing} />
-                <span>{syncStatus.isSyncing ? 'Menyimpan...' : 'Simpan Harga'}</span>
-              </button>
+              {(() => {
+                const pcIncomplete = newSellPrice <= 0 && !syncStatus.isSyncing;
+                return (
+                  <button
+                    type="button"
+                    className={`btn btn-primary ${pcIncomplete ? 'is-incomplete' : ''}`}
+                    aria-disabled={npActionDisabled ? 'true' : undefined}
+                    data-incomplete={pcIncomplete ? 'true' : undefined}
+                    onClick={() => {
+                      if (newSellPrice <= 0) {
+                        showToast('Belum lengkap: isi harga jual baru (> Rp 0).');
+                        focusFieldById('new-sell-price');
+                        return;
+                      }
+                      handleUpdateSellingPrice(newSellPrice);
+                    }}
+                    disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
+                    style={{ minHeight: '44px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
+                  >
+                    {pcIncomplete ? (
+                      <AlertTriangle size={16} aria-hidden="true" />
+                    ) : (
+                      <InteractiveSaveIcon size={16} active={syncStatus.isSyncing} />
+                    )}
+                    <span>
+                      {syncStatus.isSyncing
+                        ? 'Menyimpan...'
+                        : pcIncomplete
+                        ? 'Belum lengkap'
+                        : 'Simpan Harga'}
+                    </span>
+                  </button>
+                );
+              })()}
               <button
                 type="button"
                 className="btn btn-paper"

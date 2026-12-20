@@ -15,6 +15,7 @@ import type { TransactionDiagnostic } from '@/api/transactionDiagnostics';
 import { InteractiveDeleteIcon } from '@/components/icons/SolarIcons';
 import { BentoCardSkeleton } from '@/components/ui/BentoSkeleton';
 import { SakalaMonogramMark } from '@/components/ui/SakalaBrandLogo';
+import { SakalaCompanionSpot } from '@/components/ui/SakalaCompanionSpot';
 import type { BentoThemeId } from '@/components/ui/ThemeSelectorPanel';
 import type { CatatSheetMode } from '@/components/ui/CatatBottomSheet';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
@@ -158,6 +159,20 @@ export function LainnyaScreen({
           <ChevronRight size={18} className="menu-inset-chevron" />
         </button>
       </div>
+
+      <SakalaCompanionSpot
+        variant="hub"
+        mood="idle"
+        size={58}
+        kicker="Sapa SAKA · Tips Toko"
+        tips={[
+          'Cek sisa fisik dulu sebelum hitung setoran biar angka penjualan selalu pasti.',
+          'Dapat bonus 10+1 dari agen? Catat modal Rp 0 agar rata-rata modal otomatis menyesuaikan.',
+          'Gunakan tombol Cari cepat di Beranda untuk langsung lompat ke produk atau catatan.',
+          'Selisih setoran periode lalu dicatat rapi dan tidak membebani siklus baru.',
+        ]}
+        mascotAriaLabel="Ketuk SAKA untuk melihat tips kelola toko"
+      />
     </div>
   );
 }
@@ -297,7 +312,7 @@ export function PengaturanScreen({
               </span>
             </div>
           ) : (
-            <p className="sakala-prose-note">
+            <p style={{ fontSize: '12px', color: 'var(--muted)', margin: 0 }}>
               Belum ada simpan transaksi pada sesi ini.
             </p>
           )}

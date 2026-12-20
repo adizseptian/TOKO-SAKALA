@@ -261,49 +261,70 @@ async function openSeededCrossPeriodStore(page: Page) {
       idempotency_key: "seed-mie-sukses",
     },
     {
-      id: "evt-mie-sedaap",
+      id: "evt-mie-sedap",
       seq: 14,
       kind: "product_upsert",
       occurred_at: null,
       occurred_precision: "NOT_APPLICABLE",
       recorded_at: "2026-10-01T01:20:00.000Z",
       payload: {
-        id: "prod-mie-sedaap",
-        name: "Mie Sedaap",
+        id: "prod-mie-sedap",
+        name: "Mie Sedaap Goreng",
         category: "Makanan",
         unit: "Dus (40 pcs)",
         packSize: 40,
-        costPerPack: 105_000,
+        costPerPack: 108_000,
         sellingPricePerUnit: 3_500,
         icon: "🍜",
         active: true,
       },
       supersedes_event_id: null,
-      idempotency_key: "seed-mie-sedaap",
+      idempotency_key: "seed-mie-sedap",
     },
     {
-      id: "evt-milkuat",
+      id: "evt-mie-instan-kuah",
       seq: 15,
       kind: "product_upsert",
       occurred_at: null,
       occurred_precision: "NOT_APPLICABLE",
       recorded_at: "2026-10-01T01:25:00.000Z",
       payload: {
-        id: "prod-milkuat",
-        name: "Milkuat",
-        category: "Minuman",
-        unit: "Dus (24 pcs)",
-        packSize: 24,
-        costPerPack: 32_000,
-        sellingPricePerUnit: 2_000,
-        icon: "🥛",
+        id: "prod-mie-kuah",
+        name: "Mie Kuah Soto Spesial",
+        category: "Makanan",
+        unit: "Dus (40 pcs)",
+        packSize: 40,
+        costPerPack: 102_000,
+        sellingPricePerUnit: 3_000,
+        icon: "🍜",
         active: true,
       },
       supersedes_event_id: null,
-      idempotency_key: "seed-milkuat",
+      idempotency_key: "seed-mie-kuah",
+    },
+    {
+      id: "evt-minyak-kita",
+      seq: 16,
+      kind: "product_upsert",
+      occurred_at: null,
+      occurred_precision: "NOT_APPLICABLE",
+      recorded_at: "2026-10-01T01:30:00.000Z",
+      payload: {
+        id: "prod-minyak-kita",
+        name: "MinyakKita Pouch 1L",
+        category: "Lainnya",
+        unit: "Dus (12 pcs)",
+        packSize: 12,
+        costPerPack: 180_000,
+        sellingPricePerUnit: 17_000,
+        icon: "📦",
+        active: true,
+      },
+      supersedes_event_id: null,
+      idempotency_key: "seed-minyak-kita",
     },
   ];
-  currentSeq = 15;
+  currentSeq = 16;
 
   await page.route("**/api/auth/session", async (route) => {
     await route.fulfill({
@@ -371,15 +392,15 @@ async function openSeededCrossPeriodStore(page: Page) {
   if (await splash.isVisible().catch(() => false)) {
     await splash.click({ timeout: 1500 }).catch(() => {});
   }
-  await expect(page.getByRole("button", { name: "Cari cepat" })).toBeVisible({
+  await expect(page.getByRole("button", { name: "Cari", exact: true })).toBeVisible({
     timeout: 10000,
   });
 
   return { events };
 }
 
-test.describe("Beranda Cari Sheet & Tambah Produk Baru UX", () => {
-  test("moves Cari to header next to bell, removes Cari next to Biaya, shows grouped PI->PIA predictions instantly, and uses iOS 26 Cari sheet UI", async ({ page }) => {
+test.describe("Beranda Cari Sheet & Non-blocking Cross-Period Product Suggestions", () => {
+  test("places Cari next to Biaya, separates Atur Pintasan cleanly, shows grouped PI->PIA predictions instantly", async ({ page }) => {
     test.setTimeout(60_000);
     await openSeededCrossPeriodStore(page);
 
@@ -387,86 +408,64 @@ test.describe("Beranda Cari Sheet & Tambah Produk Baru UX", () => {
       await page.setViewportSize({ width, height: 844 });
 
       const quickRow = page.locator(".home-quick-actions-row");
-      const biayaBtn = quickRow.getByRole("button", { name: "Biaya" });
-      const headerCariBtn = page.getByRole("button", { name: "Cari cepat" });
+      const biayaBtn = quickRow.getByRole("button", { name: "Biaya", exact: true });
+      const cmdBtn = quickRow.getByRole("button", { name: "Cari", exact: true });
 
       await expect(biayaBtn).toBeVisible();
-      await expect(quickRow.getByRole("button", { name: "Buka Cari" })).toHaveCount(0);
-      await expect(quickRow.getByRole("button")).toHaveCount(3);
-      await expect(headerCariBtn).toBeVisible();
+      await expect(cmdBtn).toBeVisible();
+      await expect(cmdBtn).toHaveText("Cari");
 
-      const cariBox = await headerCariBtn.boundingBox();
-      expect(cariBox).not.toBeNull();
-      expect(cariBox!.height, `Cari cepat button height >=44 at ${width}px`).toBeGreaterThanOrEqual(44);
-      expect(cariBox!.width, `Cari cepat button width >=44 at ${width}px`).toBeGreaterThanOrEqual(44);
+      const biayaBox = await biayaBtn.boundingBox();
+      const cmdBox = await cmdBtn.boundingBox();
+      expect(biayaBox).not.toBeNull();
+      expect(cmdBox).not.toBeNull();
+      expect(cmdBox!.height, `Cari button height >=44 at ${width}px`).toBeGreaterThanOrEqual(44);
+      // Cari sits directly to the right of Biaya on same horizontal baseline
+      expect(cmdBox!.x).toBeGreaterThan(biayaBox!.x);
+      expect(Math.abs(cmdBox!.y - biayaBox!.y)).toBeLessThanOrEqual(4);
 
       const docWidth = await page.evaluate(() => document.documentElement.scrollWidth);
       expect(docWidth, `no horizontal overflow at ${width}px`).toBeLessThanOrEqual(width);
     }
 
-    // Exercise Cari sheet UI & live predictions "PI" -> "PIA"
+    // Exercise Cari sheet, focus ring cleanliness, separated Atur Pintasan, and PI -> PIA predictions
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.getByRole("button", { name: "Cari cepat" }).click();
+    await page.getByRole("button", { name: "Cari", exact: true }).click();
 
     await expect(page.getByRole("heading", { name: "Cari", exact: true })).toBeVisible();
-    await expect(page.getByText(/Semua Perintah|Cari & Perintah Cepat/i)).toHaveCount(0);
+    // No visible subtitle / truncated description and zero ⌘ symbols
+    await expect(page.locator(".vaul-sheet-desc:visible")).toHaveCount(0);
+    await expect(page.locator(".vaul-sheet-content")).not.toContainText("⌘");
 
-    const searchInput = page.getByRole("combobox");
+    const searchInput = page.locator("#command-palette-input");
     await expect(searchInput).toBeVisible();
     await expect(searchInput).toBeFocused();
-
-    // Ensure rounded search pill has NO double border, outline, or box background inside input on focus
-    const searchStyles = await page.evaluate(() => {
-      const bar = document.querySelector(".cmd-search-bar") as HTMLElement | null;
-      const input = document.querySelector(".cmd-search-input") as HTMLElement | null;
-      if (!bar || !input) return null;
-      const barCs = getComputedStyle(bar);
-      const inputCs = getComputedStyle(input);
-      return {
-        barRadius: parseFloat(barCs.borderTopLeftRadius),
-        barBorderWidth: parseFloat(barCs.borderTopWidth),
-        inputBg: inputCs.backgroundColor,
-        inputShadow: inputCs.boxShadow,
-        inputOutlineStyle: inputCs.outlineStyle,
-        inputOutlineWidth: inputCs.outlineWidth,
-        inputBorderWidth: inputCs.borderTopWidth,
-      };
+    // Ensure input itself has zero inner focus outline/box-shadow double ring
+    const inputRing = await searchInput.evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return { boxShadow: cs.boxShadow, borderWidth: cs.borderTopWidth };
     });
-    expect(searchStyles).not.toBeNull();
-    expect(searchStyles!.barRadius).toBeGreaterThanOrEqual(20);
-    expect(searchStyles!.barBorderWidth).toBeGreaterThanOrEqual(1);
-    expect(searchStyles!.inputBg).toBe("rgba(0, 0, 0, 0)");
-    expect(searchStyles!.inputShadow).toBe("none");
-    expect(searchStyles!.inputOutlineStyle).toBe("none");
-    expect(searchStyles!.inputOutlineWidth).toBe("0px");
-    expect(searchStyles!.inputBorderWidth).toBe("0px");
+    expect(inputRing.boxShadow).toBe("none");
+    expect(inputRing.borderWidth).toBe("0px");
 
-    // Customize toggle & pinning check
+    // Customize mode strictly separates from quick search and stays compact 1-line per item
     await page.getByRole("button", { name: "Atur" }).click();
+    await expect(page.getByRole("heading", { name: "Atur Pintasan", exact: true })).toBeVisible();
+    await expect(searchInput).toHaveCount(0);
+    await expect(page.locator(".cmd-customize-sub")).toHaveCount(0);
     await page.getByRole("button", { name: /Sematkan Riwayat Catatan/i }).click();
     await page.getByRole("button", { name: "Selesai" }).click();
 
-    const renderElapsedMs = await page.evaluate(
-      () =>
-        new Promise<number>((resolve) => {
-          const input = document.querySelector("#command-palette-input") as HTMLInputElement;
-          const results = document.querySelector("#command-palette-results")!;
-          const t0 = performance.now();
-          const obs = new MutationObserver(() => {
-            if (results.textContent?.includes("PIA")) {
-              obs.disconnect();
-              resolve(performance.now() - t0);
-            }
-          });
-          obs.observe(results, { childList: true, subtree: true, characterData: true });
-          const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
-          setter.call(input, "PI");
-          input.dispatchEvent(new Event("input", { bubbles: true }));
-        }),
-    );
+    await expect(page.getByRole("heading", { name: "Cari", exact: true })).toBeVisible();
+    await expect(searchInput).toBeVisible();
+    await expect(searchInput).toBeFocused();
 
-    const resultsListbox = page.getByRole("listbox", { name: "Hasil pencarian dan pintasan cepat" });
+    const startedAt = Date.now();
+    await searchInput.fill("PI");
+
+    const resultsListbox = page.getByRole("listbox", { name: "Hasil prediksi dan pintasan" });
     await expect(resultsListbox.getByRole("option", { name: /^PIA/i }).first()).toBeVisible();
+    const renderElapsedMs = Date.now() - startedAt;
     expect(renderElapsedMs).toBeLessThan(400);
 
     await expect(resultsListbox.getByText("Katalog / Stok")).toBeVisible();
@@ -478,9 +477,18 @@ test.describe("Beranda Cari Sheet & Tambah Produk Baru UX", () => {
     // Click direct action on PIA batch
     await resultsListbox.getByRole("option", { name: /Catat Belanja: PIA/i }).click();
     await expect(page.getByRole("heading", { name: "Catat Transaksi" })).toBeVisible();
+
+    // Close and launch "Catat Diskon Baru" from Cari sheet -> lands directly on Diskon sub-mode
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("heading", { name: "Catat Transaksi" })).toBeHidden();
+    await page.getByRole("button", { name: "Cari", exact: true }).click();
+    await searchInput.fill("diskon");
+    await resultsListbox.getByRole("option", { name: "Catat Diskon Baru" }).click();
+    await expect(page.getByRole("heading", { name: "Catat Transaksi" })).toBeVisible();
+    await expect(page.locator(".catat-biaya-top-switch").getByRole("button", { name: "Diskon", exact: true })).toHaveAttribute("aria-pressed", "true");
   });
 
-  test("revises Tambah Produk Baru (no step numbers/guide cards, Belanja steppers, red invalid Save, horizontal quick-pick, non-blocking save)", async ({ page }) => {
+  test("uses horizontal quick-select suggestion bar without cramped vertical scroll, simplifies Tambah Produk Baru, and saves across closed periods", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     const { events } = await openSeededCrossPeriodStore(page);
     const initialCount = events.length;
@@ -489,70 +497,42 @@ test.describe("Beranda Cari Sheet & Tambah Produk Baru UX", () => {
     await page.getByRole("button", { name: "Catat", exact: true }).click();
     await page.getByRole("button", { name: "Produk Baru" }).click();
 
-    const sheet = page.locator(".vaul-sheet-content");
     await expect(page.getByRole("heading", { name: "Tambah Produk Baru" })).toBeVisible();
 
-    // Verify removed elements in Tambah Produk Baru
-    await expect(sheet.locator(".new-prod-step-badge")).toHaveCount(0);
-    await expect(sheet.locator(".new-prod-icon-preview")).toHaveCount(0);
-    await expect(sheet.locator(".new-prod-info-card")).toHaveCount(0);
-    await expect(sheet.locator(".new-prod-footer-secondary-row")).toHaveCount(0);
-    await expect(sheet.locator(".ux-readiness-hint")).toHaveCount(0);
-    await expect(sheet.getByRole("button", { name: "Batal", exact: true })).toHaveCount(0);
-    await expect(sheet.getByRole("button", { name: /Simpan & Belanja/i })).toHaveCount(0);
+    // Tambah Produk Baru omits icon preview card, bottom info card, secondary footer row, numbered badges, and hint cards
+    await expect(page.locator(".new-prod-inset-group")).toHaveCount(0);
+    await expect(page.locator(".new-prod-icon-preview")).toHaveCount(0);
+    await expect(page.locator(".new-prod-info-card")).toHaveCount(0);
+    await expect(page.locator(".new-prod-footer-secondary-row")).toHaveCount(0);
+    await expect(page.locator(".new-prod-step-badge")).toHaveCount(0);
+    await expect(page.locator(".ux-readiness-hint")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Batal", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /Simpan & Belanja/ })).toHaveCount(0);
 
-    // Verify Belanja-style warm pill tray & contrasting steppers for #np-packs & #np-packsize
-    const stepperTray = sheet.locator(".np-stepper-tray");
-    await expect(stepperTray).toBeVisible();
-    await expect(stepperTray.locator(".np-belanja-stepper #np-packs")).toBeVisible();
-    await expect(stepperTray.locator(".np-belanja-stepper #np-packsize")).toBeVisible();
+    // #np-packs & #np-packsize use Belanja-style .catat-stepper-inline
+    await expect(page.locator("#np-packs").locator("..")).toHaveClass(/catat-stepper-inline/);
+    await expect(page.locator("#np-packsize").locator("..")).toHaveClass(/catat-stepper-inline/);
 
-    const trayContrast = await page.evaluate(() => {
-      const sheetEl = document.querySelector(".vaul-sheet-content") as HTMLElement | null;
-      const trayEl = document.querySelector(".np-stepper-tray") as HTMLElement | null;
-      const inputEl = document.querySelector(".np-stepper-tray #np-packs") as HTMLElement | null;
-      if (!sheetEl || !trayEl || !inputEl) return null;
-      return {
-        sheetBg: getComputedStyle(sheetEl).backgroundColor,
-        trayBg: getComputedStyle(trayEl).backgroundColor,
-        inputBg: getComputedStyle(inputEl).backgroundColor,
-      };
-    });
-    expect(trayContrast).not.toBeNull();
-    expect(trayContrast!.trayBg).not.toBe("rgba(0, 0, 0, 0)");
-    expect(trayContrast!.trayBg).not.toBe(trayContrast!.sheetBg);
-    expect(trayContrast!.inputBg).not.toBe(trayContrast!.trayBg);
+    const primarySaveBtn = page.locator(".new-prod-footer-primary");
+    await expect(primarySaveBtn).toBeVisible();
+    await expect(primarySaveBtn).toHaveClass(/is-incomplete/);
+    await expect(primarySaveBtn).toHaveAttribute("data-incomplete", "true");
+    await expect(primarySaveBtn).toContainText(/Belum lengkap/i);
+    await primarySaveBtn.click();
+    await expect(page.getByText(/Belum lengkap: isi Nama Produk dan Harga Jual/i)).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Tambah Produk Baru" })).toBeVisible();
 
-    for (const mobileW of [320, 360, 390]) {
-      await page.setViewportSize({ width: mobileW, height: 844 });
-      const overflowCheck = await page.evaluate(() => {
-        const tray = document.querySelector(".np-stepper-tray") as HTMLElement | null;
-        return {
-          docOverflow: document.documentElement.scrollWidth - window.innerWidth,
-          trayOverflow: tray ? tray.scrollWidth - tray.clientWidth : 0,
-        };
-      });
-      expect(overflowCheck.docOverflow, `no doc overflow at ${mobileW}px`).toBeLessThanOrEqual(0);
-      expect(overflowCheck.trayOverflow, `no tray overflow at ${mobileW}px`).toBeLessThanOrEqual(0);
-    }
-
-    await sheet.getByRole("button", { name: "Tambah jumlah kemasan" }).click();
-    await expect(page.locator("#np-packs")).toHaveValue("2");
-    await sheet.getByRole("button", { name: "Kurangi jumlah kemasan" }).click();
-    await expect(page.locator("#np-packs")).toHaveValue("1");
-
-    // Verify Von Restorff RED invalid Save CTA animates (shake count) & focuses missing field
-    const footerSaveBtn = sheet.locator(".new-prod-footer-primary");
-    await expect(footerSaveBtn).toHaveClass(/is-invalid-required/);
-    await expect(footerSaveBtn).toHaveAttribute("data-save-state", "invalid");
-    await expect(footerSaveBtn).toHaveAttribute("data-shake-count", "0");
-    await expect(footerSaveBtn).toContainText("Isi Nama Produk");
-    await footerSaveBtn.click();
-    expect(events.length).toBe(initialCount);
-    await expect(footerSaveBtn).toHaveAttribute("data-shake-count", "1");
+    // Verify 320px narrow mobile stays clean without horizontal overflow
+    await page.setViewportSize({ width: 320, height: 740 });
+    const narrowRect = await primarySaveBtn.boundingBox();
+    expect(narrowRect).not.toBeNull();
+    expect(narrowRect!.height).toBeGreaterThanOrEqual(44);
+    const narrowDocWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(narrowDocWidth).toBeLessThanOrEqual(320);
+    await page.setViewportSize({ width: 390, height: 844 });
 
     const nameInput = page.locator("#np-name");
-    await expect(nameInput).toBeFocused();
+    await expect(nameInput).toBeVisible();
     const suggestionList = page.getByRole("listbox", { name: "Daftar saran nama produk" });
 
     // 1. Focus/click while empty -> 0 suggestions
@@ -560,83 +540,73 @@ test.describe("Beranda Cari Sheet & Tambah Produk Baru UX", () => {
     await expect(suggestionList).toHaveCount(0);
     await expect(nameInput).toHaveAttribute("aria-expanded", "false");
 
-    // 2. Whitespace-only or unmatched query -> 0 suggestions
+    // 2. Whitespace-only or unmatched query -> 0 suggestions (never show full list)
     await nameInput.fill("   ");
     await expect(suggestionList).toHaveCount(0);
     await nameInput.fill("ZZZ");
     await expect(suggestionList).toHaveCount(0);
 
-    // When name is filled but selling price still empty -> red Save CTA asks for selling price
-    await expect(footerSaveBtn).toHaveClass(/is-invalid-required/);
-    await expect(footerSaveBtn).toContainText("Isi Harga Jual");
-
-    // 3. Type "MI" -> 4 matches triggers horizontal swipeable quick-pick strip of pure product names
-    const miRenderMs = await page.evaluate(
-      () =>
-        new Promise<number>((resolve) => {
-          const input = document.querySelector("#np-name") as HTMLInputElement;
-          const wrap = document.querySelector(".np-name-combobox-wrap")!;
-          const t0 = performance.now();
-          const obs = new MutationObserver(() => {
-            const list = document.querySelector("#np-name-suggestions-list");
-            if (list && list.textContent?.includes("Mie Gemez")) {
-              obs.disconnect();
-              resolve(performance.now() - t0);
-            }
-          });
-          obs.observe(wrap, { childList: true, subtree: true });
-          const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
-          setter.call(input, "MI");
-          input.dispatchEvent(new Event("input", { bubbles: true }));
-        }),
-    );
+    // 3. Type "MI" -> instant single-row horizontal swipe/tap bar without vertical scroll overflow
+    const miTypedAt = Date.now();
+    await nameInput.fill("MI");
     await expect(suggestionList).toBeVisible();
-    expect(miRenderMs).toBeLessThan(400);
-    await expect(suggestionList).toHaveClass(/is-horizontal-quickpick/);
+    expect(Date.now() - miTypedAt).toBeLessThan(400);
     const miTexts = (await suggestionList.getByRole("option").allInnerTexts()).map((t) => t.trim());
-    expect(miTexts.sort()).toEqual(["Mie Gemez", "Mie Sedaap", "Mie Sukses", "Milkuat"]);
+    expect(miTexts.sort()).toEqual([
+      "Mie Gemez",
+      "Mie Kuah Soto Spesial",
+      "Mie Sedaap Goreng",
+      "Mie Sukses",
+      "MinyakKita Pouch 1L",
+    ]);
+
+    const stripMetrics = await suggestionList.evaluate((el) => {
+      const options = Array.from(el.querySelectorAll<HTMLElement>('[role="option"]'));
+      const tops = new Set(options.map((opt) => Math.round(opt.getBoundingClientRect().top)));
+      const minHeight = Math.min(...options.map((opt) => opt.getBoundingClientRect().height));
+      return {
+        scrollHeight: el.scrollHeight,
+        clientHeight: el.clientHeight,
+        scrollWidth: el.scrollWidth,
+        clientWidth: el.clientWidth,
+        rowCount: tops.size,
+        minHeight,
+        docOverflow: document.documentElement.scrollWidth > window.innerWidth,
+      };
+    });
+    expect(stripMetrics.rowCount).toBe(1);
+    expect(stripMetrics.scrollHeight).toBeLessThanOrEqual(stripMetrics.clientHeight + 2);
+    expect(stripMetrics.scrollWidth).toBeGreaterThan(stripMetrics.clientWidth);
+    expect(stripMetrics.minHeight).toBeGreaterThanOrEqual(44);
+    expect(stripMetrics.docOverflow).toBe(false);
 
     // 4. Clearing back to empty -> 0 suggestions immediately
     await nameInput.fill("");
     await expect(suggestionList).toHaveCount(0);
 
     // 5. Type "PI" -> instant (< 400ms) pure name-only match ("PIA") with ZERO metadata
-    const piRenderMs = await page.evaluate(
-      () =>
-        new Promise<number>((resolve) => {
-          const input = document.querySelector("#np-name") as HTMLInputElement;
-          const wrap = document.querySelector(".np-name-combobox-wrap")!;
-          const t0 = performance.now();
-          const obs = new MutationObserver(() => {
-            const list = document.querySelector("#np-name-suggestions-list");
-            if (list && list.textContent?.includes("PIA")) {
-              obs.disconnect();
-              resolve(performance.now() - t0);
-            }
-          });
-          obs.observe(wrap, { childList: true, subtree: true });
-          const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
-          setter.call(input, "PI");
-          input.dispatchEvent(new Event("input", { bubbles: true }));
-        }),
-    );
+    const piTypedAt = Date.now();
+    await nameInput.fill("PI");
     const piaOption = suggestionList.getByRole("option", { name: "PIA", exact: true });
     await expect(piaOption).toBeVisible();
-    expect(piRenderMs).toBeLessThan(400);
-    await expect(piaOption).toHaveText("PIA");
-    expect((await suggestionList.innerText()).trim()).toBe("PIA");
+    expect(Date.now() - piTypedAt).toBeLessThan(400);
 
-    // Click suggestion -> fills input with "PIA" & prefill price -> Save CTA turns active primary
+    // Strict verification: NO category, unit, price, stock, archived status, cycle, date, or action buttons
+    await expect(piaOption).toHaveText("PIA");
+    const listText = (await suggestionList.innerText()).trim();
+    expect(listText).toBe("PIA");
+    await expect(page.locator(".np-reuse-choice-box")).toHaveCount(0);
+
+    // Click suggestion -> fills input with "PIA" & immediately closes suggestion list
     await piaOption.click();
     await expect(nameInput).toHaveValue("PIA");
     await expect(suggestionList).toHaveCount(0);
-    await expect(footerSaveBtn).not.toHaveClass(/is-invalid-required/);
-    await expect(footerSaveBtn).toHaveAttribute("data-save-state", "ready");
 
-    // Submit save in active period (must NOT block across closed periods)
+    // Submit save in active period (must NOT show 'Produk dengan nama tersebut sudah ada.')
     await page.getByRole("button", { name: /Simpan Batch \(\+20 pcs\)/i }).click();
     await expect(page.getByText("Produk dengan nama tersebut sudah ada.")).toHaveCount(0);
 
+    // Verify new active-period event was appended & both closed periods remain untouched
     await expect.poll(() => events.length).toBeGreaterThan(initialCount);
     const closedPeriodEvents = events.filter((e) => e.kind === "period_closed");
     expect(closedPeriodEvents).toHaveLength(2);

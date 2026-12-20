@@ -5,7 +5,6 @@ import {
   CalendarClock,
   ChevronRight,
   History,
-  Layers,
   Package,
   Pin,
   PinOff,
@@ -18,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { ResponsiveSheet } from '@/components/ResponsiveSheet';
+import { SakalaCompanionSpot } from '@/components/ui/SakalaCompanionSpot';
 import {
   buildCommandPaletteIndex,
   searchCommandPaletteIndex,
@@ -132,7 +132,6 @@ export function CommandPaletteSheet({
         group: 'PERINTAH',
         title: cmd.label,
         subtitle: cmd.subtitle,
-        metaRight: 'Tersemat',
         searchText: cmd.keywords,
         priorityBoost: 0,
         target: { kind: 'quick_command', commandId: cmd.id },
@@ -154,7 +153,7 @@ export function CommandPaletteSheet({
     [orderedCommands.others],
   );
 
-  const isSearching = query.trim().length > 0;
+  const isSearching = !customizeMode && query.trim().length > 0;
   const visibleFlatEntries = useMemo(() => {
     if (isSearching) return predictions.flatItems;
     return [...pinnedEntries, ...unpinnedEntries];
@@ -167,11 +166,14 @@ export function CommandPaletteSheet({
       setActiveFlatIndex(0);
       return;
     }
-    const rafId = window.requestAnimationFrame(() => {
-      inputRef.current?.focus();
-    });
-    return () => window.cancelAnimationFrame(rafId);
-  }, [open]);
+    if (!customizeMode) {
+      const rafId = window.requestAnimationFrame(() => {
+        inputRef.current?.focus();
+      });
+      return () => window.cancelAnimationFrame(rafId);
+    }
+    return undefined;
+  }, [open, customizeMode]);
 
   useEffect(() => {
     setActiveFlatIndex(0);
@@ -219,7 +221,7 @@ export function CommandPaletteSheet({
     </button>
   );
 
-  const renderEntryRow = (entry: CommandPaletteEntry, flatIdx: number) => {
+  const renderEntryRow = (entry: CommandPaletteEntry, flatIdx: number, compactOneLine = false) => {
     const isActive = flatIdx === activeFlatIndex;
     return (
       <button
@@ -228,7 +230,7 @@ export function CommandPaletteSheet({
         type="button"
         role="option"
         aria-selected={isActive}
-        className={`cmd-result-row ${isActive ? 'is-active' : ''}`}
+        className={`cmd-result-row ${compactOneLine ? 'is-compact' : ''} ${isActive ? 'is-active' : ''}`}
         onMouseEnter={() => setActiveFlatIndex(flatIdx)}
         onClick={() => handleSelectEntry(entry)}
       >
@@ -237,7 +239,9 @@ export function CommandPaletteSheet({
           <span className="cmd-result-title">
             {isSearching ? renderHighlightedTitle(entry.title, query) : entry.title}
           </span>
-          <span className="cmd-result-sub tabular-nums">{entry.subtitle}</span>
+          {!compactOneLine && (
+            <span className="cmd-result-sub tabular-nums">{entry.subtitle}</span>
+          )}
         </span>
         <span className="cmd-result-right">
           {entry.metaRight && (
@@ -256,10 +260,7 @@ export function CommandPaletteSheet({
     const isPinned = prefs.pinnedIds.includes(cmd.id);
     return (
       <div key={cmd.id} className="cmd-customize-row">
-        <div className="cmd-customize-copy">
-          <span className="cmd-customize-label">{cmd.label}</span>
-          <span className="cmd-customize-sub">{cmd.subtitle}</span>
-        </div>
+        <span className="cmd-customize-label">{cmd.label}</span>
         <div className="cmd-customize-actions">
           <button
             type="button"
@@ -297,182 +298,179 @@ export function CommandPaletteSheet({
     <ResponsiveSheet
       open={open}
       onOpenChange={onOpenChange}
-      title="Cari"
-      description="Cari katalog, belanja, biaya, riwayat, & pintasan."
+      title={customizeMode ? 'Atur Pintasan' : 'Cari'}
       headerActions={headerActions}
       disableAnimation
       size="default"
       zIndex={12100}
     >
       <div className="cmd-palette-shell">
-        <div className="cmd-search-bar" data-vaul-no-drag="true">
-          <label htmlFor="command-palette-input" className="sr-only">
-            Cari barang, transaksi, atau pintasan
-          </label>
-          <span className="cmd-search-icon" aria-hidden="true">
-            <Search size={18} strokeWidth={2.2} />
-          </span>
-          <input
-            ref={inputRef}
-            id="command-palette-input"
-            type="text"
-            role="combobox"
-            aria-expanded="true"
-            aria-controls="command-palette-results"
-            aria-activedescendant={activeEntryId ? `cmd-option-${activeEntryId}` : undefined}
-            data-vaul-no-drag="true"
-            className="cmd-search-input"
-            placeholder="Cari barang, biaya, atau pintasan..."
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              if (customizeMode) setCustomizeMode(false);
-            }}
-            onKeyDown={handleSearchKeyDown}
-          />
-          {query.length > 0 && (
-            <button
-              type="button"
-              className="cmd-search-clear"
-              aria-label="Hapus kata kunci pencarian"
-              onClick={() => {
-                setQuery('');
-                inputRef.current?.focus();
-              }}
-            >
-              <X size={16} strokeWidth={2.3} />
-            </button>
-          )}
-        </div>
+        {!customizeMode && (
+          <div className="cmd-search-bar" data-vaul-no-drag="true">
+            <label htmlFor="command-palette-input" className="sr-only">
+              Cari barang, transaksi, atau pintasan
+            </label>
+            <span className="cmd-search-icon" aria-hidden="true">
+              <Search size={18} strokeWidth={2.2} />
+            </span>
+            <input
+              ref={inputRef}
+              id="command-palette-input"
+              type="text"
+              role="combobox"
+              aria-expanded="true"
+              aria-controls="command-palette-results"
+              aria-activedescendant={activeEntryId ? `cmd-option-${activeEntryId}` : undefined}
+              data-vaul-no-drag="true"
+              className="cmd-search-input"
+              placeholder="Ketik barang, biaya, atau menu..."
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={handleSearchKeyDown}
+            />
+            {query.length > 0 && (
+              <button
+                type="button"
+                className="cmd-search-clear"
+                aria-label="Hapus kata kunci pencarian"
+                onClick={() => {
+                  setQuery('');
+                  inputRef.current?.focus();
+                }}
+              >
+                <X size={16} strokeWidth={2.3} />
+              </button>
+            )}
+          </div>
+        )}
 
-        <div id="command-palette-results" role="listbox" aria-label="Hasil pencarian dan pintasan cepat" className="cmd-results-scroll">
-          {customizeMode && !isSearching ? (
-            <div className="cmd-group-card">
-              <div className="cmd-group-head">
-                <span className="cmd-group-title">
-                  <SlidersHorizontal size={14} aria-hidden="true" />
-                  <span>Atur Pintasan Cepat</span>
-                </span>
-                <button
-                  type="button"
-                  className="cmd-reset-prefs-btn"
-                  onClick={() => onChangePrefs(sanitizeCommandPalettePrefs(null))}
-                >
-                  <RotateCcw size={13} aria-hidden="true" />
-                  <span>Reset</span>
-                </button>
-              </div>
-              <div className="cmd-customize-list">
-                {orderedCommands.allOrdered.map((cmd, idx, arr) =>
-                  renderCustomizeRow(cmd, idx, arr.length),
-                )}
-              </div>
+        {customizeMode ? (
+          <div className="cmd-group-card">
+            <div className="cmd-group-head">
+              <span className="cmd-group-title">
+                <SlidersHorizontal size={14} aria-hidden="true" />
+                <span>Urutan Pintasan</span>
+              </span>
+              <button
+                type="button"
+                className="cmd-reset-prefs-btn"
+                onClick={() => onChangePrefs(sanitizeCommandPalettePrefs(null))}
+              >
+                <RotateCcw size={13} aria-hidden="true" />
+                <span>Reset</span>
+              </button>
             </div>
-          ) : isSearching ? (
-            predictions.groups.length === 0 ? (
-              <div className="cmd-empty-state">
-                <Layers size={24} strokeWidth={1.8} className="cmd-empty-icon" aria-hidden="true" />
-                <div className="cmd-empty-title">
-                  Tidak ada catatan untuk "{query.trim()}"
+            <div className="cmd-customize-list">
+              {orderedCommands.allOrdered.map((cmd, idx, arr) =>
+                renderCustomizeRow(cmd, idx, arr.length),
+              )}
+            </div>
+          </div>
+        ) : (
+          <div id="command-palette-results" role="listbox" aria-label="Hasil prediksi dan pintasan" className="cmd-results-scroll">
+            {isSearching ? (
+              predictions.groups.length === 0 ? (
+                <div className="cmd-empty-state">
+                  <Layers size={22} strokeWidth={1.8} className="cmd-empty-icon" aria-hidden="true" />
+                  <div className="cmd-empty-title">
+                    Tidak ada hasil untuk &ldquo;{query.trim()}&rdquo;
+                  </div>
+                  <div className="cmd-empty-actions">
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      style={{ minHeight: '44px' }}
+                      onClick={() => {
+                        const clean = query.trim();
+                        onOpenChange(false);
+                        onCreateProductFromQuery(clean);
+                      }}
+                    >
+                      <Plus size={15} aria-hidden="true" />
+                      <span>Catat &ldquo;{query.trim()}&rdquo; Baru</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-paper"
+                      style={{ minHeight: '44px' }}
+                      onClick={() => {
+                        setQuery('');
+                        inputRef.current?.focus();
+                      }}
+                    >
+                      Reset
+                    </button>
+                  </div>
                 </div>
-                <p className="cmd-empty-desc">
-                  Anda tetap bisa langsung mendaftarkan atau mencatat belanja baru di periode aktif.
-                </p>
-                <div className="cmd-empty-actions">
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    style={{ minHeight: '44px' }}
-                    onClick={() => {
-                      const clean = query.trim();
-                      onOpenChange(false);
-                      onCreateProductFromQuery(clean);
-                    }}
-                  >
-                    <Plus size={15} aria-hidden="true" />
-                    <span>Catat "{query.trim()}" Baru</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-paper"
-                    style={{ minHeight: '44px' }}
-                    onClick={() => {
-                      setQuery('');
-                      inputRef.current?.focus();
-                    }}
-                  >
-                    Reset Pencarian
-                  </button>
+              ) : (
+                <div className="cmd-groups-stack">
+                  <div className="cmd-prediction-summary tabular-nums">
+                    {predictions.totalCount} hasil untuk &ldquo;{query.trim()}&rdquo; di {predictions.groups.length} bagian
+                  </div>
+                  {(() => {
+                    let runningIdx = 0;
+                    return predictions.groups.map((group) => (
+                      <section key={group.id} className="cmd-group-card" aria-label={group.label}>
+                        <div className="cmd-group-head">
+                          <span className="cmd-group-title">
+                            {getGroupIcon(group.id)}
+                            <span>{group.label}</span>
+                          </span>
+                          <span className="cmd-group-count tabular-nums">
+                            {group.totalMatches > group.items.length
+                              ? `${group.items.length} dari ${group.totalMatches}`
+                              : `${group.totalMatches}`}
+                          </span>
+                        </div>
+                        <div className="cmd-group-list">
+                          {group.items.map((item) => {
+                            const row = renderEntryRow(item, runningIdx);
+                            runningIdx += 1;
+                            return row;
+                          })}
+                        </div>
+                      </section>
+                    ));
+                  })()}
                 </div>
-              </div>
+              )
             ) : (
               <div className="cmd-groups-stack">
-                <div className="cmd-prediction-summary tabular-nums">
-                  {predictions.totalCount} kemunculan untuk "{query.trim()}" di {predictions.groups.length} lokasi
-                </div>
-                {(() => {
-                  let runningIdx = 0;
-                  return predictions.groups.map((group) => (
-                    <section key={group.id} className="cmd-group-card" aria-label={group.label}>
-                      <div className="cmd-group-head">
-                        <span className="cmd-group-title">
-                          {getGroupIcon(group.id)}
-                          <span>{group.label}</span>
-                        </span>
-                        <span className="cmd-group-count tabular-nums">
-                          {group.totalMatches > group.items.length
-                            ? `${group.items.length} dari ${group.totalMatches}`
-                            : `${group.totalMatches}`}
-                        </span>
-                      </div>
-                      <div className="cmd-group-list">
-                        {group.items.map((item) => {
-                          const row = renderEntryRow(item, runningIdx);
-                          runningIdx += 1;
-                          return row;
-                        })}
-                      </div>
-                    </section>
-                  ));
-                })()}
-              </div>
-            )
-          ) : (
-            <div className="cmd-groups-stack">
-              {pinnedEntries.length > 0 && (
-                <section className="cmd-group-card" aria-label="Pintasan Tersemat">
-                  <div className="cmd-group-head">
-                    <span className="cmd-group-title">
-                      <Pin size={14} aria-hidden="true" />
-                      <span>Pintasan Tersemat</span>
-                    </span>
-                    <span className="cmd-group-count tabular-nums">{pinnedEntries.length}</span>
-                  </div>
-                  <div className="cmd-group-list">
-                    {pinnedEntries.map((entry, idx) => renderEntryRow(entry, idx))}
-                  </div>
-                </section>
-              )}
+                {pinnedEntries.length > 0 && (
+                  <section className="cmd-group-card" aria-label="Pintasan Tersemat">
+                    <div className="cmd-group-head">
+                      <span className="cmd-group-title">
+                        <Pin size={14} aria-hidden="true" />
+                        <span>Tersemat</span>
+                      </span>
+                      <span className="cmd-group-count tabular-nums">{pinnedEntries.length}</span>
+                    </div>
+                    <div className="cmd-group-list">
+                      {pinnedEntries.map((entry, idx) => renderEntryRow(entry, idx, true))}
+                    </div>
+                  </section>
+                )}
 
-              {unpinnedEntries.length > 0 && (
-                <section className="cmd-group-card" aria-label="Pintasan Cepat">
-                  <div className="cmd-group-head">
-                    <span className="cmd-group-title">
-                      <Search size={14} aria-hidden="true" />
-                      <span>Pintasan Cepat</span>
-                    </span>
-                    <span className="cmd-group-count tabular-nums">{unpinnedEntries.length}</span>
-                  </div>
-                  <div className="cmd-group-list">
-                    {unpinnedEntries.map((entry, idx) =>
-                      renderEntryRow(entry, pinnedEntries.length + idx),
-                    )}
-                  </div>
-                </section>
-              )}
-            </div>
-          )}
-        </div>
+                {unpinnedEntries.length > 0 && (
+                  <section className="cmd-group-card" aria-label="Pintasan Lainnya">
+                    <div className="cmd-group-head">
+                      <span className="cmd-group-title">
+                        <Search size={14} aria-hidden="true" />
+                        <span>Pintasan Lainnya</span>
+                      </span>
+                      <span className="cmd-group-count tabular-nums">{unpinnedEntries.length}</span>
+                    </div>
+                    <div className="cmd-group-list">
+                      {unpinnedEntries.map((entry, idx) =>
+                        renderEntryRow(entry, pinnedEntries.length + idx, true),
+                      )}
+                    </div>
+                  </section>
+                )}
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </ResponsiveSheet>
   );

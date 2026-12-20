@@ -1,4 +1,4 @@
-import { CheckCircle2, HandCoins, ReceiptText } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, HandCoins, ReceiptText } from 'lucide-react';
 import { CurrencyInput } from '@/components/micro/CurrencyInput';
 import { InteractiveDeleteIcon, InteractiveSaveIcon } from '@/components/icons/SolarIcons';
 import { ScrollReveal } from '@/components/ui/ScrollMotion';
@@ -423,21 +423,54 @@ export function BiayaScreen({
               </div>
             )}
 
-            <button
-              type="button"
-              className="btn btn-primary biaya-submit-btn"
-              onClick={handleSaveExpense}
-              disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
-            >
-              <InteractiveSaveIcon size={17} active={syncStatus.isSyncing} />
-              <span>
-                {syncStatus.isSyncing
-                  ? 'Menyimpan...'
-                  : expenseCategory === 'DISKON'
-                  ? 'Simpan Diskon ke Biaya'
-                  : 'Simpan Biaya'}
-              </span>
-            </button>
+            {(() => {
+              const ready = serverDataLoaded && syncStatus.isOnline && !syncStatus.isSyncing;
+              const missingExpName = !expenseName.trim();
+              const missingExpAmt = draftExpenseNominal <= 0;
+              const incompleteExpLabel =
+                missingExpName && missingExpAmt
+                  ? 'Belum lengkap · Ada yang belum terisi'
+                  : missingExpName
+                  ? expenseCategory === 'DISKON'
+                    ? 'Belum lengkap · Isi keterangan diskon'
+                    : 'Belum lengkap · Isi nama biaya'
+                  : missingExpAmt
+                  ? 'Belum lengkap · Isi nominal'
+                  : null;
+              const isIncomplete = Boolean(ready && incompleteExpLabel);
+              return (
+                <button
+                  type="button"
+                  className={`btn btn-primary biaya-submit-btn ${isIncomplete ? 'is-incomplete' : ''}`}
+                  aria-disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing ? 'true' : undefined}
+                  data-incomplete={isIncomplete ? 'true' : undefined}
+                  onClick={() => {
+                    if (isIncomplete) {
+                      const focusTarget = document.getElementById(missingExpName ? 'b-name' : 'b-cost') as HTMLElement | null;
+                      focusTarget?.focus();
+                      focusTarget?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' });
+                    }
+                    handleSaveExpense();
+                  }}
+                  disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
+                >
+                  {isIncomplete ? (
+                    <AlertTriangle size={17} aria-hidden="true" />
+                  ) : (
+                    <InteractiveSaveIcon size={17} active={syncStatus.isSyncing} />
+                  )}
+                  <span>
+                    {syncStatus.isSyncing
+                      ? 'Menyimpan...'
+                      : isIncomplete && incompleteExpLabel
+                      ? incompleteExpLabel
+                      : expenseCategory === 'DISKON'
+                      ? 'Simpan Diskon ke Biaya'
+                      : 'Simpan Biaya'}
+                  </span>
+                </button>
+              );
+            })()}
 
             {sortedExpenses.length > 0 && (
               <div className="biaya-recorded-section">
@@ -503,7 +536,7 @@ export function BiayaScreen({
                 +Rp {new Intl.NumberFormat('id-ID').format(storeSummary.otherIncomeTotal)}
               </strong>
             </div>
-            <p className="sakala-prose-note">
+            <p style={{ margin: 0, fontSize: '12px', color: 'var(--muted)', lineHeight: 1.4 }}>
               Jasa seduh mie, titipan barang, atau komisi sampingan yang menambah Saldo Akhir Toko dan Setoran Mitra.
             </p>
           </div>
@@ -611,15 +644,50 @@ export function BiayaScreen({
               </div>
             )}
 
-            <button
-              type="button"
-              className="btn btn-primary biaya-submit-btn"
-              onClick={handleSaveOtherIncome}
-              disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
-            >
-              <InteractiveSaveIcon size={17} active={syncStatus.isSyncing} />
-              <span>{syncStatus.isSyncing ? 'Menyimpan...' : 'Simpan Pemasukan'}</span>
-            </button>
+            {(() => {
+              const ready = serverDataLoaded && syncStatus.isOnline && !syncStatus.isSyncing;
+              const missingIncName = !otherIncomeName.trim();
+              const missingIncAmt = draftIncomeNominal <= 0;
+              const incompleteIncLabel =
+                missingIncName && missingIncAmt
+                  ? 'Belum lengkap · Ada yang belum terisi'
+                  : missingIncName
+                  ? 'Belum lengkap · Isi nama pemasukan'
+                  : missingIncAmt
+                  ? 'Belum lengkap · Isi nominal'
+                  : null;
+              const isIncomplete = Boolean(ready && incompleteIncLabel);
+              return (
+                <button
+                  type="button"
+                  className={`btn btn-primary biaya-submit-btn ${isIncomplete ? 'is-incomplete' : ''}`}
+                  aria-disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing ? 'true' : undefined}
+                  data-incomplete={isIncomplete ? 'true' : undefined}
+                  onClick={() => {
+                    if (isIncomplete) {
+                      const focusTarget = document.getElementById(missingIncName ? 'inc-name' : 'inc-nominal') as HTMLElement | null;
+                      focusTarget?.focus();
+                      focusTarget?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' });
+                    }
+                    handleSaveOtherIncome();
+                  }}
+                  disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
+                >
+                  {isIncomplete ? (
+                    <AlertTriangle size={17} aria-hidden="true" />
+                  ) : (
+                    <InteractiveSaveIcon size={17} active={syncStatus.isSyncing} />
+                  )}
+                  <span>
+                    {syncStatus.isSyncing
+                      ? 'Menyimpan...'
+                      : isIncomplete && incompleteIncLabel
+                      ? incompleteIncLabel
+                      : 'Simpan Pemasukan'}
+                  </span>
+                </button>
+              );
+            })()}
 
             {sortedOtherIncomes.length > 0 && (
               <div style={{ marginTop: '16px', borderTop: '1px solid var(--border-hairline)', paddingTop: '12px' }}>

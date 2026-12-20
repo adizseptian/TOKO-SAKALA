@@ -141,6 +141,13 @@ test.describe("Catat Transaksi BottomSheet UX & Keyboard Readability", () => {
       await expect(sheet.getByRole("button", { name: removed, exact: true })).toHaveCount(0);
     }
 
+    await page.evaluate(async () => {
+      const sheetEl = document.querySelector(".vaul-sheet-content");
+      if (!sheetEl) return;
+      const anims = sheetEl.getAnimations({ subtree: true });
+      await Promise.allSettled(anims.map((a) => a.finished));
+    });
+
     const belanjaBtnAudit = await page.evaluate(() => {
       const uangToko = Array.from(document.querySelectorAll(".catat-pill-chip")).find((el) =>
         el.textContent?.includes("Uang Toko")
@@ -183,9 +190,16 @@ test.describe("Catat Transaksi BottomSheet UX & Keyboard Readability", () => {
     await expect(sheet.locator(".catat-pack-preview-pill")).toContainText("1 × 40 = 40 pcs");
     await expect(sheet.locator(".catat-pack-preview-pill")).toContainText("Modal ±");
 
-    // Clear nominal using instant clear button
+    // Clear nominal using instant clear button -> no .ux-readiness-hint card; submit CTA turns red incomplete
     await page.getByRole("button", { name: "Hapus nominal" }).click();
-    await expect(sheet.locator(".ux-readiness-hint")).toContainText("Isi total nota belanja");
+    await expect(sheet.locator(".ux-readiness-hint")).toHaveCount(0);
+    const belanjaSubmitBtn = sheet.locator(".catat-submit-cta");
+    await expect(belanjaSubmitBtn).toHaveClass(/is-incomplete/);
+    await expect(belanjaSubmitBtn).toHaveAttribute("data-incomplete", "true");
+    await expect(belanjaSubmitBtn).toContainText(/Belum lengkap/i);
+    await belanjaSubmitBtn.click();
+    await expect(page.getByText(/Belum lengkap:/i)).toBeVisible();
+    await expect(sheet).toBeVisible();
 
     // Inline SearchableCombobox product switch without leaving sheet
     await page.getByRole("button", { name: "Ganti" }).click();
@@ -253,6 +267,29 @@ test.describe("Catat Transaksi BottomSheet UX & Keyboard Readability", () => {
       return { presetsAboveInput: quickGrid.bottom <= nameInput.top + 2 };
     });
     expect(masukOrderAudit).toEqual({ presetsAboveInput: true });
+
+    const masukNominalGridAudit = await page.evaluate(() => {
+      const row = document.querySelector('.catat-mode-panel > .quick-nominal-row') as HTMLElement | null;
+      const chips = Array.from(row?.querySelectorAll('.quick-nominal-chip') ?? []) as HTMLElement[];
+      const cta = document.querySelector('.catat-submit-cta') as HTMLElement | null;
+      const notesField = document.querySelector('#catat-sheet-notes')?.closest('.catat-meta-field') as HTMLElement | null;
+      const tplRow = document.querySelector('.template-chip-row') as HTMLElement | null;
+      if (!row || chips.length !== 2 || !cta || !notesField || !tplRow) return null;
+      const r0 = chips[0].getBoundingClientRect();
+      const r1 = chips[1].getBoundingClientRect();
+      const rowRect = row.getBoundingClientRect();
+      return {
+        ctaHeight: cta.getBoundingClientRect().height,
+        chipsFillRow: Math.abs((r1.right - r0.left) - rowRect.width) <= 3,
+        equalChipWidths: Math.abs(r0.width - r1.width) <= 2,
+        tplNestedInNotes: notesField.contains(tplRow),
+      };
+    });
+    expect(masukNominalGridAudit).not.toBeNull();
+    expect(masukNominalGridAudit!.ctaHeight).toBeGreaterThanOrEqual(50);
+    expect(masukNominalGridAudit!.chipsFillRow).toBe(true);
+    expect(masukNominalGridAudit!.equalChipWidths).toBe(true);
+    expect(masukNominalGridAudit!.tplNestedInNotes).toBe(true);
 
     await page.getByRole("button", { name: "Jasa seduh mie" }).click();
     await page.getByRole("button", { name: "5 rb" }).click();
@@ -380,10 +417,12 @@ test.describe("Catat Transaksi BottomSheet UX & Keyboard Readability", () => {
             })
             .map((el) => `${el.tagName}:${el.textContent?.trim().slice(0, 20)}=${getComputedStyle(el).fontSize}`);
 
+          const tabsEl = sheetEl.querySelector(".catat-mode-tabs") as HTMLElement | null;
           return {
             missing: false,
             docOverflow: document.documentElement.scrollWidth > vw,
             sheetOverflow: sheetEl.scrollWidth > sheetEl.clientWidth + 2,
+            tabsFitAt360Plus: vw < 360 || !tabsEl ? true : tabsEl.scrollWidth <= tabsEl.clientWidth + 1,
             backdropFilter: getComputedStyle(sheetEl).backdropFilter,
             shortButtons,
             smallText,
@@ -393,6 +432,7 @@ test.describe("Catat Transaksi BottomSheet UX & Keyboard Readability", () => {
         expect(audit.missing, `sheet missing at ${width}px ${tabName}`).toBe(false);
         expect(audit.docOverflow, `document overflow at ${width}px ${tabName}`).toBe(false);
         expect(audit.sheetOverflow, `sheet overflow at ${width}px ${tabName}`).toBe(false);
+        expect(audit.tabsFitAt360Plus, `tabs overflow at ${width}px ${tabName}`).toBe(true);
         expect(audit.backdropFilter === "none" || audit.backdropFilter === "").toBe(true);
         expect(audit.shortButtons, `buttons under 44px at ${width}px ${tabName}`).toEqual([]);
         expect(audit.smallText, `text under 12px at ${width}px ${tabName}`).toEqual([]);
