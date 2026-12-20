@@ -990,9 +990,9 @@ export function PeriodManagementPanel({
               mood="celebrate"
               size={48}
               tone="success"
-              kicker="Periode Terkunci"
+              kicker="Kas & Stok Lanjut"
               tips={[
-                'Buku periode terkunci rapi! Stok lanjut otomatis ke periode baru.',
+                'Buku periode sudah rapi! Sisa stok otomatis terbawa ke periode baru.',
                 'Jika ada salah catat nanti, bisa diperbaiki lewat Koreksi Catatan.',
               ]}
               mascotAriaLabel="Ketuk SAKA untuk melihat catatan periode terkunci"

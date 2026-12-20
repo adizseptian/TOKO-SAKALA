@@ -292,26 +292,23 @@ export function CatatScreen({
                         'Atau ketuk Hapus Pencarian / Ubah Filter untuk menampilkan semua stok.',
                       ]}
                       action={
-                        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', justifyContent: 'center' }}>
-                          {catatSearch.trim().length > 0 && (
-                            <button
-                              type="button"
-                              className="btn btn-paper"
-                              onClick={() => setCatatSearch('')}
-                            >
-                              Hapus Pencarian
-                            </button>
-                          )}
-                          {catatFilterCount > 0 && (
-                            <button
-                              type="button"
-                              className="btn btn-paper"
-                              onClick={() => setShowCatatFilterSheet(true)}
-                            >
-                              Ubah Filter
-                            </button>
-                          )}
-                        </div>
+                        catatSearch.trim().length > 0 ? (
+                          <button
+                            type="button"
+                            className="btn btn-paper"
+                            onClick={() => setCatatSearch('')}
+                          >
+                            Hapus Pencarian
+                          </button>
+                        ) : catatFilterCount > 0 ? (
+                          <button
+                            type="button"
+                            className="btn btn-paper"
+                            onClick={() => setShowCatatFilterSheet(true)}
+                          >
+                            Ubah Filter
+                          </button>
+                        ) : undefined
                       }
                     />
                   </div>

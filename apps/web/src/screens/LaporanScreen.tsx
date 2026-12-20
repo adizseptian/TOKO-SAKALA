@@ -21,6 +21,7 @@ import type { ForensicAuditReport } from '@/domain/forensic-audit';
 import type { DateRangePeriodSummary, StoreFinancialSummary } from '@/engine/v1/engineBridge';
 import type { ClosedPeriodRecord, TokoSakalaPayload } from '@/storage';
 import { MoneyDisplay } from '@/components/ui/MoneyDisplay';
+import { SakalaCompanionSpot } from '@/components/ui/SakalaCompanionSpot';
 import { ScrollReveal } from '@/components/ui/ScrollMotion';
 import { scrollToTopSafe } from '@/utils/motion';
 import type { SetoranScreenProps } from '@/screens/SetoranScreen';
@@ -1162,6 +1163,29 @@ export function LaporanScreen({
 
           {forensicReport && (
             <ScrollReveal>
+              {forensicReport.findings.length > 0 && !showForensicSection && (
+                <SakalaCompanionSpot
+                  variant="callout"
+                  mood="nudge"
+                  locomotion="peek"
+                  tone="warning"
+                  size={38}
+                  kicker="Pemberitahu Audit"
+                  tips={[
+                    `SAKA menemukan ${forensicReport.findings.length} catatan audit data (${forensicReport.criticalCount > 0 ? `${forensicReport.criticalCount} kritis` : 'perlu cek'}) agar pembukuan tetap konsisten.`,
+                    'Ketuk Buka Temuan di sebelah kanan untuk meninjau daftarnya.',
+                  ]}
+                  action={
+                    <button
+                      type="button"
+                      className="sakala-companion-strip-btn"
+                      onClick={() => setShowForensicSection(true)}
+                    >
+                      Buka Temuan
+                    </button>
+                  }
+                />
+              )}
               <div className="laporan-group-slab">
                 <div className="laporan-group-head">
                   <h3 className="laporan-group-title" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
@@ -1185,38 +1209,33 @@ export function LaporanScreen({
                   </span>
                 </div>
                 <p className="laporan-audit-note">
-                  {forensicReport.totalRecordsChecked} catatan diperiksa · {forensicReport.findings.length} temuan
+                  {forensicReport.totalRecordsChecked} catatan diperiksa
+                  {forensicReport.findings.length === 0 ? ' · semua catatan konsisten' : ''}
                   {forensicReport.quarantinedCount > 0 ? ` · ${forensicReport.quarantinedCount} dikarantina dari kalkulasi` : ''}.
                 </p>
-                {forensicReport.findings.length > 0 && (
+                {forensicReport.findings.length > 0 && showForensicSection && (
                   <>
                     <div className="laporan-audit-toggle-wrap">
                       <button
                         type="button"
                         className="laporan-bagikan-btn laporan-audit-toggle-btn"
                         aria-expanded={showForensicSection}
-                        onClick={() => setShowForensicSection((prev) => !prev)}
+                        onClick={() => setShowForensicSection(false)}
                       >
-                        <span>{showForensicSection ? 'Tutup Rincian Audit' : `Lihat ${forensicReport.findings.length} Temuan Audit`}</span>
-                        {showForensicSection ? (
-                          <ChevronUp size={16} strokeWidth={1.75} aria-hidden="true" />
-                        ) : (
-                          <ChevronDown size={16} strokeWidth={1.75} aria-hidden="true" />
-                        )}
+                        <span>Tutup Rincian Audit</span>
+                        <ChevronUp size={16} strokeWidth={1.75} aria-hidden="true" />
                       </button>
                     </div>
-                    {showForensicSection && (
-                      <div className="laporan-audit-list">
-                        {forensicReport.findings.map((finding) => (
-                          <div key={finding.id} className="laporan-audit-item">
-                            <div className={`laporan-audit-item-title ${finding.severity === 'CRITICAL' ? 'is-critical' : ''}`}>
-                              [{finding.code}] {finding.title}{finding.quarantined ? ' (Dikarantina)' : ''}
-                            </div>
-                            <div className="laporan-audit-item-msg">{finding.message}</div>
+                    <div className="laporan-audit-list">
+                      {forensicReport.findings.map((finding) => (
+                        <div key={finding.id} className="laporan-audit-item">
+                          <div className={`laporan-audit-item-title ${finding.severity === 'CRITICAL' ? 'is-critical' : ''}`}>
+                            [{finding.code}] {finding.title}{finding.quarantined ? ' (Dikarantina)' : ''}
                           </div>
-                        ))}
-                      </div>
-                    )}
+                          <div className="laporan-audit-item-msg">{finding.message}</div>
+                        </div>
+                      ))}
+                    </div>
                   </>
                 )}
               </div>

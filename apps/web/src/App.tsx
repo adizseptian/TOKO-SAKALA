@@ -50,6 +50,7 @@ import { FloatingDock, type PrimaryDockTab } from '@/components/ui/FloatingDock'
 import { SakalaBrandLogo, SakalaMonogramMark } from '@/components/ui/SakalaBrandLogo';
 import { SakalaClayMascot } from '@/components/ui/SakalaClayMascot';
 import { SakalaCompanionSpot } from '@/components/ui/SakalaCompanionSpot';
+import { SakalaFloatingCompanion } from '@/components/ui/SakalaFloatingCompanion';
 import type { CatatSheetMode } from '@/components/ui/CatatBottomSheet';
 import { CommandPaletteSheet } from '@/components/ui/CommandPaletteSheet';
 import type { CommandPaletteTarget } from '@/utils/commandPaletteIndex';
@@ -5113,7 +5114,17 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                 <button
                   type="button"
                   className={`home-saka-btn ${topSakaAlertTone}`.trim()}
-                  aria-label="SAKA dan cari cepat"
+                  aria-label={
+                    topOfflineOrError
+                      ? 'SAKA: Jaringan terputus · Ketuk untuk cari cepat'
+                      : topUncheckedCount > 0
+                      ? `SAKA: ${topUncheckedCount} produk belum cek stok · Ketuk untuk cari cepat`
+                      : topNeedsReview
+                      ? 'SAKA: Ada stok perlu dicek · Ketuk untuk cari cepat'
+                      : topHasHandover
+                      ? 'SAKA: Setoran siap dicatat · Ketuk untuk cari cepat'
+                      : 'SAKA dan cari cepat'
+                  }
                   title="Sapa SAKA & cari cepat"
                   onPointerDown={() => {
                     void preloadResponsiveSheet();
@@ -5127,6 +5138,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                   <SakalaClayMascot
                     size={42}
                     mood={topSakaMood}
+                    locomotion={topSakaAlertTone ? 'peek' : 'settle'}
                     tapKey={topSakaTapKey}
                     paused={currentScreen !== 'beranda'}
                   />
@@ -6413,6 +6425,29 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                       ariaLabel={`Kemajuan pemeriksaan ${pct}%`}
                     />
                   </Suspense>
+                  {totalCount > 0 && doneCount === totalCount && storeSummary.remainingDeposit > 0 && storeSummary.depositCertainty === 'PASTI' && (
+                    <SakalaCompanionSpot
+                      variant="celebration"
+                      mood="celebrate"
+                      locomotion="patrol"
+                      size={44}
+                      tone="success"
+                      kicker="Cek Rak Selesai"
+                      tips={[
+                        `Semua barang berstok selesai dicek! Sisa Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.remainingDeposit)} siap disetor.`,
+                        'Ketuk Setoran di samping untuk langsung cocokkan uang laci.',
+                      ]}
+                      action={
+                        <button
+                          type="button"
+                          className="sakala-companion-strip-btn"
+                          onClick={() => navigateToScreen('setoran')}
+                        >
+                          Setoran →
+                        </button>
+                      }
+                    />
+                  )}
                 </div>
               );
             })()}
@@ -8340,6 +8375,62 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
               onQuickNavigate={(screen) => {
                 if (screen === 'stok') setStokTab('CEK');
                 navigateToScreen(screen);
+              }}
+            />
+
+            <SakalaFloatingCompanion
+              visible={
+                ownerAuthenticated &&
+                currentScreen !== 'beranda' &&
+                serverDataLoaded &&
+                catalogList.length > 0 &&
+                !showCommandPalette &&
+                !showCatatSheet &&
+                !showReceiptReviewSheet &&
+                !showReceiptSheet &&
+                exportSheetMode === null &&
+                !showNotificationsSheet &&
+                !showReviewChecklistSheet &&
+                !quickPriceTarget &&
+                !detailModal &&
+                !selectedCatalogProductDetail &&
+                !showSavedChecksSheet &&
+                !showStokFilterSheet &&
+                !showRingkasanDatePicker &&
+                !showTutupKoreksiInLaporan
+              }
+              currentScreen={currentScreen}
+              stokTab={stokTab}
+              syncOnline={syncStatus.isOnline}
+              uncheckedCount={catalogList.filter((p) => !hasRecordedStock(p.id)).length}
+              needCheckTotal={activeCatalogList.filter((item) => {
+                const avail = activeStoreSummary.stockByProduct.get(item.id)?.availableUnits ?? 0;
+                const filled = stockCounts[item.id] !== null && stockCounts[item.id] !== undefined;
+                return hasRecordedStock(item.id) && avail > 0 && !filled && !checkedTodayIds.has(item.id);
+              }).length}
+              needsReview={storeSummary.depositCertainty !== 'PASTI'}
+              remainingDeposit={storeSummary.remainingDeposit}
+              purchaseCartCount={purchaseCart.length}
+              forensicFindingCount={forensicReport.findings.length}
+              forensicCriticalCount={forensicReport.criticalCount}
+              onOpenCommandPalette={() => {
+                void preloadResponsiveSheet();
+                setShowCommandPalette(true);
+              }}
+              onQuickAction={(action) => {
+                if (action === 'cek_stok') {
+                  setStokTab('CEK');
+                  navigateToScreen('stok');
+                } else if (action === 'setoran') {
+                  navigateToScreen('setoran');
+                } else if (action === 'receipt_scan') {
+                  openReceiptScanner();
+                } else if (action === 'riwayat_audit') {
+                  setRiwayatFilter('koreksi');
+                  navigateToScreen('riwayat');
+                } else {
+                  navigateToScreen('catat');
+                }
               }}
             />
 

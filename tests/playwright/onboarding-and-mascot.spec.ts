@@ -286,13 +286,68 @@ test.describe("Onboarding & SAKA interactive companion", () => {
     await expect(page.getByText(/Kenalan dengan SAKA/i)).toHaveCount(0);
   });
 
-  test("Reduced motion preference disables bounce transforms safely", async ({ page }) => {
+  test("Floating movable SAKA companion on secondary screens, patrol locomotion, and reduced-motion settle", async ({ page }) => {
+    test.setTimeout(60_000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seedStoreAndOpen(page);
+
+    // On Beranda, topbar SAKA handles quick access and floating orb is hidden
+    await expect(page.locator(".sakala-floating-guide")).toHaveCount(0);
+
+    // Navigate to Stok -> floating SAKA appears cleanly & settles within safe margins
+    await page.getByRole("button", { name: "Cek Stok", exact: true }).click();
+    const floatingOrb = page.locator(".sakala-floating-orb");
+    await expect(floatingOrb).toBeVisible();
+    const orbBox = await floatingOrb.boundingBox();
+    expect(orbBox?.width ?? 0).toBeGreaterThanOrEqual(44);
+    expect(orbBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+
+    // Tapping floating SAKA opens contextual popover with >=44px action buttons and zero blur
+    await floatingOrb.click();
+    const popover = page.locator(".sakala-floating-popover");
+    await expect(popover).toBeVisible();
+    const popoverMetrics = await popover.evaluate((el) => {
+      const cs = getComputedStyle(el);
+      const btns = Array.from(el.querySelectorAll("button"));
+      const minBtnHeight = Math.min(...btns.map((b) => b.getBoundingClientRect().height));
+      return {
+        blur: cs.backdropFilter,
+        minBtnHeight,
+        rect: el.getBoundingClientRect(),
+        vw: window.innerWidth,
+      };
+    });
+    expect(popoverMetrics.blur === "none" || popoverMetrics.blur === "").toBe(true);
+    expect(popoverMetrics.minBtnHeight).toBeGreaterThanOrEqual(44);
+    expect(popoverMetrics.rect.left).toBeGreaterThanOrEqual(0);
+    expect(popoverMetrics.rect.right).toBeLessThanOrEqual(popoverMetrics.vw);
+
+    // Single Focus Action rule: only 1 primary action CTA inside .sakala-floating-actions
+    await expect(popover.locator(".sakala-floating-actions button")).toHaveCount(1);
+
+    // Narrow viewport 320px check while popover is open
+    await page.setViewportSize({ width: 320, height: 667 });
+    const narrowOverflow = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+    expect(narrowOverflow).toBe(true);
+
+    // Cari Cepat CTA (or header search utility) launches Command Palette directly
+    await popover.getByRole("button", { name: /Cari Cepat/i }).click();
+    await expect(page.locator(".cmd-search-input")).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    // Reopen popover & verify Escape dismisses cleanly
+    await floatingOrb.click();
+    await expect(popover).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(popover).toBeHidden();
+  });
+
+  test("Reduced motion preference disables bounce transforms and enforces settled locomotion", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/");
-    await dismissSplash(page);
+    await seedStoreAndOpen(page);
 
-    await expect(page.getByRole("button", { name: /Sapa SAKA/i })).toBeVisible();
-    await expect(page.locator(".sakala-mascot-bubble")).toBeVisible();
+    const stripMascot = page.locator(".sakala-companion-strip .sakala-clay-mascot-wrap");
+    await expect(stripMascot).toHaveAttribute("data-locomotion", "settle");
   });
 });

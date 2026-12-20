@@ -9,6 +9,7 @@ import {
 } from 'motion/react';
 
 export type SakalaMascotMood = 'idle' | 'curious' | 'celebrate' | 'calm' | 'nudge';
+export type SakalaMascotLocomotion = 'settle' | 'patrol' | 'peek';
 
 export interface SakalaLookTarget {
   x: number;
@@ -21,6 +22,8 @@ export interface SakalaClayMascotProps {
   paused?: boolean;
   reducedMotion?: boolean;
   mood?: SakalaMascotMood;
+  /** Movement behavior: settled anchor, horizontal patrol walk-and-settle, or directional peek */
+  locomotion?: SakalaMascotLocomotion;
   ariaLabel?: string;
   /** Pointer/touch horizontal look offset (-10..10) */
   gazeX?: MotionValue<number>;
@@ -130,6 +133,7 @@ export function SakalaClayMascot({
   paused = false,
   reducedMotion = false,
   mood = 'idle',
+  locomotion = 'settle',
   ariaLabel = 'Sapa SAKA, maskot TOKO SAKALA',
   gazeX,
   gazeY,
@@ -239,6 +243,8 @@ export function SakalaClayMascot({
   const tapScaleY = useMotionValue(1);
   const tapOffsetY = useMotionValue(0);
   const tapRotateDeg = useMotionValue(0);
+  const patrolX = useMotionValue(0);
+  const [isHoveredOrFocused, setIsHoveredOrFocused] = useState(false);
 
   const beatIdxRef = useRef(0);
   const blinkIdxRef = useRef(0);
@@ -420,6 +426,77 @@ export function SakalaClayMascot({
     })();
   }, [tapKey, mood, lookTarget, reducedMotion, tapScaleX, tapScaleY, tapOffsetY, tapRotateDeg, autoLookX, autoLookY, eyelidY]);
 
+  // Organic walk-and-settle / directional peek locomotion (GPU compositor transform only)
+  useEffect(() => {
+    if (paused || reducedMotion || locomotion === 'settle' || isHoveredOrFocused) {
+      animate(patrolX, 0, { duration: 0.24, ease: [0.22, 1, 0.36, 1] });
+      return;
+    }
+
+    let cancelled = false;
+    let timerId = 0;
+
+    const runPatrolCycle = () => {
+      if (cancelled) return;
+      if (locomotion === 'peek') {
+        animate(patrolX, [0, 3.2, 0], { duration: 0.9, ease: [0.22, 1, 0.36, 1] });
+        animate(tapOffsetY, [0, -2.5, 0], { duration: 0.9, ease: [0.22, 1, 0.36, 1] });
+        animate(tapRotateDeg, [0, 3.2, 0], { duration: 0.9, ease: [0.22, 1, 0.36, 1] });
+        if (!lookTarget) {
+          autoLookX.set(6.2);
+          autoLookY.set(0.8);
+        }
+        timerId = window.setTimeout(runPatrolCycle, 4200);
+        return;
+      }
+
+      // 'patrol': playful 3-step stroll forward, settle calmly, then step back
+      const strideSpan = isCompact ? 8 : 12;
+      animate(patrolX, [0, strideSpan * 0.45, strideSpan, strideSpan, strideSpan * 0.5, 0], {
+        duration: 2.3,
+        times: [0, 0.22, 0.46, 0.66, 0.84, 1],
+        ease: [0.22, 1, 0.36, 1],
+      });
+      animate(tapOffsetY, [0, -3.2, 0.6, -2.6, 0, -2.8, 0], {
+        duration: 2.3,
+        times: [0, 0.14, 0.32, 0.46, 0.68, 0.84, 1],
+        ease: [0.22, 1, 0.36, 1],
+      });
+      animate(tapRotateDeg, [0, 3.4, -2.2, 0, -3.0, 1.8, 0], {
+        duration: 2.3,
+        times: [0, 0.18, 0.38, 0.56, 0.78, 0.9, 1],
+        ease: [0.22, 1, 0.36, 1],
+      });
+      if (!lookTarget) {
+        autoLookX.set(6.4);
+        autoLookY.set(-0.4);
+      }
+
+      // Calm settle pause ("menetap") between patrol strolls
+      timerId = window.setTimeout(runPatrolCycle, 5600);
+    };
+
+    const startDelay = locomotion === 'peek' ? 1400 : 1800;
+    timerId = window.setTimeout(runPatrolCycle, startDelay);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timerId);
+    };
+  }, [
+    paused,
+    reducedMotion,
+    locomotion,
+    isHoveredOrFocused,
+    isCompact,
+    lookTarget,
+    patrolX,
+    tapOffsetY,
+    tapRotateDeg,
+    autoLookX,
+    autoLookY,
+  ]);
+
   const handlePressDown = () => {
     if (reducedMotion || !onTap) return;
     animate(tapScaleX, 1.05, { duration: 0.08, ease: 'easeOut' });
@@ -443,6 +520,7 @@ export function SakalaClayMascot({
         reducedMotion
           ? undefined
           : {
+              x: patrolX,
               scaleX: tapScaleX,
               scaleY: tapScaleY,
               y: tapOffsetY,
@@ -802,6 +880,7 @@ export function SakalaClayMascot({
     mood === 'calm' ? 'is-calm' : '',
     mood === 'celebrate' ? 'is-celebrate' : '',
     mood === 'nudge' ? 'is-nudge' : '',
+    locomotion !== 'settle' && !isHoveredOrFocused ? `is-locomotion-${locomotion}` : '',
     paused ? 'is-paused' : '',
     reducedMotion ? 'is-reduced' : '',
     className,
@@ -814,15 +893,22 @@ export function SakalaClayMascot({
       <button
         type="button"
         data-mood={mood}
+        data-locomotion={reducedMotion || paused || isHoveredOrFocused ? 'settle' : locomotion}
         className={`${stateClasses} is-interactive`}
         style={{
           width: Math.max(44, widthPx),
           height: Math.max(44, heightPx + shadowReservePx),
         }}
         aria-label={ariaLabel}
+        onPointerEnter={() => setIsHoveredOrFocused(true)}
+        onPointerLeave={() => {
+          setIsHoveredOrFocused(false);
+          handlePressReleaseWithoutClick();
+        }}
         onPointerDown={handlePressDown}
-        onPointerLeave={handlePressReleaseWithoutClick}
         onPointerCancel={handlePressReleaseWithoutClick}
+        onFocus={() => setIsHoveredOrFocused(true)}
+        onBlur={() => setIsHoveredOrFocused(false)}
         onClick={onTap}
       >
         {svgContent}
@@ -833,6 +919,7 @@ export function SakalaClayMascot({
   return (
     <div
       data-mood={mood}
+      data-locomotion={reducedMotion || paused ? 'settle' : locomotion}
       className={stateClasses}
       style={{
         width: widthPx,

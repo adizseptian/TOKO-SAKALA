@@ -455,7 +455,8 @@ export function CommandPaletteSheet({
               <div className="cmd-groups-stack">
                 <SakalaCompanionSpot
                   variant="strip"
-                  size={44}
+                  size={50}
+                  locomotion={syncOnline ? 'patrol' : 'settle'}
                   mood={
                     !syncOnline
                       ? 'calm'

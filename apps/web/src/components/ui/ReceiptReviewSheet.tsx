@@ -22,6 +22,7 @@ import { SearchableCombobox, type ComboboxOption } from '@/components/micro/Sear
 import { CategoryBadge25D, DuotonePackIcon } from '@/components/DuotoneIcons';
 import { ProductSemanticIcon } from '@/components/ui/animated-icons';
 import { ReceiptScanTrigger } from '@/components/ui/ReceiptScanTrigger';
+import { SakalaCompanionSpot } from '@/components/ui/SakalaCompanionSpot';
 import { PRODUCT_CATEGORIES, type ProductCategory, type TokoSakalaPayload } from '@/storage/types';
 import { extractPackUnitLabel } from '@/utils/catalogUnits';
 import { toLocalDateKey } from '@/utils/localDate';
@@ -664,11 +665,7 @@ export function ReceiptReviewSheet({
                     <div className="ux-progress-head">
                       <span>Kesiapan simpan ({readyCount}/{totalChecklist})</span>
                       <span className={`ux-progress-sub ${allChecksReady ? 'is-ready' : summary.reviewCount > 0 ? 'is-attention' : ''}`}>
-                        {allChecksReady
-                          ? '100% siap simpan'
-                          : summary.reviewCount > 0
-                            ? `${summary.reviewCount} baris perlu cek`
-                            : `${readinessPct}%`}
+                        {allChecksReady ? '100% siap simpan' : `${readinessPct}%`}
                       </span>
                     </div>
                     <div className="ux-progress-track" aria-hidden="true">
@@ -686,6 +683,66 @@ export function ReceiptReviewSheet({
                     </div>
                   </div>
                 </>
+              );
+            })()}
+
+            {/* Contextual SAKA Penunjuk Nota (Quiet Threshold: only shown when attention needed) */}
+            {(() => {
+              const allReady = !receiptMissingInfo && summary.reviewCount === 0 && !summary.grandMismatch && draft.items.length > 0;
+              if (allReady) return null;
+
+              const tips: string[] = [];
+              if (receiptMissingInfo) {
+                tips.push(receiptMissingInfo.toastMessage);
+              }
+              if (summary.reviewCount > 0) {
+                tips.push(
+                  `Ada ${summary.reviewCount} baris nota yang angka atau isinya perlu diperiksa ulang sebelum simpan.`,
+                );
+              }
+              if (summary.grandMismatch) {
+                tips.push('Total nota sedikit berbeda dengan jumlah per baris — cek lagi diskon/biaya nota ya.');
+              }
+              if (tips.length === 0) {
+                tips.push('Periksa nama barang, jumlah kemasan, dan harga jual sebelum menyimpan nota.');
+              }
+
+              return (
+                <SakalaCompanionSpot
+                  variant="callout"
+                  mood="nudge"
+                  locomotion="peek"
+                  tone="warning"
+                  size={36}
+                  kicker="Penunjuk Nota"
+                  tips={tips}
+                  action={
+                    summary.reviewCount > 0 && itemViewFilter !== 'REVIEW' ? (
+                      <button
+                        type="button"
+                        className="sakala-companion-strip-btn"
+                        onClick={() => setItemViewFilter('REVIEW')}
+                      >
+                        Baris Cek ({summary.reviewCount})
+                      </button>
+                    ) : receiptMissingInfo?.focusSelector ? (
+                      <button
+                        type="button"
+                        className="sakala-companion-strip-btn"
+                        onClick={() => {
+                          if (typeof document === 'undefined' || !receiptMissingInfo.focusSelector) return;
+                          const target = document.querySelector(receiptMissingInfo.focusSelector) as HTMLElement | null;
+                          if (target) {
+                            target.focus();
+                            target.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth', block: 'center' });
+                          }
+                        }}
+                      >
+                        Fokus Bagian
+                      </button>
+                    ) : undefined
+                  }
+                />
               );
             })()}
 
@@ -748,24 +805,13 @@ export function ReceiptReviewSheet({
                     ? 'Nota diisi manual oleh kasir'
                     : draft.parseNotice ||
                       (draft.sourceProvider === 'ppocrv5'
-                        ? 'Struk dibaca cepat · cek baris bertanda sebelum simpan'
+                        ? 'Struk dibaca cepat dari foto'
                         : draft.sourceProvider === 'hybrid'
-                          ? 'Gabungan PP-OCRv5 & cadangan gratis · cek baris bertanda'
+                          ? 'Gabungan PP-OCRv5 & cadangan gratis'
                           : draft.sourceProvider === 'gemini' || draft.sourceProvider === 'groq' || draft.sourceProvider === 'ocrspace'
-                            ? 'Hasil pembacaan cadangan · cek kembali sebelum simpan'
-                            : 'Pembaca perangkat · cek nama & angka')}
+                            ? 'Hasil pembacaan cadangan · bisa diedit penuh'
+                            : 'Pembaca perangkat · bisa diedit penuh')}
                 </span>
-                {!isManualDraft && (
-                  <span
-                    className={`receipt-review-chip tabular-nums ${
-                      summary.reviewCount > 0 ? 'is-attention' : 'is-ready'
-                    }`}
-                  >
-                    {summary.reviewCount > 0
-                      ? `${summary.reviewCount} baris perlu cek`
-                      : 'Siap diperiksa'}
-                  </span>
-                )}
               </div>
               <div className="form-row-pair receipt-header-pair">
                 <div className="field-group">

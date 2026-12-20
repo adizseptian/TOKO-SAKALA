@@ -3,15 +3,18 @@ import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring } 
 import {
   SakalaClayMascot,
   type SakalaLookTarget,
+  type SakalaMascotLocomotion,
   type SakalaMascotMood,
 } from '@/components/ui/SakalaClayMascot';
 import { SAKALA_EASE_OUT } from '@/utils/motion';
 
-export type SakalaCompanionVariant = 'empty' | 'strip' | 'celebration' | 'recovery';
+export type SakalaCompanionVariant = 'empty' | 'strip' | 'celebration' | 'recovery' | 'callout';
 
 export interface SakalaCompanionSpotProps {
   variant: SakalaCompanionVariant;
   mood?: SakalaMascotMood;
+  /** Controls whether SAKA walks/patrols, peeks toward a cue, or stays calmly settled */
+  locomotion?: SakalaMascotLocomotion;
   size?: number;
   /** Rotating speech/tip messages shown interactively inside SAKA's speech bubble */
   tips?: readonly string[];
@@ -42,6 +45,7 @@ export interface SakalaCompanionSpotProps {
 export function SakalaCompanionSpot({
   variant,
   mood = 'curious',
+  locomotion,
   size,
   tips,
   kicker,
@@ -60,10 +64,12 @@ export function SakalaCompanionSpot({
   const [lookTarget, setLookTarget] = useState<SakalaLookTarget | null>(null);
   const [celebratePulse, setCelebratePulse] = useState(false);
   const [pageHidden, setPageHidden] = useState(false);
+  const [isSettledByInteraction, setIsSettledByInteraction] = useState(false);
 
   const idleTimerRef = useRef<number | null>(null);
   const lookTargetTimerRef = useRef<number | null>(null);
   const celebrateTimerRef = useRef<number | null>(null);
+  const settleTimerRef = useRef<number | null>(null);
 
   const rawLookX = useMotionValue(0);
   const rawLookY = useMotionValue(0);
@@ -76,7 +82,22 @@ export function SakalaCompanionSpot({
       ? 74
       : variant === 'recovery'
       ? 86
+      : variant === 'callout'
+      ? 38
       : 50);
+
+  const defaultLocomotion: SakalaMascotLocomotion =
+    locomotion ??
+    (variant === 'strip' || variant === 'celebration'
+      ? mood === 'calm'
+        ? 'settle'
+        : 'patrol'
+      : variant === 'callout'
+      ? 'peek'
+      : 'settle');
+
+  const activeLocomotion: SakalaMascotLocomotion =
+    reducedMotion || pageHidden || isSettledByInteraction ? 'settle' : defaultLocomotion;
 
   const firstTip = tips?.[0];
   const activeTip =
@@ -98,6 +119,7 @@ export function SakalaCompanionSpot({
       if (idleTimerRef.current !== null) window.clearTimeout(idleTimerRef.current);
       if (lookTargetTimerRef.current !== null) window.clearTimeout(lookTargetTimerRef.current);
       if (celebrateTimerRef.current !== null) window.clearTimeout(celebrateTimerRef.current);
+      if (settleTimerRef.current !== null) window.clearTimeout(settleTimerRef.current);
     };
   }, []);
 
@@ -109,6 +131,16 @@ export function SakalaCompanionSpot({
     }
     lookTargetTimerRef.current = window.setTimeout(() => {
       setLookTarget(null);
+    }, durationMs);
+  };
+
+  const settleTemporarily = (durationMs = 2400) => {
+    setIsSettledByInteraction(true);
+    if (settleTimerRef.current !== null) {
+      window.clearTimeout(settleTimerRef.current);
+    }
+    settleTimerRef.current = window.setTimeout(() => {
+      setIsSettledByInteraction(false);
     }, durationMs);
   };
 
@@ -141,6 +173,7 @@ export function SakalaCompanionSpot({
   const handleTap = () => {
     const nextTap = tapKey + 1;
     setTapKey(nextTap);
+    settleTemporarily(2600);
     if (tips && tips.length > 1) {
       setTipIndex((prev) => (prev + 1) % tips.length);
     }
@@ -166,6 +199,7 @@ export function SakalaCompanionSpot({
     <SakalaClayMascot
       size={resolvedSize}
       mood={resolvedMood}
+      locomotion={activeLocomotion}
       paused={pageHidden}
       reducedMotion={reducedMotion}
       gazeX={reducedMotion ? undefined : gazeX}
@@ -255,11 +289,17 @@ export function SakalaCompanionSpot({
     );
   }
 
-  // Inline Speech Bubble Dialog for 'strip' & 'celebration'
-  const isCelebration = variant === 'celebration';
+  // Inline Speech Bubble Dialog for 'strip', 'celebration', & 'callout'
+  const variantClass =
+    variant === 'celebration'
+      ? 'sakala-companion-celebration'
+      : variant === 'callout'
+      ? 'sakala-companion-callout'
+      : 'sakala-companion-strip';
+  const stageClass = activeLocomotion === 'patrol' ? 'is-patrol-stage' : '';
   return (
     <motion.section
-      className={`${isCelebration ? 'sakala-companion-celebration' : 'sakala-companion-strip'} is-${tone} is-bubble-dialog ${className}`.trim()}
+      className={`${variantClass} is-${tone} is-bubble-dialog ${stageClass} ${className}`.trim()}
       aria-label={ariaLabel ?? 'Dialog SAKA'}
       initial={reducedMotion ? false : { opacity: 0, y: 10, scale: 0.98 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}

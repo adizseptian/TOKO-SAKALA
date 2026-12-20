@@ -698,14 +698,31 @@ export function SetoranScreen({
               <SakalaCompanionSpot
                 variant="celebration"
                 mood="celebrate"
+                locomotion="patrol"
                 size={50}
                 tone="success"
-                kicker="Setoran Cocok"
+                kicker="Siap Konfirmasi"
                 tips={[
-                  'Pas! Nominal diterima cocok persis dengan target setoran siklus ini.',
-                  'Tinggal geser konfirmasi di bawah untuk menyimpan setoran rapi.',
+                  'Nominal fisik sudah cocok — tinggal geser konfirmasi di bawah untuk menyimpan.',
+                  'Riwayat setoran otomatis tercatat per siklus dengan rapi.',
                 ]}
                 mascotAriaLabel="Ketuk SAKA untuk merayakan setoran cocok"
+              />
+            )}
+
+            {isCashCounted && storeSummary.depositCertainty === 'PASTI' && !awaitingInitialSalesCheck && discrepancy < 0 && (
+              <SakalaCompanionSpot
+                variant="callout"
+                mood="nudge"
+                locomotion="peek"
+                size={38}
+                tone="warning"
+                kicker="Pengingat Selisih"
+                tips={[
+                  'Selisih dicatat jujur tanpa mengubah catatan omzet barang maupun stok terjual.',
+                  'Jika ada biaya laci atau barang rusak yang belum masuk, catat dulu agar angka setoran pas.',
+                ]}
+                mascotAriaLabel="Ketuk SAKA untuk penjelasan selisih kurang setor"
               />
             )}
 
