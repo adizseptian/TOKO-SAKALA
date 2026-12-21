@@ -528,8 +528,8 @@ export function BiayaScreen({
                   mood="curious"
                   size={72}
                   tips={[
-                    'Belum ada catatan biaya hari ini, santai saja. Setiap biaya laci kasir atau diskon akan otomatis merapikan setoran.',
-                    'Pilih preset cepat di atas kalau baru beli plastik atau gas.',
+                    'Belum ada catatan biaya hari ini.',
+                    'Ketuk preset di atas kalau baru beli plastik atau gas.',
                   ]}
                 />
               </div>
@@ -753,8 +753,8 @@ export function BiayaScreen({
                   mood="curious"
                   size={72}
                   tips={[
-                    'Belum ada pemasukan jasa atau titipan tercatat. Tambahan ini otomatis menambah target setoran.',
-                    'Pemasukan kecil seperti jasa seduh atau kardus bisa dicatat cepat di atas.',
+                    'Belum ada pemasukan lain yang dicatat.',
+                    'Jasa seduh atau jual kardus bisa dicatat cepat di atas.',
                   ]}
                 />
               </div>

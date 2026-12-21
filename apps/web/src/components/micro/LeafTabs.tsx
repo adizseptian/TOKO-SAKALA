@@ -72,7 +72,9 @@ export function LeafTabs<T extends string>({
               {opt.icon}
               <span>{opt.label}</span>
               {opt.badge !== undefined && Number(opt.badge) > 0 && (
-                <span className="tab-count-badge tabular-nums">{opt.badge}</span>
+                <span key={String(opt.badge)} className="tab-count-badge tabular-nums">
+                  {opt.badge}
+                </span>
               )}
             </span>
           </motion.button>

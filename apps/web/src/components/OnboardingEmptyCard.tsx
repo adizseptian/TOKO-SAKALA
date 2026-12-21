@@ -11,9 +11,9 @@ interface OnboardingEmptyCardProps {
 }
 
 const EMPTY_CATALOG_TIPS = [
-  'Mulai dari 1 barang dulu — aku SAKA siap menemani.',
-  'Belum sempat input? Coba Data Contoh 1 Minggu dulu juga bisa.',
-  'Sudah punya nota kulakan? Di Tambah Barang ada fitur baca nota otomatis.',
+  'Yuk mulai dari 1 barang dulu — aku temenin.',
+  'Mau coba lihat dulu? Pakai Data Contoh aja.',
+  'Punya nota kulakan? Tinggal foto biar kebaca otomatis.',
 ] as const;
 
 export function OnboardingEmptyCard({

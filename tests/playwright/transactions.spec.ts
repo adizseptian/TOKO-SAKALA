@@ -79,14 +79,15 @@ test.describe("TOKO SAKALA owner access shell", () => {
       const mascotBox = await mascotSvg.boundingBox();
       expect(mascotBox?.width ?? 0, `SAKA mascot width at ${width}px`).toBeGreaterThanOrEqual(150);
       await expect(page.locator(".sakala-mascot-bubble")).toBeVisible();
-      await expect(page.locator(".sakala-mascot-bubble")).toContainText(/SAKA|rak|omzet|setoran|tips/i);
+      await expect(page.locator(".sakala-mascot-bubble")).toContainText(/SAKA|rak|omzet|setoran|info/i);
       await expect(page.getByText(/Kelola stok barang/i)).toHaveCount(0);
       await expect(page.locator(".sakala-onboarding-bloom")).toBeAttached();
       await expect(page.locator(".sakala-mosaic-stage")).toBeAttached();
       if (width === 390) {
-        await expect(page.locator(".sakala-mascot-bubble")).toContainText("Halo, aku SAKA");
+        const currentBubble = (await page.locator(".sakala-mascot-bubble").textContent()) ?? "";
+        expect(currentBubble.trim().length).toBeGreaterThan(5);
         await page.getByRole("button", { name: /Sapa SAKA/i }).click();
-        await expect(page.locator(".sakala-mascot-bubble")).not.toContainText("Halo, aku SAKA");
+        await expect(page.locator(".sakala-mascot-bubble")).not.toHaveText(currentBubble);
       }
       const triggerBox = await trigger.boundingBox();
       expect(triggerBox?.height ?? 0, `trigger min touch height at ${width}px`).toBeGreaterThanOrEqual(44);
@@ -305,7 +306,7 @@ test.describe("TOKO SAKALA owner access shell", () => {
 
     await expect(page.getByRole("heading", { name: "Gagal memuat ruang toko" })).toBeVisible({ timeout: 12000 });
     await expect(page.locator(".sakala-companion-recovery .sakala-clay-mascot-wrap.is-calm")).toBeVisible();
-    await expect(page.getByText("Tenang, catatan toko tetap aman. Muat ulang sebentar ya.")).toBeVisible();
+    await expect(page.getByText("Tenang, catatan toko aman. Muat ulang sebentar ya.")).toBeVisible();
     expect(unexpectedErrors).toEqual([]);
 
     blockApp = false;
@@ -459,6 +460,158 @@ test.describe("TOKO SAKALA owner access shell", () => {
         expect(stokMetrics.dangerLabelDisplay).not.toBe("none");
       }
     }
+
+    // Confirm scrolled sticky header scales inner label smoothly while keeping button targets >= 44px
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.getByRole("button", { name: "Beranda", exact: true }).click();
+    await expect(page.locator(".home-greeting-bar")).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, 180));
+    await expect(page.locator(".home-greeting-bar")).toHaveAttribute("data-scrolled", "true");
+    await page.waitForTimeout(220);
+    const shrinkTransform = await page.evaluate(() => {
+      const name = document.querySelector(".home-greeting-name")!;
+      return getComputedStyle(name).transform;
+    });
+    expect(shrinkTransform).toMatch(/^matrix\(0\.93/);
+  });
+
+  test("accordion glide, inert accessibility, badge pop, and reduced motion work on expandable panels", async ({ page }) => {
+    const events = [
+      {
+        id: "evt-seed-mie",
+        seq: 1,
+        kind: "product_upsert",
+        occurred_at: null,
+        occurred_precision: "NOT_APPLICABLE",
+        recorded_at: "2026-12-01T01:00:00.000Z",
+        payload: {
+          id: "prod-mie",
+          name: "Indomie Goreng",
+          category: "Makanan",
+          unit: "Dus (40 pcs)",
+          packSize: 40,
+          costPerPack: 120_000,
+          sellingPricePerUnit: 3_500,
+          icon: "🍜",
+          active: true,
+        },
+        supersedes_event_id: null,
+        idempotency_key: "seed-mie",
+      },
+      {
+        id: "evt-pur-1",
+        seq: 2,
+        kind: "purchase",
+        occurred_at: "2026-12-01T08:00:00.000Z",
+        occurred_precision: "INSTANT",
+        recorded_at: "2026-12-01T08:00:00.000Z",
+        payload: {
+          id: "pur-1",
+          occurredAt: "2026-12-01T08:00:00.000Z",
+          productId: "prod-mie",
+          packs: 1,
+          unitsPerPack: 40,
+          totalCost: 120_000,
+          sourceMoney: "SETORAN",
+        },
+        supersedes_event_id: null,
+        idempotency_key: "seed-pur-1",
+      },
+      {
+        id: "evt-mov-pur-1",
+        seq: 3,
+        kind: "stock_movement",
+        occurred_at: "2026-12-01T08:00:00.000Z",
+        occurred_precision: "INSTANT",
+        recorded_at: "2026-12-01T08:00:00.000Z",
+        payload: {
+          id: "mov-pur-1",
+          occurredAt: "2026-12-01T08:00:00.000Z",
+          productId: "prod-mie",
+          type: "IN_PURCHASE",
+          quantity: 40,
+          unit: "pcs",
+        },
+        supersedes_event_id: null,
+        idempotency_key: "seed-mov-pur-1",
+      },
+    ];
+
+    await page.route("**/api/auth/session", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ ok: true, previewMode: false }),
+      });
+    });
+
+    await page.route("**/api/v1/events**", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ events, nextAfterSeq: events.length }),
+      });
+    });
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    const splash = page.locator(".sakala-splash");
+    if (await splash.isVisible().catch(() => false)) {
+      await splash.click({ timeout: 1500 }).catch(() => {});
+    }
+
+    await expect(page.getByText("Saldo Akhir Toko")).toBeVisible({ timeout: 10000 });
+
+    // Verify Stok virtualized header chevron rotates cleanly on toggle
+    await page.getByRole("navigation", { name: "Navigasi Bawah" }).getByRole("button", { name: "Stok", exact: true }).click();
+    const stokChevronBtn = page.locator(".category-accordion-header").first();
+    await expect(stokChevronBtn).toBeVisible({ timeout: 10000 });
+    const stokChevron = stokChevronBtn.locator(".accordion-chevron");
+    const wasStokOpen = (await stokChevronBtn.getAttribute("aria-expanded")) === "true";
+    await stokChevronBtn.click();
+    await expect(stokChevronBtn).toHaveAttribute("aria-expanded", String(!wasStokOpen));
+    if (wasStokOpen) {
+      await expect(stokChevron).not.toHaveClass(/is-open/);
+    } else {
+      await expect(stokChevron).toHaveClass(/is-open/);
+    }
+
+    // Open Kelola -> Koreksi & Audit (Riwayat -> Siklus) to test DepositCyclesView Accordion Glide
+    await page.getByRole("navigation", { name: "Navigasi Bawah" }).getByRole("button", { name: /Kelola/i }).click();
+    await page.getByRole("button", { name: /Koreksi & Audit/i }).click();
+
+    const cycleCard = page.locator(".cycle-card").first();
+    const cycleBtn = cycleCard.locator(".cycle-expand-btn");
+    await expect(cycleBtn).toBeVisible({ timeout: 10000 });
+    const glide = cycleCard.locator(".accordion-glide");
+    const chevron = cycleBtn.locator(".accordion-chevron");
+
+    // Current cycle starts expanded -> is-open, aria-hidden=false, no inert
+    await expect(cycleBtn).toHaveAttribute("aria-expanded", "true");
+    await expect(glide).toHaveClass(/is-open/);
+    await expect(chevron).toHaveClass(/is-open/);
+    await expect(glide).toHaveAttribute("aria-hidden", "false");
+    expect(await glide.evaluate((el) => el.hasAttribute("inert"))).toBe(false);
+    await expect(glide.getByText("Indomie Goreng")).toBeVisible();
+
+    // Collapse -> inert + aria-hidden + no is-open
+    await cycleBtn.click();
+    await expect(cycleBtn).toHaveAttribute("aria-expanded", "false");
+    await expect(glide).not.toHaveClass(/is-open/);
+    await expect(chevron).not.toHaveClass(/is-open/);
+    await expect(glide).toHaveAttribute("aria-hidden", "true");
+    expect(await glide.evaluate((el) => el.hasAttribute("inert"))).toBe(true);
+
+    // Reduced-motion hides collapsed panel cleanly without transitions
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    expect(await glide.evaluate((el) => getComputedStyle(el).display)).toBe("none");
+
+    // Expanding even under reduced-motion works cleanly
+    await cycleBtn.click();
+    await expect(cycleBtn).toHaveAttribute("aria-expanded", "true");
+    await expect(glide).toHaveClass(/is-open/);
+    expect(await glide.evaluate((el) => el.hasAttribute("inert"))).toBe(false);
   });
 });
 

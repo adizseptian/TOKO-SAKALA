@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronDown, ChevronUp, Coins, Package, ShoppingCart } from 'lucide-react';
+import { ChevronDown, Coins, Package, ShoppingCart } from 'lucide-react';
 import type { DepositCycleSummary } from '@/domain/deposit-cycles';
 import { ProductSemanticIcon } from './ui/animated-icons';
 import { SakalaCompanionSpot } from './ui/SakalaCompanionSpot';
@@ -42,8 +42,8 @@ export function DepositCyclesView({
           mood="curious"
           size={76}
           tips={[
-            'Belum ada siklus belanja & setoran, santai saja. Catat belanja pertama yuk!',
-            'Setiap belanja dan setoran akan membentuk siklus otomatis di sini.',
+            'Belum ada siklus belanja & setoran nih.',
+            'Catat belanja pertama buat mulai siklus baru.',
           ]}
           action={
             onStartPurchase ? (
@@ -283,7 +283,11 @@ export function DepositCyclesView({
                 <span>
                   {isExpanded ? 'Tutup rincian barang' : `Lihat rincian barang (${detailCount})`}
                 </span>
-                {isExpanded ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+                <ChevronDown
+                  size={15}
+                  className={`accordion-chevron ${isExpanded ? 'is-open' : ''}`}
+                  aria-hidden="true"
+                />
               </button>
 
               {cycle.isCurrent && cycle.expectedDeposit > 0 && onGoToSetoran && (
@@ -297,9 +301,14 @@ export function DepositCyclesView({
               )}
             </div>
 
-            {/* Rincian Barang Expandable */}
-            {isExpanded && (
-              <div className="cycle-expanded-body">
+            {/* Rincian Barang Expandable with Accordion Glide */}
+            <div
+              className={`accordion-glide ${isExpanded ? 'is-open' : ''}`}
+              aria-hidden={!isExpanded}
+              inert={!isExpanded || undefined}
+            >
+              <div className="accordion-glide-inner">
+                <div className="cycle-expanded-body">
                 {cycle.carryOverItems.length > 0 && (
                   <div className="cycle-detail-block">
                     <div className="cycle-detail-heading">Sisa stok bawaan awal siklus</div>
@@ -397,8 +406,9 @@ export function DepositCyclesView({
                     ))}
                   </div>
                 )}
+                </div>
               </div>
-            )}
+            </div>
           </section>
         );
       })}

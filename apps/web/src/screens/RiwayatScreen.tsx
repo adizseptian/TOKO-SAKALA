@@ -145,7 +145,9 @@ export function RiwayatScreen({
               <SlidersHorizontal size={15} />
               <span>Filter</span>
               {riwayatFilterCount > 0 && (
-                <span className="utility-filter-badge tabular-nums">{riwayatFilterCount}</span>
+                <span key={riwayatFilterCount} className="utility-filter-badge tabular-nums">
+                  {riwayatFilterCount}
+                </span>
               )}
             </button>
             <span className="tabular-nums" style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 700, whiteSpace: 'nowrap' }}>
@@ -223,8 +225,8 @@ export function RiwayatScreen({
                 mood="curious"
                 size={74}
                 tips={[
-                  'Belum ada catatan untuk filter ini.',
-                  'Semua belanja, cek stok, dan setoran tersimpan kronologis di sini.',
+                  'Belum ada riwayat buat filter ini.',
+                  'Semua belanja, cek stok, dan setoran masuk urut di sini.',
                 ]}
               />
             </div>

@@ -378,10 +378,10 @@ export function PengaturanScreen({
           mood="calm"
           tone="warning"
           size={48}
-          kicker="Mode Offline"
+          kicker="SAKA · Offline"
           tips={[
-            'Sinyalnya lagi putus, kita coba lagi pelan-pelan ya.',
-            'Catatan yang sudah tersimpan tetap aman di server.',
+            'Sinyal lagi putus nih, coba lagi pelan-pelan ya.',
+            'Tenang, catatan yang udah masuk aman.',
           ]}
         />
       )}

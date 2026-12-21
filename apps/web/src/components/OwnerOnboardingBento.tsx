@@ -44,10 +44,10 @@ const ROTATING_PHRASES = [
 ] as const;
 
 const MASCOT_BUBBLES = [
-  'Halo, aku SAKA · Kasir & stok jadi rapi',
-  'Cek sisa rak, omzet langsung ketahuan',
-  'Setoran harian tinggal cocokkan pelan-pelan',
-  'Ketuk aku kapan saja untuk tips toko',
+  'Hai, aku SAKA! Yuk rapihin kasir & stok.',
+  'Cek sisa rak, omzet langsung ketahuan.',
+  'Setoran harian tinggal cocokin pelan-pelan.',
+  'Ketuk aku kapan aja kalau butuh info toko.',
 ] as const;
 
 const PHRASE_INTERVAL_MS = 2800;
@@ -695,8 +695,8 @@ export function OwnerOnboardingBento({
                       >
                         <span>
                           {errorMessage
-                            ? 'Pelan-pelan, cek lagi kuncinya'
-                            : 'Kunci aman · tidak disimpan di HP'}
+                            ? 'Pelan-pelan, cek lagi kuncinya ya'
+                            : 'Kunci aman · nggak disimpan di HP'}
                         </span>
                         <svg
                           className="sakala-sheet-note-tail"

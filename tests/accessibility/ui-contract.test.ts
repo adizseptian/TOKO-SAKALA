@@ -147,7 +147,7 @@ describe("TOKO MODE shared interaction contract", () => {
   it("keeps unknown modal and blank opening stock distinct from zero", () => {
     expect(appSource).toContain("Modal belum diketahui");
     expect(appSource).toContain("newModalPerPcs === null");
-    expect(appSource).toContain("isFilled ? `${count} pcs` : 'Belum diisi'");
+    expect(appSource).toContain("isFilled ? `Stok ${physicalVal}` : 'Isi stok'");
     expect(appSource).toContain("inputMode=\"numeric\"");
   });
 

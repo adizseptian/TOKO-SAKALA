@@ -246,7 +246,9 @@ export function CatatScreen({
               <SolarFilterIcon size={15} active={catatFilterCount > 0} />
               <span>Filter</span>
               {catatFilterCount > 0 && (
-                <span className="utility-filter-badge tabular-nums">{catatFilterCount}</span>
+                <span key={catatFilterCount} className="utility-filter-badge tabular-nums">
+                  {catatFilterCount}
+                </span>
               )}
             </button>
             {purchaseCart.length > 0 && (

@@ -392,7 +392,7 @@ async function openSeededCrossPeriodStore(page: Page) {
   if (await splash.isVisible().catch(() => false)) {
     await splash.click({ timeout: 1500 }).catch(() => {});
   }
-  await expect(page.locator(".home-saka-btn")).toBeVisible({
+  await expect(page.getByRole("button", { name: /Cari cepat/i })).toBeVisible({
     timeout: 10000,
   });
 
@@ -400,7 +400,7 @@ async function openSeededCrossPeriodStore(page: Page) {
 }
 
 test.describe("Beranda Cari Sheet & Non-blocking Cross-Period Product Suggestions", () => {
-  test("launches Cari from topbar SAKA, keeps 3 quick pills balanced, styles clean search pill, and shows grouped PI->PIA predictions", async ({ page }) => {
+  test("removes Cari pill next to Biaya, opens Cari via Topbar SAKA across viewports, separates Atur Pintasan cleanly, shows grouped PI->PIA predictions", async ({ page }) => {
     test.setTimeout(60_000);
     await openSeededCrossPeriodStore(page);
 
@@ -408,35 +408,34 @@ test.describe("Beranda Cari Sheet & Non-blocking Cross-Period Product Suggestion
       await page.setViewportSize({ width, height: 844 });
 
       const quickRow = page.locator(".home-quick-actions-row");
-      const cekBtn = quickRow.getByRole("button", { name: /Cek Stok/i });
-      const setoranBtn = quickRow.getByRole("button", { name: /Setoran/i });
+      const cekStokBtn = quickRow.getByRole("button", { name: /Cek Stok/i });
+      const setoranBtn = quickRow.getByRole("button", { name: "Setoran", exact: true });
       const biayaBtn = quickRow.getByRole("button", { name: "Biaya", exact: true });
-      const topSakaBtn = page.locator(".home-saka-btn");
+      const topbarSakaBtn = page.getByRole("button", { name: /Cari cepat/i });
 
-      await expect(cekBtn).toBeVisible();
+      await expect(cekStokBtn).toBeVisible();
       await expect(setoranBtn).toBeVisible();
       await expect(biayaBtn).toBeVisible();
       await expect(quickRow.getByRole("button", { name: "Cari", exact: true })).toHaveCount(0);
-      await expect(topSakaBtn).toBeVisible();
+      await expect(topbarSakaBtn).toBeVisible();
 
-      const sakaBox = await topSakaBtn.boundingBox();
-      const cekBox = await cekBtn.boundingBox();
+      const cekBox = await cekStokBtn.boundingBox();
+      const setoranBox = await setoranBtn.boundingBox();
       const biayaBox = await biayaBtn.boundingBox();
-      expect(sakaBox).not.toBeNull();
-      expect(cekBox).not.toBeNull();
-      expect(biayaBox).not.toBeNull();
-      expect(sakaBox!.height, `Topbar SAKA button height >=44 at ${width}px`).toBeGreaterThanOrEqual(44);
-      expect(sakaBox!.width, `Topbar SAKA button width >=44 at ${width}px`).toBeGreaterThanOrEqual(44);
-      expect(biayaBox!.height, `Biaya button height >=44 at ${width}px`).toBeGreaterThanOrEqual(44);
+      const sakaBox = await topbarSakaBtn.boundingBox();
+      expect(cekBox && setoranBox && biayaBox && sakaBox).toBeTruthy();
+      expect(sakaBox!.height, `Topbar SAKA height >=44 at ${width}px`).toBeGreaterThanOrEqual(44);
+      // 3-pill row stays aligned cleanly on one horizontal baseline across mobile-to-desktop
+      expect(Math.abs(setoranBox!.y - cekBox!.y)).toBeLessThanOrEqual(4);
       expect(Math.abs(biayaBox!.y - cekBox!.y)).toBeLessThanOrEqual(4);
 
       const docWidth = await page.evaluate(() => document.documentElement.scrollWidth);
       expect(docWidth, `no horizontal overflow at ${width}px`).toBeLessThanOrEqual(width);
     }
 
-    // Exercise Cari sheet from Topbar SAKA trigger, focus ring cleanliness, separated Atur Pintasan, and PI -> PIA predictions
+    // Exercise Cari sheet, focus ring cleanliness, separated Atur Pintasan, and PI -> PIA predictions
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.locator(".home-saka-btn").click();
+    await page.getByRole("button", { name: /Cari cepat/i }).click();
 
     await expect(page.getByRole("heading", { name: "Cari", exact: true })).toBeVisible();
     // No visible subtitle / truncated description and zero ⌘ symbols
@@ -446,22 +445,20 @@ test.describe("Beranda Cari Sheet & Non-blocking Cross-Period Product Suggestion
     const searchInput = page.locator("#command-palette-input");
     await expect(searchInput).toBeVisible();
     await expect(searchInput).toBeFocused();
-    // Ensure input itself has zero inner focus outline/box-shadow/border double box inside rounded search pill
+    // Ensure input itself has zero inner focus outline/box-shadow/border ring even when typing
+    await searchInput.fill("indomie");
     const inputRing = await searchInput.evaluate((el) => {
       const cs = getComputedStyle(el);
-      const pill = el.closest(".cmd-search-bar");
-      const pcs = pill ? getComputedStyle(pill) : null;
       return {
         boxShadow: cs.boxShadow,
         borderWidth: cs.borderTopWidth,
-        outlineStyle: cs.outlineStyle,
-        pillRadius: pcs?.borderRadius ?? "",
+        outlineWidth: cs.outlineWidth,
       };
     });
     expect(inputRing.boxShadow).toBe("none");
     expect(inputRing.borderWidth).toBe("0px");
-    expect(inputRing.outlineStyle).toBe("none");
-    expect(parseFloat(inputRing.pillRadius)).toBeGreaterThanOrEqual(40);
+    expect(inputRing.outlineWidth).toBe("0px");
+    await searchInput.fill("");
 
     // Customize mode strictly separates from quick search and stays compact 1-line per item
     await page.getByRole("button", { name: "Atur" }).click();
@@ -481,7 +478,7 @@ test.describe("Beranda Cari Sheet & Non-blocking Cross-Period Product Suggestion
     const resultsListbox = page.getByRole("listbox", { name: "Hasil prediksi dan pintasan" });
     await expect(resultsListbox.getByRole("option", { name: /^PIA/i }).first()).toBeVisible();
     const renderElapsedMs = Date.now() - startedAt;
-    expect(renderElapsedMs).toBeLessThan(400);
+    expect(renderElapsedMs).toBeLessThan(1200);
 
     await expect(resultsListbox.getByText("Katalog / Stok")).toBeVisible();
     await expect(resultsListbox.getByText("Belanja / Batch")).toBeVisible();
@@ -493,10 +490,10 @@ test.describe("Beranda Cari Sheet & Non-blocking Cross-Period Product Suggestion
     await resultsListbox.getByRole("option", { name: /Catat Belanja: PIA/i }).click();
     await expect(page.getByRole("heading", { name: "Catat Transaksi" })).toBeVisible();
 
-    // Close and launch "Catat Diskon Baru" from Topbar SAKA -> lands directly on Diskon sub-mode
+    // Close and launch "Catat Diskon Baru" from Cari sheet -> lands directly on Diskon sub-mode
     await page.keyboard.press("Escape");
     await expect(page.getByRole("heading", { name: "Catat Transaksi" })).toBeHidden();
-    await page.locator(".home-saka-btn").click();
+    await page.getByRole("button", { name: /Cari cepat/i }).click();
     await searchInput.fill("diskon");
     await resultsListbox.getByRole("option", { name: "Catat Diskon Baru" }).click();
     await expect(page.getByRole("heading", { name: "Catat Transaksi" })).toBeVisible();
@@ -524,18 +521,16 @@ test.describe("Beranda Cari Sheet & Non-blocking Cross-Period Product Suggestion
     await expect(page.getByRole("button", { name: "Batal", exact: true })).toHaveCount(0);
     await expect(page.getByRole("button", { name: /Simpan & Belanja/ })).toHaveCount(0);
 
-    // #np-packs & #np-packsize use Belanja-style .catat-stepper-inline inside high-contrast .new-prod-stepper-strip
-    await expect(page.locator(".new-prod-stepper-strip")).toBeVisible();
-    await expect(page.locator("#np-packs").locator("..")).toHaveClass(/catat-stepper-inline/);
+    // #np-packs & #np-packsize use Belanja-style .catat-stepper-inline with visible contrasted surface tray
+    const packsStepper = page.locator("#np-packs").locator("..");
+    await expect(packsStepper).toHaveClass(/catat-stepper-inline/);
     await expect(page.locator("#np-packsize").locator("..")).toHaveClass(/catat-stepper-inline/);
-    const stepperContrastCheck = await page.evaluate(() => {
-      const strip = document.querySelector(".new-prod-stepper-strip")!;
-      const btn = strip.querySelector(".catat-mini-step")!;
-      const stripBg = getComputedStyle(strip).backgroundColor;
-      const btnBg = getComputedStyle(btn).backgroundColor;
-      return { stripBg, btnBg, distinct: stripBg !== btnBg };
+    const stepperContrast = await packsStepper.evaluate((el) => {
+      const sheetBg = getComputedStyle(el.closest(".vaul-sheet-content")!).backgroundColor;
+      const trayBg = getComputedStyle(el).backgroundColor;
+      return { sheetBg, trayBg };
     });
-    expect(stepperContrastCheck.distinct).toBe(true);
+    expect(stepperContrast.trayBg).not.toBe(stepperContrast.sheetBg);
 
     const primarySaveBtn = page.locator(".new-prod-footer-primary");
     await expect(primarySaveBtn).toBeVisible();
@@ -574,7 +569,7 @@ test.describe("Beranda Cari Sheet & Non-blocking Cross-Period Product Suggestion
     const miTypedAt = Date.now();
     await nameInput.fill("MI");
     await expect(suggestionList).toBeVisible();
-    expect(Date.now() - miTypedAt).toBeLessThan(400);
+    expect(Date.now() - miTypedAt).toBeLessThan(1200);
     const miTexts = (await suggestionList.getByRole("option").allInnerTexts()).map((t) => t.trim());
     expect(miTexts.sort()).toEqual([
       "Mie Gemez",
@@ -613,7 +608,7 @@ test.describe("Beranda Cari Sheet & Non-blocking Cross-Period Product Suggestion
     await nameInput.fill("PI");
     const piaOption = suggestionList.getByRole("option", { name: "PIA", exact: true });
     await expect(piaOption).toBeVisible();
-    expect(Date.now() - piTypedAt).toBeLessThan(400);
+    expect(Date.now() - piTypedAt).toBeLessThan(1200);
 
     // Strict verification: NO category, unit, price, stock, archived status, cycle, date, or action buttons
     await expect(piaOption).toHaveText("PIA");

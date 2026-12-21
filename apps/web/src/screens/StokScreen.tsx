@@ -13,7 +13,6 @@ import {
   Check,
   CheckSquare,
   ChevronDown,
-  ChevronUp,
   History,
   Package,
   Plus,
@@ -398,7 +397,9 @@ function UnifiedCatalogSection(props: SharedCatalogSectionProps) {
           <SolarFilterIcon size={15} active={activeFilterCount > 0} />
           <span>Filter</span>
           {activeFilterCount > 0 && (
-            <span className="utility-filter-badge tabular-nums">{activeFilterCount}</span>
+            <span key={activeFilterCount} className="utility-filter-badge tabular-nums">
+              {activeFilterCount}
+            </span>
           )}
         </button>
         <button
@@ -455,22 +456,14 @@ function UnifiedCatalogSection(props: SharedCatalogSectionProps) {
             variant="empty"
             mood="curious"
             size={74}
-            tips={
+            tips={[
               isViewingArchive
-                ? [
-                    'Arsip produk nonaktif masih kosong. Barang yang dinonaktifkan tersimpan aman di sini.',
-                    'Kamu bisa mengaktifkan kembali kapan saja.',
-                  ]
+                ? 'Arsip barang nonaktif masih kosong nih.'
                 : hasClosedPeriod && katalogStockFilter === 'TERSEDIA' && stockedItemCount === 0 && emptyItemCount > 0
-                ? [
-                    `Semua ${emptyItemCount} produk bersaldo 0 pcs. Aktifkan "Stok Habis" atau restok barang ya.`,
-                    'Barang baru juga bisa langsung ditambahkan lewat tombol +.',
-                  ]
-                : [
-                    'Produk tidak ditemukan. Coba reset filter atau cek ejaan nama barang ya.',
-                    'Barang baru juga bisa langsung ditambahkan lewat tombol +.',
-                  ]
-            }
+                ? `Semua ${emptyItemCount} barang lagi 0 pcs. Aktifkan Stok Habis ya.`
+                : 'Barang belum ketemu nih, coba kata lain ya.',
+              'Mau tambah barang baru? Ketuk tombol + aja.',
+            ]}
             action={
               <button
                 type="button"
@@ -522,7 +515,11 @@ function UnifiedCatalogSection(props: SharedCatalogSectionProps) {
                     </span>
                     <span className="category-accordion-meta tabular-nums">
                       <span>{row.count} item</span>
-                      {row.isCollapsed ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
+                      <ChevronDown
+                        size={16}
+                        className={`accordion-chevron ${!row.isCollapsed ? 'is-open' : ''}`}
+                        aria-hidden="true"
+                      />
                     </span>
                   </button>
                 );
@@ -1197,7 +1194,9 @@ export function StokScreen(props: StokScreenProps) {
                 <SolarFilterIcon size={15} active={stokFilterCount > 0} />
                 <span>Filter</span>
                 {stokFilterCount > 0 && (
-                  <span className="utility-filter-badge tabular-nums">{stokFilterCount}</span>
+                  <span key={stokFilterCount} className="utility-filter-badge tabular-nums">
+                    {stokFilterCount}
+                  </span>
                 )}
               </button>
               <button
@@ -1301,8 +1300,8 @@ export function StokScreen(props: StokScreenProps) {
                   mood="curious"
                   size={74}
                   tips={[
-                    'Barang belum ketemu. Coba hapus kata kunci atau pilih kategori Semua ya.',
-                    'Setelah ketemu, tinggal isi sisa fisik per produk.',
+                    'Barang nggak ketemu, coba kata lain ya.',
+                    'Kalau udah ketemu, tinggal isi sisa stoknya.',
                   ]}
                   action={
                     <button
@@ -1347,7 +1346,11 @@ export function StokScreen(props: StokScreenProps) {
                           </span>
                           <span className="category-accordion-meta tabular-nums">
                             <span>{row.count} item</span>
-                            {row.isCollapsed ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
+                            <ChevronDown
+                              size={16}
+                              className={`accordion-chevron ${!row.isCollapsed ? 'is-open' : ''}`}
+                              aria-hidden="true"
+                            />
                           </span>
                         </button>
                       );

@@ -50,11 +50,6 @@ export interface CommandPaletteSheetProps {
   onChangePrefs: (next: CommandPalettePrefs) => void;
   onExecuteTarget: (target: CommandPaletteTarget) => void;
   onCreateProductFromQuery: (query: string) => void;
-  needsReview?: boolean;
-  uncheckedCount?: number;
-  hasOutstandingHandover?: boolean;
-  syncOnline?: boolean;
-  onQuickNavigate?: (screen: 'stok' | 'setoran') => void;
 }
 
 function getGroupIcon(group: CommandPaletteGroupId) {
@@ -104,11 +99,6 @@ export function CommandPaletteSheet({
   onChangePrefs,
   onExecuteTarget,
   onCreateProductFromQuery,
-  needsReview = false,
-  uncheckedCount = 0,
-  hasOutstandingHandover = false,
-  syncOnline = true,
-  onQuickNavigate,
 }: CommandPaletteSheetProps) {
   const [query, setQuery] = useState('');
   const [customizeMode, setCustomizeMode] = useState(false);
@@ -384,10 +374,10 @@ export function CommandPaletteSheet({
                   <SakalaCompanionSpot
                     variant="empty"
                     mood="curious"
-                    size={72}
+                    size={74}
                     tips={[
-                      `Produk "${query.trim()}" belum ketemu, coba kata lain atau daftarkan baru ya.`,
-                      'Ketuk tombol di bawah untuk langsung tambah produk ke katalog.',
+                      `"${query.trim()}" belum ketemu nih, coba kata lain ya.`,
+                      'Atau ketuk tombol di bawah buat tambah barang baru.',
                     ]}
                     action={
                       <div className="cmd-empty-actions">
@@ -453,85 +443,6 @@ export function CommandPaletteSheet({
               )
             ) : (
               <div className="cmd-groups-stack">
-                <SakalaCompanionSpot
-                  variant="strip"
-                  size={50}
-                  locomotion={syncOnline ? 'patrol' : 'settle'}
-                  mood={
-                    !syncOnline
-                      ? 'calm'
-                      : uncheckedCount > 0 || needsReview
-                      ? 'nudge'
-                      : hasOutstandingHandover
-                      ? 'curious'
-                      : 'idle'
-                  }
-                  tone={
-                    !syncOnline || uncheckedCount > 0 || needsReview
-                      ? 'warning'
-                      : hasOutstandingHandover
-                      ? 'ready'
-                      : 'neutral'
-                  }
-                  kicker={
-                    !syncOnline
-                      ? 'Jaringan Terputus'
-                      : uncheckedCount > 0 || needsReview
-                      ? 'Pengingat Stok'
-                      : hasOutstandingHandover
-                      ? 'Siap Disetor'
-                      : 'Cari & Pintasan SAKA'
-                  }
-                  tips={
-                    !syncOnline
-                      ? [
-                          'Sinyal lagi putus, catatan aman. Kamu tetap bisa cek info produk di sini.',
-                          'Coba segarkan lagi saat koneksi sudah stabil ya.',
-                        ]
-                      : uncheckedCount > 0 || needsReview
-                      ? [
-                          uncheckedCount > 0
-                            ? `${uncheckedCount} produk belum ada stok awal — cek stok dulu biar angka penjualan pasti.`
-                            : 'Ada sisa stok fisik yang belum dicek — lanjut cek stok yuk.',
-                          'Ketik nama barang di atas untuk lompat cepat ke produknya.',
-                        ]
-                      : hasOutstandingHandover
-                      ? [
-                          'Stok rapi & setoran menunggu dihitung. Ketuk Setoran untuk langsung cocokkan kas.',
-                          'Ketik nama menu atau produk di atas untuk navigasi instan.',
-                        ]
-                      : [
-                          'Ketik nama barang, biaya, atau menu di atas untuk langsung lompat ke sana.',
-                          'Ketuk Atur di kanan atas untuk menyematkan menu yang paling sering dipakai.',
-                        ]
-                  }
-                  action={
-                    syncOnline && (uncheckedCount > 0 || needsReview) && onQuickNavigate ? (
-                      <button
-                        type="button"
-                        className="sakala-companion-strip-btn"
-                        onClick={() => {
-                          onOpenChange(false);
-                          onQuickNavigate('stok');
-                        }}
-                      >
-                        Cek Stok
-                      </button>
-                    ) : syncOnline && hasOutstandingHandover && onQuickNavigate ? (
-                      <button
-                        type="button"
-                        className="sakala-companion-strip-btn"
-                        onClick={() => {
-                          onOpenChange(false);
-                          onQuickNavigate('setoran');
-                        }}
-                      >
-                        Setoran
-                      </button>
-                    ) : undefined
-                  }
-                />
-
                 {pinnedEntries.length > 0 && (
                   <section className="cmd-group-card" aria-label="Pintasan Tersemat">
                     <div className="cmd-group-head">

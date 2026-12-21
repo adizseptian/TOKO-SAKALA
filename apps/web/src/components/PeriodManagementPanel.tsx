@@ -42,7 +42,6 @@ import {
   type DeletionGroupTypeFilter,
 } from "@/domain/period-close";
 import { ResponsiveSheet } from "./ResponsiveSheet";
-import { AnimatedSaveButton } from "./ui/AnimatedSaveButton";
 import { SakalaCompanionSpot } from "./ui/SakalaCompanionSpot";
 
 interface Props {
@@ -990,12 +989,12 @@ export function PeriodManagementPanel({
               mood="celebrate"
               size={48}
               tone="success"
-              kicker="Kas & Stok Lanjut"
+              title="Buku udah rapi terkunci"
               tips={[
-                'Buku periode sudah rapi! Sisa stok otomatis terbawa ke periode baru.',
-                'Jika ada salah catat nanti, bisa diperbaiki lewat Koreksi Catatan.',
+                'Aman! Catatan periode ini terkunci, stok lanjut otomatis.',
+                'Kalau ada yang salah nanti, ubah lewat Koreksi aja.',
               ]}
-              mascotAriaLabel="Ketuk SAKA untuk melihat catatan periode terkunci"
+              mascotAriaLabel="Ketuk SAKA buat info periode terkunci"
             />
             <div style={{ fontSize: "12px", color: "var(--ink)", fontWeight: 600 }}>
               {lastClosedSnapshot.label || `${formatDateTimeShort(lastClosedSnapshot.periodStart)} – ${formatDateTimeShort(lastClosedSnapshot.periodEnd)}`}
@@ -1753,35 +1752,14 @@ export function PeriodManagementPanel({
             />
           </div>
 
-          {(() => {
-            const prereqMissing = !serverDataLoaded || !selectedPeriod || !targetRecord || !targetInsidePeriod || !sourceEvent;
-            const missingPrimary = correctedValue === "";
-            const missingSecondary = correctionType === "PURCHASE" && correctedSecondaryValue === "";
-            const shortReason = reason.trim().length < 3;
-            const isCorrInvalid = !prereqMissing && !busy && (missingPrimary || missingSecondary || shortReason);
-            const invalidMsg =
-              missingPrimary || missingSecondary
-                ? "Belum lengkap · Isi nilai koreksi"
-                : shortReason
-                  ? "Belum lengkap · Isi alasan koreksi"
-                  : null;
-            return (
-              <AnimatedSaveButton
-                type="submit"
-                isInvalid={isCorrInvalid}
-                invalidLabel={invalidMsg}
-                validLabel="Simpan koreksi sebagai catatan baru"
-                isSyncing={busy}
-                disabled={prereqMissing || busy}
-                onClick={() => {
-                  if (isCorrInvalid && !missingPrimary && !missingSecondary && shortReason) {
-                    const reasonEl = document.getElementById("corr-reason-input");
-                    reasonEl?.focus();
-                  }
-                }}
-              />
-            );
-          })()}
+          <button
+            type="submit"
+            className="btn btn-primary"
+            disabled={!serverDataLoaded || busy || !selectedPeriod || !targetRecord || !targetInsidePeriod || !sourceEvent || reason.trim().length < 3 || correctedValue === "" || (correctionType === "PURCHASE" && correctedSecondaryValue === "")}
+            style={{ width: "100%", minHeight: "48px" }}
+          >
+            {busy ? "Menyimpan..." : "Simpan koreksi sebagai catatan baru"}
+          </button>
         </form>
 
         {payload.corrections.length > 0 && (

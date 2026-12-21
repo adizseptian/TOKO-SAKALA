@@ -150,6 +150,7 @@ test.describe("Onboarding & SAKA interactive companion", () => {
     }
 
     await expect(page.locator(".sakala-clay-eyelid")).toHaveCount(2);
+    expect(await page.locator(".sakala-clay-lobe-puff").count()).toBeGreaterThanOrEqual(4);
 
     // Tapping both speech bubble and mascot cycles messages (wait cleanly for AnimatePresence transition)
     const initialBubbleText = (await bubbleBtn.textContent()) ?? "";
@@ -187,76 +188,58 @@ test.describe("Onboarding & SAKA interactive companion", () => {
     }
   });
 
-  test("Interactive SAKA bubble placements across topbar, Beranda, Cari, Stok, Setoran COCOK without Kenalan dengan SAKA or duplicate text", async ({ page }) => {
+  test("Interactive SAKA placements across Topbar Beranda, Laporan, Kelola, Cari, Stok & Setoran COCOK without intrusive hubs", async ({ page }) => {
     test.setTimeout(60_000);
     await page.setViewportSize({ width: 390, height: 844 });
     await seedStoreAndOpen(page);
 
-    // 1. Beranda topbar uses interactive SAKA mascot trigger (>= 44px) without white circular frame
-    const topSaka = page.locator(".home-saka-btn");
-    await expect(topSaka).toBeVisible();
-    const topSakaMetrics = await topSaka.evaluate((el) => {
-      const r = el.getBoundingClientRect();
+    // 1. Beranda Topbar replaces static search icon with borderless SAKA (no circle bg) & omits "SAKA · Toko Rapi" + "Cari" pill
+    const topbarSakaSearchBtn = page.getByRole("button", { name: "Cari cepat bersama SAKA" });
+    await expect(topbarSakaSearchBtn).toBeVisible();
+    await expect(topbarSakaSearchBtn.locator(".sakala-clay-mascot-svg")).toBeVisible();
+    await expect(topbarSakaSearchBtn.locator(".sakala-clay-mascot-shadow")).toHaveCount(0);
+    const homeSakaStyle = await topbarSakaSearchBtn.evaluate((el) => {
       const cs = getComputedStyle(el);
-      return {
-        width: r.width,
-        height: r.height,
-        backgroundColor: cs.backgroundColor,
-        borderTopWidth: cs.borderTopWidth,
-        boxShadow: cs.boxShadow,
-      };
+      return { bg: cs.backgroundColor, border: cs.borderTopWidth, shadow: cs.boxShadow };
     });
-    expect(topSakaMetrics.width).toBeGreaterThanOrEqual(44);
-    expect(topSakaMetrics.height).toBeGreaterThanOrEqual(44);
-    expect(topSakaMetrics.backgroundColor).toBe("rgba(0, 0, 0, 0)");
-    expect(topSakaMetrics.borderTopWidth).toBe("0px");
-    expect(topSakaMetrics.boxShadow).toBe("none");
-    await expect(page.locator(".home-search-btn")).toHaveCount(0);
+    expect(homeSakaStyle.bg).toBe("rgba(0, 0, 0, 0)");
+    expect(homeSakaStyle.border).toBe("0px");
+    expect(homeSakaStyle.shadow).toBe("none");
+    await expect(page.locator(".home-quick-actions-row").getByRole("button", { name: "Cari", exact: true })).toHaveCount(0);
+    await expect(page.getByText(/SAKA\s*·\s*Toko Rapi/i)).toHaveCount(0);
+    await expect(page.locator(".sakala-companion-strip .sakala-companion-bubble")).toBeVisible();
 
-    // 2. Beranda contextual companion strip uses inline speech bubble & never occludes Saldo Akhir Toko
-    const strip = page.locator(".sakala-companion-strip.is-bubble-dialog");
-    await expect(strip).toBeVisible();
-    await expect(strip.locator(".sakala-companion-bubble.is-inline")).toBeVisible();
-    await expect(strip.locator(".sakala-companion-bubble-tail-left")).toBeVisible();
-    await expect(page.getByText(/SAKA · Toko Rapi/i)).toHaveCount(0);
-
-    const heroBox = await page.locator(".home-priority-panel").boundingBox();
-    const stripBox = await strip.boundingBox();
-    expect(heroBox && stripBox ? stripBox.y >= heroBox.y + heroBox.height : false).toBe(true);
-
-    const stripDesc = strip.locator(".sakala-companion-desc");
-    const stripCounter = strip.locator(".sakala-companion-step");
-    await expect(stripCounter).toHaveText(/^1\/\d+$/);
-    const firstStripTip = (await stripDesc.textContent()) ?? "";
-    await strip.getByRole("button", { name: /SAKA/i }).first().click();
-    await expect(stripDesc).not.toHaveText(firstStripTip);
-    await expect(stripCounter).toHaveText(/^2\/\d+$/);
-
-    // Ensure Beranda empty activity period does not show redundant static heading below SAKA
-    await page.locator(".home-date-pill").click();
-    await page.locator("#ringkasan-date-input").fill("2020-01-01");
-    await page.keyboard.press("Escape");
-    await expect(page.getByText(/Belum ada aktivitas pada rentang waktu ini/i)).toHaveCount(0);
-    await expect(page.locator(".home-activity-card .sakala-companion-bubble")).toBeVisible();
-
-    // Ensure no AI chat prompt / floating corner mascot bubble exists
+    // 2. Ensure no AI chat prompt, floating bubble, or "Kenalan dengan SAKA" hub exists
     await expect(page.locator("input[placeholder*='Tanya' i], textarea[placeholder*='AI' i]")).toHaveCount(0);
+    await expect(page.locator(".sakala-companion-hub")).toHaveCount(0);
 
-    // 3. Topbar SAKA opens Command Palette with contextual SAKA bubble & clean empty search bubble
-    await topSaka.click();
-    await expect(page.locator(".cmd-groups-stack .sakala-companion-bubble.is-inline")).toBeVisible();
+    // 3. Command Palette empty search state shows SAKA speech bubble without duplicate static title
+    await topbarSakaSearchBtn.click();
     const searchInput = page.locator(".cmd-search-input");
     await expect(searchInput).toBeVisible();
     await searchInput.fill("produk-tidak-ada-xyz");
     const cmdEmpty = page.locator(".cmd-empty-state .sakala-companion-empty");
     await expect(cmdEmpty).toBeVisible();
-    await expect(cmdEmpty).toContainText(/belum ketemu/i);
+    await expect(cmdEmpty.locator(".sakala-companion-bubble")).toContainText(/belum ketemu/i);
     await expect(cmdEmpty.locator(".sakala-companion-empty-title")).toHaveCount(0);
     await page.keyboard.press("Escape");
 
-    // 4. Stok empty filter state shows SAKA bubble cleanly without redundant title
+    // 4. Stok empty filter state + Katalog detail dialog history sync
     await page.getByRole("button", { name: "Cek Stok", exact: true }).click();
-    await expect(page.locator(".sakala-companion-strip")).toHaveCount(0);
+    await page.getByRole("tab", { name: /Katalog/i }).click();
+    const minumanFolder = page.getByRole("button", { name: /Minuman\s+1 item/i });
+    if (await minumanFolder.isVisible().catch(() => false)) {
+      await minumanFolder.click();
+    }
+    await page.getByText("Aqua Botol 600ml").first().click();
+    const detailSheet = page.getByRole("dialog");
+    await expect(detailSheet).toBeVisible();
+    await expect(detailSheet).toContainText(/Stok Live/i);
+    await expect(detailSheet).toContainText(/Riwayat Produk/i);
+    await expect(detailSheet).not.toContainText(/Draft cek:/i);
+    await page.keyboard.press("Escape");
+
+    await page.getByRole("tab", { name: /Cek Sisa Stok/i }).click();
     const stokSearch = page.getByRole("searchbox", { name: /Cari barang/i }).first();
     if (await stokSearch.isVisible().catch(() => false)) {
       await stokSearch.fill("zzzzz-tidak-ada");
@@ -264,90 +247,97 @@ test.describe("Onboarding & SAKA interactive companion", () => {
       await page.getByRole("button", { name: /Cari barang stok/i }).click();
       await page.getByPlaceholder("Cari barang cek stok...").fill("zzzzz-tidak-ada");
     }
-    await expect(page.locator(".stock-empty-state .sakala-companion-empty")).toBeVisible();
+    const stokEmptyBubble = page.locator(".stock-empty-state .sakala-companion-bubble");
+    await expect(stokEmptyBubble).toBeVisible();
     await expect(page.locator(".stock-empty-state .sakala-companion-empty-title")).toHaveCount(0);
 
-    // 5. Setoran COCOK shows celebration SAKA bubble peek cleanly above SwipeToConfirm
+    // 5. Laporan Topbar SAKA (borderless) popover clamps inside viewport, syncs needStokCount tip & pointer cleanly
+    await page.getByRole("navigation", { name: "Navigasi Bawah" }).getByRole("button", { name: "Laporan" }).click();
+    const laporanSakaBtn = page.getByRole("button", { name: /Tanya SAKA soal Laporan/i });
+    await expect(laporanSakaBtn).toBeVisible();
+    const laporanSakaBg = await laporanSakaBtn.evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(laporanSakaBg).toBe("rgba(0, 0, 0, 0)");
+    await laporanSakaBtn.click();
+    const laporanPopover = page.locator(".topbar-saka-popover");
+    await expect(laporanPopover).toBeVisible();
+    await expect(laporanPopover.locator(".topbar-saka-pop-kicker")).toHaveText("SAKA");
+    await expect(laporanPopover.locator(".topbar-saka-tip-trigger")).toContainText(/1 barang belum dicek/i);
+    await expect(laporanPopover.locator(".topbar-saka-pointer-row").first()).toContainText(/1 barang belum dicek/i);
+    const lapBox390 = await laporanPopover.boundingBox();
+    expect(lapBox390).toBeTruthy();
+    if (lapBox390) {
+      expect(lapBox390.x).toBeGreaterThanOrEqual(11.5);
+      expect(lapBox390.x + lapBox390.width).toBeLessThanOrEqual(378.5);
+    }
+    await page.setViewportSize({ width: 320, height: 740 });
+    await page.waitForTimeout(80);
+    const lapBox320 = await laporanPopover.boundingBox();
+    expect(lapBox320).toBeTruthy();
+    if (lapBox320) {
+      expect(lapBox320.x).toBeGreaterThanOrEqual(11.5);
+      expect(lapBox320.x + lapBox320.width).toBeLessThanOrEqual(308.5);
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.keyboard.press("Escape");
+    await expect(laporanPopover).toBeHidden();
+
+    // 6. Kelola Topbar SAKA (borderless) + Biaya/Riwayat Topbar SAKA & Setoran COCOK uses side bubble
     await page.getByRole("navigation", { name: "Navigasi Bawah" }).getByRole("button", { name: /Kelola/i }).click();
     await expect(page.getByText(/Kenalan dengan SAKA/i)).toHaveCount(0);
+    const kelolaSakaBtn = page.getByRole("button", { name: /Tanya SAKA soal Kelola/i });
+    await expect(kelolaSakaBtn).toBeVisible();
+    const kelolaSakaBg = await kelolaSakaBtn.evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(kelolaSakaBg).toBe("rgba(0, 0, 0, 0)");
+    await kelolaSakaBtn.click();
+    const kelolaPopover = page.locator(".topbar-saka-popover");
+    await expect(kelolaPopover).toBeVisible();
+    await expect(kelolaPopover.locator(".topbar-saka-pop-kicker")).toHaveText("SAKA");
+    const kelBox390 = await kelolaPopover.boundingBox();
+    expect(kelBox390).toBeTruthy();
+    if (kelBox390) {
+      expect(kelBox390.x).toBeGreaterThanOrEqual(11.5);
+      expect(kelBox390.x + kelBox390.width).toBeLessThanOrEqual(378.5);
+    }
+    const pointerBtn = kelolaPopover.locator(".topbar-saka-pointer-row").first();
+    const pointerBox = await pointerBtn.boundingBox();
+    expect(pointerBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+    await page.keyboard.press("Escape");
+
+    await page.getByRole("button", { name: /Biaya Rutin/i }).click();
+    const biayaSakaBtn = page.getByRole("button", { name: /Tanya SAKA soal Biaya/i });
+    await expect(biayaSakaBtn).toBeVisible();
+    expect(await biayaSakaBtn.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
+    await page.getByRole("button", { name: /Kembali ke Kelola Toko/i }).click();
+
+    await page.getByRole("button", { name: /Koreksi & Audit/i }).click();
+    const riwayatSakaBtn = page.getByRole("button", { name: /Tanya SAKA soal Riwayat/i });
+    await expect(riwayatSakaBtn).toBeVisible();
+    expect(await riwayatSakaBtn.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
+    await page.setViewportSize({ width: 320, height: 740 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole("button", { name: /Kembali ke Kelola Toko/i }).click();
+
     await page.getByRole("button", { name: /Setoran & Tutup Kas/i }).click();
     await expect(page.getByText("Uang siap setoran")).toBeVisible();
     await page.getByRole("button", { name: "Pas Target" }).click();
     const celebrationSpot = page.locator(".sakala-companion-celebration");
     await expect(celebrationSpot).toBeVisible();
-    await expect(celebrationSpot.locator(".sakala-companion-bubble.is-inline")).toBeVisible();
+    await expect(celebrationSpot.locator(".sakala-companion-bubble.is-side")).toBeVisible();
     await expect(celebrationSpot).toContainText(/cocok/i);
 
-    // 6. Kelola & Pengaturan omit static "Kenalan dengan SAKA" hub
     await page.getByRole("navigation", { name: "Navigasi Bawah" }).getByRole("button", { name: /Kelola/i }).click();
-    await expect(page.locator(".sakala-companion-hub")).toHaveCount(0);
     await page.getByRole("button", { name: /Pengaturan/i }).click();
-    await expect(page.locator(".sakala-companion-hub")).toHaveCount(0);
     await expect(page.getByText(/Kenalan dengan SAKA/i)).toHaveCount(0);
   });
 
-  test("Floating movable SAKA companion on secondary screens, patrol locomotion, and reduced-motion settle", async ({ page }) => {
-    test.setTimeout(60_000);
-    await page.setViewportSize({ width: 390, height: 844 });
-    await seedStoreAndOpen(page);
-
-    // On Beranda, topbar SAKA handles quick access and floating orb is hidden
-    await expect(page.locator(".sakala-floating-guide")).toHaveCount(0);
-
-    // Navigate to Stok -> floating SAKA appears cleanly & settles within safe margins
-    await page.getByRole("button", { name: "Cek Stok", exact: true }).click();
-    const floatingOrb = page.locator(".sakala-floating-orb");
-    await expect(floatingOrb).toBeVisible();
-    const orbBox = await floatingOrb.boundingBox();
-    expect(orbBox?.width ?? 0).toBeGreaterThanOrEqual(44);
-    expect(orbBox?.height ?? 0).toBeGreaterThanOrEqual(44);
-
-    // Tapping floating SAKA opens contextual popover with >=44px action buttons and zero blur
-    await floatingOrb.click();
-    const popover = page.locator(".sakala-floating-popover");
-    await expect(popover).toBeVisible();
-    const popoverMetrics = await popover.evaluate((el) => {
-      const cs = getComputedStyle(el);
-      const btns = Array.from(el.querySelectorAll("button"));
-      const minBtnHeight = Math.min(...btns.map((b) => b.getBoundingClientRect().height));
-      return {
-        blur: cs.backdropFilter,
-        minBtnHeight,
-        rect: el.getBoundingClientRect(),
-        vw: window.innerWidth,
-      };
-    });
-    expect(popoverMetrics.blur === "none" || popoverMetrics.blur === "").toBe(true);
-    expect(popoverMetrics.minBtnHeight).toBeGreaterThanOrEqual(44);
-    expect(popoverMetrics.rect.left).toBeGreaterThanOrEqual(0);
-    expect(popoverMetrics.rect.right).toBeLessThanOrEqual(popoverMetrics.vw);
-
-    // Single Focus Action rule: only 1 primary action CTA inside .sakala-floating-actions
-    await expect(popover.locator(".sakala-floating-actions button")).toHaveCount(1);
-
-    // Narrow viewport 320px check while popover is open
-    await page.setViewportSize({ width: 320, height: 667 });
-    const narrowOverflow = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
-    expect(narrowOverflow).toBe(true);
-
-    // Cari Cepat CTA (or header search utility) launches Command Palette directly
-    await popover.getByRole("button", { name: /Cari Cepat/i }).click();
-    await expect(page.locator(".cmd-search-input")).toBeVisible();
-    await page.keyboard.press("Escape");
-
-    // Reopen popover & verify Escape dismisses cleanly
-    await floatingOrb.click();
-    await expect(popover).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(popover).toBeHidden();
-  });
-
-  test("Reduced motion preference disables bounce transforms and enforces settled locomotion", async ({ page }) => {
+  test("Reduced motion preference disables bounce transforms safely", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize({ width: 390, height: 844 });
-    await seedStoreAndOpen(page);
+    await page.goto("/");
+    await dismissSplash(page);
 
-    const stripMascot = page.locator(".sakala-companion-strip .sakala-clay-mascot-wrap");
-    await expect(stripMascot).toHaveAttribute("data-locomotion", "settle");
+    await expect(page.getByRole("button", { name: /Sapa SAKA/i })).toBeVisible();
+    await expect(page.locator(".sakala-mascot-bubble")).toBeVisible();
   });
 });

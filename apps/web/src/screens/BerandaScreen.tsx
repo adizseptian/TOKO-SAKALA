@@ -36,11 +36,7 @@ import { MoneyDisplay } from '@/components/ui/MoneyDisplay';
 import { SolarCalendarIcon } from '@/components/icons/SolarIcons';
 import type { CatatSheetMode } from '@/components/ui/CatatBottomSheet';
 import type { HistoryCancellationTarget } from '@/domain/ledger-void';
-import {
-  findActiveCutoffClosedPeriod,
-  type DateRangePeriodSummary,
-  type StoreFinancialSummary,
-} from '@/engine/v1/engineBridge';
+import type { DateRangePeriodSummary, StoreFinancialSummary } from '@/engine/v1/engineBridge';
 import type { TokoSakalaPayload } from '@/storage';
 import { parseLocalDateKey } from '@/utils/localDate';
 import { getEnterTransition, getStaggerDelay } from '@/utils/motion';
@@ -92,7 +88,6 @@ export interface BerandaScreenProps {
 }
 
 export function BerandaScreen({
-  docPayload,
   catalogList,
   storeSummary,
   ringkasanRange,
@@ -116,7 +111,6 @@ export function BerandaScreen({
   navigateToScreen,
   setStokTab,
   openCatatSheet,
-  onOpenCommandPalette: _onOpenCommandPalette,
   setDetailModal,
   requestVoidHistoryTargets,
 }: BerandaScreenProps) {
@@ -134,13 +128,8 @@ export function BerandaScreen({
 
   const rangeStartMs = Date.parse(ringkasanRange.start);
   const rangeEndMs = Date.parse(ringkasanRange.end);
-  const cutoffClosed = findActiveCutoffClosedPeriod(docPayload.closedPeriods, rangeEndMs);
-  const cutoffMs = cutoffClosed ? Date.parse(cutoffClosed.periodEnd) : -Infinity;
-  const effectiveRangeStartMs = Number.isFinite(cutoffMs)
-    ? Math.max(rangeStartMs, cutoffMs + 1)
-    : rangeStartMs;
   const historyInSelectedRange = allHistoryItems.filter(
-    (item) => Number.isFinite(item.timeMs) && item.timeMs >= effectiveRangeStartMs && item.timeMs <= rangeEndMs
+    (item) => Number.isFinite(item.timeMs) && item.timeMs >= rangeStartMs && item.timeMs <= rangeEndMs
   );
   const rangeSoldUnits = ringkasanData.soldUnits;
   const anchorDateObj = parseLocalDateKey(ringkasanAnchorDate) ?? new Date();
@@ -454,12 +443,12 @@ export function BerandaScreen({
               mood="calm"
               tone="warning"
               size={48}
-              kicker="Jaringan Terputus"
+              kicker="SAKA · Offline"
               tips={[
-                'Sinyalnya lagi putus, kita coba lagi pelan-pelan ya.',
-                'Catatan yang sudah tersimpan tetap aman di server.',
+                'Sinyal lagi putus nih, coba lagi pelan-pelan ya.',
+                'Tenang, catatan yang udah masuk aman.',
               ]}
-              mascotAriaLabel="Ketuk SAKA untuk tips mode offline"
+              mascotAriaLabel="Ketuk SAKA buat lihat info offline"
             />
           );
         }
@@ -470,13 +459,12 @@ export function BerandaScreen({
               mood="nudge"
               tone="warning"
               size={48}
-              kicker="Pengingat Hari Ini"
+              kicker="SAKA"
               tips={[
                 recordedCount < totalCount
-                  ? `${totalCount - recordedCount} produk belum punya catatan stok awal — cek fisik dulu yuk.`
-                  : 'Ada sisa stok yang belum dicek fisik — cek dulu supaya omzet pasti.',
-                'Cek sisa fisik di rak dulu supaya omzet & setoran langsung akurat.',
-                'Ketuk tombol Cek Stok di kanan untuk lanjut mengecek.',
+                  ? `${totalCount - recordedCount} barang belum dicatat stoknya nih, cek yuk.`
+                  : 'Ada sisa rak belum dicek nih, cek sebentar yuk.',
+                'Ketuk Cek Stok di kanan ya.',
               ]}
               action={
                 <button
@@ -490,7 +478,7 @@ export function BerandaScreen({
                   Cek Stok
                 </button>
               }
-              mascotAriaLabel="Ketuk SAKA untuk pengingat cek stok"
+              mascotAriaLabel="Ketuk SAKA buat pengingat cek stok"
             />
           );
         }
@@ -501,10 +489,10 @@ export function BerandaScreen({
               mood="curious"
               tone="ready"
               size={48}
-              kicker="Siap Disetor"
+              kicker="SAKA"
               tips={[
-                'Stok fisik sudah rapi — tinggal hitung & catat setoran mitra hari ini.',
-                'Ketuk Setoran di kanan untuk langsung rekonsiliasi kas hari ini.',
+                'Stok beres, tinggal setoran kas hari ini.',
+                'Ketuk Setoran di kanan buat cocokkan kas.',
               ]}
               action={
                 <button
@@ -515,7 +503,7 @@ export function BerandaScreen({
                   Setoran
                 </button>
               }
-              mascotAriaLabel="Ketuk SAKA untuk tips setoran hari ini"
+              mascotAriaLabel="Ketuk SAKA buat info setoran hari ini"
             />
           );
         }
@@ -702,14 +690,14 @@ export function BerandaScreen({
 
       <div className="home-activity-card bento-card">
         {historyInSelectedRange.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '28px 20px', color: 'var(--muted)' }}>
+          <div style={{ textAlign: 'center', padding: '24px 16px', color: 'var(--muted)' }}>
             <SakalaCompanionSpot
               variant="empty"
               mood="curious"
               size={72}
               tips={[
-                'Belum ada aktivitas di rentang ini. Pilih tanggal lain atau catat transaksi baru ya!',
-                'Ketuk + Catat di bawah untuk mulai mencatat belanja, biaya, atau barang rusak.',
+                'Belum ada transaksi di tanggal ini.',
+                'Ketuk + di bawah buat mulai catat ya.',
               ]}
             />
           </div>

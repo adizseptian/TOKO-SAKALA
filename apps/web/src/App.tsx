@@ -9,7 +9,7 @@ import { useNativeGestures } from '@/hooks/useNativeGestures';
 import { appQueryClient, TOKO_LEDGER_QUERY_KEY } from '@/lib/queryClient';
 import { importWithRetry, lazyWithRetry } from '@/lib/lazyWithRetry';
 import {
-  ChevronLeft, ChevronRight, ChevronDown, ChevronUp,
+  ChevronLeft, ChevronRight, ChevronDown,
   Package, Wallet, ArrowLeft, Plus,
   Check, ArrowRight,
   Database, ShieldCheck, History,
@@ -50,7 +50,7 @@ import { FloatingDock, type PrimaryDockTab } from '@/components/ui/FloatingDock'
 import { SakalaBrandLogo, SakalaMonogramMark } from '@/components/ui/SakalaBrandLogo';
 import { SakalaClayMascot } from '@/components/ui/SakalaClayMascot';
 import { SakalaCompanionSpot } from '@/components/ui/SakalaCompanionSpot';
-import { SakalaFloatingCompanion } from '@/components/ui/SakalaFloatingCompanion';
+import { SakalaTopbarCompanion, type TopbarSakaPointerItem } from '@/components/ui/SakalaTopbarCompanion';
 import type { CatatSheetMode } from '@/components/ui/CatatBottomSheet';
 import { CommandPaletteSheet } from '@/components/ui/CommandPaletteSheet';
 import type { CommandPaletteTarget } from '@/utils/commandPaletteIndex';
@@ -337,7 +337,6 @@ function AppInner({
   const [showNotificationsSheet, setShowNotificationsSheet] = useState(false);
   const [showReviewChecklistSheet, setShowReviewChecklistSheet] = useState(false);
   const [bellRingKey, setBellRingKey] = useState(0);
-  const [topSakaTapKey, setTopSakaTapKey] = useState(0);
 
   // Single validated business data payload from schema + TanStack Query 0ms cache
   const queryClient = useQueryClient();
@@ -4579,7 +4578,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
             <SolarFilterIcon size={15} active={activeFilterCount > 0} />
             <span>Filter</span>
             {activeFilterCount > 0 && (
-              <span className="utility-filter-badge tabular-nums">{activeFilterCount}</span>
+              <span key={activeFilterCount} className="utility-filter-badge tabular-nums">{activeFilterCount}</span>
             )}
           </button>
           <button
@@ -4637,22 +4636,14 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
               variant="empty"
               mood="curious"
               size={74}
-              tips={
+              tips={[
                 isViewingArchive
-                  ? [
-                      'Arsip produk nonaktif masih kosong. Barang yang dinonaktifkan akan tersimpan aman di sini.',
-                      'Kamu bisa mengaktifkan kembali produk dari arsip kapan saja.',
-                    ]
+                  ? 'Arsip barang nonaktif masih kosong nih.'
                   : hasClosedPeriod && katalogStockFilter === 'TERSEDIA' && stockedItemCount === 0 && emptyItemCount > 0
-                  ? [
-                      `Semua ${emptyItemCount} produk saat ini bersaldo 0 pcs. Aktifkan "Stok Habis" atau restok barang ya.`,
-                      'Ketuk tombol di bawah untuk melihat daftar barang habis atau menambah belanja.',
-                    ]
-                  : [
-                      'Produknya belum ketemu, coba kata lain atau reset filter ya.',
-                      'Barang baru juga bisa langsung ditambahkan lewat tombol +.',
-                    ]
-              }
+                  ? `Semua ${emptyItemCount} barang lagi 0 pcs. Aktifkan Stok Habis ya.`
+                  : 'Barang belum ketemu nih, coba kata lain ya.',
+                'Mau tambah barang baru? Ketuk tombol + aja.',
+              ]}
               action={
                 <button
                   type="button"
@@ -4818,15 +4809,21 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                         </span>
                         <span className="category-accordion-meta tabular-nums">
                           <span>{catItems.length} item</span>
-                          {isCollapsed ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
+                          <ChevronDown size={16} className={`accordion-chevron ${!isCollapsed ? 'is-open' : ''}`} aria-hidden="true" />
                         </span>
                       </button>
 
-                      {!isCollapsed && (
-                        <div className="katalog-card-list">
-                          {catItems.map(renderCatalogCard)}
+                      <div
+                        className={`accordion-glide ${!isCollapsed ? 'is-open' : ''}`}
+                        aria-hidden={isCollapsed}
+                        inert={isCollapsed || undefined}
+                      >
+                        <div className="accordion-glide-inner">
+                          <div className="katalog-card-list">
+                            {catItems.map(renderCatalogCard)}
+                          </div>
                         </div>
-                      )}
+                      </div>
                     </div>
                   );
                 })}
@@ -5053,25 +5050,6 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
             ? 'is-error'
             : 'is-online';
 
-          const topRecordedCount = catalogList.filter((p) => hasRecordedStock(p.id)).length;
-          const topUncheckedCount = Math.max(0, catalogList.length - topRecordedCount);
-          const topNeedsReview = storeSummary.depositCertainty !== 'PASTI';
-          const topHasHandover = storeSummary.remainingDeposit > 0;
-          const topOfflineOrError =
-            !syncStatus.isOnline || (Boolean(syncStatus.lastError) && !serverDataLoaded);
-          const topSakaMood = topOfflineOrError
-            ? 'calm'
-            : topUncheckedCount > 0 || topNeedsReview
-            ? 'nudge'
-            : topHasHandover
-            ? 'curious'
-            : 'celebrate';
-          const topSakaAlertTone = topOfflineOrError || topUncheckedCount > 0 || topNeedsReview
-            ? 'has-alert is-warning'
-            : topHasHandover
-            ? 'has-alert is-ready'
-            : '';
-
           return (
             <header
               className="home-greeting-bar"
@@ -5113,35 +5091,42 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
               <div className="home-greeting-actions">
                 <button
                   type="button"
-                  className={`home-saka-btn ${topSakaAlertTone}`.trim()}
-                  aria-label={
-                    topOfflineOrError
-                      ? 'SAKA: Jaringan terputus · Ketuk untuk cari cepat'
-                      : topUncheckedCount > 0
-                      ? `SAKA: ${topUncheckedCount} produk belum cek stok · Ketuk untuk cari cepat`
-                      : topNeedsReview
-                      ? 'SAKA: Ada stok perlu dicek · Ketuk untuk cari cepat'
-                      : topHasHandover
-                      ? 'SAKA: Setoran siap dicatat · Ketuk untuk cari cepat'
-                      : 'SAKA dan cari cepat'
-                  }
-                  title="Sapa SAKA & cari cepat"
+                  className={`home-search-btn is-saka ${
+                    !syncStatus.isOnline || syncStatus.lastError
+                      ? 'is-offline'
+                      : storeSummary.depositCertainty !== 'PASTI'
+                      ? 'has-attention'
+                      : ''
+                  }`}
+                  aria-label="Cari cepat bersama SAKA"
                   onPointerDown={() => {
                     void preloadResponsiveSheet();
                   }}
                   onClick={() => {
-                    setTopSakaTapKey((k) => k + 1);
                     void preloadResponsiveSheet();
                     setShowCommandPalette(true);
                   }}
                 >
                   <SakalaClayMascot
-                    size={42}
-                    mood={topSakaMood}
-                    locomotion={topSakaAlertTone ? 'peek' : 'settle'}
-                    tapKey={topSakaTapKey}
-                    paused={currentScreen !== 'beranda'}
+                    size={32}
+                    mood={
+                      !syncStatus.isOnline || syncStatus.lastError
+                        ? 'calm'
+                        : storeSummary.depositCertainty !== 'PASTI'
+                        ? 'nudge'
+                        : 'curious'
+                    }
+                    paused={showCommandPalette}
+                    reducedMotion={prefersReduced}
                   />
+                  {(!syncStatus.isOnline || syncStatus.lastError || storeSummary.depositCertainty !== 'PASTI' || storeSummary.remainingDeposit > 0) && (
+                    <span
+                      className={`home-search-saka-dot ${
+                        !syncStatus.isOnline || syncStatus.lastError || storeSummary.depositCertainty !== 'PASTI' ? 'is-warning' : 'is-ready'
+                      }`}
+                      aria-hidden="true"
+                    />
+                  )}
                 </button>
                 <button
                   type="button"
@@ -5273,17 +5258,226 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                 </div>
               )}
 
-              {(currentScreen === 'laporan' || currentScreen === 'riwayat') && (
-                <button
-                  type="button"
-                  className="btn btn-paper header-action-pill"
-                  onClick={() => setExportSheetMode(currentScreen === 'riwayat' ? 'riwayat' : 'laporan')}
-                  aria-label={currentScreen === 'riwayat' ? 'Ekspor riwayat PDF atau Excel' : 'Ekspor laporan PDF atau Excel'}
-                >
-                  <FileDown size={15} aria-hidden="true" />
-                  <span>PDF / Excel</span>
-                </button>
-              )}
+              {currentScreen === 'biaya' && (() => {
+                const pointers: TopbarSakaPointerItem[] = [
+                  {
+                    id: 'biaya-catat',
+                    label: 'Catat biaya atau diskon',
+                    detail: 'Pilih uang dari Laci Kas atau Setoran Mitra.',
+                    tone: 'ready',
+                    ctaLabel: 'Catat',
+                    onSelect: () => {
+                      setCatatInitialProductId(null);
+                      setCatatSheetMode('BIAYA');
+                      setShowCatatSheet(true);
+                    },
+                  },
+                  {
+                    id: 'setoran-mitra',
+                    label: storeSummary.remainingDeposit > 0
+                      ? `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.remainingDeposit)} siap setor`
+                      : 'Cek Setoran & Tutup Kas',
+                    detail: 'Biaya laci langsung ngurangin uang setoran.',
+                    tone: storeSummary.remainingDeposit > 0 ? 'warning' : 'ok',
+                    ctaLabel: 'Setoran',
+                    onSelect: () => navigateToScreen('setoran'),
+                  },
+                  {
+                    id: 'biaya-laporan',
+                    label: 'Cek pengaruh ke laba',
+                    detail: 'Lihat ringkasan biaya dan untung di Laporan.',
+                    tone: 'neutral',
+                    ctaLabel: 'Laporan',
+                    onSelect: () => navigateToScreen('laporan'),
+                  },
+                ];
+
+                return (
+                  <SakalaTopbarCompanion
+                    context="biaya"
+                    mood={!syncStatus.isOnline ? 'calm' : storeSummary.remainingDeposit > 0 ? 'curious' : 'idle'}
+                    headline="Info Biaya"
+                    hasAttention={!syncStatus.isOnline}
+                    statusTone={!syncStatus.isOnline ? 'warning' : storeSummary.remainingDeposit > 0 ? 'ready' : 'clear'}
+                    tips={[
+                      'Catat uang keluar kecil di sini biar laci nggak selisih.',
+                      'Diskon kasir juga masuk sini biar untungnya pas.',
+                    ]}
+                    pointers={pointers}
+                    ariaLabel="Tanya SAKA soal Biaya"
+                  />
+                );
+              })()}
+
+              {currentScreen === 'laporan' && (() => {
+                const needStokCount = activeCatalogList.filter((p) => {
+                  const avail = storeSummary.stockByProduct.get(p.id)?.availableUnits ?? 0;
+                  return hasRecordedStock(p.id) && avail > 0 && stockCounts[p.id] == null && !checkedTodayIds.has(p.id);
+                }).length;
+                const needsReviewLaporan = storeSummary.depositCertainty !== 'PASTI';
+                const laporanNeedsCheck = needsReviewLaporan || needStokCount > 0;
+                const hasDepositDue = storeSummary.remainingDeposit > 0;
+                const auditCount = forensicReport.findings.length;
+                const unknownCostCount = activeCatalogList.filter(
+                  (p) => (storeSummary.stockByProduct.get(p.id)?.availableUnits ?? 0) > 0 &&
+                    (storeSummary.stockByProduct.get(p.id)?.latestUnitCost ?? null) === null
+                ).length;
+
+                const pointers: TopbarSakaPointerItem[] = [];
+                if (!syncStatus.isOnline) {
+                  pointers.push({
+                    id: 'offline-sync',
+                    label: 'Sinyal lagi putus',
+                    detail: 'Muat ulang pas internet nyambung lagi ya.',
+                    tone: 'warning',
+                    ctaLabel: 'Muat Ulang',
+                    onSelect: handleManualRefresh,
+                  });
+                }
+                if (laporanNeedsCheck) {
+                  pointers.push({
+                    id: 'cek-stok',
+                    label: needStokCount > 0 ? `${needStokCount} barang belum dicek` : 'Penjualan masih kira-kira',
+                    detail: 'Hitung fisik di rak biar angka pasti.',
+                    tone: 'warning',
+                    ctaLabel: 'Cek Stok',
+                    onSelect: () => {
+                      setStokTab('CEK');
+                      navigateToScreen('stok');
+                    },
+                  });
+                }
+                if (hasDepositDue) {
+                  pointers.push({
+                    id: 'setoran-siap',
+                    label: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.remainingDeposit)} siap setor`,
+                    detail: 'Cocokkan uang laci di menu Setoran.',
+                    tone: 'ready',
+                    ctaLabel: 'Setoran',
+                    onSelect: () => navigateToScreen('setoran'),
+                  });
+                }
+                if (auditCount > 0 || unknownCostCount > 0) {
+                  pointers.push({
+                    id: 'audit-modal',
+                    label: auditCount > 0 ? `${auditCount} catatan perlu dicek` : `${unknownCostCount} barang belum ada modal`,
+                    detail: auditCount > 0 ? 'Buka Tutup & Koreksi buat periksa lagi.' : 'Isi harga modal lewat Belanja biar untung pas.',
+                    tone: 'warning',
+                    ctaLabel: 'Periksa',
+                    onSelect: () => {
+                      if (auditCount > 0) {
+                        setShowTutupKoreksiInLaporan(true);
+                      } else {
+                        setStokTab('KATALOG');
+                        navigateToScreen('stok');
+                      }
+                    },
+                  });
+                }
+                if (pointers.length === 0) {
+                  pointers.push({
+                    id: 'laporan-rapi',
+                    label: 'Semua catatan klop',
+                    detail: 'Stok dan setoran periode ini sudah beres.',
+                    tone: 'ok',
+                    ctaLabel: 'Riwayat',
+                    onSelect: () => navigateToScreen('riwayat'),
+                  });
+                }
+
+                const tips = [
+                  !syncStatus.isOnline
+                    ? 'Lagi offline nih. Muat ulang pas sinyal aman ya.'
+                    : laporanNeedsCheck
+                    ? needStokCount > 0
+                      ? `Ada ${needStokCount} barang belum dicek nih, yuk cek dulu.`
+                      : 'Angka penjualan masih kira-kira, cek stok dulu ya.'
+                    : hasDepositDue
+                    ? `Stok aman! Tinggal setor Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.remainingDeposit)}.`
+                    : 'Semua udah klop, tinggal simpan PDF atau Excel.',
+                  'Mau ubah catatan lama atau tutup hari? Cek Tutup & Koreksi.',
+                ];
+
+                const hasWarning = !syncStatus.isOnline || laporanNeedsCheck || auditCount > 0;
+                const statusTone = hasWarning ? 'warning' : hasDepositDue ? 'ready' : 'clear';
+
+                return (
+                  <div className="screen-header-actions">
+                    <SakalaTopbarCompanion
+                      context="laporan"
+                      mood={!syncStatus.isOnline ? 'calm' : laporanNeedsCheck || auditCount > 0 ? 'nudge' : hasDepositDue ? 'curious' : 'celebrate'}
+                      headline="Info Laporan"
+                      hasAttention={hasWarning || hasDepositDue}
+                      statusTone={statusTone}
+                      tips={tips}
+                      pointers={pointers}
+                      ariaLabel="Tanya SAKA soal Laporan"
+                    />
+                    <button
+                      type="button"
+                      className="btn btn-paper header-action-pill"
+                      onClick={() => setExportSheetMode('laporan')}
+                      aria-label="Ekspor laporan PDF atau Excel"
+                    >
+                      <FileDown size={15} aria-hidden="true" />
+                      <span>PDF / Excel</span>
+                    </button>
+                  </div>
+                );
+              })()}
+
+              {currentScreen === 'riwayat' && (() => {
+                const auditCount = forensicReport.findings.length;
+                const pointers: TopbarSakaPointerItem[] = [];
+                if (auditCount > 0) {
+                  pointers.push({
+                    id: 'audit-riwayat',
+                    label: `${auditCount} catatan perlu dicek`,
+                    detail: 'Buka Tutup & Koreksi di Laporan buat lihat selisih.',
+                    tone: 'warning',
+                    ctaLabel: 'Periksa',
+                    onSelect: () => {
+                      setShowTutupKoreksiInLaporan(true);
+                      navigateToScreen('laporan');
+                    },
+                  });
+                }
+                pointers.push({
+                  id: 'ekspor-riwayat',
+                  label: 'Simpan arsip PDF / Excel',
+                  detail: 'Enak buat pegangan tutup shift atau arsip.',
+                  tone: 'ok',
+                  ctaLabel: 'Simpan',
+                  onSelect: () => setExportSheetMode('riwayat'),
+                });
+
+                return (
+                  <div className="screen-header-actions">
+                    <SakalaTopbarCompanion
+                      context="riwayat"
+                      mood={!syncStatus.isOnline ? 'calm' : auditCount > 0 ? 'nudge' : 'curious'}
+                      headline="Info Riwayat"
+                      hasAttention={auditCount > 0 || !syncStatus.isOnline}
+                      statusTone={!syncStatus.isOnline || auditCount > 0 ? 'warning' : 'clear'}
+                      tips={[
+                        'Ketuk siklus atau pilih tanggal buat cek urutannya.',
+                        'Salah catat? Batalin aja, jejak kas tetap rapi.',
+                      ]}
+                      pointers={pointers}
+                      ariaLabel="Tanya SAKA soal Riwayat"
+                    />
+                    <button
+                      type="button"
+                      className="btn btn-paper header-action-pill"
+                      onClick={() => setExportSheetMode('riwayat')}
+                      aria-label="Ekspor riwayat PDF atau Excel"
+                    >
+                      <FileDown size={15} aria-hidden="true" />
+                      <span>PDF / Excel</span>
+                    </button>
+                  </div>
+                );
+              })()}
 
               {currentScreen === 'barang' && (
                 <button
@@ -5296,17 +5490,111 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                   <span>Produk Baru</span>
                 </button>
               )}
-              {currentScreen === 'lainnya' && (
-                <button
-                  type="button"
-                  className="kelola-sync-btn"
-                  aria-label="Perbarui data toko"
-                  onClick={handleManualRefresh}
-                  disabled={syncStatus.isSyncing}
-                >
-                  <RefreshCw size={18} className={syncStatus.isSyncing ? 'is-spinning' : ''} aria-hidden="true" />
-                </button>
-              )}
+
+              {currentScreen === 'lainnya' && (() => {
+                const needStokCount = activeCatalogList.filter((p) => {
+                  const avail = storeSummary.stockByProduct.get(p.id)?.availableUnits ?? 0;
+                  return hasRecordedStock(p.id) && avail > 0 && stockCounts[p.id] == null && !checkedTodayIds.has(p.id);
+                }).length;
+                const needsReviewKelola = storeSummary.depositCertainty !== 'PASTI';
+                const kelolaNeedsCheck = needsReviewKelola || needStokCount > 0;
+                const hasDepositDue = storeSummary.remainingDeposit > 0;
+                const pointers: TopbarSakaPointerItem[] = [];
+
+                if (!syncStatus.isOnline) {
+                  pointers.push({
+                    id: 'offline-sync',
+                    label: 'Sinyal lagi putus',
+                    detail: 'Coba muat ulang pas internet nyambung lagi.',
+                    tone: 'warning',
+                    ctaLabel: 'Muat Ulang',
+                    onSelect: handleManualRefresh,
+                  });
+                }
+                if (kelolaNeedsCheck) {
+                  pointers.push({
+                    id: 'cek-stok',
+                    label: needStokCount > 0 ? `${needStokCount} barang belum dicek` : 'Stok perlu dicek',
+                    detail: 'Hitung sisa rak biar setoran langsung pas.',
+                    tone: 'warning',
+                    ctaLabel: 'Cek Stok',
+                    onSelect: () => {
+                      setStokTab('CEK');
+                      navigateToScreen('stok');
+                    },
+                  });
+                }
+                if (hasDepositDue) {
+                  pointers.push({
+                    id: 'setoran-mitra',
+                    label: `Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.remainingDeposit)} siap setor`,
+                    detail: 'Cocokkan uang laci di Setoran & Tutup Kas.',
+                    tone: 'ready',
+                    ctaLabel: 'Setoran',
+                    onSelect: () => navigateToScreen('setoran'),
+                  });
+                }
+                if (sampleStats.count > 0) {
+                  pointers.push({
+                    id: 'contoh-aktif',
+                    label: `${sampleStats.count} data contoh masih aktif`,
+                    detail: 'Bisa dihapus di Pengaturan sebelum pakai beneran.',
+                    tone: 'neutral',
+                    ctaLabel: 'Pengaturan',
+                    onSelect: () => navigateToScreen('pengaturan'),
+                  });
+                }
+                if (pointers.length === 0) {
+                  pointers.push({
+                    id: 'audit-aman',
+                    label: 'Semua alur toko beres',
+                    detail: 'Cek Riwayat atau atur tema di Pengaturan.',
+                    tone: 'ok',
+                    ctaLabel: 'Riwayat',
+                    onSelect: () => navigateToScreen('riwayat'),
+                  });
+                }
+
+                const tips = [
+                  !syncStatus.isOnline
+                    ? 'Sinyal lagi putus nih, muat ulang sebentar lagi ya.'
+                    : kelolaNeedsCheck
+                    ? needStokCount > 0
+                      ? `Ada ${needStokCount} barang belum dicek, cek sebelum tutup ya.`
+                      : 'Masih ada stok belum dihitung, cek dulu yuk.'
+                    : hasDepositDue
+                    ? 'Stok beres, tinggal setoran kas hari ini.'
+                    : 'Toko aman. Tinggal catat seperti biasa.',
+                  'Alurnya simpel: Belanja → Cek Stok → Setoran.',
+                ];
+
+                const hasWarning = !syncStatus.isOnline || kelolaNeedsCheck;
+                const statusTone = hasWarning ? 'warning' : hasDepositDue ? 'ready' : 'clear';
+
+                return (
+                  <div className="screen-header-actions">
+                    <SakalaTopbarCompanion
+                      context="kelola"
+                      mood={!syncStatus.isOnline ? 'calm' : kelolaNeedsCheck ? 'nudge' : hasDepositDue ? 'curious' : 'celebrate'}
+                      headline="Info Kelola"
+                      hasAttention={hasWarning || hasDepositDue}
+                      statusTone={statusTone}
+                      tips={tips}
+                      pointers={pointers}
+                      ariaLabel="Tanya SAKA soal Kelola"
+                    />
+                    <button
+                      type="button"
+                      className="kelola-sync-btn"
+                      aria-label="Perbarui data toko"
+                      onClick={handleManualRefresh}
+                      disabled={syncStatus.isSyncing}
+                    >
+                      <RefreshCw size={18} className={syncStatus.isSyncing ? 'is-spinning' : ''} aria-hidden="true" />
+                    </button>
+                  </div>
+                );
+              })()}
             </header>
           );
         })()}
@@ -5585,19 +5873,17 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
               >
                 <button
                   type="button"
-                  className={`group ${
+                  className={
                     needsReview || recordedCount < totalCount
                       ? 'home-quick-pill-featured is-spotlight is-warning'
                       : 'home-quick-pill-surface'
-                  }`}
+                  }
                   onClick={() => {
                     setStokTab('CEK');
                     navigateToScreen('stok');
                   }}
                 >
-                  <span data-hover-motion="hop" style={{ display: 'inline-flex', alignItems: 'center' }} aria-hidden="true">
-                    <ClipboardCheck size={16} strokeWidth={2.2} aria-hidden="true" />
-                  </span>
+                  <ClipboardCheck size={16} strokeWidth={2.2} aria-hidden="true" />
                   <span>Cek Stok</span>
                   {recordedCount < totalCount && (
                     <span className="home-quick-pill-badge" title={`${totalCount - recordedCount} barang belum diisi stok awal`}>
@@ -5608,31 +5894,27 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
 
                 <button
                   type="button"
-                  className={`group ${
+                  className={
                     !needsReview && hasOutstandingHandover
                       ? 'home-quick-pill-featured is-spotlight is-primary'
                       : 'home-quick-pill-surface'
-                  }`}
+                  }
                   onClick={() => navigateToScreen('setoran')}
                 >
-                  <span data-hover-motion="hop" style={{ display: 'inline-flex', alignItems: 'center' }} aria-hidden="true">
-                    <Wallet size={16} strokeWidth={2.1} aria-hidden="true" />
-                  </span>
+                  <Wallet size={16} strokeWidth={2.1} aria-hidden="true" />
                   <span>Setoran</span>
                 </button>
 
                 <button
                   type="button"
-                  className="group home-quick-pill-surface"
+                  className="home-quick-pill-surface"
                   onClick={() => {
                     setCatatInitialProductId(null);
                     setCatatSheetMode('BIAYA');
                     setShowCatatSheet(true);
                   }}
                 >
-                  <span data-hover-motion="hop" style={{ display: 'inline-flex', alignItems: 'center' }} aria-hidden="true">
-                    <Receipt size={16} strokeWidth={2.1} aria-hidden="true" />
-                  </span>
+                  <Receipt size={16} strokeWidth={2.1} aria-hidden="true" />
                   <span>Biaya</span>
                 </button>
               </motion.div>
@@ -5646,10 +5928,10 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                       mood="calm"
                       tone="warning"
                       size={48}
-                      kicker="Jaringan Terputus"
+                      kicker="SAKA · Offline"
                       tips={[
-                        'Sinyalnya lagi putus, kita coba lagi pelan-pelan ya.',
-                        'Catatan yang sudah tersimpan tetap aman di server.',
+                        'Sinyal lagi putus nih, coba lagi pelan-pelan ya.',
+                        'Tenang, catatan yang udah masuk aman.',
                       ]}
                       action={
                         <button
@@ -5661,7 +5943,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                           {syncStatus.isSyncing ? 'Mencoba...' : 'Coba Lagi'}
                         </button>
                       }
-                      mascotAriaLabel="Ketuk SAKA untuk tips mode offline"
+                      mascotAriaLabel="Ketuk SAKA buat lihat info offline"
                     />
                   );
                 }
@@ -5672,13 +5954,12 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                       mood="nudge"
                       tone="warning"
                       size={48}
-                      kicker="Pengingat Hari Ini"
+                      kicker="SAKA"
                       tips={[
                         recordedCount < totalCount
-                          ? `${totalCount - recordedCount} produk belum punya catatan stok awal — cek fisik dulu yuk.`
-                          : 'Ada sisa stok yang belum dicek fisik — cek dulu supaya omzet pasti.',
-                        'Cek sisa fisik di rak dulu supaya omzet & setoran langsung akurat.',
-                        'Ketuk tombol Cek Stok di kanan untuk lanjut mengecek.',
+                          ? `${totalCount - recordedCount} barang belum dicatat stoknya nih, cek yuk.`
+                          : 'Ada sisa rak belum dicek nih, cek sebentar yuk.',
+                        'Ketuk Cek Stok di kanan ya.',
                       ]}
                       action={
                         <button
@@ -5692,7 +5973,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                           Cek Stok
                         </button>
                       }
-                      mascotAriaLabel="Ketuk SAKA untuk pengingat cek stok"
+                      mascotAriaLabel="Ketuk SAKA buat pengingat cek stok"
                     />
                   );
                 }
@@ -5703,10 +5984,10 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                       mood="curious"
                       tone="ready"
                       size={48}
-                      kicker="Siap Disetor"
+                      kicker="SAKA"
                       tips={[
-                        'Stok fisik sudah rapi — tinggal hitung & catat setoran mitra hari ini.',
-                        'Ketuk Setoran di kanan untuk langsung rekonsiliasi kas hari ini.',
+                        'Stok beres, tinggal setoran kas hari ini.',
+                        'Ketuk Setoran di kanan buat cocokkan kas.',
                       ]}
                       action={
                         <button
@@ -5717,7 +5998,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                           Setoran
                         </button>
                       }
-                      mascotAriaLabel="Ketuk SAKA untuk tips setoran hari ini"
+                      mascotAriaLabel="Ketuk SAKA buat info setoran hari ini"
                     />
                   );
                 }
@@ -5900,14 +6181,14 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
 
               <div className="home-activity-card bento-card">
                 {historyInSelectedRange.length === 0 ? (
-                  <div style={{ textAlign: 'center', padding: '28px 20px', color: 'var(--muted)' }}>
+                  <div style={{ textAlign: 'center', padding: '24px 16px', color: 'var(--muted)' }}>
                     <SakalaCompanionSpot
                       variant="empty"
                       mood="curious"
                       size={72}
                       tips={[
-                        'Belum ada aktivitas di rentang ini. Pilih tanggal lain atau catat transaksi baru ya!',
-                        'Ketuk + Catat di bawah untuk mulai catat belanja, biaya, atau barang rusak.',
+                        'Belum ada transaksi di tanggal ini.',
+                        'Ketuk + di bawah buat mulai catat ya.',
                       ]}
                     />
                   </div>
@@ -6108,8 +6389,8 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                     mood="calm"
                     size={72}
                     tips={[
-                      `Ada ${inactiveCatalogList.length} produk tersimpan aman di arsip nonaktif.`,
-                      'Aktifkan kembali kapan saja dari Katalog atau tambah produk baru.',
+                      `${inactiveCatalogList.length} barang lagi dinonaktifkan.`,
+                      'Bisa diaktifkan lagi kapan aja dari Katalog.',
                     ]}
                     action={
                       <div className="katalog-archive-actions">
@@ -6275,7 +6556,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                       <SolarFilterIcon size={15} active={stokFilterCount > 0} />
                       <span>Filter</span>
                       {stokFilterCount > 0 && (
-                        <span className="utility-filter-badge tabular-nums">{stokFilterCount}</span>
+                        <span key={stokFilterCount} className="utility-filter-badge tabular-nums">{stokFilterCount}</span>
                       )}
                     </button>
                     <button
@@ -6425,29 +6706,6 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                       ariaLabel={`Kemajuan pemeriksaan ${pct}%`}
                     />
                   </Suspense>
-                  {totalCount > 0 && doneCount === totalCount && storeSummary.remainingDeposit > 0 && storeSummary.depositCertainty === 'PASTI' && (
-                    <SakalaCompanionSpot
-                      variant="celebration"
-                      mood="celebrate"
-                      locomotion="patrol"
-                      size={44}
-                      tone="success"
-                      kicker="Cek Rak Selesai"
-                      tips={[
-                        `Semua barang berstok selesai dicek! Sisa Rp ${new Intl.NumberFormat('id-ID').format(storeSummary.remainingDeposit)} siap disetor.`,
-                        'Ketuk Setoran di samping untuk langsung cocokkan uang laci.',
-                      ]}
-                      action={
-                        <button
-                          type="button"
-                          className="sakala-companion-strip-btn"
-                          onClick={() => navigateToScreen('setoran')}
-                        >
-                          Setoran →
-                        </button>
-                      }
-                    />
-                  )}
                 </div>
               );
             })()}
@@ -6497,9 +6755,9 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                       size={74}
                       tips={[
                         onlyHiddenByEmptyStock
-                          ? 'Semua produk bersaldo 0 pcs setelah tutup periode. Aktifkan Stok Habis untuk melihatnya.'
-                          : 'Produknya belum ketemu, coba kata lain atau reset filter ya.',
-                        'Tips cepat: geser kartu barang ke kanan saat cek stok untuk menandai Pas.',
+                          ? 'Semua barang lagi 0 pcs. Aktifkan Stok Habis ya.'
+                          : 'Barang nggak ketemu, coba kata lain ya.',
+                        'Tips cepat: geser kartu ke kanan buat tandai Pas.',
                       ]}
                       action={
                         <button
@@ -6907,15 +7165,21 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                             </span>
                             <span className="category-accordion-meta tabular-nums">
                               <span>{catItems.length} item</span>
-                              {isCollapsed ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
+                              <ChevronDown size={16} className={`accordion-chevron ${!isCollapsed ? 'is-open' : ''}`} aria-hidden="true" />
                             </span>
                           </button>
 
-                          {!isCollapsed && (
-                            <div className="stock-check-grid">
-                              {catItems.map(renderStockCheckCard)}
+                          <div
+                            className={`accordion-glide ${!isCollapsed ? 'is-open' : ''}`}
+                            aria-hidden={isCollapsed}
+                            inert={isCollapsed || undefined}
+                          >
+                            <div className="accordion-glide-inner">
+                              <div className="stock-check-grid">
+                                {catItems.map(renderStockCheckCard)}
+                              </div>
                             </div>
-                          )}
+                          </div>
                         </div>
                       );
                     })}
@@ -7221,7 +7485,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                 <div className="kelola-profile-copy">
                   <strong className="kelola-profile-title">Toko Sakala</strong>
                   <span className="kelola-profile-sub">
-                    {activeCatalogList.length} produk · {syncStatus.isOnline ? 'Online' : 'Offline'}
+                    {catalogList.length} produk · {syncStatus.isOnline ? 'Online' : 'Offline'}
                     {sampleStats.count > 0 ? ` · ${sampleStats.count} contoh aktif` : ''}
                   </span>
                 </div>
@@ -7237,34 +7501,26 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
               <button
                 type="button"
-                className="group menu-inset-row bento-card kelola-bento-nav-row"
+                className="menu-inset-row bento-card kelola-bento-nav-row"
                 onClick={() => {
                   setStokTab('KATALOG');
                   navigateToScreen('stok');
                 }}
               >
-                <div className="kelola-icon-plate tone-3">
-                  <span data-hover-motion="hop" style={{ display: 'inline-flex', alignItems: 'center' }} aria-hidden="true">
-                    <Boxes size={19} />
-                  </span>
-                </div>
+                <div className="kelola-icon-plate tone-3"><Boxes size={19} /></div>
                 <div className="menu-inset-text">
                   <span className="menu-inset-title">Menu, Kemasan &amp; HPP</span>
-                  <span className="menu-inset-meta">{activeCatalogList.length} produk · harga jual, modal kemasan &amp; margin</span>
+                  <span className="menu-inset-meta">{catalogList.length} produk · harga jual, modal kemasan &amp; margin</span>
                 </div>
                 <ChevronRight size={18} className="menu-inset-chevron" />
               </button>
 
               <button
                 type="button"
-                className="group menu-inset-row bento-card kelola-bento-nav-row"
+                className="menu-inset-row bento-card kelola-bento-nav-row"
                 onClick={() => navigateToScreen('setoran')}
               >
-                <div className="kelola-icon-plate tone-1">
-                  <span data-hover-motion="hop" style={{ display: 'inline-flex', alignItems: 'center' }} aria-hidden="true">
-                    <Wallet size={19} />
-                  </span>
-                </div>
+                <div className="kelola-icon-plate tone-1"><Wallet size={19} /></div>
                 <div className="menu-inset-text">
                   <span className="menu-inset-title">Setoran &amp; Tutup Kas</span>
                   <span className="menu-inset-meta">Rekonsiliasi laci &amp; serah terima kasir</span>
@@ -7274,14 +7530,10 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
 
               <button
                 type="button"
-                className="group menu-inset-row bento-card kelola-bento-nav-row"
+                className="menu-inset-row bento-card kelola-bento-nav-row"
                 onClick={() => navigateToScreen('biaya')}
               >
-                <div className="kelola-icon-plate tone-2">
-                  <span data-hover-motion="hop" style={{ display: 'inline-flex', alignItems: 'center' }} aria-hidden="true">
-                    <Receipt size={19} />
-                  </span>
-                </div>
+                <div className="kelola-icon-plate tone-2"><Receipt size={19} /></div>
                 <div className="menu-inset-text">
                   <span className="menu-inset-title">Biaya Rutin &amp; Pemasukan</span>
                   <span className="menu-inset-meta">Listrik, gas, perlengkapan &amp; jasa seduh</span>
@@ -7291,9 +7543,9 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
 
               <button
                 type="button"
-                className="group menu-inset-row bento-card kelola-bento-nav-row"
+                className="menu-inset-row bento-card kelola-bento-nav-row"
                 onClick={() => {
-                  if (activeCatalogList.length === 0) {
+                  if (catalogList.length === 0) {
                     showToast('Tambahkan barang dulu lewat katalog produk.');
                     return;
                   }
@@ -7301,11 +7553,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                   setShowCatatSheet(true);
                 }}
               >
-                <div className="kelola-icon-plate tone-2">
-                  <span data-hover-motion="hop" style={{ display: 'inline-flex', alignItems: 'center' }} aria-hidden="true">
-                    <AlertTriangle size={19} />
-                  </span>
-                </div>
+                <div className="kelola-icon-plate tone-2"><AlertTriangle size={19} /></div>
                 <div className="menu-inset-text">
                   <span className="menu-inset-title">Catat Barang Rusak</span>
                   <span className="menu-inset-meta">Kedaluwarsa, pecah &amp; susut modal</span>
@@ -7315,14 +7563,10 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
 
               <button
                 type="button"
-                className="group menu-inset-row bento-card kelola-bento-nav-row"
+                className="menu-inset-row bento-card kelola-bento-nav-row"
                 onClick={() => navigateToScreen('riwayat')}
               >
-                <div className="kelola-icon-plate tone-4">
-                  <span data-hover-motion="hop" style={{ display: 'inline-flex', alignItems: 'center' }} aria-hidden="true">
-                    <History size={19} />
-                  </span>
-                </div>
+                <div className="kelola-icon-plate tone-4"><History size={19} /></div>
                 <div className="menu-inset-text">
                   <span className="menu-inset-title">Koreksi &amp; Audit Ledger</span>
                   <span className="menu-inset-meta">Arsip belanja, stok, setoran &amp; koreksi</span>
@@ -7332,14 +7576,10 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
 
               <button
                 type="button"
-                className="group menu-inset-row bento-card kelola-bento-nav-row"
+                className="menu-inset-row bento-card kelola-bento-nav-row"
                 onClick={() => navigateToScreen('pengaturan')}
               >
-                <div className="kelola-icon-plate tone-1">
-                  <span data-hover-motion="hop" style={{ display: 'inline-flex', alignItems: 'center' }} aria-hidden="true">
-                    <Settings size={19} />
-                  </span>
-                </div>
+                <div className="kelola-icon-plate tone-1"><Settings size={19} /></div>
                 <div className="menu-inset-text">
                   <span className="menu-inset-title">Pengaturan</span>
                   <span className="menu-inset-meta">Tema Luxury Bento, keamanan akses &amp; data contoh</span>
@@ -7355,11 +7595,8 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                   mood="calm"
                   tone="warning"
                   size={48}
-                  kicker="Jaringan Terputus"
-                  tips={[
-                    'Sinyalnya lagi putus, kita coba lagi pelan-pelan ya.',
-                    'Catatan yang sudah tersimpan tetap aman di server.',
-                  ]}
+                  kicker="SAKA · Offline"
+                  tips={['Sinyal lagi putus nih, coba lagi pelan-pelan ya.']}
                   action={
                     <button
                       type="button"
@@ -7389,8 +7626,8 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                     mood="calm"
                     size={72}
                     tips={[
-                      `Ada ${inactiveCatalogList.length} produk tersimpan aman di arsip nonaktif.`,
-                      'Aktifkan kembali kapan saja atau hapus permanen dari arsip.',
+                      `${inactiveCatalogList.length} barang lagi disimpan di arsip nonaktif.`,
+                      'Bisa diaktifkan lagi kapan aja atau tambah baru.',
                     ]}
                     action={
                       <div className="katalog-archive-actions">
@@ -7444,16 +7681,16 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
         )}
 
         {currentScreen === 'pengaturan' && (
-          <div className="screen-reveal" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          <div className="screen-reveal" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
             {/* SEKSI 1: TAMPILAN & APLIKASI */}
             <div>
               <div className="settings-section-label">
                 <span>Tampilan &amp; Aplikasi</span>
               </div>
-              <div className="menu-inset-group pengaturan-group-flush">
-                <div className="pengaturan-theme-pad">
-                  <div className="pengaturan-theme-head">
-                    <span className="menu-inset-title pengaturan-block-title">Tema Luxury Bento</span>
+              <div className="menu-inset-group" style={{ marginBottom: 0 }}>
+                <div style={{ padding: '14px 16px' }}>
+                  <div style={{ marginBottom: '10px' }}>
+                    <span className="menu-inset-title" style={{ display: 'block' }}>Tema Luxury Bento</span>
                     <span className="menu-inset-meta">Pilih 4 suasana warna toko secara langsung</span>
                   </div>
                   <Suspense fallback={<BentoCardSkeleton minHeight={120} lines={3} />}>
@@ -7461,12 +7698,12 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                   </Suspense>
                 </div>
 
-                <div className="settings-row-item pengaturan-row-wrap">
-                  <div className="menu-inset-text pengaturan-row-text-min">
+                <div className="settings-row-item" style={{ flexWrap: 'wrap', gap: '10px' }}>
+                  <div className="menu-inset-text" style={{ minWidth: '180px' }}>
                     <span className="menu-inset-title">Aplikasi Layar Utama (PWA)</span>
                     <span className="menu-inset-meta">Buka penuh seperti aplikasi native tanpa bar browser</span>
                   </div>
-                  <Suspense fallback={<div className="bento-skeleton pengaturan-pwa-skel" />}>
+                  <Suspense fallback={null}>
                     <PWAInstallButton />
                   </Suspense>
                 </div>
@@ -7475,11 +7712,8 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
 
             {/* SEKSI 2: STATUS DATA TOKO */}
             <div>
-              <div className="settings-section-label">
-                <span>Status Data</span>
-                <span className="pengaturan-section-sub">{syncStatus.isOnline ? 'Online' : 'Offline'}</span>
-              </div>
-              <div className="menu-inset-group pengaturan-group-flush">
+              <div className="settings-section-label"><span>Status Data</span><span style={{ fontSize: '12px', fontWeight: 700, textTransform: 'none', letterSpacing: 0 }}>{syncStatus.isOnline ? 'Online' : 'Offline'}</span></div>
+              <div className="menu-inset-group" style={{ marginBottom: 0 }}>
                 <div className="settings-row-item">
                   <div className="menu-inset-icon emerald"><Database size={18} /></div>
                   <div className="menu-inset-text">
@@ -7497,7 +7731,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                     </span>
                   </div>
                 </div>
-                <div className="pengaturan-data-note">
+                <div style={{ padding: '12px 16px', fontSize: '12px', lineHeight: 1.5, color: 'var(--muted)' }}>
                   {serverDataLoaded
                     ? 'Semua perubahan disimpan online dan langsung terverifikasi.'
                     : 'Memerlukan koneksi internet untuk mencatat transaksi.'}
@@ -7509,11 +7743,11 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
             <section aria-labelledby="transaction-diagnostic-title">
               <div className="settings-section-label">
                 <span id="transaction-diagnostic-title">Status Simpan Terakhir</span>
-                <span className="pengaturan-section-sub">
+                <span style={{ fontSize: '12px', fontWeight: 700, textTransform: 'none', letterSpacing: 0 }}>
                   {lastTransactionDiagnostic ? 'Terakhir diperbarui' : 'Belum ada data'}
                 </span>
               </div>
-              <div className="menu-inset-group pengaturan-diag-box">
+              <div className="menu-inset-group" style={{ marginBottom: 0, padding: '12px 16px' }}>
                 {lastTransactionDiagnostic ? (
                   <div style={{ display: 'grid', gap: '7px', fontSize: '12px' }}>
                     <strong>
@@ -7557,39 +7791,35 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
             {/* SEKSI 4: KEAMANAN AKSES */}
             <div>
               <div className="settings-section-label"><span>Keamanan Akses</span></div>
-              <div className="menu-inset-group pengaturan-group-flush">
+              <div className="menu-inset-group" style={{ marginBottom: 0 }}>
                 <div className="settings-row-item">
                   <div className="menu-inset-icon dark"><ShieldCheck size={18} /></div>
                   <div className="menu-inset-text">
                     <span className="menu-inset-title">Sesi pemilik aktif</span>
                     <span className="menu-inset-meta">Sesi berakhir otomatis setelah masa berlaku keamanan habis</span>
                   </div>
-                  <button
-                    type="button"
-                    className="btn btn-paper pengaturan-logout-btn"
-                    onClick={handleOwnerLogout}
+                  <button type="button" className="btn btn-paper" onClick={handleOwnerLogout}
                     disabled={!syncStatus.isOnline}
-                    style={{ color: 'var(--red)', borderColor: 'rgba(190, 18, 60, 0.34)' }}
-                  >
+                    style={{ minHeight: '44px', fontSize: '12px', padding: '6px 12px', color: 'var(--red)', borderColor: 'rgba(190, 18, 60, 0.35)' }}>
                     Keluar
                   </button>
                 </div>
               </div>
             </div>
 
-            {/* SEKSI 5: DATA CONTOH & PRIVASI */}
+            {/* SEKSI 4: DATA CONTOH & PRIVASI */}
             <div>
               <div className="settings-section-label">
                 <span>Data Contoh Simulasi</span>
               </div>
-              <div className="menu-inset-group pengaturan-group-flush">
+              <div className="menu-inset-group" style={{ marginBottom: 0 }}>
                 <div className="settings-row-item">
-                  <div className="pengaturan-sample-lead">
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0, flex: 1 }}>
                     <div className="menu-inset-icon dark">
                       <Package size={18} />
                     </div>
                     <div className="menu-inset-text">
-                      <div className="pengaturan-sample-title-row">
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                         <span className={`settings-status-dot ${sampleStats.count > 0 ? 'warn' : 'idle'}`} />
                         <span className="menu-inset-title">Simulasi Toko 1 Minggu</span>
                       </div>
@@ -7604,18 +7834,30 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                 <div className="settings-action-strip">
                   <button
                     type="button"
-                    className="btn btn-primary pengaturan-sample-btn"
+                    className="btn btn-primary"
                     onClick={handleLoadSampleData}
                     disabled={!serverDataLoaded || !syncStatus.isOnline}
+                    style={{ flex: 1, minHeight: '44px', fontSize: '12px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
                   >
                     <Database size={15} />
                     <span>Muat data contoh</span>
                   </button>
                   <button
                     type="button"
-                    className={`btn btn-paper pengaturan-sample-btn ${sampleStats.count > 0 ? 'is-danger' : 'is-muted'}`}
+                    className="btn btn-paper"
                     onClick={() => setShowDeleteSampleModal(true)}
                     disabled={sampleStats.count === 0 || !serverDataLoaded || !syncStatus.isOnline}
+                    style={{
+                      flex: 1,
+                      minHeight: '44px',
+                      fontSize: '12px',
+                      color: sampleStats.count > 0 ? 'var(--red)' : 'var(--muted)',
+                      borderColor: sampleStats.count > 0 ? 'rgba(190, 18, 60, 0.35)' : 'var(--line)',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '6px'
+                    }}
                   >
                     <InteractiveDeleteIcon size={15} />
                     <span>Hapus semua contoh</span>
@@ -7630,10 +7872,10 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                 mood="calm"
                 tone="warning"
                 size={48}
-                kicker="Mode Offline"
+                kicker="SAKA · Offline"
                 tips={[
-                  'Sinyalnya lagi putus, kita coba lagi pelan-pelan ya.',
-                  'Catatan yang sudah tersimpan tetap aman di server.',
+                  'Sinyal lagi putus nih, coba lagi pelan-pelan ya.',
+                  'Tenang, catatan yang udah masuk aman.',
                 ]}
                 action={
                   <button
@@ -7648,10 +7890,12 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
               />
             )}
 
-            <div className="pro-hint-bar pengaturan-footer-trust">
+            <div className="pro-hint-bar" style={{ justifyContent: 'center', padding: '2px 8px 4px' }}>
               <ShieldCheck size={14} color="var(--cta-accent)" />
               <span>Sesi pemilik terlindungi · Data toko tersimpan terpusat</span>
             </div>
+
+
           </div>
         )}
         </PullToRefreshStage>
@@ -7940,15 +8184,76 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
         const detailProd = selectedCatalogProductDetail
           ? catalogList.find((p) => p.id === selectedCatalogProductDetail.id) ?? selectedCatalogProductDetail
           : null;
-        const avail = detailProd ? (storeSummary.stockByProduct.get(detailProd.id)?.availableUnits ?? 0) : 0;
-        const avgCost = detailProd ? getProductAverageUnitCost(detailProd.id, docPayload, catalogList) : null;
+        const asOfCutoffMs = selectedAsOfIso ? Date.parse(selectedAsOfIso) : Infinity;
+        const detailStockInfo = detailProd ? activeStoreSummary.stockByProduct.get(detailProd.id) : undefined;
+        const avail = detailStockInfo?.availableUnits ?? 0;
+        const avgCost = detailStockInfo?.latestUnitCost ?? null;
         const breakdown = detailProd ? formatPhysicalBreakdown(avail, detailProd.packSize, detailProd.unit) : null;
         const unitProfit = detailProd && avgCost !== null ? detailProd.sellingPricePerUnit - avgCost : null;
         const retailTotal = detailProd ? avail * detailProd.sellingPricePerUnit : 0;
         const impact = detailProd ? getProductRemovalImpact(docPayload, detailProd.id) : null;
         const isProdActive = detailProd ? detailProd.active !== false : true;
-        const count = detailProd ? stockCounts[detailProd.id] : null;
-        const isFilled = count !== null && count !== undefined;
+        const draftCount = detailProd ? stockCounts[detailProd.id] : null;
+        const hasDraftCount = draftCount !== null && draftCount !== undefined;
+
+        const productHistoryEntries = detailProd
+          ? [
+              ...(docPayload.purchaseRecords || [])
+                .filter((r) => r.productId === detailProd.id)
+                .map((r) => {
+                  const timeMs = Date.parse(r.occurredAt);
+                  const totalUnits = Math.max(0, r.packs) * Math.max(1, r.unitsPerPack);
+                  return {
+                    id: `p-${r.id}`,
+                    timeMs,
+                    kindLabel: r.totalCost === 0 ? 'Bonus / Masuk' : 'Belanja Masuk',
+                    tone: 'in' as const,
+                    summary: `+${totalUnits} pcs · ${r.totalCost === null ? 'Modal belum diketahui' : `Rp ${new Intl.NumberFormat('id-ID').format(r.totalCost)}`}`,
+                  };
+                }),
+              ...(docPayload.stockMovements || [])
+                .filter((m) => m.productId === detailProd.id && m.type !== 'IN_PURCHASE')
+                .map((m) => {
+                  const timeMs = Date.parse(m.occurredAt);
+                  const kindLabel =
+                    m.type === 'CHECK_ADJUSTMENT'
+                      ? 'Cek Sisa Stok'
+                      : m.type === 'LOSS_DAMAGE'
+                      ? 'Barang Rusak'
+                      : m.type === 'LOSS_UNKNOWN'
+                      ? 'Susut Stok'
+                      : m.type === 'OUT_SALE'
+                      ? 'Terjual'
+                      : 'Mutasi Stok';
+                  const tone =
+                    m.type === 'LOSS_DAMAGE' || m.type === 'LOSS_UNKNOWN' || m.type === 'OUT_SALE'
+                      ? ('out' as const)
+                      : ('check' as const);
+                  const summary =
+                    m.type === 'CHECK_ADJUSTMENT'
+                      ? `Sisa tercatat ${m.quantity} pcs`
+                      : m.type === 'LOSS_DAMAGE'
+                      ? `−${m.quantity} pcs rusak`
+                      : m.type === 'LOSS_UNKNOWN'
+                      ? `−${m.quantity} pcs susut`
+                      : `−${m.quantity} pcs terjual`;
+                  return {
+                    id: `m-${m.id}`,
+                    timeMs,
+                    kindLabel,
+                    tone,
+                    summary,
+                  };
+                }),
+            ]
+              .filter((entry) => Number.isFinite(entry.timeMs) && entry.timeMs <= asOfCutoffMs)
+              .sort((a, b) => b.timeMs - a.timeMs)
+          : [];
+
+        const recentProductHistory = productHistoryEntries.slice(0, 4);
+        const asOfBadgeText = selectedAsOfIso
+          ? `Posisi ${new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(selectedAsOfIso))}`
+          : 'Stok Live';
 
         return (
           <ResponsiveSheet
@@ -7958,7 +8263,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
             }}
             title={detailProd?.name || 'Detail Produk'}
             description={detailProd ? `${detailProd.category || 'Toko'} · ${formatCatalogUnitDisplay(detailProd.unit, detailProd.packSize)}` : undefined}
-            snapPoints={[0.72, 0.92]}
+            snapPoints={[0.76, 0.92]}
           >
             {detailProd && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
@@ -7970,48 +8275,120 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                     <div style={{ fontSize: '15px', fontWeight: 700, color: 'var(--ink)' }}>
                       {detailProd.name}
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', marginTop: '4px' }}>
-                      <span className={isProdActive ? 'tag-chip-stok' : 'tag-chip-contoh'} style={{ fontSize: '12px', padding: '2px 8px', borderRadius: '8px', fontWeight: 600 }}>
+                    <div className="katalog-detail-chips">
+                      <span className={`katalog-detail-chip ${isProdActive ? 'is-active' : 'is-archived'}`}>
                         {isProdActive ? 'Aktif' : 'Nonaktif'}
                       </span>
-                      <span className="tag-chip-neutral" style={{ fontSize: '12px', padding: '2px 8px', borderRadius: '8px', fontWeight: 600 }}>
-                        Draft cek: {isFilled ? `${count} pcs` : 'Belum diisi'}
+                      <span className={`katalog-detail-chip ${selectedAsOfIso ? 'is-history' : 'is-live'}`}>
+                        {asOfBadgeText}
                       </span>
+                      {hasDraftCount && (
+                        <span className="katalog-detail-chip">
+                          Draft cek: {draftCount} pcs
+                        </span>
+                      )}
+                      {avail <= 0 && (
+                        <span className="katalog-detail-chip is-empty">Habis</span>
+                      )}
                     </div>
                   </div>
                 </div>
 
                 <div className="katalog-detail-grid">
                   <div className="katalog-detail-cell">
-                    <span style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 600 }}>Stok Nyata</span>
-                    <strong className="tabular-nums" style={{ fontSize: '16px', color: avail <= 0 ? 'var(--red)' : 'var(--ink)' }}>
+                    <span className="katalog-detail-label">Stok Nyata</span>
+                    <strong className={`katalog-detail-val tabular-nums ${avail <= 0 ? 'is-danger' : ''}`}>
                       {avail} pcs
                     </strong>
                     {breakdown && (
-                      <span style={{ fontSize: '12px', color: 'var(--muted)' }}>{breakdown}</span>
+                      <span className="katalog-detail-sub">{breakdown}</span>
                     )}
                   </div>
                   <div className="katalog-detail-cell">
-                    <span style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 600 }}>Modal / pcs</span>
-                    <strong className="tabular-nums" style={{ fontSize: '16px', color: avgCost !== null ? 'var(--ink)' : 'var(--muted)' }}>
+                    <span className="katalog-detail-label">Modal / pcs</span>
+                    <strong className={`katalog-detail-val tabular-nums ${avgCost === null ? 'is-muted' : ''}`}>
                       {avgCost !== null ? `Rp ${new Intl.NumberFormat('id-ID').format(avgCost)}` : 'Modal belum diketahui'}
                     </strong>
+                    {detailStockInfo && detailStockInfo.unitsSold > 0 && (
+                      <span className="katalog-detail-sub tabular-nums">
+                        {detailStockInfo.unitsSold} pcs terjual
+                      </span>
+                    )}
                   </div>
                   <div className="katalog-detail-cell">
-                    <span style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 600 }}>Harga Jual</span>
-                    <strong className="tabular-nums" style={{ fontSize: '16px', color: 'var(--ink)' }}>
+                    <span className="katalog-detail-label">Harga Jual</span>
+                    <strong className="katalog-detail-val tabular-nums">
                       Rp {new Intl.NumberFormat('id-ID').format(detailProd.sellingPricePerUnit)}/pcs
                     </strong>
                   </div>
                   <div className="katalog-detail-cell">
-                    <span style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 600 }}>Potensi Jual</span>
-                    <strong className="tabular-nums" style={{ fontSize: '16px', color: 'var(--green)' }}>
+                    <span className="katalog-detail-label">Potensi Jual</span>
+                    <strong className="katalog-detail-val tabular-nums is-positive">
                       Rp {new Intl.NumberFormat('id-ID').format(retailTotal)}
                     </strong>
-                    <span className="tabular-nums" style={{ fontSize: '12px', color: 'var(--muted)' }}>
+                    <span className="katalog-detail-sub tabular-nums">
                       {unitProfit !== null ? `Untung +Rp ${new Intl.NumberFormat('id-ID').format(unitProfit)}/pcs` : 'Untung menunggu modal'}
                     </span>
                   </div>
+                </div>
+
+                <div className="katalog-detail-history">
+                  <div className="katalog-detail-history-head">
+                    <span className="katalog-detail-history-title">
+                      Riwayat Produk ({productHistoryEntries.length})
+                    </span>
+                    {productHistoryEntries.length > 0 && (
+                      <button
+                        type="button"
+                        className="katalog-detail-history-link"
+                        onClick={() => {
+                          const targetName = detailProd.name;
+                          setSelectedCatalogProductDetail(null);
+                          setRiwayatFilter('semua');
+                          setRiwayatViewMode('kartu');
+                          setRiwayatSearch(targetName);
+                          navigateToScreen('riwayat');
+                        }}
+                      >
+                        Lihat di Riwayat
+                      </button>
+                    )}
+                  </div>
+                  {recentProductHistory.length === 0 ? (
+                    <SakalaCompanionSpot
+                      variant="strip"
+                      mood="curious"
+                      size={40}
+                      kicker="SAKA"
+                      tips={[
+                        selectedAsOfIso
+                          ? 'Belum ada catatan barang ini sampai jam tersebut.'
+                          : 'Barang ini belum ada riwayat belanja atau cek stok.',
+                        'Ketuk + Belanja di bawah buat mulai nyatat.',
+                      ]}
+                    />
+                  ) : (
+                    <div className="katalog-detail-history-list">
+                      {recentProductHistory.map((item) => (
+                        <div key={item.id} className="katalog-detail-history-row">
+                          <span className={`katalog-detail-history-kind is-${item.tone}`}>
+                            {item.kindLabel}
+                          </span>
+                          <span className="katalog-detail-history-summary tabular-nums">
+                            {item.summary}
+                          </span>
+                          <span className="katalog-detail-history-date tabular-nums">
+                            {new Intl.DateTimeFormat('id-ID', {
+                              day: 'numeric',
+                              month: 'short',
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            }).format(new Date(item.timeMs))}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 <div className="katalog-detail-actions">
@@ -8104,7 +8481,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
             onClick={() => setShowCartSheet(true)}
           >
             <div className="cart-sticky-top">
-              <span style={{ fontSize: '12.5px', fontWeight: 800 }}>
+              <span key={purchaseCart.length} className="sakala-badge-pop" style={{ fontSize: '12.5px', fontWeight: 800 }}>
                 {purchaseCart.length} barang
               </span>
               <span style={{ fontSize: '14px', fontWeight: 800, color: 'var(--ink)', fontVariantNumeric: 'tabular-nums' }}>
@@ -8368,70 +8745,6 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
               onChangePrefs={handleCommandPalettePrefsChange}
               onExecuteTarget={handleExecuteCommandPaletteTarget}
               onCreateProductFromQuery={(q) => openAddProductModal(q)}
-              needsReview={storeSummary.depositCertainty !== 'PASTI'}
-              uncheckedCount={catalogList.filter((p) => !hasRecordedStock(p.id)).length}
-              hasOutstandingHandover={storeSummary.remainingDeposit > 0}
-              syncOnline={syncStatus.isOnline}
-              onQuickNavigate={(screen) => {
-                if (screen === 'stok') setStokTab('CEK');
-                navigateToScreen(screen);
-              }}
-            />
-
-            <SakalaFloatingCompanion
-              visible={
-                ownerAuthenticated &&
-                currentScreen !== 'beranda' &&
-                serverDataLoaded &&
-                catalogList.length > 0 &&
-                !showCommandPalette &&
-                !showCatatSheet &&
-                !showReceiptReviewSheet &&
-                !showReceiptSheet &&
-                exportSheetMode === null &&
-                !showNotificationsSheet &&
-                !showReviewChecklistSheet &&
-                !quickPriceTarget &&
-                !detailModal &&
-                !selectedCatalogProductDetail &&
-                !showSavedChecksSheet &&
-                !showStokFilterSheet &&
-                !showRingkasanDatePicker &&
-                !showTutupKoreksiInLaporan
-              }
-              currentScreen={currentScreen}
-              stokTab={stokTab}
-              syncOnline={syncStatus.isOnline}
-              uncheckedCount={catalogList.filter((p) => !hasRecordedStock(p.id)).length}
-              needCheckTotal={activeCatalogList.filter((item) => {
-                const avail = activeStoreSummary.stockByProduct.get(item.id)?.availableUnits ?? 0;
-                const filled = stockCounts[item.id] !== null && stockCounts[item.id] !== undefined;
-                return hasRecordedStock(item.id) && avail > 0 && !filled && !checkedTodayIds.has(item.id);
-              }).length}
-              needsReview={storeSummary.depositCertainty !== 'PASTI'}
-              remainingDeposit={storeSummary.remainingDeposit}
-              purchaseCartCount={purchaseCart.length}
-              forensicFindingCount={forensicReport.findings.length}
-              forensicCriticalCount={forensicReport.criticalCount}
-              onOpenCommandPalette={() => {
-                void preloadResponsiveSheet();
-                setShowCommandPalette(true);
-              }}
-              onQuickAction={(action) => {
-                if (action === 'cek_stok') {
-                  setStokTab('CEK');
-                  navigateToScreen('stok');
-                } else if (action === 'setoran') {
-                  navigateToScreen('setoran');
-                } else if (action === 'receipt_scan') {
-                  openReceiptScanner();
-                } else if (action === 'riwayat_audit') {
-                  setRiwayatFilter('koreksi');
-                  navigateToScreen('riwayat');
-                } else {
-                  navigateToScreen('catat');
-                }
-              }}
             />
 
             <Suspense fallback={null}>

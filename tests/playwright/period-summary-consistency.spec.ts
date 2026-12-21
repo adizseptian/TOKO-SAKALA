@@ -190,6 +190,7 @@ test.describe("Data Consistency & Responsive TemporalHeadlineBar", () => {
           triggerHeight: triggerRect?.height ?? 0,
           prevWidth: prevRect?.width ?? 0,
           prevHeight: prevRect?.height ?? 0,
+          liveWidth: liveRect?.width ?? 0,
           liveHeight: liveRect?.height ?? 0,
           backdropFilter: bar ? getComputedStyle(bar).backdropFilter : "",
         };
@@ -201,6 +202,7 @@ test.describe("Data Consistency & Responsive TemporalHeadlineBar", () => {
       expect(metrics.triggerHeight, `date trigger touch target >= 44px at ${width}px`).toBeGreaterThanOrEqual(44);
       expect(metrics.prevWidth, `nav button touch width >= 44px at ${width}px`).toBeGreaterThanOrEqual(44);
       expect(metrics.prevHeight, `nav button touch height >= 44px at ${width}px`).toBeGreaterThanOrEqual(44);
+      expect(metrics.liveWidth, `live reset button stays compact pill at ${width}px`).toBeLessThanOrEqual(116);
       expect(metrics.liveHeight, `live reset button touch height >= 44px at ${width}px`).toBeGreaterThanOrEqual(44);
       expect(metrics.backdropFilter === "none" || metrics.backdropFilter === "").toBe(true);
     }

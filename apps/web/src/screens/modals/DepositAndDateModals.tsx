@@ -1,4 +1,4 @@
-import { AlertTriangle, Check, SlidersHorizontal, Wallet } from 'lucide-react';
+import { AlertTriangle, Check, ChevronDown, SlidersHorizontal, Wallet } from 'lucide-react';
 import { ResponsiveSheet } from '@/components/ResponsiveSheet';
 import { InteractiveSaveIcon } from '@/components/icons/SolarIcons';
 import { CurrencyInput } from '@/components/micro/CurrencyInput';
@@ -842,7 +842,7 @@ export function DepositAndDateModals({
                 <SlidersHorizontal size={15} />
                 <span>Filter</span>
                 {timelineFilterCount > 0 && (
-                  <span className="utility-filter-badge tabular-nums">{timelineFilterCount}</span>
+                  <span key={timelineFilterCount} className="utility-filter-badge tabular-nums">{timelineFilterCount}</span>
                 )}
               </button>
               <span className="tabular-nums" style={{ marginLeft: 'auto', fontSize: '12px', color: 'var(--muted)', fontWeight: 600 }}>
@@ -871,74 +871,81 @@ export function DepositAndDateModals({
                         }}
                       >
                         <strong style={{ fontSize: '12px' }}>{group.dateTitle}</strong>
-                        <span className="tabular-nums" style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 700 }}>
-                          {group.items.length} aktivitas {isExpanded ? '▲' : '▼'}
+                        <span className="tabular-nums" style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                          <span>{group.items.length} aktivitas</span>
+                          <ChevronDown size={14} className={`accordion-chevron ${isExpanded ? 'is-open' : ''}`} aria-hidden="true" />
                         </span>
                       </button>
 
-                      {isExpanded && (
-                        <div style={{ padding: '8px 12px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                          {group.items.map((item) => (
-                            <div
-                              key={item.id}
-                              style={{
-                                display: 'flex',
-                                alignItems: 'flex-start',
-                                gap: '8px',
-                                padding: '10px',
-                                borderRadius: '12px',
-                                background: 'var(--surface-subtle)',
-                                border: '1px solid var(--border-hairline)',
-                              }}
-                            >
-                              <span style={{
-                                fontSize: '12px',
-                                fontWeight: 600,
-                                color: 'var(--muted)',
-                                marginTop: '2px',
-                                minWidth: '42px',
-                                fontVariantNumeric: 'tabular-nums',
-                              }}>
-                                {new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit' }).format(new Date(item.time))}
-                              </span>
-                              <div style={{ flex: 1, minWidth: 0 }}>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                  <strong style={{ fontSize: '12px' }}>{item.title}</strong>
-                                  <span
-                                    className={
-                                      item.type === 'belanja' ? 'tag-chip-belanja' :
-                                      item.type === 'cek stok' ? 'tag-chip-stok' :
-                                      item.type === 'jasa' ? 'tag-chip-jasa' :
-                                      item.type === 'rusak' ? 'tag-chip-rusak' : 'tag-chip-neutral'
-                                    }
-                                    style={{
-                                      fontSize: '12px',
-                                      fontWeight: 700,
-                                      padding: '1px 6px',
-                                      borderRadius: '6px',
-                                    }}
-                                  >
-                                    {item.type}
-                                  </span>
-                                </div>
-                                <div style={{ fontSize: '12px', color: 'var(--ink)', marginTop: '2px' }}>
-                                  {item.desc}
-                                </div>
-                                {item.impactText && (
-                                  <div style={{ fontSize: '12px', color: item.type === 'belanja' ? 'var(--blue)' : item.type === 'rusak' ? 'var(--red)' : 'var(--muted)', fontWeight: 600, marginTop: '2px' }}>
-                                    {item.impactText}
+                      <div
+                        className={`accordion-glide ${isExpanded ? 'is-open' : ''}`}
+                        aria-hidden={!isExpanded}
+                        inert={!isExpanded || undefined}
+                      >
+                        <div className="accordion-glide-inner">
+                          <div style={{ padding: '8px 12px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                            {group.items.map((item) => (
+                              <div
+                                key={item.id}
+                                style={{
+                                  display: 'flex',
+                                  alignItems: 'flex-start',
+                                  gap: '8px',
+                                  padding: '10px',
+                                  borderRadius: '12px',
+                                  background: 'var(--surface-subtle)',
+                                  border: '1px solid var(--border-hairline)',
+                                }}
+                              >
+                                <span style={{
+                                  fontSize: '12px',
+                                  fontWeight: 600,
+                                  color: 'var(--muted)',
+                                  marginTop: '2px',
+                                  minWidth: '42px',
+                                  fontVariantNumeric: 'tabular-nums',
+                                }}>
+                                  {new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit' }).format(new Date(item.time))}
+                                </span>
+                                <div style={{ flex: 1, minWidth: 0 }}>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                    <strong style={{ fontSize: '12px' }}>{item.title}</strong>
+                                    <span
+                                      className={
+                                        item.type === 'belanja' ? 'tag-chip-belanja' :
+                                        item.type === 'cek stok' ? 'tag-chip-stok' :
+                                        item.type === 'jasa' ? 'tag-chip-jasa' :
+                                        item.type === 'rusak' ? 'tag-chip-rusak' : 'tag-chip-neutral'
+                                      }
+                                      style={{
+                                        fontSize: '12px',
+                                        fontWeight: 700,
+                                        padding: '1px 6px',
+                                        borderRadius: '6px',
+                                      }}
+                                    >
+                                      {item.type}
+                                    </span>
                                   </div>
-                                )}
-                                {item.amountText && (
-                                  <div className="tabular-nums" style={{ fontSize: '12px', fontWeight: 700, color: item.amountText.startsWith('+') ? 'var(--green)' : 'var(--red)', marginTop: '2px' }}>
-                                    {item.amountText}
+                                  <div style={{ fontSize: '12px', color: 'var(--ink)', marginTop: '2px' }}>
+                                    {item.desc}
                                   </div>
-                                )}
+                                  {item.impactText && (
+                                    <div style={{ fontSize: '12px', color: item.type === 'belanja' ? 'var(--blue)' : item.type === 'rusak' ? 'var(--red)' : 'var(--muted)', fontWeight: 600, marginTop: '2px' }}>
+                                      {item.impactText}
+                                    </div>
+                                  )}
+                                  {item.amountText && (
+                                    <div className="tabular-nums" style={{ fontSize: '12px', fontWeight: 700, color: item.amountText.startsWith('+') ? 'var(--green)' : 'var(--red)', marginTop: '2px' }}>
+                                      {item.amountText}
+                                    </div>
+                                  )}
+                                </div>
                               </div>
-                            </div>
-                          ))}
+                            ))}
+                          </div>
                         </div>
-                      )}
+                      </div>
                     </div>
                   );
                 })

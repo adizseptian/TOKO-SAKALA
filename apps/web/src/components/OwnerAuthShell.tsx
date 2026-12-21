@@ -25,8 +25,8 @@ function AuthenticatedAppLoadFallback({
           mood="calm"
           size={90}
           tips={[
-            'Tenang, catatan toko tetap aman. Muat ulang sebentar ya.',
-            'Kalau koneksi baru pulih, ketuk Coba Muat Ulang Komponen.',
+            'Tenang, catatan toko aman. Muat ulang sebentar ya.',
+            'Kalau sinyal udah aman, ketuk Coba Lagi di bawah.',
           ]}
           mascotAriaLabel="SAKA menemani saat memuat ulang halaman"
         />
