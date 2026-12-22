@@ -1,4 +1,4 @@
-export const SAKALA_APP_LOGO_SRC = '/icons/sakala-emblem-256.png?v=3';
+export const SAKALA_APP_LOGO_SRC = '/android-chrome-192x192.png?v=4';
 
 export interface SakalaMonogramMarkProps {
   size?: number;

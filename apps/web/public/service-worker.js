@@ -1,18 +1,18 @@
-const CACHE_NAME = "toko-sakala-shell-v17";
+const CACHE_NAME = "toko-sakala-shell-v18";
 const APP_SHELL = [
   "/",
-  "/favicon.ico?v=3",
-  "/favicon-16x16.png?v=3",
-  "/favicon-32x32.png?v=3",
-  "/apple-touch-icon.png?v=3",
-  "/android-chrome-192x192.png?v=3",
-  "/android-chrome-512x512.png?v=3",
-  "/icon-maskable-512x512.png?v=3",
-  "/icons/sakala-emblem-256.png?v=3",
-  "/icons/toko-sakala.svg?v=3",
-  "/manifest.webmanifest?v=3",
+  "/favicon.ico?v=4",
+  "/favicon-16x16.png?v=4",
+  "/favicon-32x32.png?v=4",
+  "/apple-touch-icon.png?v=4",
+  "/android-chrome-192x192.png?v=4",
+  "/android-chrome-512x512.png?v=4",
+  "/icon-maskable-512x512.png?v=4",
+  "/icons/sakala-emblem-256.png?v=4",
+  "/icons/toko-sakala.svg?v=4",
+  "/site.webmanifest?v=4",
+  "/manifest.webmanifest?v=4",
   "/manifest.json",
-  "/site.webmanifest",
 ];
 
 self.addEventListener("install", (event) => {
@@ -71,8 +71,7 @@ self.addEventListener("fetch", (event) => {
     url.pathname === "/android-chrome-512x512.png" ||
     url.pathname === "/icon-maskable-512x512.png" ||
     url.pathname === "/icons/sakala-emblem-256.png" ||
-    url.pathname === "/icons/toko-sakala.svg" ||
-    url.pathname === "/assets/aistudio/WhatsApp_Image_2026-12-22_at_15.30.53-fotor-bg-remover-20261222153430_6021c2e8.png";
+    url.pathname === "/icons/toko-sakala.svg";
 
   if (isHashedBuildAsset || isStaticIcon) {
     event.respondWith(
