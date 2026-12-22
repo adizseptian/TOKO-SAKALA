@@ -1,4 +1,4 @@
-export const SAKALA_APP_LOGO_SRC = '/assets/aistudio/Gemini_Generated_Image_u7d4sau7d4sau7d4_b3fd4ea3.jpeg';
+export const SAKALA_APP_LOGO_SRC = '/icons/sakala-emblem-256.png?v=3';
 
 export interface SakalaMonogramMarkProps {
   size?: number;

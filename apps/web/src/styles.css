@@ -15880,13 +15880,14 @@ body {
 .sakala-logo-img {
   flex-shrink: 0;
   display: block;
-  object-fit: cover;
-  border-radius: 24%;
+  object-fit: contain;
+  border-radius: 0;
 }
 
 .sakala-emblem-crest,
 .sakala-brand-mascot {
-  box-shadow: 0 4px 12px -4px var(--border-soft);
+  box-shadow: none;
+  filter: drop-shadow(0 4px 8px rgba(15, 23, 42, 0.14));
 }
 
 .sakala-brand-wordmark {

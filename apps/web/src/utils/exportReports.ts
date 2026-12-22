@@ -6,6 +6,24 @@ import type { ForensicAuditReport } from '@/domain/forensic-audit';
 import type { DateRangePeriodSummary, StoreFinancialSummary } from '@/engine/v1/engineBridge';
 import type { DepositReceiptData } from '@/components/ui/DepositReceiptSheet';
 import type { ProductItem, UnifiedHistoryItem } from '@/screens/appShared';
+import {
+  SAKALA_REPORT_LOGO_BASE64,
+  SAKALA_REPORT_LOGO_DATA_URL,
+} from './sakalaLogoBase64';
+
+const workbookLogoImageCache = new WeakMap<ExcelJS.Workbook, number>();
+
+function getWorkbookLogoImageId(workbook: ExcelJS.Workbook): number | null {
+  const existing = workbookLogoImageCache.get(workbook);
+  if (existing !== undefined) return existing;
+  if (typeof workbook.addImage !== 'function') return null;
+  const imageId = workbook.addImage({
+    base64: SAKALA_REPORT_LOGO_BASE64,
+    extension: 'png',
+  });
+  workbookLogoImageCache.set(workbook, imageId);
+  return imageId;
+}
 
 const IDR_NUM_FMT = '"Rp "#,##0;-"Rp "#,##0;"Rp 0"';
 const QTY_NUM_FMT = '#,##0" pcs"';
@@ -187,12 +205,22 @@ function styleBannerRow(
   const lastColLetter = sheet.getColumn(colCount).letter;
   sheet.mergeCells(`A${rowIndex}:${lastColLetter}${rowIndex}`);
   const row = sheet.getRow(rowIndex);
-  row.height = 28;
+  row.height = 34;
   const cell = row.getCell(1);
   cell.value = sanitizeSpreadsheetText(title);
   cell.font = { name: 'Arial', size: 13, bold: true, color: { argb: 'FFFFFFFF' } };
   cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: EMERALD_DARK } };
-  cell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+
+  const logoImageId = getWorkbookLogoImageId(sheet.workbook);
+  if (logoImageId !== null && typeof sheet.addImage === 'function') {
+    sheet.addImage(logoImageId, {
+      tl: { col: 0.14, row: rowIndex - 1 + 0.18 } as unknown as ExcelJS.Anchor,
+      ext: { width: 28, height: 28 },
+    });
+    cell.alignment = { vertical: 'middle', horizontal: 'left', indent: 5 };
+  } else {
+    cell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+  }
 
   if (subtitle) {
     const subRowIdx = rowIndex + 1;
@@ -999,10 +1027,13 @@ function addPdfFooterToAllPages(doc: JsPdfWithAutoTable, printedAtText: string):
     doc.setPage(i);
     doc.setDrawColor(226, 232, 240);
     doc.line(14, pageHeight - 13, pageWidth - 14, pageHeight - 13);
+    if (typeof doc.addImage === 'function') {
+      doc.addImage(SAKALA_REPORT_LOGO_DATA_URL, 'PNG', 14, pageHeight - 11.4, 4.6, 4.6);
+    }
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8.5);
     doc.setTextColor(...PDF_MUTED);
-    doc.text(`TOKO SAKALA · Dicetak ${printedAtText} WIB`, 14, pageHeight - 8);
+    doc.text(`TOKO SAKALA · Dicetak ${printedAtText} WIB`, 20, pageHeight - 8);
     doc.text(`Halaman ${i} dari ${pageCount}`, pageWidth - 14, pageHeight - 8, { align: 'right' });
   }
 }
@@ -1017,16 +1048,26 @@ function drawPdfHeader(
   doc.setFillColor(...PDF_EMERALD_DARK);
   doc.roundedRect(14, 12, pageWidth - 28, 22, 3, 3, 'F');
 
+  // Official TOKO SAKALA emblem on warm cream tile for crisp print/screen contrast
+  doc.setFillColor(250, 248, 245);
+  doc.roundedRect(18, 16, 14, 14, 3, 3, 'F');
+  if (typeof doc.addImage === 'function') {
+    doc.addImage(SAKALA_REPORT_LOGO_DATA_URL, 'PNG', 19.1, 17.1, 11.8, 11.8);
+  }
+
+  const textStartX = 36;
+  const maxTextWidth = badgeText ? pageWidth - textStartX - 66 : pageWidth - textStartX - 18;
+
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(13.5);
   doc.setTextColor(255, 255, 255);
-  doc.text('TOKO SAKALA', 19, 20.5);
+  doc.text('TOKO SAKALA', textStartX, 20.5);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.5);
   doc.setTextColor(209, 250, 229);
-  doc.text(title, 19, 26.5);
-  doc.text(subtitle, 19, 31.2);
+  doc.text(title, textStartX, 26.2, { maxWidth: maxTextWidth });
+  doc.text(subtitle, textStartX, 31.1, { maxWidth: maxTextWidth });
 
   if (badgeText) {
     doc.setFillColor(236, 253, 245);
