@@ -15859,8 +15859,9 @@ body {
 .sakala-logo-img {
   flex-shrink: 0;
   display: block;
-  object-fit: contain;
-  border-radius: 0;
+  object-fit: cover;
+  border-radius: 22%;
+  overflow: hidden;
 }
 
 .sakala-emblem-crest,

@@ -14,6 +14,7 @@ import {
   SAKALA_BODY_PATH,
   getBaseLidRotate,
   getBaseLidY,
+  getBaseLowerLidLift,
   getBeatsForMood,
   getDefaultEmoteForMood,
   subscribeGlobalPointer,
@@ -81,6 +82,8 @@ export function SakalaClayMascot({
   const clipEyeRId = `${uid}-eye-r-clip`;
   const maskEyeLId = `${uid}-eye-l-mask`;
   const maskEyeRId = `${uid}-eye-r-mask`;
+  const lidMaskLId = `${uid}-lid-l-mask`;
+  const lidMaskRId = `${uid}-lid-r-mask`;
 
   const canopyGradId = `${uid}-canopy`;
   const crownGlowId = `${uid}-crown`;
@@ -237,7 +240,8 @@ export function SakalaClayMascot({
   // Smooth dual-curtain eyelids driven strictly by motion values (zero abrupt jump on mood change)
   const leftEyelidY = useMotionValue(getBaseLidY(mood, 'left'));
   const rightEyelidY = useMotionValue(getBaseLidY(mood, 'right'));
-  const lowerLidLiftY = useMotionValue(0);
+  const leftLowerLidLiftY = useMotionValue(getBaseLowerLidLift(mood, 'left'));
+  const rightLowerLidLiftY = useMotionValue(getBaseLowerLidLift(mood, 'right'));
   const eyeBlinkSquashY = useMotionValue(1);
 
   const tapScaleX = useMotionValue(1);
@@ -276,20 +280,36 @@ export function SakalaClayMascot({
   useEffect(() => {
     const targetL = getBaseLidY(effectiveMood, 'left');
     const targetR = getBaseLidY(effectiveMood, 'right');
+    const targetLowerL = getBaseLowerLidLift(effectiveMood, 'left');
+    const targetLowerR = getBaseLowerLidLift(effectiveMood, 'right');
     if (reducedMotion || paused) {
       leftEyelidY.set(targetL);
       rightEyelidY.set(targetR);
-      lowerLidLiftY.set(0);
+      leftLowerLidLiftY.set(targetLowerL);
+      rightLowerLidLiftY.set(targetLowerR);
       eyeBlinkSquashY.set(1);
       return;
     }
     const ctrlL = animate(leftEyelidY, targetL, { duration: 0.16, ease: [0.22, 1, 0.36, 1] });
     const ctrlR = animate(rightEyelidY, targetR, { duration: 0.16, ease: [0.22, 1, 0.36, 1] });
+    const ctrlLowerL = animate(leftLowerLidLiftY, targetLowerL, { duration: 0.16, ease: [0.22, 1, 0.36, 1] });
+    const ctrlLowerR = animate(rightLowerLidLiftY, targetLowerR, { duration: 0.16, ease: [0.22, 1, 0.36, 1] });
     return () => {
       ctrlL.stop();
       ctrlR.stop();
+      ctrlLowerL.stop();
+      ctrlLowerR.stop();
     };
-  }, [effectiveMood, reducedMotion, paused, leftEyelidY, rightEyelidY, lowerLidLiftY, eyeBlinkSquashY]);
+  }, [
+    effectiveMood,
+    reducedMotion,
+    paused,
+    leftEyelidY,
+    rightEyelidY,
+    leftLowerLidLiftY,
+    rightLowerLidLiftY,
+    eyeBlinkSquashY,
+  ]);
 
   useEffect(() => {
     if (!gazeX || !gazeY || reducedMotion) {
@@ -464,20 +484,26 @@ export function SakalaClayMascot({
     let cancelled = false;
     const openL = getBaseLidY(effectiveMood, 'left');
     const openR = getBaseLidY(effectiveMood, 'right');
+    const openLowerL = getBaseLowerLidLift(effectiveMood, 'left');
+    const openLowerR = getBaseLowerLidLift(effectiveMood, 'right');
+    const blinkLowerL = Math.min(-11, openLowerL);
+    const blinkLowerR = Math.min(-11, openLowerR);
 
     const runSingleBlink = async (closeDuration = 0.068, openDuration = 0.135) => {
       if (cancelled) return;
       await Promise.all([
         animate(leftEyelidY, 0, { duration: closeDuration, ease: [0.4, 0, 1, 1] }),
         animate(rightEyelidY, 0, { duration: closeDuration, ease: [0.4, 0, 1, 1] }),
-        animate(lowerLidLiftY, -11, { duration: closeDuration, ease: [0.4, 0, 1, 1] }),
+        animate(leftLowerLidLiftY, blinkLowerL, { duration: closeDuration, ease: [0.4, 0, 1, 1] }),
+        animate(rightLowerLidLiftY, blinkLowerR, { duration: closeDuration, ease: [0.4, 0, 1, 1] }),
         animate(eyeBlinkSquashY, 0.9, { duration: closeDuration, ease: [0.4, 0, 1, 1] }),
       ]);
       if (cancelled) return;
       await Promise.all([
         animate(leftEyelidY, openL, { duration: openDuration, ease: [0.22, 1, 0.36, 1] }),
         animate(rightEyelidY, openR, { duration: openDuration, ease: [0.22, 1, 0.36, 1] }),
-        animate(lowerLidLiftY, 0, { duration: openDuration, ease: [0.22, 1, 0.36, 1] }),
+        animate(leftLowerLidLiftY, openLowerL, { duration: openDuration, ease: [0.22, 1, 0.36, 1] }),
+        animate(rightLowerLidLiftY, openLowerR, { duration: openDuration, ease: [0.22, 1, 0.36, 1] }),
         animate(eyeBlinkSquashY, 1, { duration: openDuration, ease: [0.22, 1, 0.36, 1] }),
       ]);
     };
@@ -503,7 +529,16 @@ export function SakalaClayMascot({
       cancelled = true;
       window.clearTimeout(timerId);
     };
-  }, [paused, reducedMotion, effectiveMood, leftEyelidY, rightEyelidY, lowerLidLiftY, eyeBlinkSquashY]);
+  }, [
+    paused,
+    reducedMotion,
+    effectiveMood,
+    leftEyelidY,
+    rightEyelidY,
+    leftLowerLidLiftY,
+    rightLowerLidLiftY,
+    eyeBlinkSquashY,
+  ]);
 
   // Soft clay squish & joyful peek on tap
   useEffect(() => {
@@ -567,20 +602,41 @@ export function SakalaClayMascot({
 
     const openL = getBaseLidY(nextMood, 'left');
     const openR = getBaseLidY(nextMood, 'right');
+    const openLowerL = getBaseLowerLidLift(nextMood, 'left');
+    const openLowerR = getBaseLowerLidLift(nextMood, 'right');
 
     void (async () => {
       await Promise.all([
         animate(leftEyelidY, 0, { duration: 0.056, ease: 'easeIn' }),
         animate(rightEyelidY, 0, { duration: 0.056, ease: 'easeIn' }),
-        animate(lowerLidLiftY, -10.5, { duration: 0.056, ease: 'easeIn' }),
+        animate(leftLowerLidLiftY, Math.min(-10.5, openLowerL), { duration: 0.056, ease: 'easeIn' }),
+        animate(rightLowerLidLiftY, Math.min(-10.5, openLowerR), { duration: 0.056, ease: 'easeIn' }),
       ]);
       await Promise.all([
         animate(leftEyelidY, openL, { duration: 0.14, ease: [0.22, 1, 0.36, 1] }),
         animate(rightEyelidY, openR, { duration: 0.14, ease: [0.22, 1, 0.36, 1] }),
-        animate(lowerLidLiftY, 0, { duration: 0.14, ease: [0.22, 1, 0.36, 1] }),
+        animate(leftLowerLidLiftY, openLowerL, { duration: 0.14, ease: [0.22, 1, 0.36, 1] }),
+        animate(rightLowerLidLiftY, openLowerR, { duration: 0.14, ease: [0.22, 1, 0.36, 1] }),
       ]);
     })();
-  }, [tapKey, mood, isCompact, isMiniTopbar, lookTarget, reducedMotion, tapScaleX, tapScaleY, tapOffsetY, tapRotateDeg, autoLookX, autoLookY, leftEyelidY, rightEyelidY, lowerLidLiftY]);
+  }, [
+    tapKey,
+    mood,
+    isCompact,
+    isMiniTopbar,
+    lookTarget,
+    reducedMotion,
+    tapScaleX,
+    tapScaleY,
+    tapOffsetY,
+    tapRotateDeg,
+    autoLookX,
+    autoLookY,
+    leftEyelidY,
+    rightEyelidY,
+    leftLowerLidLiftY,
+    rightLowerLidLiftY,
+  ]);
 
   const handlePressDown = () => {
     if (reducedMotion || !onTap) return;
@@ -616,9 +672,9 @@ export function SakalaClayMascot({
   const cheekOpacity =
     isAngry ? 0.42 : isCelebrate ? 0.48 : winkSide !== null ? 0.36 : 0.24;
 
-  const eyelidBaseTop = isAngry ? '#FFF6F0' : '#FFFDF2';
-  const eyelidBaseBottom = isAngry ? '#FBE3D8' : '#F5EAC6';
-  const eyelidEdgeStroke = isAngry ? '#B91C1C' : '#CBB175';
+  const eyelidBaseTop = isAngry ? '#FFF8F4' : '#FFFDF8';
+  const eyelidBaseBottom = isAngry ? '#FBECE5' : '#FAF1DA';
+  const eyelidEdgeStroke = isAngry ? '#B91C1C' : isCurious ? '#2E2924' : '#8F7D5A';
 
   // Living kiosk indicator lamps per mood
   const lampColorTop = isAngry
@@ -659,6 +715,10 @@ export function SakalaClayMascot({
 
   const lidRotateL = getBaseLidRotate(effectiveMood, 'left');
   const lidRotateR = getBaseLidRotate(effectiveMood, 'right');
+  const upperLidSideOffset = isSad ? 24 : 25;
+  const upperLidCtrlOffset = isAngry ? 25 : isSad ? 26 : isCalm ? 20 : 21;
+  const showLowerRimL = false;
+  const showLowerRimR = isCurious;
 
   const eyeCenterY = isMiniTopbar ? 79 : 78;
   const leftEyeX = isMiniTopbar ? 80 : 83;
@@ -722,6 +782,56 @@ export function SakalaClayMascot({
               <mask id={maskEyeRId}>
                 <rect x={rightEyeX - 30} y={eyeCenterY - 34} width="60" height="68" fill="#FFFFFF" />
                 <circle cx={rightEyeX - 10.6} cy={eyeCenterY - 9.2} r="8.5" fill="#000000" />
+              </mask>
+              <mask id={lidMaskLId}>
+                <rect x={leftEyeX - 42} y={eyeCenterY - 56} width="84" height="112" fill="#FFFFFF" />
+                <motion.g
+                  style={{
+                    y: reducedMotion ? getBaseLowerLidLift(effectiveMood, 'left') : leftLowerLidLiftY,
+                  }}
+                >
+                  <path
+                    d={`M${leftEyeX - 28} ${eyeCenterY + 32} Q${leftEyeX} ${eyeCenterY + 28} ${leftEyeX + 28} ${eyeCenterY + 32} V${eyeCenterY + 52} H${leftEyeX - 28} Z`}
+                    fill="#000000"
+                  />
+                </motion.g>
+                <motion.g
+                  style={{
+                    y: reducedMotion ? getBaseLidY(effectiveMood, 'left') : leftEyelidY,
+                    rotate: lidRotateL,
+                    transformOrigin: `${leftEyeX}px ${eyeCenterY + 4}px`,
+                  }}
+                >
+                  <path
+                    d={`M${leftEyeX - 38} ${eyeCenterY - 56} H${leftEyeX + 38} V${eyeCenterY + upperLidSideOffset} Q${leftEyeX} ${eyeCenterY + upperLidCtrlOffset} ${leftEyeX - 38} ${eyeCenterY + upperLidSideOffset} Z`}
+                    fill="#000000"
+                  />
+                </motion.g>
+              </mask>
+              <mask id={lidMaskRId}>
+                <rect x={rightEyeX - 42} y={eyeCenterY - 56} width="84" height="112" fill="#FFFFFF" />
+                <motion.g
+                  style={{
+                    y: reducedMotion ? getBaseLowerLidLift(effectiveMood, 'right') : rightLowerLidLiftY,
+                  }}
+                >
+                  <path
+                    d={`M${rightEyeX - 28} ${eyeCenterY + 32} Q${rightEyeX} ${eyeCenterY + 28} ${rightEyeX + 28} ${eyeCenterY + 32} V${eyeCenterY + 52} H${rightEyeX - 28} Z`}
+                    fill="#000000"
+                  />
+                </motion.g>
+                <motion.g
+                  style={{
+                    y: reducedMotion ? getBaseLidY(effectiveMood, 'right') : rightEyelidY,
+                    rotate: lidRotateR,
+                    transformOrigin: `${rightEyeX}px ${eyeCenterY + 4}px`,
+                  }}
+                >
+                  <path
+                    d={`M${rightEyeX - 38} ${eyeCenterY - 56} H${rightEyeX + 38} V${eyeCenterY + upperLidSideOffset} Q${rightEyeX} ${eyeCenterY + upperLidCtrlOffset} ${rightEyeX - 38} ${eyeCenterY + upperLidSideOffset} Z`}
+                    fill="#000000"
+                  />
+                </motion.g>
               </mask>
 
               {/* Soft-matte golden clay canopy matching official TOKO SAKALA yellow */}
@@ -1126,35 +1236,47 @@ export function SakalaClayMascot({
                           }
                         >
                           <g clipPath={`url(#${clipEyeLId})`}>
-                            <motion.g
-                              style={
-                                reducedMotion
-                                  ? undefined
-                                  : { x: pupilTranslateX, y: pupilTranslateY }
-                              }
-                            >
-                              <g
+                            <g mask={`url(#${lidMaskLId})`}>
+                              <motion.g
+                                style={
+                                  reducedMotion
+                                    ? undefined
+                                    : { x: pupilTranslateX, y: pupilTranslateY }
+                                }
+                              >
+                                <g
+                                  style={{
+                                    transform: `scale(${activePupilScale})`,
+                                    transformOrigin: `${leftEyeX}px ${eyeCenterY}px`,
+                                  }}
+                                >
+                                  <ellipse
+                                    cx={leftEyeX}
+                                    cy={eyeCenterY}
+                                    rx="15.4"
+                                    ry="19.6"
+                                    fill={`url(#${eyeGradId})`}
+                                    mask={`url(#${maskEyeLId})`}
+                                  />
+                                </g>
+                              </motion.g>
+                            </g>
+
+                            {showLowerRimL && (
+                              <motion.g
                                 style={{
-                                  transform: `scale(${activePupilScale})`,
-                                  transformOrigin: `${leftEyeX}px ${eyeCenterY}px`,
+                                  y: reducedMotion
+                                    ? getBaseLowerLidLift(effectiveMood, 'left')
+                                    : leftLowerLidLiftY,
                                 }}
                               >
-                                <ellipse
-                                  cx={leftEyeX}
-                                  cy={eyeCenterY}
-                                  rx="15.4"
-                                  ry="19.6"
-                                  fill={`url(#${eyeGradId})`}
-                                  mask={`url(#${maskEyeLId})`}
-                                />
-                              </g>
-                            </motion.g>
-
-                            {!reducedMotion && (
-                              <motion.g style={{ y: lowerLidLiftY }}>
                                 <path
-                                  d={`M${leftEyeX - 28} ${eyeCenterY + 32} Q${leftEyeX} ${eyeCenterY + 28} ${leftEyeX + 28} ${eyeCenterY + 32} V${eyeCenterY + 46} H${leftEyeX - 28} Z`}
-                                  fill={eyelidBaseBottom}
+                                  d={`M${leftEyeX - 14} ${eyeCenterY + 31} Q${leftEyeX} ${eyeCenterY + 28} ${leftEyeX + 14} ${eyeCenterY + 31}`}
+                                  stroke={eyelidEdgeStroke}
+                                  strokeWidth="1.6"
+                                  strokeLinecap="round"
+                                  fill="none"
+                                  opacity="0.48"
                                 />
                               </motion.g>
                             )}
@@ -1168,16 +1290,12 @@ export function SakalaClayMascot({
                               }}
                             >
                               <path
-                                d={`M${leftEyeX - 38} ${eyeCenterY - 50} H${leftEyeX + 38} V${eyeCenterY + 24} Q${leftEyeX} ${eyeCenterY + 30} ${leftEyeX - 38} ${eyeCenterY + 24} Z`}
-                                fill={`url(#${eyelidGradId})`}
-                              />
-                              <path
-                                d={`M${leftEyeX - 34} ${eyeCenterY + 23.5} Q${leftEyeX} ${eyeCenterY + 29.5} ${leftEyeX + 34} ${eyeCenterY + 23.5}`}
+                                d={`M${leftEyeX - 17} ${eyeCenterY + upperLidSideOffset - 1} Q${leftEyeX} ${eyeCenterY + upperLidCtrlOffset - 0.5} ${leftEyeX + 17} ${eyeCenterY + upperLidSideOffset - 1}`}
                                 stroke={eyelidEdgeStroke}
-                                strokeWidth={isAngry ? '4.2' : '2.4'}
+                                strokeWidth={isAngry ? '4.2' : '2.2'}
                                 strokeLinecap="round"
                                 fill="none"
-                                opacity={isAngry ? '0.96' : '0.92'}
+                                opacity={isAngry ? '0.96' : isSad ? '0.78' : '0.74'}
                               />
                             </motion.g>
                           </g>
@@ -1231,35 +1349,47 @@ export function SakalaClayMascot({
                           }
                         >
                           <g clipPath={`url(#${clipEyeRId})`}>
-                            <motion.g
-                              style={
-                                reducedMotion
-                                  ? undefined
-                                  : { x: pupilTranslateX, y: pupilTranslateY }
-                              }
-                            >
-                              <g
+                            <g mask={`url(#${lidMaskRId})`}>
+                              <motion.g
+                                style={
+                                  reducedMotion
+                                    ? undefined
+                                    : { x: pupilTranslateX, y: pupilTranslateY }
+                                }
+                              >
+                                <g
+                                  style={{
+                                    transform: `scale(${activePupilScale})`,
+                                    transformOrigin: `${rightEyeX}px ${eyeCenterY}px`,
+                                  }}
+                                >
+                                  <ellipse
+                                    cx={rightEyeX}
+                                    cy={eyeCenterY}
+                                    rx="15.4"
+                                    ry="19.6"
+                                    fill={`url(#${eyeGradId})`}
+                                    mask={`url(#${maskEyeRId})`}
+                                  />
+                                </g>
+                              </motion.g>
+                            </g>
+
+                            {showLowerRimR && (
+                              <motion.g
                                 style={{
-                                  transform: `scale(${activePupilScale})`,
-                                  transformOrigin: `${rightEyeX}px ${eyeCenterY}px`,
+                                  y: reducedMotion
+                                    ? getBaseLowerLidLift(effectiveMood, 'right')
+                                    : rightLowerLidLiftY,
                                 }}
                               >
-                                <ellipse
-                                  cx={rightEyeX}
-                                  cy={eyeCenterY}
-                                  rx="15.4"
-                                  ry="19.6"
-                                  fill={`url(#${eyeGradId})`}
-                                  mask={`url(#${maskEyeRId})`}
-                                />
-                              </g>
-                            </motion.g>
-
-                            {!reducedMotion && (
-                              <motion.g style={{ y: lowerLidLiftY }}>
                                 <path
-                                  d={`M${rightEyeX - 28} ${eyeCenterY + 32} Q${rightEyeX} ${eyeCenterY + 28} ${rightEyeX + 28} ${eyeCenterY + 32} V${eyeCenterY + 46} H${rightEyeX - 28} Z`}
-                                  fill={eyelidBaseBottom}
+                                  d={`M${rightEyeX - 14} ${eyeCenterY + 31} Q${rightEyeX} ${eyeCenterY + 28} ${rightEyeX + 14} ${eyeCenterY + 31}`}
+                                  stroke={eyelidEdgeStroke}
+                                  strokeWidth="1.9"
+                                  strokeLinecap="round"
+                                  fill="none"
+                                  opacity="0.48"
                                 />
                               </motion.g>
                             )}
@@ -1273,16 +1403,12 @@ export function SakalaClayMascot({
                               }}
                             >
                               <path
-                                d={`M${rightEyeX - 38} ${eyeCenterY - 50} H${rightEyeX + 38} V${eyeCenterY + 24} Q${rightEyeX} ${eyeCenterY + 30} ${rightEyeX - 38} ${eyeCenterY + 24} Z`}
-                                fill={`url(#${eyelidGradId})`}
-                              />
-                              <path
-                                d={`M${rightEyeX - 34} ${eyeCenterY + 23.5} Q${rightEyeX} ${eyeCenterY + 29.5} ${rightEyeX + 34} ${eyeCenterY + 23.5}`}
+                                d={`M${rightEyeX - 17} ${eyeCenterY + upperLidSideOffset - 1} Q${rightEyeX} ${eyeCenterY + upperLidCtrlOffset - 0.5} ${rightEyeX + 17} ${eyeCenterY + upperLidSideOffset - 1}`}
                                 stroke={eyelidEdgeStroke}
-                                strokeWidth={isAngry ? '4.2' : '2.4'}
+                                strokeWidth={isAngry ? '4.2' : '2.2'}
                                 strokeLinecap="round"
                                 fill="none"
-                                opacity={isAngry ? '0.96' : '0.92'}
+                                opacity={isAngry ? '0.96' : isSad ? '0.78' : '0.74'}
                               />
                             </motion.g>
                           </g>

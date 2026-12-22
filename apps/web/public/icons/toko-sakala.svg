@@ -1,3 +1,89 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="TOKO SAKALA">
-  <image href="data:image/png;base64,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" x="0" y="0" width="128" height="128" preserveAspectRatio="xMidYMid meet" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="128" height="128">
+    <defs>
+      <linearGradient id="canopy" x1="0" y1="0" x2="0" y2="336" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#FFD91A"/>
+        <stop offset="32%" stop-color="#FFC700"/>
+        <stop offset="78%" stop-color="#F2B100"/>
+        <stop offset="100%" stop-color="#DE9E00"/>
+      </linearGradient>
+      <radialGradient id="canopyGlow" cx="256" cy="44.2" r="310" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#FFF28A" stop-opacity="0.45"/>
+        <stop offset="100%" stop-color="#FFC400" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="base" x1="0" y1="336" x2="0" y2="512" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#0A7C1D"/>
+        <stop offset="38%" stop-color="#046514"/>
+        <stop offset="100%" stop-color="#01470E"/>
+      </linearGradient>
+      <linearGradient id="screen" x1="0" y1="68" x2="0" y2="290" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#FFFFFF"/>
+        <stop offset="62%" stop-color="#FFFBF0"/>
+        <stop offset="100%" stop-color="#F3E5BE"/>
+      </linearGradient>
+      <linearGradient id="screenBevel" x1="0" y1="68" x2="0" y2="290" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#9E6200" stop-opacity="0.48"/>
+        <stop offset="50%" stop-color="#DF9E00" stop-opacity="0.1"/>
+        <stop offset="100%" stop-color="#FFF5B3" stop-opacity="0.62"/>
+      </linearGradient>
+      <linearGradient id="lamp" x1="0" y1="378" x2="0" y2="432" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#FFE44D"/>
+        <stop offset="100%" stop-color="#E6A100"/>
+      </linearGradient>
+      <linearGradient id="doorArch" x1="0" y1="396" x2="0" y2="512" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#0D8825"/>
+        <stop offset="55%" stop-color="#055F16"/>
+        <stop offset="100%" stop-color="#023A0D"/>
+      </linearGradient>
+      <radialGradient id="eye" cx="42%" cy="35%" r="72%">
+        <stop offset="0%" stop-color="#22252A"/>
+        <stop offset="48%" stop-color="#0A0B0D"/>
+        <stop offset="100%" stop-color="#000000"/>
+      </radialGradient>
+      <mask id="eyeL">
+        <rect x="0" y="0" width="512" height="512" fill="#FFFFFF"/>
+        <circle cx="143" cy="157" r="20" fill="#000000"/>
+      </mask>
+      <mask id="eyeR">
+        <rect x="0" y="0" width="512" height="512" fill="#FFFFFF"/>
+        <circle cx="319" cy="157" r="20" fill="#000000"/>
+      </mask>
+    </defs>
+
+    <!-- Full-bleed edge-to-edge yellow canopy (zero white corners) -->
+    <rect x="0" y="0" width="512" height="336" fill="url(#canopy)"/>
+    <rect x="0" y="0" width="512" height="336" fill="url(#canopyGlow)"/>
+
+    <!-- Full-bleed edge-to-edge emerald shop base -->
+    <rect x="0" y="336" width="512" height="176" fill="url(#base)"/>
+
+    <!-- Crisp full-width horizontal obsidian groove seam -->
+    <rect x="0" y="333" width="512" height="3" fill="#9A6200" opacity="0.38"/>
+    <rect x="0" y="336" width="512" height="14" fill="#080A08"/>
+    <rect x="0" y="336" width="512" height="2" fill="#3D4640" opacity="0.55"/>
+    <rect x="0" y="350" width="512" height="4" fill="#012508" opacity="0.52"/>
+    <rect x="0" y="354" width="512" height="2" fill="#2CB54E" opacity="0.22"/>
+
+    <!-- Cream porcelain recessed face window -->
+    <rect x="64" y="64" width="384" height="230" rx="58" fill="url(#screenBevel)"/>
+    <rect x="68" y="68" width="376" height="222" rx="54" fill="url(#screen)"/>
+    <!-- Subtle inner top occlusion inside cream window -->
+    <rect x="68" y="68" width="376" height="222" rx="54" fill="none" stroke="#C89B42" stroke-opacity="0.2" stroke-width="6"/>
+
+    <!-- Iconic obsidian eyes with crisp upper-left crescent catchlight -->
+    <ellipse cx="168" cy="179" rx="37" ry="46" fill="url(#eye)" mask="url(#eyeL)"/>
+    <ellipse cx="344" cy="179" rx="37" ry="46" fill="url(#eye)" mask="url(#eyeR)"/>
+
+    <!-- Left & right tactile yellow indicator lamps -->
+    <rect x="74" y="374" width="62" height="62" rx="21" fill="#02330B" opacity="0.55"/>
+    <rect x="376" y="374" width="62" height="62" rx="21" fill="#02330B" opacity="0.55"/>
+    <rect x="78" y="378" width="54" height="54" rx="17" fill="url(#lamp)"/>
+    <rect x="380" y="378" width="54" height="54" rx="17" fill="url(#lamp)"/>
+    <path d="M88 390 Q100.68 385 121 388" stroke="#FFF9C4" stroke-width="4" stroke-linecap="round" fill="none" opacity="0.62"/>
+    <path d="M390 390 Q402.68 385 423 388" stroke="#FFF9C4" stroke-width="4" stroke-linecap="round" fill="none" opacity="0.62"/>
+
+    <!-- Embossed 3D emerald doorway arch extending cleanly to bottom edge -->
+    <path d="M187 512 V440 Q187 391 256 391 Q325 391 325 440 V512 Z" fill="#012E0A" opacity="0.6"/>
+    <path d="M192 512 V440 Q192 396 256 396 Q320 396 320 440 V512 Z" fill="url(#doorArch)"/>
+    <path d="M206 430 Q212 404 256 404 Q300 404 306 430" stroke="#33C45B" stroke-width="3" stroke-linecap="round" fill="none" opacity="0.32"/>
+    <path d="M219 512 V462 Q219 436 256 436 Q293 436 293 462 V512 Z" fill="#030503"/>
+  </svg>

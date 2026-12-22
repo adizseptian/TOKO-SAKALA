@@ -140,8 +140,9 @@ export function getBeatsForMood(mood: SakalaMascotMood): readonly LookBeat[] {
 }
 
 export function getBaseLidY(mood: SakalaMascotMood, side: 'left' | 'right' = 'left'): number {
-  if (mood === 'calm') return -31;
-  if (mood === 'curious') return side === 'left' ? -60 : -39;
+  if (mood === 'calm') return -39;
+  // Curious keeps the upper lid cleanly above the specular catchlight so the eye looks bright & alert.
+  if (mood === 'curious') return side === 'left' ? -65 : -43;
   if (mood === 'nudge') return -44;
   if (mood === 'angry') return -29;
   if (mood === 'sad') return -33;
@@ -153,7 +154,18 @@ export function getBaseLidRotate(mood: SakalaMascotMood, side: 'left' | 'right')
   if (mood === 'angry') return side === 'left' ? 19 : -19;
   if (mood === 'sad') return side === 'left' ? -16 : 16;
   if (mood === 'nudge') return side === 'left' ? 7 : -7;
-  if (mood === 'curious') return side === 'left' ? -5 : 4;
+  // Lift the outer corner on the squinted eye (negative rotate on right eye in SVG) instead of drooping down.
+  if (mood === 'curious') return side === 'left' ? 0 : -5;
+  return 0;
+}
+
+/**
+ * Resting upward lift for lower eyelid (negative Y moves upward from cheek).
+ * Curious lifts the right cheek/lower lid playfully so the squint reads alert & inquisitive, never sleepy.
+ */
+export function getBaseLowerLidLift(mood: SakalaMascotMood, side: 'left' | 'right'): number {
+  if (mood === 'curious') return side === 'right' ? -18 : 0;
+  if (mood === 'calm') return -8;
   return 0;
 }
 
