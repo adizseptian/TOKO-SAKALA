@@ -1010,16 +1010,12 @@ a {
 .topbar-saka-popover {
   position: fixed;
   padding: 13px;
-  border-radius: 36px 40px 34px 36px / 28px 30px 26px 30px;
-  border: 1.5px solid transparent;
-  background:
-    linear-gradient(var(--paper), var(--paper)) padding-box,
-    linear-gradient(135deg, #8fd5fb 0%, #c8ace9 54%, #f4a8cc 100%) border-box;
-  box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.88),
-    inset 0 -3px 10px -6px rgba(154, 178, 224, 0.24),
-    0 18px 38px -12px rgba(96, 128, 198, 0.28),
-    0 4px 12px -4px rgba(15, 23, 42, 0.1);
+  border-radius: 26px 34px 28px 30px / 22px 24px 22px 26px;
+  border-style: solid;
+  border-color: #0e1612;
+  border-width: 2.6px 2px 3px 2.2px;
+  background: var(--paper);
+  box-shadow: 5px 5px 0 rgba(12, 20, 16, 0.85);
   z-index: 70;
   box-sizing: border-box;
   display: flex;
@@ -1031,24 +1027,16 @@ a {
 
 .topbar-saka-popover-tail {
   position: absolute;
-  top: -11px;
+  top: -15px;
   display: block;
   pointer-events: none;
   overflow: visible;
 }
 
-.topbar-saka-tail-fill {
-  fill: var(--paper);
-}
-
-.topbar-saka-tail-stroke {
-  stroke: #c8ace9;
-}
-
 .topbar-saka-pop-head {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
 }
 
 .topbar-saka-pop-bubble {
@@ -1056,20 +1044,25 @@ a {
   flex: 1 1 auto;
   min-width: 0;
   padding: 9px 14px 10px;
-  border-radius: 26px 32px 24px 16px / 20px 24px 20px 14px;
-  border: 1.5px solid transparent;
-  background:
-    linear-gradient(var(--surface-subtle), var(--surface-subtle)) padding-box,
-    linear-gradient(135deg, rgba(143, 213, 251, 0.78) 0%, rgba(200, 172, 233, 0.72) 55%, rgba(244, 168, 204, 0.76) 100%) border-box;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
+  margin-left: 6px;
+  border-radius: 20px 26px 22px 18px / 18px 18px 18px 16px;
+  border-style: solid;
+  border-color: #0e1612;
+  border-width: 2.2px 1.8px 2.5px 2px;
+  background: var(--surface-subtle);
+  box-shadow: 3px 3px 0 rgba(12, 20, 16, 0.78);
   display: flex;
   flex-direction: column;
   gap: 3px;
 }
 
+.topbar-saka-pop-bubble .sakala-comic-tail-fill {
+  fill: var(--surface-subtle);
+}
+
 .topbar-saka-inner-tail {
   position: absolute;
-  left: -8px;
+  left: -13px;
   top: 52%;
   transform: translateY(-50%);
   display: block;
@@ -1218,30 +1211,16 @@ a {
 
 [data-theme="obsidian"] .topbar-saka-popover,
 [data-theme="dark"] .topbar-saka-popover {
-  background:
-    linear-gradient(var(--paper), var(--paper)) padding-box,
-    linear-gradient(135deg, rgba(114, 203, 250, 0.62) 0%, rgba(190, 162, 232, 0.58) 54%, rgba(246, 142, 192, 0.58) 100%) border-box;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.09),
-    0 18px 40px rgba(0, 0, 0, 0.56);
+  background: var(--paper);
+  border-color: #f3e29a;
+  box-shadow: 5px 5px 0 rgba(0, 0, 0, 0.85);
 }
 
 [data-theme="obsidian"] .topbar-saka-pop-bubble,
 [data-theme="dark"] .topbar-saka-pop-bubble {
-  background:
-    linear-gradient(var(--surface-subtle), var(--surface-subtle)) padding-box,
-    linear-gradient(135deg, rgba(114, 203, 250, 0.48) 0%, rgba(190, 162, 232, 0.44) 55%, rgba(246, 142, 192, 0.46) 100%) border-box;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
-}
-
-[data-theme="obsidian"] .topbar-saka-tail-fill,
-[data-theme="dark"] .topbar-saka-tail-fill {
-  fill: var(--paper);
-}
-
-[data-theme="obsidian"] .topbar-saka-tail-stroke,
-[data-theme="dark"] .topbar-saka-tail-stroke {
-  stroke: rgba(190, 162, 232, 0.62);
+  background: var(--surface-subtle);
+  border-color: rgba(243, 226, 154, 0.84);
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.76);
 }
 
 /* Page Intro & Typography */
@@ -21779,7 +21758,7 @@ html {
   transform: scale(0.95);
 }
 
-/* Shared organic speech bubbles */
+/* Shared hand-drawn comic speech bubbles */
 .sakala-companion-bubble-slot {
   display: inline-flex;
   flex-direction: column;
@@ -21787,7 +21766,7 @@ html {
   justify-content: flex-end;
   min-height: 44px;
   max-width: 100%;
-  margin-bottom: -3px;
+  margin-bottom: 14px;
   z-index: 2;
 }
 
@@ -21799,75 +21778,54 @@ html {
   min-height: 44px;
   max-width: min(278px, 100%);
   padding: 10px 20px 11px;
-  border-radius: 38px 50px 30px 42px / 28px 32px 24px 28px;
-  border: 1.5px solid transparent;
-  background:
-    linear-gradient(var(--paper), var(--paper)) padding-box,
-    linear-gradient(135deg, #8fd5fb 0%, #c8ace9 54%, #f4a8cc 100%) border-box;
+  border-radius: 26px 38px 30px 32px / 24px 22px 24px 28px;
+  border-style: solid;
+  border-color: #0e1612;
+  border-width: 2.6px 2px 2.8px 2.2px;
+  background: var(--paper);
   color: var(--ink);
   font-family: inherit;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 800;
   line-height: 1.34;
   letter-spacing: -0.01em;
   text-align: center;
-  box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.84),
-    inset 0 -3px 8px -5px rgba(154, 178, 224, 0.2),
-    0 10px 22px -10px rgba(96, 128, 198, 0.24),
-    0 2px 6px -2px rgba(15, 23, 42, 0.08);
+  box-shadow: 4px 4px 0 rgba(12, 20, 16, 0.82);
   cursor: pointer;
-  transition: transform 130ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 130ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 130ms ease;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
 
 .sakala-companion-bubble:active {
-  transform: scale(0.96);
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 rgba(12, 20, 16, 0.82);
 }
 
 .sakala-companion-bubble:focus-visible {
   outline: 3px solid var(--focus-ring);
-  outline-offset: 2px;
+  outline-offset: 4px;
 }
 
 .sakala-companion-bubble.is-soft {
-  background:
-    linear-gradient(var(--paper), var(--paper)) padding-box,
-    linear-gradient(135deg, #8fd5fb 0%, #c8ace9 54%, #f4a8cc 100%) border-box;
+  background: var(--paper);
   color: var(--ink);
 }
 
 [data-theme="obsidian"] .sakala-companion-bubble,
 [data-theme="dark"] .sakala-companion-bubble {
-  background:
-    linear-gradient(var(--paper), var(--paper)) padding-box,
-    linear-gradient(135deg, rgba(114, 203, 250, 0.6) 0%, rgba(190, 162, 232, 0.56) 54%, rgba(246, 142, 192, 0.58) 100%) border-box;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 10px 24px -10px rgba(0, 0, 0, 0.5);
+  background: var(--paper);
+  border-color: #f3e29a;
+  box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.82);
 }
 
 .sakala-companion-bubble-tail {
   position: absolute;
-  right: 28px;
-  bottom: -10px;
+  left: 26%;
+  bottom: -22px;
   display: block;
   pointer-events: none;
   overflow: visible;
-}
-
-.sakala-companion-tail-fill {
-  fill: var(--paper);
-}
-
-.sakala-companion-tail-stroke {
-  stroke: #c8ace9;
-}
-
-[data-theme="obsidian"] .sakala-companion-tail-stroke,
-[data-theme="dark"] .sakala-companion-tail-stroke {
-  stroke: rgba(190, 162, 232, 0.6);
 }
 
 /* Variant 1: Empty State (72-88px SAKA) */
@@ -21932,52 +21890,51 @@ html {
   width: 100%;
   max-width: 100%;
   min-height: 44px;
+  margin-left: 6px;
   padding: 9px 15px 10px;
-  border-radius: 30px 38px 32px 16px / 22px 26px 24px 16px;
+  border-radius: 22px 30px 26px 20px / 18px 20px 20px 18px;
+  border-style: solid;
+  border-color: #0e1612;
+  border-width: 2.3px 1.8px 2.6px 2px;
   text-align: left;
   justify-content: flex-start;
-  box-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.78),
-    0 6px 16px -10px rgba(96, 128, 198, 0.22);
+  box-shadow: 3.5px 3.5px 0 rgba(12, 20, 16, 0.8);
 }
 
 .sakala-companion-bubble.is-side.is-warning {
-  background:
-    linear-gradient(var(--paper), var(--paper)) padding-box,
-    linear-gradient(135deg, #f6c478 0%, #e9b4d0 100%) border-box;
+  border-color: #92400e;
+  box-shadow: 3.5px 3.5px 0 rgba(146, 64, 14, 0.34);
 }
 
 .sakala-companion-bubble.is-side.is-ready {
-  background:
-    linear-gradient(var(--paper), var(--paper)) padding-box,
-    linear-gradient(135deg, #8fd5fb 0%, #b8b8f5 55%, #f4a8cc 100%) border-box;
+  border-color: #0e1612;
+  box-shadow: 3.5px 3.5px 0 rgba(12, 20, 16, 0.8);
 }
 
 .sakala-companion-bubble.is-side.is-success {
-  background:
-    linear-gradient(var(--paper), var(--paper)) padding-box,
-    linear-gradient(135deg, #7cd7b7 0%, #97d5f7 100%) border-box;
+  border-color: #065f46;
+  box-shadow: 3.5px 3.5px 0 rgba(6, 95, 70, 0.36);
 }
 
-.sakala-companion-bubble.is-side .sakala-companion-tail-fill {
-  fill: var(--paper);
+.sakala-companion-bubble.is-side.is-warning .sakala-comic-tail-stroke {
+  stroke: #92400e;
 }
 
-.sakala-companion-bubble.is-side.is-warning .sakala-companion-tail-stroke {
-  stroke: #e9a87a;
+.sakala-companion-bubble.is-side.is-warning .sakala-comic-tail-shadow {
+  fill: rgba(146, 64, 14, 0.32);
 }
 
-.sakala-companion-bubble.is-side.is-ready .sakala-companion-tail-stroke {
-  stroke: #b8b8f5;
+.sakala-companion-bubble.is-side.is-success .sakala-comic-tail-stroke {
+  stroke: #065f46;
 }
 
-.sakala-companion-bubble.is-side.is-success .sakala-companion-tail-stroke {
-  stroke: #7cd7b7;
+.sakala-companion-bubble.is-side.is-success .sakala-comic-tail-shadow {
+  fill: rgba(6, 95, 70, 0.34);
 }
 
 .sakala-companion-bubble-tail-left {
   position: absolute;
-  left: -9px;
+  left: -13px;
   top: 52%;
   transform: translateY(-50%);
   display: block;
@@ -21986,7 +21943,7 @@ html {
 }
 
 .sakala-companion-bubble-tail-left.is-whisper {
-  left: -8px;
+  left: -12px;
   top: 54%;
 }
 
@@ -21994,7 +21951,7 @@ html {
   width: 100%;
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   margin: 4px 0 10px;
   box-sizing: border-box;
 }
@@ -22004,10 +21961,8 @@ html {
   width: auto;
   min-height: 44px;
   padding: 7px 14px;
-  border-radius: 26px 32px 26px 14px / 20px 24px 20px 14px;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.78),
-    0 4px 12px -8px rgba(96, 128, 198, 0.24);
+  border-radius: 20px 26px 22px 18px / 18px 18px 18px 16px;
+  box-shadow: 3px 3px 0 rgba(12, 20, 16, 0.72);
 }
 
 .sakala-companion-whisper-text {
@@ -22048,23 +22003,30 @@ html {
 
 [data-theme="obsidian"] .sakala-companion-bubble.is-side.is-warning,
 [data-theme="dark"] .sakala-companion-bubble.is-side.is-warning {
-  background:
-    linear-gradient(var(--paper), var(--paper)) padding-box,
-    linear-gradient(135deg, rgba(246, 196, 120, 0.62) 0%, rgba(233, 180, 208, 0.56) 100%) border-box;
+  border-color: #fbbf24;
+  box-shadow: 3.5px 3.5px 0 rgba(0, 0, 0, 0.8);
 }
 
 [data-theme="obsidian"] .sakala-companion-bubble.is-side.is-ready,
 [data-theme="dark"] .sakala-companion-bubble.is-side.is-ready {
-  background:
-    linear-gradient(var(--paper), var(--paper)) padding-box,
-    linear-gradient(135deg, rgba(114, 203, 250, 0.58) 0%, rgba(184, 184, 245, 0.56) 55%, rgba(246, 142, 192, 0.56) 100%) border-box;
+  border-color: #f3e29a;
+  box-shadow: 3.5px 3.5px 0 rgba(0, 0, 0, 0.8);
 }
 
 [data-theme="obsidian"] .sakala-companion-bubble.is-side.is-success,
 [data-theme="dark"] .sakala-companion-bubble.is-side.is-success {
-  background:
-    linear-gradient(var(--paper), var(--paper)) padding-box,
-    linear-gradient(135deg, rgba(124, 215, 183, 0.58) 0%, rgba(151, 213, 247, 0.55) 100%) border-box;
+  border-color: #34d399;
+  box-shadow: 3.5px 3.5px 0 rgba(0, 0, 0, 0.8);
+}
+
+[data-theme="obsidian"] .sakala-companion-bubble.is-side.is-warning .sakala-comic-tail-stroke,
+[data-theme="dark"] .sakala-companion-bubble.is-side.is-warning .sakala-comic-tail-stroke {
+  stroke: #fbbf24;
+}
+
+[data-theme="obsidian"] .sakala-companion-bubble.is-side.is-success .sakala-comic-tail-stroke,
+[data-theme="dark"] .sakala-companion-bubble.is-side.is-success .sakala-comic-tail-stroke {
+  stroke: #34d399;
 }
 
 .sakala-companion-side-copy {

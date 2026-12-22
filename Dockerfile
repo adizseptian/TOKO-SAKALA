@@ -13,10 +13,10 @@ FROM oven/bun:1.3.5 AS prod-deps
 WORKDIR /app
 
 COPY package.json bun.lock ./
-RUN bun install --frozen-lockfile --production
+RUN bun install --frozen-lockfile --production --omit=optional
 
 # Cloud Run runs the Node.js API and serves the compiled React app from the same origin.
-FROM node:22-slim AS runtime
+FROM node:22-alpine AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
 

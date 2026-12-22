@@ -1,4 +1,4 @@
-const CACHE_NAME = "toko-sakala-shell-v18";
+const CACHE_NAME = "toko-sakala-shell-v19";
 const APP_SHELL = [
   "/",
   "/favicon.ico?v=4",
@@ -8,7 +8,6 @@ const APP_SHELL = [
   "/android-chrome-192x192.png?v=4",
   "/android-chrome-512x512.png?v=4",
   "/icon-maskable-512x512.png?v=4",
-  "/icons/sakala-emblem-256.png?v=4",
   "/icons/toko-sakala.svg?v=4",
   "/site.webmanifest?v=4",
   "/manifest.webmanifest?v=4",
@@ -70,7 +69,6 @@ self.addEventListener("fetch", (event) => {
     url.pathname === "/android-chrome-192x192.png" ||
     url.pathname === "/android-chrome-512x512.png" ||
     url.pathname === "/icon-maskable-512x512.png" ||
-    url.pathname === "/icons/sakala-emblem-256.png" ||
     url.pathname === "/icons/toko-sakala.svg";
 
   if (isHashedBuildAsset || isStaticIcon) {

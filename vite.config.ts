@@ -57,6 +57,7 @@ export default defineConfig({
   build: {
     outDir: "../../dist/web",
     emptyOutDir: true,
+    sourcemap: false,
     rolldownOptions: {
       output: {
         manualChunks(id) {

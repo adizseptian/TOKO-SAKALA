@@ -10,6 +10,15 @@ docs
 tests
 scripts
 public
+skills
+/android-chrome-*.png
+/apple-touch-icon.png
+/favicon*
+/site.webmanifest
+AGENTS.md
+DESIGN.md
+README.md
+CHANGELOG.md
 *.log
 .env
 .env.*

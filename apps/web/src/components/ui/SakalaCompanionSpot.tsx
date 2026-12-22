@@ -6,6 +6,7 @@ import {
   type SakalaMascotEmote,
   type SakalaMascotMood,
 } from '@/components/ui/SakalaClayMascot';
+import { SakalaComicTail } from '@/components/ui/SakalaComicTail';
 import { SAKALA_EASE_OUT } from '@/utils/motion';
 
 export type SakalaCompanionVariant = 'empty' | 'strip' | 'celebration' | 'hub' | 'recovery' | 'whisper';
@@ -238,28 +239,7 @@ export function SakalaCompanionSpot({
               onClick={handleTap}
             >
               {renderAnimatedTipText(activeTip)}
-              <svg
-                className="sakala-companion-bubble-tail"
-                viewBox="0 0 26 16"
-                width="26"
-                height="16"
-                aria-hidden="true"
-              >
-                <circle
-                  cx="9"
-                  cy="4.5"
-                  r="3.6"
-                  className="sakala-companion-tail-fill sakala-companion-tail-stroke"
-                  strokeWidth="1.3"
-                />
-                <circle
-                  cx="17.5"
-                  cy="11.5"
-                  r="2.2"
-                  className="sakala-companion-tail-fill sakala-companion-tail-stroke"
-                  strokeWidth="1.2"
-                />
-              </svg>
+              <SakalaComicTail direction="down-left" className="sakala-companion-bubble-tail" />
             </button>
           </div>
         )}
@@ -287,28 +267,7 @@ export function SakalaCompanionSpot({
               onClick={handleTap}
             >
               {renderAnimatedTipText(activeTip)}
-              <svg
-                className="sakala-companion-bubble-tail"
-                viewBox="0 0 26 16"
-                width="26"
-                height="16"
-                aria-hidden="true"
-              >
-                <circle
-                  cx="9"
-                  cy="4.5"
-                  r="3.6"
-                  className="sakala-companion-tail-fill sakala-companion-tail-stroke"
-                  strokeWidth="1.3"
-                />
-                <circle
-                  cx="17.5"
-                  cy="11.5"
-                  r="2.2"
-                  className="sakala-companion-tail-fill sakala-companion-tail-stroke"
-                  strokeWidth="1.2"
-                />
-              </svg>
+              <SakalaComicTail direction="down-left" className="sakala-companion-bubble-tail" />
             </button>
           </div>
         )}
@@ -336,28 +295,7 @@ export function SakalaCompanionSpot({
             onClick={handleTap}
             aria-label="Ketuk dialog SAKA untuk tips berikutnya"
           >
-            <svg
-              className="sakala-companion-bubble-tail-left"
-              viewBox="0 0 16 18"
-              width="16"
-              height="18"
-              aria-hidden="true"
-            >
-              <circle
-                cx="10.8"
-                cy="7.5"
-                r="3.2"
-                className="sakala-companion-tail-fill sakala-companion-tail-stroke"
-                strokeWidth="1.25"
-              />
-              <circle
-                cx="3.5"
-                cy="12.5"
-                r="2"
-                className="sakala-companion-tail-fill sakala-companion-tail-stroke"
-                strokeWidth="1.2"
-              />
-            </svg>
+            <SakalaComicTail direction="left" className="sakala-companion-bubble-tail-left" />
             <div className="sakala-companion-side-copy">
               {title && <strong className="sakala-companion-title">{title}</strong>}
               {activeTip && renderAnimatedTipText(activeTip, 'sakala-companion-desc')}
@@ -384,28 +322,7 @@ export function SakalaCompanionSpot({
           onClick={handleTap}
           aria-label="Ketuk pesan SAKA"
         >
-          <svg
-            className="sakala-companion-bubble-tail-left is-whisper"
-            viewBox="0 0 14 14"
-            width="14"
-            height="14"
-            aria-hidden="true"
-          >
-            <circle
-              cx="9.5"
-              cy="6.5"
-              r="2.6"
-              className="sakala-companion-tail-fill sakala-companion-tail-stroke"
-              strokeWidth="1.15"
-            />
-            <circle
-              cx="3.2"
-              cy="10"
-              r="1.65"
-              className="sakala-companion-tail-fill sakala-companion-tail-stroke"
-              strokeWidth="1.05"
-            />
-          </svg>
+          <SakalaComicTail direction="left" className="sakala-companion-bubble-tail-left is-whisper" />
           <span className="sakala-companion-whisper-text">
             {activeTip ? renderAnimatedTipText(activeTip, 'sakala-companion-desc') : null}
           </span>
@@ -431,28 +348,7 @@ export function SakalaCompanionSpot({
           onClick={handleTap}
           aria-label="Ketuk dialog SAKA untuk tips berikutnya"
         >
-          <svg
-            className="sakala-companion-bubble-tail-left"
-            viewBox="0 0 16 18"
-            width="16"
-            height="18"
-            aria-hidden="true"
-          >
-            <circle
-              cx="10.8"
-              cy="7.5"
-              r="3.2"
-              className="sakala-companion-tail-fill sakala-companion-tail-stroke"
-              strokeWidth="1.25"
-            />
-            <circle
-              cx="3.5"
-              cy="12.5"
-              r="2"
-              className="sakala-companion-tail-fill sakala-companion-tail-stroke"
-              strokeWidth="1.2"
-            />
-          </svg>
+          <SakalaComicTail direction="left" className="sakala-companion-bubble-tail-left" />
           <div className="sakala-companion-side-copy">
             {(kicker || (tips && tips.length > 1)) && (
               <div className="sakala-companion-head-row">

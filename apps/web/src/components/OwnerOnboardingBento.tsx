@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { SakalaBrandLogo } from '@/components/ui/SakalaBrandLogo';
 import { SakalaClayMascot } from '@/components/ui/SakalaClayMascot';
+import { SakalaComicTail } from '@/components/ui/SakalaComicTail';
 import { prefersReducedMotion, SAKALA_EASE_OUT, SAKALA_SPRING } from '@/utils/motion';
 
 export interface OwnerOnboardingBentoProps {
@@ -534,28 +535,7 @@ export function OwnerOnboardingBento({
                     onClick={handleMascotTap}
                   >
                     <span>{MASCOT_BUBBLES[bubbleIndex]}</span>
-                    <svg
-                      className="sakala-mascot-bubble-tail"
-                      viewBox="0 0 28 18"
-                      width="28"
-                      height="18"
-                      aria-hidden="true"
-                    >
-                      <circle
-                        cx="10"
-                        cy="5"
-                        r="4.2"
-                        className="sakala-bubble-tail-fill sakala-bubble-tail-stroke"
-                        strokeWidth="1.4"
-                      />
-                      <circle
-                        cx="19.5"
-                        cy="13"
-                        r="2.5"
-                        className="sakala-bubble-tail-fill sakala-bubble-tail-stroke"
-                        strokeWidth="1.3"
-                      />
-                    </svg>
+                    <SakalaComicTail direction="down-left" className="sakala-mascot-bubble-tail" />
                   </button>
                 ) : (
                   <AnimatePresence mode="wait" initial={false}>
@@ -570,28 +550,7 @@ export function OwnerOnboardingBento({
                       transition={{ duration: 0.24, ease: SAKALA_EASE_OUT }}
                     >
                       <span>{currentBubble}</span>
-                      <svg
-                        className="sakala-mascot-bubble-tail"
-                        viewBox="0 0 28 18"
-                        width="28"
-                        height="18"
-                        aria-hidden="true"
-                      >
-                        <circle
-                          cx="10"
-                          cy="5"
-                          r="4.2"
-                          className="sakala-bubble-tail-fill sakala-bubble-tail-stroke"
-                          strokeWidth="1.4"
-                        />
-                        <circle
-                          cx="19.5"
-                          cy="13"
-                          r="2.5"
-                          className="sakala-bubble-tail-fill sakala-bubble-tail-stroke"
-                          strokeWidth="1.3"
-                        />
-                      </svg>
+                      <SakalaComicTail direction="down-left" className="sakala-mascot-bubble-tail" />
                     </motion.button>
                   </AnimatePresence>
                 )}
@@ -637,7 +596,7 @@ export function OwnerOnboardingBento({
             </div>
 
             <div className="sakala-onboarding-copy">
-              <SakalaBrandLogo size="sm" className="sakala-onboarding-brand" />
+              <SakalaBrandLogo size="sm" showIcon={false} className="sakala-onboarding-brand" />
               <h1 id={titleId} className="sakala-sr-only">
                 TOKO SAKALA, catat kasir dan stok toko
               </h1>
@@ -702,26 +661,7 @@ export function OwnerOnboardingBento({
                             ? 'Pelan-pelan, cek lagi kuncinya ya'
                             : 'Kunci aman · nggak disimpan di HP'}
                         </span>
-                        <svg
-                          className="sakala-sheet-note-tail"
-                          viewBox="0 0 11 16"
-                          width="11"
-                          height="16"
-                          aria-hidden="true"
-                        >
-                          <path
-                            d="M0 1 L0 14 C3.8 11.5 7 11.2 10 13.5 C7.5 8.5 4.2 3.8 0 1 Z"
-                            className="sakala-sheet-note-tail-fill"
-                          />
-                          <path
-                            d="M0.8 1.5 C4.4 4.2 7.5 8.5 9.8 13.2 C6.8 11.2 3.8 11.4 0.8 13.6"
-                            fill="none"
-                            className="sakala-sheet-note-tail-stroke"
-                            strokeWidth="1.2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          />
-                        </svg>
+                        <SakalaComicTail direction="right-down" className="sakala-sheet-note-tail" />
                       </div>
                     )}
                     <SakalaClayMascot
