@@ -3,7 +3,9 @@ import {
   cancelHistoryEntriesCleanly,
   cancelOperationalRecord,
   cancelStockCheckMovements,
+  findLatestReversibleZeroStockCheck,
   getProductRemovalImpact,
+  reconcileZeroStockCheckWithDamage,
   removeProductsCleanly,
   setProductsActiveState,
 } from '@/domain/ledger-void';
@@ -263,5 +265,113 @@ describe('ledger-void domain helpers', () => {
     };
     const blocked = cancelHistoryEntriesCleanly(withClosed, [{ id: 'pur-1', recordType: 'purchase' }]);
     expect(blocked.ok).toBe(false);
+  });
+
+  it('reconciles accidental Habis (0 pcs) check when 2 units were eaten by pests/damaged', () => {
+    const { payload, catalog } = makePayloadWithProduct();
+    const zeroCheckPayload: TokoSakalaPayload = {
+      ...payload,
+      expenses: [],
+      otherIncomes: [],
+      stockMovements: [
+        {
+          id: 'mov-buy-1',
+          occurredAt: '2026-12-01T08:00:00.000Z',
+          productId: 'prod-mie',
+          type: 'IN_PURCHASE',
+          quantity: 10,
+          unit: 'pcs',
+        },
+        {
+          id: 'mov-zero-1',
+          occurredAt: '2026-12-02T17:00:00.000Z',
+          productId: 'prod-mie',
+          type: 'CHECK_ADJUSTMENT',
+          quantity: 0,
+          unit: 'pcs',
+        },
+      ],
+      purchaseRecords: [
+        {
+          id: 'pur-1',
+          occurredAt: '2026-12-01T08:00:00.000Z',
+          productId: 'prod-mie',
+          packs: 1,
+          unitsPerPack: 10,
+          totalCost: 40000,
+          sourceMoney: 'PRIBADI',
+        },
+      ],
+      salesRecords: [
+        {
+          id: 'sale-zero-1',
+          occurredAt: '2026-12-02T17:00:00.000Z',
+          productId: 'prod-mie',
+          soldUnits: 10,
+          unitSellingPrice: 7000,
+          totalSalesValue: 70000,
+          isCalculatedFromStockCheck: true,
+        },
+      ],
+    };
+
+    const before = runStoreFinancialEngine(zeroCheckPayload, catalog);
+    expect(before.stockByProduct.get('prod-mie')?.availableUnits).toBe(0);
+    expect(before.expectedDeposit).toBe(70000);
+
+    const info = findLatestReversibleZeroStockCheck(zeroCheckPayload, catalog, 'prod-mie');
+    expect(info).not.toBeNull();
+    expect(info?.availableBeforeCheck).toBe(10);
+    expect(info?.recordedSoldUnits).toBe(10);
+
+    const fixRes = reconcileZeroStockCheckWithDamage(zeroCheckPayload, catalog, {
+      productId: 'prod-mie',
+      stockCheckMovementId: info!.movementId,
+      damageQty: 2,
+      reason: 'Hama / Jamur',
+    });
+    expect(fixRes.ok).toBe(true);
+    if (!fixRes.ok) return;
+
+    expect(fixRes.damageQty).toBe(2);
+    expect(fixRes.previousSoldUnits).toBe(10);
+    expect(fixRes.nextSoldUnits).toBe(8);
+    expect(fixRes.salesReductionAmount).toBe(14000);
+
+    const damageMov = fixRes.nextPayload.stockMovements.find((m) => m.type === 'LOSS_DAMAGE');
+    expect(damageMov?.quantity).toBe(2);
+    const recheckMov = fixRes.nextPayload.stockMovements.find((m) => m.type === 'CHECK_ADJUSTMENT');
+    expect(recheckMov?.quantity).toBe(0);
+
+    const after = runStoreFinancialEngine(fixRes.nextPayload, catalog);
+    expect(after.stockByProduct.get('prod-mie')?.availableUnits).toBe(0);
+    expect(after.expectedDeposit).toBe(56000); // 8 * 7000
+    expect(fixRes.nextPayload.salesRecords.reduce((s, r) => s + r.soldUnits, 0)).toBe(8);
+
+    // Closed period must block lookup and correction
+    const withClosed: TokoSakalaPayload = {
+      ...zeroCheckPayload,
+      closedPeriods: [
+        {
+          id: 'cp-1',
+          periodStart: '2026-12-01T00:00:00.000Z',
+          periodEnd: '2026-12-03T00:00:00.000Z',
+          closedAt: '2026-12-03T01:00:00.000Z',
+          totalSales: 70000,
+          totalExpenses: 0,
+          totalDeposits: 0,
+          finalCashBalance: 70000,
+          isLocked: true,
+        },
+      ],
+    };
+    expect(findLatestReversibleZeroStockCheck(withClosed, catalog, 'prod-mie')).toBeNull();
+    const blockedFix = reconcileZeroStockCheckWithDamage(withClosed, catalog, {
+      productId: 'prod-mie',
+      stockCheckMovementId: 'mov-zero-1',
+      damageQty: 2,
+      reason: 'Hama / Jamur',
+    });
+    expect(blockedFix.ok).toBe(false);
   });
 });

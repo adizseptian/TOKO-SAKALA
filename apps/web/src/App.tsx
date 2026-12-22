@@ -128,11 +128,14 @@ import {
   cancelHistoryEntriesCleanly,
   cancelOperationalRecord,
   cancelStockCheckMovements,
+  findLatestReversibleZeroStockCheck,
   getProductRemovalImpact,
+  reconcileZeroStockCheckWithDamage,
   removeProductsCleanly,
   setProductsActiveState,
   type HistoryCancellationTarget,
   type RemovedHistoryEntries,
+  type ReversibleZeroStockCheckInfo,
 } from '@/domain/ledger-void';
 import {
   buildImmutableCorrectionSubmission,
@@ -620,6 +623,12 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
     onConfirm: () => void | Promise<void>;
   } | null>(null);
   const [selectedCatalogProductDetail, setSelectedCatalogProductDetail] = useState<ProductItem | null>(null);
+  const [zeroCheckDamageFix, setZeroCheckDamageFix] = useState<{
+    product: ProductItem;
+    info: ReversibleZeroStockCheckInfo;
+    qty: number;
+    reason: string;
+  } | null>(null);
   const [quickPriceTarget, setQuickPriceTarget] = useState<ProductItem | null>(null);
   const [quickPriceInput, setQuickPriceInput] = useState<string>('');
 
@@ -3139,6 +3148,81 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
     return executeSaveTransaction(nextPayload, `Barang rusak: ${prod.name} (-${params.quantity} pcs)`);
   };
 
+  const reversibleZeroCheckProductIds = useMemo(() => {
+    const set = new Set<string>();
+    const zeroCheckProductIds = new Set(
+      (docPayload.stockMovements || [])
+        .filter((m) => m.type === 'CHECK_ADJUSTMENT' && m.quantity === 0)
+        .map((m) => m.productId)
+    );
+    for (const pid of zeroCheckProductIds) {
+      const avail = activeStoreSummary.stockByProduct.get(pid)?.availableUnits ?? 0;
+      if (avail !== 0) continue;
+      if (findLatestReversibleZeroStockCheck(docPayload, catalogList, pid)) {
+        set.add(pid);
+      }
+    }
+    return set;
+  }, [docPayload, catalogList, activeStoreSummary]);
+
+  const openZeroCheckDamageFix = (productId: string, preferredMovementId?: string) => {
+    const prod = catalogList.find((p) => p.id === productId);
+    if (!prod) {
+      showToast('Barang tidak ditemukan.');
+      return;
+    }
+    const info = preferredMovementId
+      ? (() => {
+          const matched = findLatestReversibleZeroStockCheck(
+            {
+              ...docPayload,
+              stockMovements: (docPayload.stockMovements || []).filter(
+                (m) => m.id === preferredMovementId || m.type !== 'CHECK_ADJUSTMENT' || m.productId !== productId || m.quantity !== 0
+              ),
+            },
+            catalogList,
+            productId
+          );
+          return matched ?? findLatestReversibleZeroStockCheck(docPayload, catalogList, productId);
+        })()
+      : findLatestReversibleZeroStockCheck(docPayload, catalogList, productId);
+
+    if (!info) {
+      showToast('Tidak ada cek Habis periode terbuka yang bisa dikoreksi untuk barang ini.');
+      return;
+    }
+    setZeroCheckDamageFix({
+      product: prod,
+      info,
+      qty: Math.min(2, info.availableBeforeCheck),
+      reason: 'Hama / Jamur',
+    });
+  };
+
+  const commitZeroCheckDamageFix = async () => {
+    if (!zeroCheckDamageFix) return;
+    const { product, info, qty, reason } = zeroCheckDamageFix;
+    const result = reconcileZeroStockCheckWithDamage(docPayload, catalogList, {
+      productId: product.id,
+      stockCheckMovementId: info.movementId,
+      damageQty: qty,
+      reason,
+    });
+    if (!result.ok) {
+      showToast(result.error);
+      return;
+    }
+    const fmt = new Intl.NumberFormat('id-ID');
+    const summaryText =
+      result.salesReductionAmount > 0
+        ? `Terkoreksi · ${product.name}: ${result.damageQty} pcs rusak, terjual ${result.previousSoldUnits}→${result.nextSoldUnits} pcs (−Rp ${fmt.format(result.salesReductionAmount)})`
+        : `Terkoreksi · ${product.name}: ${result.damageQty} pcs rusak, terjual ${result.previousSoldUnits}→${result.nextSoldUnits} pcs`;
+    const ok = await executeSaveTransaction(result.nextPayload, summaryText);
+    if (ok) {
+      setZeroCheckDamageFix(null);
+    }
+  };
+
   const handleQuickCatatOwnerWithdrawal = async (params: {
     amount: number;
     notes: string;
@@ -4634,7 +4718,8 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
           <div className="stock-empty-state">
             <SakalaCompanionSpot
               variant="empty"
-              mood="curious"
+              mood="sad"
+              emote="question"
               size={74}
               tips={[
                 isViewingArchive
@@ -5295,7 +5380,8 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                 return (
                   <SakalaTopbarCompanion
                     context="biaya"
-                    mood={!syncStatus.isOnline ? 'calm' : storeSummary.remainingDeposit > 0 ? 'curious' : 'idle'}
+                    mood={!syncStatus.isOnline ? 'sad' : storeSummary.remainingDeposit > 0 ? 'curious' : 'idle'}
+                    emote={!syncStatus.isOnline ? 'tear' : storeSummary.remainingDeposit > 0 ? 'question' : 'none'}
                     headline="Info Biaya"
                     hasAttention={!syncStatus.isOnline}
                     statusTone={!syncStatus.isOnline ? 'warning' : storeSummary.remainingDeposit > 0 ? 'ready' : 'clear'}
@@ -5405,7 +5491,28 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                   <div className="screen-header-actions">
                     <SakalaTopbarCompanion
                       context="laporan"
-                      mood={!syncStatus.isOnline ? 'calm' : laporanNeedsCheck || auditCount > 0 ? 'nudge' : hasDepositDue ? 'curious' : 'celebrate'}
+                      mood={
+                        !syncStatus.isOnline
+                          ? 'sad'
+                          : auditCount > 0
+                          ? 'angry'
+                          : laporanNeedsCheck
+                          ? 'surprised'
+                          : hasDepositDue
+                          ? 'curious'
+                          : 'celebrate'
+                      }
+                      emote={
+                        !syncStatus.isOnline
+                          ? 'tear'
+                          : auditCount > 0
+                          ? 'steam'
+                          : laporanNeedsCheck
+                          ? 'exclaim'
+                          : hasDepositDue
+                          ? 'question'
+                          : 'heart'
+                      }
                       headline="Info Laporan"
                       hasAttention={hasWarning || hasDepositDue}
                       statusTone={statusTone}
@@ -5455,7 +5562,8 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                   <div className="screen-header-actions">
                     <SakalaTopbarCompanion
                       context="riwayat"
-                      mood={!syncStatus.isOnline ? 'calm' : auditCount > 0 ? 'nudge' : 'curious'}
+                      mood={!syncStatus.isOnline ? 'sad' : auditCount > 0 ? 'surprised' : 'curious'}
+                      emote={!syncStatus.isOnline ? 'tear' : auditCount > 0 ? 'exclaim' : 'question'}
                       headline="Info Riwayat"
                       hasAttention={auditCount > 0 || !syncStatus.isOnline}
                       statusTone={!syncStatus.isOnline || auditCount > 0 ? 'warning' : 'clear'}
@@ -5575,7 +5683,8 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                   <div className="screen-header-actions">
                     <SakalaTopbarCompanion
                       context="kelola"
-                      mood={!syncStatus.isOnline ? 'calm' : kelolaNeedsCheck ? 'nudge' : hasDepositDue ? 'curious' : 'celebrate'}
+                      mood={!syncStatus.isOnline ? 'sad' : kelolaNeedsCheck ? 'surprised' : hasDepositDue ? 'curious' : 'celebrate'}
+                      emote={!syncStatus.isOnline ? 'tear' : kelolaNeedsCheck ? 'exclaim' : hasDepositDue ? 'question' : 'sparkle'}
                       headline="Info Kelola"
                       hasAttention={hasWarning || hasDepositDue}
                       statusTone={statusTone}
@@ -8166,6 +8275,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
               selectedSavedCheckIds={selectedSavedCheckIds}
               setSelectedSavedCheckIds={setSelectedSavedCheckIds}
               requestVoidHistoryTargets={requestVoidHistoryTargets}
+              onOpenFixZeroStockWithDamage={openZeroCheckDamageFix}
               showDepositNoteInput={showDepositNoteInput}
               setShowDepositNoteInput={setShowDepositNoteInput}
               depositNote={depositNote}
@@ -8428,7 +8538,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                   >
                     Ubah Produk
                   </button>
-                  {avail > 0 && (
+                  {avail > 0 ? (
                     <button
                       type="button"
                       className="btn btn-paper"
@@ -8441,7 +8551,21 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                     >
                       Catat Barang Rusak
                     </button>
-                  )}
+                  ) : reversibleZeroCheckProductIds.has(detailProd.id) ? (
+                    <button
+                      type="button"
+                      className="btn btn-paper"
+                      disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
+                      onClick={() => {
+                        const targetId = detailProd.id;
+                        setSelectedCatalogProductDetail(null);
+                        openZeroCheckDamageFix(targetId);
+                      }}
+                      style={{ minHeight: '44px', fontSize: '12px', fontWeight: 700 }}
+                    >
+                      Koreksi Habis → Ada Rusak
+                    </button>
+                  ) : null}
                   <button
                     type="button"
                     className={`btn btn-paper ${!isProdActive || impact?.hasClosedPeriodHistory ? '' : 'katalog-danger-remove-btn'}`}
@@ -8461,6 +8585,185 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                   >
                     {!isProdActive ? 'Aktifkan' : impact?.hasClosedPeriodHistory ? 'Nonaktifkan' : 'Hapus'}
                   </button>
+                </div>
+              </div>
+            )}
+          </ResponsiveSheet>
+        );
+      })()}
+
+      {/* Sheet: Koreksi Cek Habis -> Sebagian Barang Rusak / Dimakan Hama */}
+      {(() => {
+        const fix = zeroCheckDamageFix;
+        const maxQty = fix ? fix.info.availableBeforeCheck : 1;
+        const safeQty = fix ? Math.max(1, Math.min(maxQty, fix.qty)) : 1;
+        const prevSold = fix ? fix.info.recordedSoldUnits : 0;
+        const nextSold = fix ? Math.max(0, maxQty - safeQty) : 0;
+        const pricePerUnit = fix ? fix.info.sellingPricePerUnit : 0;
+        const reduceAmount = Math.max(0, (prevSold - nextSold) * pricePerUnit);
+        const fmt = new Intl.NumberFormat('id-ID');
+        const reasonOptions = ['Hama / Jamur', 'Kemasan Pecah', 'Kedaluwarsa', 'Cacat Fisik'] as const;
+
+        return (
+          <ResponsiveSheet
+            open={Boolean(fix)}
+            onOpenChange={(open) => {
+              if (!open) setZeroCheckDamageFix(null);
+            }}
+            title="Koreksi Habis → Ada Rusak"
+            description={
+              fix
+                ? `${fix.product.name} · sebelum cek Habis ada ${maxQty} pcs`
+                : undefined
+            }
+            snapPoints={[0.72, 0.9]}
+            footer={
+              fix ? (
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
+                  onClick={() => {
+                    void commitZeroCheckDamageFix();
+                  }}
+                  style={{ width: '100%', minHeight: '48px', fontSize: '13.5px', fontWeight: 800 }}
+                >
+                  Simpan Koreksi ({safeQty} pcs Rusak)
+                </button>
+              ) : undefined
+            }
+          >
+            {fix && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                <SakalaCompanionSpot
+                  variant="whisper"
+                  mood="sad"
+                  emote="tear"
+                  size={34}
+                  tone="warning"
+                  tips={[
+                    'Tenang, cek Habis tadi dibatalin otomatis, lalu rusak & terjualnya dicatat ulang yang bener.',
+                    'Stok akhir tetap 0 pcs, tapi target setoran langsung turun sesuai barang rusak.',
+                  ]}
+                />
+
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '12px',
+                    padding: '12px 14px',
+                    borderRadius: '16px',
+                    background: 'var(--surface-subtle)',
+                    border: '1px solid var(--border-hairline)',
+                  }}
+                >
+                  <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--ink)' }}>
+                    Jumlah rusak / hama
+                  </span>
+                  <div className="catat-stepper-inline" data-vaul-no-drag="true">
+                    <button
+                      type="button"
+                      className="catat-qty-circle-btn"
+                      aria-label="Kurangi jumlah rusak koreksi"
+                      disabled={safeQty <= 1}
+                      onClick={() =>
+                        setZeroCheckDamageFix((prev) =>
+                          prev ? { ...prev, qty: Math.max(1, prev.qty - 1) } : null
+                        )
+                      }
+                    >
+                      −
+                    </button>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      aria-label="Jumlah rusak koreksi (pcs)"
+                      className="catat-stepper-input tabular-nums"
+                      value={safeQty}
+                      onChange={(e) => {
+                        const clean = e.target.value.replace(/\D/g, '');
+                        const parsed = clean === '' ? 1 : Math.min(maxQty, Math.max(1, Number(clean)));
+                        setZeroCheckDamageFix((prev) => (prev ? { ...prev, qty: parsed } : null));
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="catat-qty-circle-btn"
+                      aria-label="Tambah jumlah rusak koreksi"
+                      disabled={safeQty >= maxQty}
+                      onClick={() =>
+                        setZeroCheckDamageFix((prev) =>
+                          prev ? { ...prev, qty: Math.min(maxQty, prev.qty + 1) } : null
+                        )
+                      }
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  <span style={{ fontSize: '12px', fontWeight: 800, color: 'var(--muted)' }}>
+                    Alasan kerusakan
+                  </span>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                    {reasonOptions.map((opt) => {
+                      const active = fix.reason === opt;
+                      return (
+                        <button
+                          key={opt}
+                          type="button"
+                          className={`catat-pill-chip ${active ? 'active' : ''}`}
+                          aria-pressed={active}
+                          style={{ minHeight: '44px', padding: '0 14px' }}
+                          onClick={() =>
+                            setZeroCheckDamageFix((prev) => (prev ? { ...prev, reason: opt } : null))
+                          }
+                        >
+                          {opt}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div
+                  role="status"
+                  style={{
+                    padding: '12px 14px',
+                    borderRadius: '16px',
+                    background: 'var(--amber-pale)',
+                    border: '1px solid rgba(180, 83, 9, 0.24)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '6px',
+                    fontSize: '12.5px',
+                    color: 'var(--ink)',
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
+                    <span>Terjual tercatat</span>
+                    <strong className="tabular-nums">
+                      {prevSold} pcs → {nextSold} pcs
+                    </strong>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
+                    <span>Barang rusak</span>
+                    <strong className="tabular-nums">{safeQty} pcs ({fix.reason})</strong>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
+                    <span>Target setoran turun</span>
+                    <strong className="tabular-nums">
+                      {pricePerUnit > 0 ? `−Rp ${fmt.format(reduceAmount)}` : 'Menunggu harga jual'}
+                    </strong>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
+                    <span>Sisa stok akhir</span>
+                    <strong className="tabular-nums">0 pcs</strong>
+                  </div>
                 </div>
               </div>
             )}
@@ -8793,6 +9096,8 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                   }}
                   onOpenAddProduct={openAddProductModal}
                   onOpenReceiptScanner={openReceiptScanner}
+                  reversibleZeroCheckProductIds={reversibleZeroCheckProductIds}
+                  onOpenFixZeroStockWithDamage={(pid) => openZeroCheckDamageFix(pid)}
                   onToast={showToast}
                 />
               )}

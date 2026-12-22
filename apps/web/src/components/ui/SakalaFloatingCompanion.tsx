@@ -3,7 +3,6 @@ import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, typ
 import { ArrowRight, Search, X } from 'lucide-react';
 import {
   SakalaClayMascot,
-  type SakalaMascotLocomotion,
   type SakalaMascotMood,
 } from '@/components/ui/SakalaClayMascot';
 import { SAKALA_EASE_OUT } from '@/utils/motion';
@@ -399,11 +398,6 @@ export function SakalaFloatingCompanion({
   const activeTip = contextInfo.tips[tipIndex % contextInfo.tips.length];
   const openLeftward = dockPrefs.side === 'right';
   const openUpward = dockPrefs.yRatio > 0.56;
-  // Quiet Threshold: stay calmly settled unless an active alert calls for gentle patrol
-  const locomotion: SakalaMascotLocomotion =
-    reducedMotion || pageHidden || open || isDragging || !contextInfo.hasAlert
-      ? 'settle'
-      : 'patrol';
 
   const handleDragStart = () => {
     dragDeltaRef.current = 0;
@@ -579,7 +573,6 @@ export function SakalaFloatingCompanion({
         <SakalaClayMascot
           size={40}
           mood={contextInfo.mood}
-          locomotion={locomotion}
           paused={pageHidden || !visible}
           reducedMotion={reducedMotion}
           lookTarget={

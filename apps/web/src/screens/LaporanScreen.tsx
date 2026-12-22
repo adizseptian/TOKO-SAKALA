@@ -1165,9 +1165,8 @@ export function LaporanScreen({
             <ScrollReveal>
               {forensicReport.findings.length > 0 && !showForensicSection && (
                 <SakalaCompanionSpot
-                  variant="callout"
+                  variant="strip"
                   mood="nudge"
-                  locomotion="peek"
                   tone="warning"
                   size={38}
                   kicker="Pemberitahu Audit"

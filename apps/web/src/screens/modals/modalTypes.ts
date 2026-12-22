@@ -304,6 +304,7 @@ export interface AppModalsProps {
     summaryLabel?: string,
     directWithoutConfirm?: boolean
   ) => void;
+  onOpenFixZeroStockWithDamage?: (productId: string, movementId?: string) => void;
 
   showDepositNoteInput: boolean;
   setShowDepositNoteInput: Dispatch<SetStateAction<boolean>>;

@@ -523,6 +523,53 @@ export function SetoranScreen({
           )}
         </section>
 
+        {statusTag !== 'COCOK' && (
+          <SakalaCompanionSpot
+            variant="whisper"
+            mood={
+              hasLaciDeficit
+                ? 'surprised'
+                : salesStockChecksCount === 0
+                ? 'curious'
+                : isCashCounted && actualReceived < expectedAmount
+                ? 'sad'
+                : 'nudge'
+            }
+            emote={
+              hasLaciDeficit
+                ? 'exclaim'
+                : salesStockChecksCount === 0
+                ? 'question'
+                : isCashCounted && actualReceived < expectedAmount
+                ? 'tear'
+                : 'exclaim'
+            }
+            size={34}
+            tone={hasLaciDeficit || (isCashCounted && actualReceived < expectedAmount) ? 'warning' : 'ready'}
+            tips={
+              hasLaciDeficit
+                ? [
+                    'Biaya laci lebih besar dari jual — nanti otomatis kebayar pas ada penjualan.',
+                    'Target setoran tetap Rp 0 sampai penjualan nutup selisih.',
+                  ]
+                : salesStockChecksCount === 0
+                ? [
+                    'Cek sisa stok dulu biar target setoran keitung pas.',
+                    'Ada barang rusak? Catat Rusak dulu sebelum klik Habis.',
+                  ]
+                : isCashCounted && actualReceived < expectedAmount
+                ? [
+                    `Uang masih kurang Rp ${new Intl.NumberFormat('id-ID').format(expectedAmount - actualReceived)}, coba cek lagi ya.`,
+                    'Selisih kurang otomatis jadi catatan buat periode berikutnya.',
+                  ]
+                : [
+                    'Target setoran udah dihitung dari cek stok & biaya laci.',
+                    'Ketuk nominal di atas buat lihat asal angkanya.',
+                  ]
+            }
+          />
+        )}
+
         <ScrollReveal yOffset={10}>
         <Suspense fallback={<BentoCardSkeleton minHeight={140} />}>
           <SetoranCausalPanel
@@ -698,6 +745,7 @@ export function SetoranScreen({
               <SakalaCompanionSpot
                 variant="celebration"
                 mood="celebrate"
+                emote="heart"
                 size={50}
                 tone="success"
                 title="Pas! Uang setoran cocok"

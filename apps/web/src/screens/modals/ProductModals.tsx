@@ -137,6 +137,7 @@ export function ProductModals({
   selectedSavedCheckIds,
   setSelectedSavedCheckIds,
   requestVoidHistoryTargets,
+  onOpenFixZeroStockWithDamage,
 }: AppModalsProps) {
   const npPackSizeNum = Math.max(1, Number(newProdPackSize) || 1);
   const npTotalUnits = Math.max(0, newProdPurchasePacks) * npPackSizeNum;
@@ -1570,6 +1571,24 @@ export function ProductModals({
                                 Terjual {relatedSale.soldUnits} pcs · +Rp {new Intl.NumberFormat('id-ID').format(relatedSale.totalSalesValue)}
                               </div>
                             )}
+                            {!isClosed &&
+                              mov.quantity === 0 &&
+                              relatedSale &&
+                              relatedSale.soldUnits > 0 &&
+                              onOpenFixZeroStockWithDamage && (
+                                <button
+                                  type="button"
+                                  className="sakala-companion-whisper-link"
+                                  style={{ marginTop: '6px' }}
+                                  disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
+                                  onClick={() => {
+                                    setShowSavedChecksSheet(false);
+                                    onOpenFixZeroStockWithDamage(mov.productId, mov.id);
+                                  }}
+                                >
+                                  Ada yg rusak?
+                                </button>
+                              )}
                           </div>
                         </div>
 

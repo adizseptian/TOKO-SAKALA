@@ -305,7 +305,8 @@ test.describe("TOKO SAKALA owner access shell", () => {
     }
 
     await expect(page.getByRole("heading", { name: "Gagal memuat ruang toko" })).toBeVisible({ timeout: 12000 });
-    await expect(page.locator(".sakala-companion-recovery .sakala-clay-mascot-wrap.is-calm")).toBeVisible();
+    await expect(page.locator(".sakala-companion-recovery .sakala-clay-mascot-wrap.is-sad")).toBeVisible();
+    await expect(page.locator(".sakala-companion-recovery .sakala-clay-emote-layer")).toBeVisible();
     await expect(page.getByText("Tenang, catatan toko aman. Muat ulang sebentar ya.")).toBeVisible();
     expect(unexpectedErrors).toEqual([]);
 
@@ -346,7 +347,7 @@ test.describe("TOKO SAKALA owner access shell", () => {
     const homeHeaderMetrics = await page.evaluate(() => {
       const header = document.querySelector(".home-greeting-bar")!;
       const avatar = document.querySelector(".home-greeting-avatar")!;
-      const searchBtn = document.querySelector(".home-saka-btn")!;
+      const searchBtn = document.querySelector(".home-search-btn")!;
       const bell = document.querySelector(".home-bell-btn")!;
       const hairlineCount = document.querySelectorAll(".scroll-progress-hairline").length;
       const liveRegion = header.querySelector('[role="status"][aria-live="polite"]');
@@ -593,7 +594,7 @@ test.describe("TOKO SAKALA owner access shell", () => {
     await expect(chevron).toHaveClass(/is-open/);
     await expect(glide).toHaveAttribute("aria-hidden", "false");
     expect(await glide.evaluate((el) => el.hasAttribute("inert"))).toBe(false);
-    await expect(glide.getByText("Indomie Goreng")).toBeVisible();
+    await expect(glide.getByText("Indomie Goreng").first()).toBeVisible();
 
     // Collapse -> inert + aria-hidden + no is-open
     await cycleBtn.click();

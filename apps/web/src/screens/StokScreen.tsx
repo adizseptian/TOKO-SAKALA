@@ -454,7 +454,8 @@ function UnifiedCatalogSection(props: SharedCatalogSectionProps) {
         <div className="stock-empty-state">
           <SakalaCompanionSpot
             variant="empty"
-            mood="curious"
+            mood="sad"
+            emote="question"
             size={74}
             tips={[
               isViewingArchive
@@ -1293,11 +1294,35 @@ export function StokScreen(props: StokScreenProps) {
               </div>
             </div>
 
+            <SakalaCompanionSpot
+              variant="whisper"
+              mood={cycleCheckMovements.some((m) => m.quantity === 0) ? 'surprised' : 'curious'}
+              emote={cycleCheckMovements.some((m) => m.quantity === 0) ? 'exclaim' : 'question'}
+              size={34}
+              tone={cycleCheckMovements.some((m) => m.quantity === 0) ? 'warning' : cycleCheckMovements.length > 0 ? 'ready' : 'neutral'}
+              tips={[
+                'Ada barang rusak? Catat Rusak dulu, baru klik Habis.',
+                'Pas = nggak laku · Habis = sisa 0 pcs di rak.',
+              ]}
+              action={
+                cycleCheckMovements.some((m) => m.quantity === 0) ? (
+                  <button
+                    type="button"
+                    className="sakala-companion-whisper-link"
+                    onClick={() => setShowSavedChecksSheet(true)}
+                  >
+                    Cek Habis
+                  </button>
+                ) : undefined
+              }
+            />
+
             {filteredCatalog.length === 0 ? (
               <div className="stock-empty-state">
                 <SakalaCompanionSpot
                   variant="empty"
-                  mood="curious"
+                  mood="sad"
+                  emote="question"
                   size={74}
                   tips={[
                     'Barang nggak ketemu, coba kata lain ya.',

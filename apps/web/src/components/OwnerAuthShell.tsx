@@ -22,7 +22,8 @@ function AuthenticatedAppLoadFallback({
         <SakalaBrandLogo size="lg" className="auth-brand-lockup" subtitle="TOKO MODE" />
         <SakalaCompanionSpot
           variant="recovery"
-          mood="calm"
+          mood="sad"
+          emote="tear"
           size={90}
           tips={[
             'Tenang, catatan toko aman. Muat ulang sebentar ya.',

@@ -107,6 +107,8 @@ export interface CatatBottomSheetProps {
   }) => void;
   onOpenAddProduct: (prefillName?: string) => void;
   onOpenReceiptScanner?: () => void;
+  reversibleZeroCheckProductIds?: ReadonlySet<string>;
+  onOpenFixZeroStockWithDamage?: (productId: string) => void;
   onToast?: (message: string) => void;
 }
 
@@ -221,6 +223,8 @@ export function CatatBottomSheet({
   onOpenFullShoppingCart,
   onOpenAddProduct,
   onOpenReceiptScanner,
+  reversibleZeroCheckProductIds,
+  onOpenFixZeroStockWithDamage,
   onToast,
 }: CatatBottomSheetProps) {
   const prefersReduced = Boolean(useReducedMotion());
@@ -1192,10 +1196,30 @@ export function CatatBottomSheet({
               )}
 
               {hasKnownStockMap && damageAvail <= 0 && (
-                <div role="alert" className="catat-damage-empty-alert">
-                  {hasAnyAvailableStock
-                    ? 'Stok barang ini 0 pcs. Pilih barang lain yang masih memiliki stok.'
-                    : 'Belum ada stok tersedia di toko. Catat belanja atau stok awal terlebih dahulu.'}
+                <div role="alert" className="catat-damage-empty-alert" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  <span>
+                    {selectedProduct && reversibleZeroCheckProductIds?.has(selectedProduct.id)
+                      ? `Stok ${selectedProduct.name} 0 pcs karena sudah dicek Habis. Kalau sebagian rusak/dimakan hama, koreksi di sini:`
+                      : hasAnyAvailableStock
+                      ? 'Stok barang ini 0 pcs. Pilih barang lain yang masih memiliki stok.'
+                      : 'Belum ada stok tersedia di toko. Catat belanja atau stok awal terlebih dahulu.'}
+                  </span>
+                  {selectedProduct &&
+                    reversibleZeroCheckProductIds?.has(selectedProduct.id) &&
+                    onOpenFixZeroStockWithDamage && (
+                      <button
+                        type="button"
+                        className="btn btn-paper"
+                        style={{ minHeight: '44px', fontSize: '12.5px', fontWeight: 700, alignSelf: 'flex-start' }}
+                        onClick={() => {
+                          const targetId = selectedProduct.id;
+                          onOpenChange(false);
+                          onOpenFixZeroStockWithDamage(targetId);
+                        }}
+                      >
+                        Koreksi Habis → Ada Rusak
+                      </button>
+                    )}
                 </div>
               )}
 

@@ -1,6 +1,7 @@
 import { findClosedPeriodForDate } from "@/domain/correction-helpers";
 import {
   findPairedPurchaseMovement,
+  getStockCheckContext,
   syncOpenProductDerivedSales,
   type CatalogProduct,
 } from "@/engine/v1/engineBridge";
@@ -492,6 +493,196 @@ export function cancelHistoryEntriesCleanly(
       deposits: removedDeposits,
       ownerWithdrawals: removedOwnerWithdrawals,
     },
+  };
+}
+
+export interface ReversibleZeroStockCheckInfo {
+  movementId: string;
+  productId: string;
+  occurredAt: string;
+  availableBeforeCheck: number;
+  recordedSoldUnits: number;
+  sellingPricePerUnit: number;
+}
+
+/**
+ * Mencari catatan cek stok `Habis` (0 pcs) terbaru milik produk pada periode terbuka
+ * yang masih dapat dikoreksi sebagian menjadi barang rusak/hama.
+ */
+export function findLatestReversibleZeroStockCheck(
+  payload: TokoSakalaPayload,
+  catalog: CatalogProduct[],
+  productId: string,
+): ReversibleZeroStockCheckInfo | null {
+  const candidates = (payload.stockMovements || [])
+    .filter((m) => m.productId === productId && m.type === "CHECK_ADJUSTMENT" && m.quantity === 0)
+    .sort((a, b) => Date.parse(b.occurredAt) - Date.parse(a.occurredAt));
+
+  for (const mov of candidates) {
+    if (findClosedPeriodForDate(payload.closedPeriods, mov.occurredAt)) {
+      continue;
+    }
+    const ctx = getStockCheckContext(payload, catalog, mov.id);
+    if (!ctx || ctx.isOpeningStock || ctx.availableBeforeCheck <= 0) {
+      continue;
+    }
+    return {
+      movementId: mov.id,
+      productId,
+      occurredAt: mov.occurredAt,
+      availableBeforeCheck: ctx.availableBeforeCheck,
+      recordedSoldUnits: ctx.soldUnits,
+      sellingPricePerUnit: ctx.sellingPricePerUnit,
+    };
+  }
+  return null;
+}
+
+export interface ZeroCheckDamageFixParams {
+  productId: string;
+  stockCheckMovementId: string;
+  damageQty: number;
+  reason: string;
+}
+
+export type ZeroCheckDamageFixResult =
+  | {
+      ok: true;
+      nextPayload: TokoSakalaPayload;
+      damageQty: number;
+      previousSoldUnits: number;
+      nextSoldUnits: number;
+      salesReductionAmount: number;
+    }
+  | {
+      ok: false;
+      error: string;
+    };
+
+/**
+ * Mengoreksi catatan cek stok `Habis` (0 pcs) yang terlanjur tercatat terjual semua
+ * saat sebagian unit sebenarnya rusak/dimakan hama, tanpa melanggar integritas append-only ledger:
+ * 1) Membatalkan `CHECK_ADJUSTMENT` (0 pcs) dan `SalesRecord` turunannya
+ * 2) Mencatat `LOSS_DAMAGE` untuk jumlah unit rusak/hama
+ * 3) Mencatat ulang `CHECK_ADJUSTMENT` (0 pcs) beserta penjualan aktual yang tersisa
+ */
+export function reconcileZeroStockCheckWithDamage(
+  payload: TokoSakalaPayload,
+  catalog: CatalogProduct[],
+  params: ZeroCheckDamageFixParams,
+): ZeroCheckDamageFixResult {
+  const target = (payload.stockMovements || []).find(
+    (m) =>
+      m.id === params.stockCheckMovementId &&
+      m.productId === params.productId &&
+      m.type === "CHECK_ADJUSTMENT" &&
+      m.quantity === 0,
+  );
+  if (!target) {
+    return { ok: false, error: "Catatan cek Habis tidak ditemukan." };
+  }
+
+  if (findClosedPeriodForDate(payload.closedPeriods, target.occurredAt)) {
+    return {
+      ok: false,
+      error: "Catatan berada di periode yang sudah ditutup. Gunakan Tutup & Koreksi di menu Laporan.",
+    };
+  }
+
+  const ctx = getStockCheckContext(payload, catalog, target.id);
+  if (!ctx || ctx.isOpeningStock || ctx.availableBeforeCheck <= 0) {
+    return { ok: false, error: "Stok sebelum cek habis tidak memiliki selisih yang dapat dikoreksi." };
+  }
+
+  const damageQty = Math.floor(params.damageQty);
+  if (!Number.isSafeInteger(damageQty) || damageQty < 1) {
+    return { ok: false, error: "Jumlah barang rusak minimal 1 pcs." };
+  }
+  if (damageQty > ctx.availableBeforeCheck) {
+    return {
+      ok: false,
+      error: `Jumlah rusak (${damageQty} pcs) melebihi stok sebelum cek habis (${ctx.availableBeforeCheck} pcs).`,
+    };
+  }
+
+  const voidResult = cancelStockCheckMovements(payload, [target.id]);
+  if (!voidResult.ok) {
+    return { ok: false, error: voidResult.error };
+  }
+
+  const baseMs = Date.parse(target.occurredAt);
+  if (!Number.isFinite(baseMs)) {
+    return { ok: false, error: "Waktu catatan cek habis tidak valid." };
+  }
+
+  const damageOccurredAt = new Date(baseMs + 1).toISOString();
+  const recheckOccurredAt = new Date(baseMs + 2).toISOString();
+  if (
+    findClosedPeriodForDate(payload.closedPeriods, damageOccurredAt) ||
+    findClosedPeriodForDate(payload.closedPeriods, recheckOccurredAt)
+  ) {
+    return {
+      ok: false,
+      error: "Rentang waktu koreksi menyentuh periode yang sudah ditutup.",
+    };
+  }
+
+  const cleanReason = params.reason.trim() || "Hama / Jamur";
+  const nextSoldUnits = Math.max(0, ctx.availableBeforeCheck - damageQty);
+  const nextSalesValue = nextSoldUnits * ctx.sellingPricePerUnit;
+  const previousSalesValue = ctx.soldUnits * ctx.sellingPricePerUnit;
+  const salesReductionAmount = Math.max(0, previousSalesValue - nextSalesValue);
+
+  const uniqueSuffix = `${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
+  const damageMovement = {
+    id: `mov-loss-fix-${uniqueSuffix}`,
+    occurredAt: damageOccurredAt,
+    productId: params.productId,
+    type: "LOSS_DAMAGE" as const,
+    quantity: damageQty,
+    unit: "pcs" as const,
+    notes: `Barang rusak (koreksi Habis): ${cleanReason}`,
+  };
+  const recheckMovement = {
+    id: `mov-stock-fix-${uniqueSuffix}`,
+    occurredAt: recheckOccurredAt,
+    productId: params.productId,
+    type: "CHECK_ADJUSTMENT" as const,
+    quantity: 0,
+    unit: "pcs" as const,
+    notes: `Koreksi cek Habis: ${nextSoldUnits} pcs terjual, ${damageQty} pcs rusak (${cleanReason})`,
+  };
+  const nextSale =
+    nextSoldUnits > 0
+      ? [
+          {
+            id: `sale-fix-${uniqueSuffix}`,
+            occurredAt: recheckOccurredAt,
+            productId: params.productId,
+            soldUnits: nextSoldUnits,
+            unitSellingPrice: ctx.sellingPricePerUnit,
+            totalSalesValue: nextSalesValue,
+            isCalculatedFromStockCheck: true,
+          },
+        ]
+      : [];
+
+  let nextPayload: TokoSakalaPayload = {
+    ...voidResult.nextPayload,
+    stockMovements: [recheckMovement, damageMovement, ...voidResult.nextPayload.stockMovements],
+    salesRecords: [...nextSale, ...voidResult.nextPayload.salesRecords],
+  };
+
+  const synced = syncOpenProductDerivedSales(nextPayload, catalog, params.productId);
+  nextPayload = { ...nextPayload, salesRecords: synced.salesRecords };
+
+  return {
+    ok: true,
+    nextPayload,
+    damageQty,
+    previousSoldUnits: ctx.soldUnits,
+    nextSoldUnits,
+    salesReductionAmount,
   };
 }
 

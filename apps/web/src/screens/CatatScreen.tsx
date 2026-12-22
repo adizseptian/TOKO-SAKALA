@@ -268,6 +268,36 @@ export function CatatScreen({
             )}
           </div>
 
+          <SakalaCompanionSpot
+            variant="whisper"
+            mood={purchaseCart.length > 0 ? 'celebrate' : 'idle'}
+            emote={purchaseCart.length > 0 ? 'sparkle' : 'none'}
+            size={34}
+            tone={purchaseCart.length > 0 ? 'ready' : 'neutral'}
+            tips={
+              purchaseCart.length > 0
+                ? [
+                    `Ada ${purchaseCart.length} barang di keranjang, cek satuan sebelum simpan.`,
+                    'Klik kartu barang kalau mau ubah dus/pcs atau harga.',
+                  ]
+                : [
+                    'Ketuk barang buat belanja, atau scan nota biar cepet.',
+                    'Satuannya bisa diganti dus, pak, atau pcs langsung.',
+                  ]
+            }
+            action={
+              purchaseCart.length === 0 && onOpenReceiptScanner ? (
+                <button
+                  type="button"
+                  className="sakala-companion-whisper-link"
+                  onClick={onOpenReceiptScanner}
+                >
+                  Scan Nota
+                </button>
+              ) : undefined
+            }
+          />
+
           {/* Product Selection List with Inline Card Expansion & Structured Pack Calculator */}
           <div className="product-select-list" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
             {(() => {
@@ -287,7 +317,8 @@ export function CatatScreen({
                   <div className="catat-empty-catalog-box">
                     <SakalaCompanionSpot
                       variant="empty"
-                      mood="curious"
+                      mood="sad"
+                      emote="question"
                       size={68}
                       tips={[
                         'Belum ketemu barang yang cocok. Coba ketik sebagian nama, misalnya "mie" atau "kopi".',

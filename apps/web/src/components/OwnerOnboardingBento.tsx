@@ -536,22 +536,24 @@ export function OwnerOnboardingBento({
                     <span>{MASCOT_BUBBLES[bubbleIndex]}</span>
                     <svg
                       className="sakala-mascot-bubble-tail"
-                      viewBox="0 0 24 14"
-                      width="24"
-                      height="14"
+                      viewBox="0 0 28 18"
+                      width="28"
+                      height="18"
                       aria-hidden="true"
                     >
-                      <path
-                        d="M1 0 L21 0 C18 4.8 18 9.2 22.5 13 C13 11.8 6 7.2 1 0 Z"
-                        className="sakala-bubble-tail-fill"
+                      <circle
+                        cx="10"
+                        cy="5"
+                        r="4.2"
+                        className="sakala-bubble-tail-fill sakala-bubble-tail-stroke"
+                        strokeWidth="1.4"
                       />
-                      <path
-                        d="M1.4 1.2 C6.2 7.2 12.8 11.5 22 12.7 C18.2 9 18.1 4.8 20.6 1.2"
-                        fill="none"
-                        className="sakala-bubble-tail-stroke"
-                        strokeWidth="1.5"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
+                      <circle
+                        cx="19.5"
+                        cy="13"
+                        r="2.5"
+                        className="sakala-bubble-tail-fill sakala-bubble-tail-stroke"
+                        strokeWidth="1.3"
                       />
                     </svg>
                   </button>
@@ -570,22 +572,24 @@ export function OwnerOnboardingBento({
                       <span>{currentBubble}</span>
                       <svg
                         className="sakala-mascot-bubble-tail"
-                        viewBox="0 0 24 14"
-                        width="24"
-                        height="14"
+                        viewBox="0 0 28 18"
+                        width="28"
+                        height="18"
                         aria-hidden="true"
                       >
-                        <path
-                          d="M1 0 L21 0 C18 4.8 18 9.2 22.5 13 C13 11.8 6 7.2 1 0 Z"
-                          className="sakala-bubble-tail-fill"
+                        <circle
+                          cx="10"
+                          cy="5"
+                          r="4.2"
+                          className="sakala-bubble-tail-fill sakala-bubble-tail-stroke"
+                          strokeWidth="1.4"
                         />
-                        <path
-                          d="M1.4 1.2 C6.2 7.2 12.8 11.5 22 12.7 C18.2 9 18.1 4.8 20.6 1.2"
-                          fill="none"
-                          className="sakala-bubble-tail-stroke"
-                          strokeWidth="1.5"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
+                        <circle
+                          cx="19.5"
+                          cy="13"
+                          r="2.5"
+                          className="sakala-bubble-tail-fill sakala-bubble-tail-stroke"
+                          strokeWidth="1.3"
                         />
                       </svg>
                     </motion.button>

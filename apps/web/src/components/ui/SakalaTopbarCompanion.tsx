@@ -11,7 +11,11 @@ import {
   WifiOff,
   X,
 } from 'lucide-react';
-import { SakalaClayMascot, type SakalaMascotMood } from '@/components/ui/SakalaClayMascot';
+import {
+  SakalaClayMascot,
+  type SakalaMascotEmote,
+  type SakalaMascotMood,
+} from '@/components/ui/SakalaClayMascot';
 import { SAKALA_EASE_OUT } from '@/utils/motion';
 
 export type TopbarSakaPointerTone = 'warning' | 'ready' | 'ok' | 'neutral';
@@ -29,6 +33,7 @@ export interface TopbarSakaPointerItem {
 export interface SakalaTopbarCompanionProps {
   context: 'laporan' | 'kelola' | 'riwayat' | 'biaya';
   mood: SakalaMascotMood;
+  emote?: SakalaMascotEmote;
   headline: string;
   tips: readonly string[];
   pointers: readonly TopbarSakaPointerItem[];
@@ -68,6 +73,7 @@ function getDefaultContextLabel(context: SakalaTopbarCompanionProps['context']):
 export function SakalaTopbarCompanion({
   context,
   mood,
+  emote = 'auto',
   headline,
   tips,
   pointers,
@@ -106,9 +112,9 @@ export function SakalaTopbarCompanion({
       const width = Math.min(308, vw - 24);
       const idealLeft = rect.right - width + 6;
       const left = Math.max(12, Math.min(idealLeft, vw - 12 - width));
-      const top = Math.max(12, rect.bottom + 8);
+      const top = Math.max(12, rect.bottom + 1);
       const anchorCenterX = rect.left + rect.width / 2;
-      const tailLeft = Math.max(18, Math.min(anchorCenterX - left - 11, width - 40));
+      const tailLeft = Math.max(18, Math.min(anchorCenterX - left - 12, width - 40));
       setPopoverCoords({ top, left, width, tailLeft });
     };
 
@@ -162,6 +168,7 @@ export function SakalaTopbarCompanion({
         <SakalaClayMascot
           size={32}
           mood={mood}
+          emote="none"
           paused={open}
           reducedMotion={reducedMotion}
           tapKey={tapKey}
@@ -194,22 +201,24 @@ export function SakalaTopbarCompanion({
             <svg
               className="topbar-saka-popover-tail"
               style={{ left: `${popoverCoords.tailLeft}px`, right: 'auto' }}
-              viewBox="0 0 22 12"
-              width="22"
-              height="12"
+              viewBox="0 0 24 18"
+              width="24"
+              height="18"
               aria-hidden="true"
             >
-              <path
-                d="M2 12 L20 12 C16.4 7.5 15.8 3.6 18.6 0.6 C10.8 2.1 5.6 6.4 2 12 Z"
-                className="topbar-saka-tail-fill"
-              />
-              <path
-                d="M2.6 11.4 C6 6.3 11 2.2 18.2 0.9 C15.8 3.7 16.1 7.4 19.4 11.4"
-                fill="none"
-                className="topbar-saka-tail-stroke"
+              <circle
+                cx="14.5"
+                cy="4.2"
+                r="2.4"
+                className="topbar-saka-tail-fill topbar-saka-tail-stroke"
                 strokeWidth="1.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
+              />
+              <circle
+                cx="9.5"
+                cy="12"
+                r="3.8"
+                className="topbar-saka-tail-fill topbar-saka-tail-stroke"
+                strokeWidth="1.3"
               />
             </svg>
 
@@ -217,6 +226,7 @@ export function SakalaTopbarCompanion({
               <SakalaClayMascot
                 size={46}
                 mood={mood}
+                emote={emote}
                 reducedMotion={reducedMotion}
                 tapKey={tapKey}
                 ariaLabel="Ketuk SAKA buat lihat info lain"
@@ -228,6 +238,28 @@ export function SakalaTopbarCompanion({
                 }}
               />
               <div className="topbar-saka-pop-bubble" aria-live="polite">
+                <svg
+                  className="topbar-saka-inner-tail"
+                  viewBox="0 0 14 14"
+                  width="14"
+                  height="14"
+                  aria-hidden="true"
+                >
+                  <circle
+                    cx="9.5"
+                    cy="6.5"
+                    r="2.5"
+                    className="topbar-saka-tail-fill topbar-saka-tail-stroke"
+                    strokeWidth="1.15"
+                  />
+                  <circle
+                    cx="3"
+                    cy="10"
+                    r="1.7"
+                    className="topbar-saka-tail-fill topbar-saka-tail-stroke"
+                    strokeWidth="1.05"
+                  />
+                </svg>
                 <div className="topbar-saka-pop-kicker-row">
                   <span className="topbar-saka-pop-kicker">SAKA</span>
                   {tips.length > 1 && (

@@ -709,9 +709,8 @@ export function ReceiptReviewSheet({
 
               return (
                 <SakalaCompanionSpot
-                  variant="callout"
+                  variant="strip"
                   mood="nudge"
-                  locomotion="peek"
                   tone="warning"
                   size={36}
                   kicker="Penunjuk Nota"

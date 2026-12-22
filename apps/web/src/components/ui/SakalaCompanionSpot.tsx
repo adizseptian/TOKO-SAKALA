@@ -3,11 +3,12 @@ import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring } 
 import {
   SakalaClayMascot,
   type SakalaLookTarget,
+  type SakalaMascotEmote,
   type SakalaMascotMood,
 } from '@/components/ui/SakalaClayMascot';
 import { SAKALA_EASE_OUT } from '@/utils/motion';
 
-export type SakalaCompanionVariant = 'empty' | 'strip' | 'celebration' | 'hub' | 'recovery';
+export type SakalaCompanionVariant = 'empty' | 'strip' | 'celebration' | 'hub' | 'recovery' | 'whisper';
 
 export interface SakalaFlowStep {
   label: string;
@@ -17,6 +18,7 @@ export interface SakalaFlowStep {
 export interface SakalaCompanionSpotProps {
   variant: SakalaCompanionVariant;
   mood?: SakalaMascotMood;
+  emote?: SakalaMascotEmote;
   size?: number;
   /** Rotating speech/tip messages shown interactively inside SAKA's speech bubble */
   tips?: readonly string[];
@@ -47,6 +49,7 @@ export interface SakalaCompanionSpotProps {
 export function SakalaCompanionSpot({
   variant,
   mood = 'curious',
+  emote = 'auto',
   size,
   tips,
   steps,
@@ -85,6 +88,8 @@ export function SakalaCompanionSpot({
       ? 92
       : variant === 'hub'
       ? 60
+      : variant === 'whisper'
+      ? 34
       : 52);
 
   const firstTip = tips?.[0];
@@ -181,6 +186,7 @@ export function SakalaCompanionSpot({
     <SakalaClayMascot
       size={resolvedSize}
       mood={resolvedMood}
+      emote={celebratePulse ? 'sparkle' : emote}
       paused={pageHidden}
       reducedMotion={reducedMotion}
       gazeX={reducedMotion ? undefined : gazeX}
@@ -234,22 +240,24 @@ export function SakalaCompanionSpot({
               {renderAnimatedTipText(activeTip)}
               <svg
                 className="sakala-companion-bubble-tail"
-                viewBox="0 0 20 12"
-                width="20"
-                height="12"
+                viewBox="0 0 26 16"
+                width="26"
+                height="16"
                 aria-hidden="true"
               >
-                <path
-                  d="M1 0 L18 0 C15.2 4.2 15.2 8 18.8 11.2 C10.8 10.2 5 6.2 1 0 Z"
-                  className="sakala-companion-tail-fill"
+                <circle
+                  cx="9"
+                  cy="4.5"
+                  r="3.6"
+                  className="sakala-companion-tail-fill sakala-companion-tail-stroke"
+                  strokeWidth="1.3"
                 />
-                <path
-                  d="M1.4 1.1 C5.2 6.2 10.8 9.9 18.4 10.9 C15.2 7.8 15.1 4.2 17.5 1.1"
-                  fill="none"
-                  className="sakala-companion-tail-stroke"
+                <circle
+                  cx="17.5"
+                  cy="11.5"
+                  r="2.2"
+                  className="sakala-companion-tail-fill sakala-companion-tail-stroke"
                   strokeWidth="1.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
                 />
               </svg>
             </button>
@@ -281,22 +289,24 @@ export function SakalaCompanionSpot({
               {renderAnimatedTipText(activeTip)}
               <svg
                 className="sakala-companion-bubble-tail"
-                viewBox="0 0 20 12"
-                width="20"
-                height="12"
+                viewBox="0 0 26 16"
+                width="26"
+                height="16"
                 aria-hidden="true"
               >
-                <path
-                  d="M1 0 L18 0 C15.2 4.2 15.2 8 18.8 11.2 C10.8 10.2 5 6.2 1 0 Z"
-                  className="sakala-companion-tail-fill"
+                <circle
+                  cx="9"
+                  cy="4.5"
+                  r="3.6"
+                  className="sakala-companion-tail-fill sakala-companion-tail-stroke"
+                  strokeWidth="1.3"
                 />
-                <path
-                  d="M1.4 1.1 C5.2 6.2 10.8 9.9 18.4 10.9 C15.2 7.8 15.1 4.2 17.5 1.1"
-                  fill="none"
-                  className="sakala-companion-tail-stroke"
+                <circle
+                  cx="17.5"
+                  cy="11.5"
+                  r="2.2"
+                  className="sakala-companion-tail-fill sakala-companion-tail-stroke"
                   strokeWidth="1.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
                 />
               </svg>
             </button>
@@ -328,22 +338,24 @@ export function SakalaCompanionSpot({
           >
             <svg
               className="sakala-companion-bubble-tail-left"
-              viewBox="0 0 12 18"
-              width="12"
+              viewBox="0 0 16 18"
+              width="16"
               height="18"
               aria-hidden="true"
             >
-              <path
-                d="M12 2 L12 16 C7.4 13.8 3.6 12.2 0.8 11.4 C4.6 8.4 8.2 5.4 12 2 Z"
-                className="sakala-companion-tail-fill"
+              <circle
+                cx="10.8"
+                cy="7.5"
+                r="3.2"
+                className="sakala-companion-tail-fill sakala-companion-tail-stroke"
+                strokeWidth="1.25"
               />
-              <path
-                d="M11 2.4 C7.8 5.4 4.4 8.3 1.2 11.2 C4.2 12.1 7.6 13.5 11 15.6"
-                fill="none"
-                className="sakala-companion-tail-stroke"
+              <circle
+                cx="3.5"
+                cy="12.5"
+                r="2"
+                className="sakala-companion-tail-fill sakala-companion-tail-stroke"
                 strokeWidth="1.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
               />
             </svg>
             <div className="sakala-companion-side-copy">
@@ -354,6 +366,52 @@ export function SakalaCompanionSpot({
         </div>
         {action && <div className="sakala-companion-action">{action}</div>}
       </motion.div>
+    );
+  }
+
+  if (variant === 'whisper') {
+    return (
+      <div
+        className={`sakala-companion-whisper is-${tone} ${className}`.trim()}
+        aria-label={ariaLabel ?? 'Catatan singkat SAKA'}
+        onPointerMove={handlePointerMove}
+        onPointerLeave={handlePointerLeave}
+      >
+        <div className="sakala-companion-mascot-anchor">{mascotEl}</div>
+        <button
+          type="button"
+          className={`sakala-companion-bubble is-side is-whisper is-${tone}`}
+          onClick={handleTap}
+          aria-label="Ketuk pesan SAKA"
+        >
+          <svg
+            className="sakala-companion-bubble-tail-left is-whisper"
+            viewBox="0 0 14 14"
+            width="14"
+            height="14"
+            aria-hidden="true"
+          >
+            <circle
+              cx="9.5"
+              cy="6.5"
+              r="2.6"
+              className="sakala-companion-tail-fill sakala-companion-tail-stroke"
+              strokeWidth="1.15"
+            />
+            <circle
+              cx="3.2"
+              cy="10"
+              r="1.65"
+              className="sakala-companion-tail-fill sakala-companion-tail-stroke"
+              strokeWidth="1.05"
+            />
+          </svg>
+          <span className="sakala-companion-whisper-text">
+            {activeTip ? renderAnimatedTipText(activeTip, 'sakala-companion-desc') : null}
+          </span>
+        </button>
+        {action && <div className="sakala-companion-whisper-action">{action}</div>}
+      </div>
     );
   }
 
@@ -375,22 +433,24 @@ export function SakalaCompanionSpot({
         >
           <svg
             className="sakala-companion-bubble-tail-left"
-            viewBox="0 0 12 18"
-            width="12"
+            viewBox="0 0 16 18"
+            width="16"
             height="18"
             aria-hidden="true"
           >
-            <path
-              d="M12 2 L12 16 C7.4 13.8 3.6 12.2 0.8 11.4 C4.6 8.4 8.2 5.4 12 2 Z"
-              className="sakala-companion-tail-fill"
+            <circle
+              cx="10.8"
+              cy="7.5"
+              r="3.2"
+              className="sakala-companion-tail-fill sakala-companion-tail-stroke"
+              strokeWidth="1.25"
             />
-            <path
-              d="M11 2.4 C7.8 5.4 4.4 8.3 1.2 11.2 C4.2 12.1 7.6 13.5 11 15.6"
-              fill="none"
-              className="sakala-companion-tail-stroke"
+            <circle
+              cx="3.5"
+              cy="12.5"
+              r="2"
+              className="sakala-companion-tail-fill sakala-companion-tail-stroke"
               strokeWidth="1.2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
             />
           </svg>
           <div className="sakala-companion-side-copy">
