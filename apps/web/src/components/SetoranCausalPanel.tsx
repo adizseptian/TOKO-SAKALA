@@ -52,6 +52,7 @@ export interface SetoranCausalPanelProps {
     label: string,
     occurredAt: string,
   ) => void;
+  defaultExpanded?: boolean;
 }
 
 const fmt = (n: number): string => new Intl.NumberFormat('id-ID').format(Math.trunc(n));
@@ -78,8 +79,10 @@ export function SetoranCausalPanel({
   onQuickSaveExpense,
   onQuickSaveIncome,
   onRequestCancelRecord,
+  defaultExpanded = false,
 }: SetoranCausalPanelProps) {
   const prefersReduced = Boolean(useReducedMotion());
+  const [isExpanded, setIsExpanded] = useState(defaultExpanded);
   const [activeDrawer, setActiveDrawer] = useState<'NONE' | 'BIAYA' | 'JASA'>('NONE');
   const [showCycleItems, setShowCycleItems] = useState(false);
 
@@ -196,42 +199,76 @@ export function SetoranCausalPanel({
     setActiveDrawer((prev) => (prev === target ? 'NONE' : target));
   };
 
-  return (
-    <section className="setoran-causal-panel bento-card" aria-label="Rincian hitungan kas laci">
-      <div className="setoran-causal-header">
-        <span className="setoran-causal-heading">
-          <ReceiptText size={14} color="var(--brand-accent)" style={{ flexShrink: 0 }} aria-hidden="true" />
-          <span>Hitungan Kas Laci</span>
-        </span>
-        <button
-          type="button"
-          className="setoran-causal-link"
-          onClick={() => onOpenBiayaScreen(activeDrawer === 'JASA' ? 'PEMASUKAN' : 'PENGELUARAN')}
-        >
-          <span>Kelola Biaya</span>
-          <ArrowUpRight size={13} aria-hidden="true" />
-        </button>
-      </div>
+  const cycleOmzetDisplay = activeCycle?.omzetBersih ?? storeSummary.omzetBersih.min;
+  const formattedOmzetSummary =
+    cycleOmzetDisplay < 0
+      ? `−Rp ${fmt(Math.abs(cycleOmzetDisplay))}`
+      : `Rp ${fmt(cycleOmzetDisplay)}`;
 
-      {/* Single-surface ledger rows: transparent equation without nested card clutter */}
-      <div className="setoran-ledger-list">
-        <div className="setoran-ledger-row">
-          <div className="setoran-ledger-meta">
-            <span>Potensi jual total stok</span>
-            {stockChecksCount === 0 && cycleAvailableUnits > 0 && (
-              <button
-                type="button"
-                className="setoran-ledger-chip"
-                onClick={onOpenCekStok}
-              >
-                Cek Stok
-              </button>
-            )}
+  return (
+    <section className={`setoran-causal-panel bento-card ${isExpanded ? 'is-expanded' : 'is-collapsed'}`} aria-label="Rincian hitungan kas laci">
+      <button
+        type="button"
+        className="setoran-causal-accordion-trigger"
+        aria-expanded={isExpanded}
+        aria-controls="setoran-causal-body"
+        onClick={() => setIsExpanded((prev) => !prev)}
+      >
+        <span className="setoran-causal-heading">
+          <ReceiptText size={15} className="setoran-causal-icon" aria-hidden="true" />
+          <span className="setoran-causal-title">Hitungan Kas Laci</span>
+          {operationalEntryCount > 0 && (
+            <span className="setoran-causal-count-badge">{operationalEntryCount}</span>
+          )}
+        </span>
+        <span className="setoran-causal-summary-right">
+          <span className={`setoran-causal-summary-val tabular-nums ${cycleOmzetDisplay < 0 ? 'is-negative' : cycleOmzetDisplay > 0 ? 'is-positive' : 'is-muted'}`}>
+            Omzet {formattedOmzetSummary}
+          </span>
+          <ChevronDown
+            size={16}
+            className={`setoran-accordion-chevron ${isExpanded ? 'is-open' : ''}`}
+            aria-hidden="true"
+          />
+        </span>
+      </button>
+
+      {isExpanded && (
+        <div id="setoran-causal-body" className="setoran-causal-body">
+          <div className="setoran-causal-subhead">
+            <span className="setoran-causal-subhint">
+              {stockChecksCount === 0 && cycleAvailableUnits > 0 ? (
+                <button
+                  type="button"
+                  className="setoran-causal-inline-text-link"
+                  onClick={onOpenCekStok}
+                >
+                  Belum cek stok · Cek sekarang →
+                </button>
+              ) : (
+                'Alur kas laci siklus berjalan'
+              )}
+            </span>
+            <button
+              type="button"
+              className="setoran-causal-link"
+              onClick={() => onOpenBiayaScreen(activeDrawer === 'JASA' ? 'PEMASUKAN' : 'PENGELUARAN')}
+            >
+              <span>Kelola Biaya</span>
+              <ArrowUpRight size={13} aria-hidden="true" />
+            </button>
           </div>
-          <strong className="tabular-nums is-neutral">
-            <MoneyDisplay amount={cycleRetailPotential} size="sm" showPlus={cycleRetailPotential > 0} />
-          </strong>
-        </div>
+
+          {/* Single-surface ledger rows: transparent equation without nested card clutter */}
+          <div className="setoran-ledger-list">
+            <div className="setoran-ledger-row">
+              <div className="setoran-ledger-meta">
+                <span>Potensi jual total stok</span>
+              </div>
+              <strong className="tabular-nums is-neutral">
+                <MoneyDisplay amount={cycleRetailPotential} size="sm" showPlus={cycleRetailPotential > 0} />
+              </strong>
+            </div>
 
         <div className="setoran-ledger-row">
           <div className="setoran-ledger-meta">
@@ -752,6 +789,8 @@ export function SetoranCausalPanel({
           </motion.div>
         )}
       </AnimatePresence>
+        </div>
+      )}
     </section>
   );
 }

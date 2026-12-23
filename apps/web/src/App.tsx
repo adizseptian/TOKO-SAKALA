@@ -8313,12 +8313,13 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                 .map((r) => {
                   const timeMs = Date.parse(r.occurredAt);
                   const totalUnits = Math.max(0, r.packs) * Math.max(1, r.unitsPerPack);
+                  const kindLabel = r.totalCost === 0 ? 'Bonus' : 'Belanja';
                   return {
                     id: `p-${r.id}`,
                     timeMs,
-                    kindLabel: r.totalCost === 0 ? 'Bonus / Masuk' : 'Belanja Masuk',
+                    kindLabel,
                     tone: 'in' as const,
-                    summary: `+${totalUnits} pcs · ${r.totalCost === null ? 'Modal belum diketahui' : `Rp ${new Intl.NumberFormat('id-ID').format(r.totalCost)}`}`,
+                    summary: `+${totalUnits} pcs · ${r.totalCost === null ? 'Modal ?' : `Rp ${new Intl.NumberFormat('id-ID').format(r.totalCost)}`}`,
                   };
                 }),
               ...(docPayload.stockMovements || [])
@@ -8327,14 +8328,14 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                   const timeMs = Date.parse(m.occurredAt);
                   const kindLabel =
                     m.type === 'CHECK_ADJUSTMENT'
-                      ? 'Cek Sisa Stok'
+                      ? 'Cek Stok'
                       : m.type === 'LOSS_DAMAGE'
-                      ? 'Barang Rusak'
+                      ? 'Rusak'
                       : m.type === 'LOSS_UNKNOWN'
-                      ? 'Susut Stok'
+                      ? 'Susut'
                       : m.type === 'OUT_SALE'
                       ? 'Terjual'
-                      : 'Mutasi Stok';
+                      : 'Mutasi';
                   const tone =
                     m.type === 'LOSS_DAMAGE' || m.type === 'LOSS_UNKNOWN' || m.type === 'OUT_SALE'
                       ? ('out' as const)
@@ -8360,10 +8361,19 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
               .sort((a, b) => b.timeMs - a.timeMs)
           : [];
 
-        const recentProductHistory = productHistoryEntries.slice(0, 4);
+        const recentProductHistory = productHistoryEntries.slice(0, 3);
         const asOfBadgeText = selectedAsOfIso
           ? `Posisi ${new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(selectedAsOfIso))}`
           : 'Stok Live';
+        const idrFmt = new Intl.NumberFormat('id-ID');
+        const profitLabel =
+          unitProfit === null
+            ? 'Menunggu modal'
+            : unitProfit === 0
+            ? 'Impas (Rp 0/pcs)'
+            : unitProfit > 0
+            ? `Untung +Rp ${idrFmt.format(unitProfit)}/pcs`
+            : `Rugi −Rp ${idrFmt.format(Math.abs(unitProfit))}/pcs`;
 
         return (
           <ResponsiveSheet
@@ -8373,34 +8383,29 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
             }}
             title={detailProd?.name || 'Detail Produk'}
             description={detailProd ? `${detailProd.category || 'Toko'} · ${formatCatalogUnitDisplay(detailProd.unit, detailProd.packSize)}` : undefined}
-            snapPoints={[0.76, 0.92]}
+            snapPoints={[0.78, 0.94]}
           >
             {detailProd && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                <div className="katalog-detail-hero">
-                  <div className="product-medallion" style={{ width: '44px', height: '44px', borderRadius: '12px' }}>
-                    <ProductSemanticIcon name={detailProd.name} category={detailProd.category} size={22} />
+              <div className="katalog-detail-stack">
+                <div className="katalog-detail-meta-strip">
+                  <div className="product-medallion katalog-detail-icon">
+                    <ProductSemanticIcon name={detailProd.name} category={detailProd.category} size={18} />
                   </div>
-                  <div style={{ minWidth: 0, flex: 1 }}>
-                    <div style={{ fontSize: '15px', fontWeight: 700, color: 'var(--ink)' }}>
-                      {detailProd.name}
-                    </div>
-                    <div className="katalog-detail-chips">
-                      <span className={`katalog-detail-chip ${isProdActive ? 'is-active' : 'is-archived'}`}>
-                        {isProdActive ? 'Aktif' : 'Nonaktif'}
+                  <div className="katalog-detail-chips">
+                    <span className={`katalog-detail-chip ${isProdActive ? 'is-active' : 'is-archived'}`}>
+                      {isProdActive ? 'Aktif' : 'Nonaktif'}
+                    </span>
+                    <span className={`katalog-detail-chip ${selectedAsOfIso ? 'is-history' : 'is-live'}`}>
+                      {asOfBadgeText}
+                    </span>
+                    {hasDraftCount && (
+                      <span className="katalog-detail-chip">
+                        Draft: {draftCount} pcs
                       </span>
-                      <span className={`katalog-detail-chip ${selectedAsOfIso ? 'is-history' : 'is-live'}`}>
-                        {asOfBadgeText}
-                      </span>
-                      {hasDraftCount && (
-                        <span className="katalog-detail-chip">
-                          Draft cek: {draftCount} pcs
-                        </span>
-                      )}
-                      {avail <= 0 && (
-                        <span className="katalog-detail-chip is-empty">Habis</span>
-                      )}
-                    </div>
+                    )}
+                    {avail <= 0 && (
+                      <span className="katalog-detail-chip is-empty">Habis</span>
+                    )}
                   </div>
                 </div>
 
@@ -8415,30 +8420,33 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                     )}
                   </div>
                   <div className="katalog-detail-cell">
-                    <span className="katalog-detail-label">Modal / pcs</span>
+                    <span className="katalog-detail-label">Harga Jual</span>
+                    <strong className="katalog-detail-val tabular-nums">
+                      Rp {idrFmt.format(detailProd.sellingPricePerUnit)}/pcs
+                    </strong>
+                  </div>
+                  <div className="katalog-detail-cell">
+                    <span className="katalog-detail-label">Potensi Jual</span>
+                    <strong className={`katalog-detail-val tabular-nums ${retailTotal > 0 ? 'is-positive' : ''}`}>
+                      Rp {idrFmt.format(retailTotal)}
+                    </strong>
+                    <span className={`katalog-detail-sub tabular-nums ${unitProfit !== null && unitProfit < 0 ? 'is-danger' : ''}`}>
+                      {profitLabel}
+                    </span>
+                  </div>
+                  <div className="katalog-detail-cell is-optional">
+                    <span className="katalog-detail-label">
+                      <span>Modal/pcs</span>
+                      <span className="katalog-detail-opt-tag">opsional</span>
+                    </span>
                     <strong className={`katalog-detail-val tabular-nums ${avgCost === null ? 'is-muted' : ''}`}>
-                      {avgCost !== null ? `Rp ${new Intl.NumberFormat('id-ID').format(avgCost)}` : 'Modal belum diketahui'}
+                      {avgCost !== null ? `Rp ${idrFmt.format(avgCost)}` : 'Belum diisi'}
                     </strong>
                     {detailStockInfo && detailStockInfo.unitsSold > 0 && (
                       <span className="katalog-detail-sub tabular-nums">
                         {detailStockInfo.unitsSold} pcs terjual
                       </span>
                     )}
-                  </div>
-                  <div className="katalog-detail-cell">
-                    <span className="katalog-detail-label">Harga Jual</span>
-                    <strong className="katalog-detail-val tabular-nums">
-                      Rp {new Intl.NumberFormat('id-ID').format(detailProd.sellingPricePerUnit)}/pcs
-                    </strong>
-                  </div>
-                  <div className="katalog-detail-cell">
-                    <span className="katalog-detail-label">Potensi Jual</span>
-                    <strong className="katalog-detail-val tabular-nums is-positive">
-                      Rp {new Intl.NumberFormat('id-ID').format(retailTotal)}
-                    </strong>
-                    <span className="katalog-detail-sub tabular-nums">
-                      {unitProfit !== null ? `Untung +Rp ${new Intl.NumberFormat('id-ID').format(unitProfit)}/pcs` : 'Untung menunggu modal'}
-                    </span>
                   </div>
                 </div>
 
@@ -8460,7 +8468,9 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                           navigateToScreen('riwayat');
                         }}
                       >
-                        Lihat di Riwayat
+                        {productHistoryEntries.length > 3
+                          ? `Lihat semua (${productHistoryEntries.length}) →`
+                          : 'Lihat di Riwayat →'}
                       </button>
                     )}
                   </div>
@@ -8481,12 +8491,14 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                     <div className="katalog-detail-history-list">
                       {recentProductHistory.map((item) => (
                         <div key={item.id} className="katalog-detail-history-row">
-                          <span className={`katalog-detail-history-kind is-${item.tone}`}>
-                            {item.kindLabel}
-                          </span>
-                          <span className="katalog-detail-history-summary tabular-nums">
-                            {item.summary}
-                          </span>
+                          <div className="katalog-detail-history-top">
+                            <span className={`katalog-detail-history-kind is-${item.tone}`}>
+                              {item.kindLabel}
+                            </span>
+                            <span className="katalog-detail-history-summary tabular-nums">
+                              {item.summary}
+                            </span>
+                          </div>
                           <span className="katalog-detail-history-date tabular-nums">
                             {new Intl.DateTimeFormat('id-ID', {
                               day: 'numeric',
@@ -8504,71 +8516,77 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                 <div className="katalog-detail-actions">
                   <button
                     type="button"
-                    className="btn btn-primary"
+                    className="btn btn-primary katalog-detail-action-btn"
                     onClick={() => {
                       const target = detailProd;
                       setSelectedCatalogProductDetail(null);
                       openQuickRestokModal(target);
                     }}
-                    style={{ minHeight: '44px', fontSize: '12px', fontWeight: 700 }}
                   >
-                    + Belanja / Restok
+                    + Belanja
                   </button>
                   <button
                     type="button"
-                    className="btn btn-paper"
+                    className="btn btn-paper katalog-detail-action-btn"
                     onClick={() => {
                       const target = detailProd;
                       setSelectedCatalogProductDetail(null);
                       openCheckStockForProduct(target);
                     }}
-                    style={{ minHeight: '44px', fontSize: '12px', fontWeight: 700 }}
                   >
-                    Cek Sisa Stok
+                    Cek Stok
                   </button>
                   <button
                     type="button"
-                    className="btn btn-paper"
+                    className="btn btn-paper katalog-detail-action-btn"
                     onClick={() => {
                       const target = detailProd;
                       setSelectedCatalogProductDetail(null);
                       openEditProductModal(target);
                     }}
-                    style={{ minHeight: '44px', fontSize: '12px', fontWeight: 700 }}
                   >
-                    Ubah Produk
+                    Ubah
                   </button>
                   {avail > 0 ? (
                     <button
                       type="button"
-                      className="btn btn-paper"
+                      className="btn btn-paper katalog-detail-action-btn"
                       onClick={() => {
                         setSelectedCatalogProductDetail(null);
                         setCatatSheetMode('RUSAK');
                         setShowCatatSheet(true);
                       }}
-                      style={{ minHeight: '44px', fontSize: '12px', fontWeight: 700 }}
                     >
-                      Catat Barang Rusak
+                      Rusak
                     </button>
                   ) : reversibleZeroCheckProductIds.has(detailProd.id) ? (
                     <button
                       type="button"
-                      className="btn btn-paper"
+                      className="btn btn-paper katalog-detail-action-btn"
                       disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
                       onClick={() => {
                         const targetId = detailProd.id;
                         setSelectedCatalogProductDetail(null);
                         openZeroCheckDamageFix(targetId);
                       }}
-                      style={{ minHeight: '44px', fontSize: '12px', fontWeight: 700 }}
                     >
-                      Koreksi Habis → Ada Rusak
+                      Koreksi Rusak
                     </button>
-                  ) : null}
+                  ) : (
+                    <button
+                      type="button"
+                      className="btn btn-paper katalog-detail-action-btn"
+                      disabled
+                    >
+                      Rusak
+                    </button>
+                  )}
+                </div>
+
+                <div className="katalog-detail-footer-action">
                   <button
                     type="button"
-                    className={`btn btn-paper ${!isProdActive || impact?.hasClosedPeriodHistory ? '' : 'katalog-danger-remove-btn'}`}
+                    className={`katalog-detail-status-btn ${!isProdActive || impact?.hasClosedPeriodHistory ? '' : 'is-danger'}`}
                     disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
                     onClick={() => {
                       const target = detailProd;
@@ -8581,9 +8599,12 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                         requestRemoveProducts([target.id], target.name);
                       }
                     }}
-                    style={{ minHeight: '44px', fontSize: '12px', fontWeight: 700 }}
                   >
-                    {!isProdActive ? 'Aktifkan' : impact?.hasClosedPeriodHistory ? 'Nonaktifkan' : 'Hapus'}
+                    {!isProdActive
+                      ? 'Aktifkan produk'
+                      : impact?.hasClosedPeriodHistory
+                      ? 'Nonaktifkan produk'
+                      : 'Hapus produk'}
                   </button>
                 </div>
               </div>

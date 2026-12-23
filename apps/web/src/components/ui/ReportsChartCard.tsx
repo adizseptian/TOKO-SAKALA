@@ -178,8 +178,20 @@ export function ReportsChartCard({
   );
   const hasAnyValues = chartData.some((d) => d.netRevenue !== 0 || d.netCashProfit !== 0);
 
+  if (!hasAnyValues) {
+    const cleanPeriodLabel = chartTitle.replace(/^Rincian\s+/i, '');
+    return (
+      <section className="reports-chart-card is-empty bento-card" aria-label={`Grafik ${chartTitle}`}>
+        <span className="reports-chart-empty-dot" aria-hidden="true" />
+        <span className="reports-chart-empty-strip-text">
+          Belum ada transaksi pada {cleanPeriodLabel}.
+        </span>
+      </section>
+    );
+  }
+
   return (
-    <section className="reports-chart-card bento-card" aria-label={`Grafik ${chartTitle}`}>
+    <section className="reports-chart-card is-compact bento-card" aria-label={`Grafik ${chartTitle}`}>
       <div className="reports-chart-head">
         <span className="reports-chart-title">{chartTitle}</span>
         {activeDatum && (
@@ -197,12 +209,6 @@ export function ReportsChartCard({
           </div>
         )}
       </div>
-
-      {!hasAnyValues ? (
-        <div className="reports-chart-empty-hint">
-          Grafik otomatis terisi saat transaksi tercatat pada rentang waktu ini
-        </div>
-      ) : null}
 
       <div className="reports-chart-bars-area" role="group" aria-label="Perbandingan omzet bersih dan saldo akhir toko pada rentang waktu terpilih">
         <div
