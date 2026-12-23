@@ -121,13 +121,13 @@ export function SakalaClayMascot({
 
   const pupilMoodScale =
     effectiveMood === 'curious'
-      ? 1.08
+      ? 1.1
       : effectiveMood === 'surprised'
-      ? 0.84
+      ? 0.8
       : effectiveMood === 'angry'
       ? 0.91
       : effectiveMood === 'sad'
-      ? 1.05
+      ? 1.04
       : effectiveMood === 'calm'
       ? 0.94
       : 1;
@@ -197,7 +197,7 @@ export function SakalaClayMascot({
     Math.max(0.94, Math.min(1.02, 1 - Math.abs(fy) * 0.008)),
   );
 
-  const moodTiltBias = effectiveMood === 'curious' ? 3.2 : effectiveMood === 'nudge' ? -2.2 : 0;
+  const moodTiltBias = effectiveMood === 'curious' ? 4.4 : effectiveMood === 'nudge' ? -2.4 : 0;
   const bodyTranslateX = useTransform(
     [bodyFollowX, pointerFollowX],
     ([ax, px]) => (ax as number) * 0.36 + (px as number) * 0.42,
@@ -236,6 +236,20 @@ export function SakalaClayMascot({
   // Subtle counter-drift for soft top-left clay light so volume feels spherical
   const rimDriftX = useTransform(pointerFollowX, (px) => px * -0.5);
   const rimDriftY = useTransform(pointerFollowY, (py) => py * -0.36);
+
+  // Secondary kiosk parallax for recessed lamps & doorway arch (keeps each lamp locked in its socket!)
+  const kioskFrontShiftX = useTransform(
+    [slowHeadX, pointerFollowX],
+    ([ax, px]) => (ax as number) * 0.2 + (px as number) * 0.22,
+  );
+  const kioskFrontShiftY = useTransform(
+    [slowHeadY, pointerFollowY],
+    ([ay, py]) => (ay as number) * 0.14 + (py as number) * 0.16,
+  );
+  const seamShiftY = useTransform(
+    [slowHeadY, pointerFollowY],
+    ([ay, py]) => (ay as number) * 0.1 + (py as number) * 0.1,
+  );
 
   // Smooth dual-curtain eyelids driven strictly by motion values (zero abrupt jump on mood change)
   const leftEyelidY = useMotionValue(getBaseLidY(mood, 'left'));
@@ -1035,7 +1049,7 @@ export function SakalaClayMascot({
               {isMiniTopbar ? (
                 <rect x="0" y="135" width="220" height="5.5" fill="#0B110E" />
               ) : (
-                <g>
+                <motion.g style={reducedMotion ? undefined : { y: seamShiftY }}>
                   {/* Soft yellow overhang lip shadow */}
                   <rect x="0" y="129.5" width="220" height="2" fill="#9E6A00" opacity="0.34" />
                   {/* Deep recessed obsidian groove */}
@@ -1046,10 +1060,10 @@ export function SakalaClayMascot({
                   <rect x="0" y="137.7" width="220" height="2.4" fill="#02240C" opacity="0.48" />
                   {/* Subtle top catchlight on green edge */}
                   <rect x="0" y="140.1" width="220" height="1.1" fill="#31B358" opacity="0.22" />
-                </g>
+                </motion.g>
               )}
 
-              {/* Left & Right living yellow indicator lamps */}
+              {/* Left & Right living yellow indicator lamps + socket group (moves cohesively with head!) */}
               {isMiniTopbar ? (
                 <g opacity={lampOpacity}>
                   <rect x="40" y="153" width="32" height="28" rx="10" fill="#033B14" opacity="0.48" />
@@ -1058,7 +1072,10 @@ export function SakalaClayMascot({
                   <rect x="150" y="155" width="28" height="24" rx="8.5" fill={`url(#${lampGradId})`} />
                 </g>
               ) : (
-                <g opacity={lampOpacity}>
+                <motion.g
+                  opacity={lampOpacity}
+                  style={reducedMotion ? undefined : { x: kioskFrontShiftX, y: kioskFrontShiftY }}
+                >
                   {showLampHalo && (
                     <>
                       <circle
@@ -1101,12 +1118,12 @@ export function SakalaClayMascot({
                       opacity={isCelebrate || isSurprised ? 0.88 : 0.56}
                     />
                   </g>
-                </g>
+                </motion.g>
               )}
 
-              {/* Embossed 3D clay doorway arch (hidden at micro topbar <= 36px for clean LOD) */}
+              {/* Embossed 3D clay doorway arch (subtle secondary parallax matching lamps) */}
               {!isMiniTopbar && (
-                <g>
+                <motion.g style={reducedMotion ? undefined : { x: kioskFrontShiftX, y: kioskFrontShiftY }}>
                   {/* Soft recessed outer groove */}
                   <path
                     d="M84 203 V172.5 C84 154 136 154 136 172.5 V203 Z"
@@ -1137,7 +1154,7 @@ export function SakalaClayMascot({
                       fill={`url(#${doorInnerGlowId})`}
                     />
                   )}
-                </g>
+                </motion.g>
               )}
 
               {/* Soft diffused upper-left clay light rim (no harsh sticker line) */}
@@ -1427,6 +1444,61 @@ export function SakalaClayMascot({
                       )}
                     </>
                   )}
+
+                  {/* Alert expressive eyebrow arcs for curious (?) and surprised (!) — zero sleepy drooping lids */}
+                  {!isMiniTopbar && !happyEyesActive && isCurious && (
+                    <motion.g
+                      className="sakala-clay-brows"
+                      initial={reducedMotion ? undefined : { opacity: 0, y: 2 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                    >
+                      {/* Left brow: gentle alert flat-tilt */}
+                      <path
+                        d={`M${leftEyeX - 14} ${eyeCenterY - 25} Q${leftEyeX} ${eyeCenterY - 28.5} ${leftEyeX + 13} ${eyeCenterY - 24}`}
+                        stroke="#1E242B"
+                        strokeWidth="4.2"
+                        strokeLinecap="round"
+                        fill="none"
+                        opacity="0.88"
+                      />
+                      {/* Right brow: playfully raised inquisitive arch toward '?' emote */}
+                      <path
+                        d={`M${rightEyeX - 13} ${eyeCenterY - 27.5} Q${rightEyeX + 1} ${eyeCenterY - 35.5} ${rightEyeX + 15} ${eyeCenterY - 28.5}`}
+                        stroke="#1E242B"
+                        strokeWidth="4.4"
+                        strokeLinecap="round"
+                        fill="none"
+                        opacity="0.94"
+                      />
+                    </motion.g>
+                  )}
+
+                  {!isMiniTopbar && !happyEyesActive && isSurprised && (
+                    <motion.g
+                      className="sakala-clay-brows"
+                      initial={reducedMotion ? undefined : { opacity: 0, y: 3 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.12, ease: [0.22, 1, 0.36, 1] }}
+                    >
+                      <path
+                        d={`M${leftEyeX - 13} ${eyeCenterY - 27} Q${leftEyeX} ${eyeCenterY - 35} ${leftEyeX + 13} ${eyeCenterY - 27}`}
+                        stroke="#1E242B"
+                        strokeWidth="4"
+                        strokeLinecap="round"
+                        fill="none"
+                        opacity="0.9"
+                      />
+                      <path
+                        d={`M${rightEyeX - 13} ${eyeCenterY - 27} Q${rightEyeX} ${eyeCenterY - 35} ${rightEyeX + 13} ${eyeCenterY - 27}`}
+                        stroke="#1E242B"
+                        strokeWidth="4"
+                        strokeLinecap="round"
+                        fill="none"
+                        opacity="0.9"
+                      />
+                    </motion.g>
+                  )}
                 </g>
               </motion.g>
 
@@ -1440,32 +1512,36 @@ export function SakalaClayMascot({
               />
             </g>
 
-            {/* Expressive floating crown emote badges */}
+            {/* Expressive floating crown emote badges (outer <g> anchors position; inner <g> animates) */}
             {showCrownEmote && (
               <g className="sakala-clay-emote-layer" aria-hidden="true">
                 {resolvedEmote === 'exclaim' && (
-                  <g className="sakala-emote-pop" transform="translate(186, 6)">
-                    <rect x="-5" y="0" width="10" height="24" rx="5" fill="#EA580C" stroke="#FFFDF5" strokeWidth="2" />
-                    <circle cx="0" cy="31" r="5" fill="#EA580C" stroke="#FFFDF5" strokeWidth="2" />
+                  <g transform="translate(186, 6)">
+                    <g className="sakala-emote-pop">
+                      <rect x="-5" y="0" width="10" height="24" rx="5" fill="#EA580C" stroke="#FFFDF5" strokeWidth="2" />
+                      <circle cx="0" cy="31" r="5" fill="#EA580C" stroke="#FFFDF5" strokeWidth="2" />
+                    </g>
                   </g>
                 )}
                 {resolvedEmote === 'question' && (
-                  <g className="sakala-emote-pop" transform="translate(186, 6)">
-                    <path
-                      d="M-8 10 C-8 0, 10 0, 10 10 C10 17, 1 18, 1 24"
-                      fill="none"
-                      stroke="#FFFDF5"
-                      strokeWidth="7.8"
-                      strokeLinecap="round"
-                    />
-                    <path
-                      d="M-8 10 C-8 0, 10 0, 10 10 C10 17, 1 18, 1 24"
-                      fill="none"
-                      stroke="#059669"
-                      strokeWidth="4.8"
-                      strokeLinecap="round"
-                    />
-                    <circle cx="1" cy="32" r="4.4" fill="#059669" stroke="#FFFDF5" strokeWidth="1.8" />
+                  <g transform="translate(188, 2)">
+                    <g className="sakala-emote-curious">
+                      <path
+                        d="M-8 10 C-8 0, 10 0, 10 10 C10 17, 1 18, 1 24"
+                        fill="none"
+                        stroke="#FFFDF5"
+                        strokeWidth="7.8"
+                        strokeLinecap="round"
+                      />
+                      <path
+                        d="M-8 10 C-8 0, 10 0, 10 10 C10 17, 1 18, 1 24"
+                        fill="none"
+                        stroke="#059669"
+                        strokeWidth="4.8"
+                        strokeLinecap="round"
+                      />
+                      <circle cx="1" cy="32" r="4.4" fill="#059669" stroke="#FFFDF5" strokeWidth="1.8" />
+                    </g>
                   </g>
                 )}
                 {(resolvedEmote === 'angry' || resolvedEmote === 'steam') && (
@@ -1512,51 +1588,57 @@ export function SakalaClayMascot({
                   </g>
                 )}
                 {resolvedEmote === 'heart' && (
-                  <g className="sakala-emote-pop" transform="translate(186, 12)">
-                    <path
-                      d="M0 10 C-14 0, -14 -12, 0 -4 C14 -12, 14 0, 0 10 Z"
-                      fill="#F43F5E"
-                      stroke="#FFFDF5"
-                      strokeWidth="1.8"
-                    />
+                  <g transform="translate(186, 12)">
+                    <g className="sakala-emote-pop">
+                      <path
+                        d="M0 10 C-14 0, -14 -12, 0 -4 C14 -12, 14 0, 0 10 Z"
+                        fill="#F43F5E"
+                        stroke="#FFFDF5"
+                        strokeWidth="1.8"
+                      />
+                    </g>
                   </g>
                 )}
                 {resolvedEmote === 'tear' && (
-                  <g className="sakala-emote-pop" transform="translate(190, 22)">
-                    <path
-                      d="M0 -14 C-10 0, -11 10, 0 10 C11 10, 10 0, 0 -14 Z"
-                      fill="#38BDF8"
-                      stroke="#FFFDF5"
-                      strokeWidth="1.8"
-                    />
+                  <g transform="translate(190, 22)">
+                    <g className="sakala-emote-pop">
+                      <path
+                        d="M0 -14 C-10 0, -11 10, 0 10 C11 10, 10 0, 0 -14 Z"
+                        fill="#38BDF8"
+                        stroke="#FFFDF5"
+                        strokeWidth="1.8"
+                      />
+                    </g>
                   </g>
                 )}
                 {resolvedEmote === 'sleep' && (
-                  <g className="sakala-emote-twinkle" transform="translate(174, 4)">
-                    <text
-                      x="0"
-                      y="18"
-                      fill="#059669"
-                      stroke="#FFFDF5"
-                      strokeWidth="2.8"
-                      paintOrder="stroke"
-                      fontSize="22"
-                      fontWeight="900"
-                    >
-                      z
-                    </text>
-                    <text
-                      x="16"
-                      y="4"
-                      fill="#10B981"
-                      stroke="#FFFDF5"
-                      strokeWidth="2.4"
-                      paintOrder="stroke"
-                      fontSize="16"
-                      fontWeight="900"
-                    >
-                      z
-                    </text>
+                  <g transform="translate(174, 4)">
+                    <g className="sakala-emote-twinkle">
+                      <text
+                        x="0"
+                        y="18"
+                        fill="#059669"
+                        stroke="#FFFDF5"
+                        strokeWidth="2.8"
+                        paintOrder="stroke"
+                        fontSize="22"
+                        fontWeight="900"
+                      >
+                        z
+                      </text>
+                      <text
+                        x="16"
+                        y="4"
+                        fill="#10B981"
+                        stroke="#FFFDF5"
+                        strokeWidth="2.4"
+                        paintOrder="stroke"
+                        fontSize="16"
+                        fontWeight="900"
+                      >
+                        z
+                      </text>
+                    </g>
                   </g>
                 )}
               </g>
@@ -1573,6 +1655,7 @@ export function SakalaClayMascot({
     isCompact ? 'is-compact' : '',
     isMiniTopbar ? 'is-mini-topbar' : '',
     effectiveMood === 'calm' ? 'is-calm' : '',
+    effectiveMood === 'curious' ? 'is-curious' : '',
     effectiveMood === 'celebrate' ? 'is-celebrate' : '',
     effectiveMood === 'nudge' ? 'is-nudge' : '',
     effectiveMood === 'angry' ? 'is-angry' : '',
