@@ -156,6 +156,14 @@ export function getBaseLidRotate(mood: SakalaMascotMood, side: 'left' | 'right')
   return 0;
 }
 
+export function getBaseLowerLidLift(
+  mood: SakalaMascotMood,
+  side: 'left' | 'right' = 'left',
+): number {
+  if (mood === 'curious' && side === 'right') return -13;
+  return 0;
+}
+
 export function getDefaultEmoteForMood(
   mood: SakalaMascotMood,
 ): Exclude<SakalaMascotEmote, 'auto'> {
