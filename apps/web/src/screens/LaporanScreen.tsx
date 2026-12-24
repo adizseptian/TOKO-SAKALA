@@ -210,7 +210,7 @@ export function LaporanScreen({
 
   const depositStatusTone =
     !periodHasCashActivity && ringkasanData.expectedDeposit === 0
-      ? ''
+      ? (periodHasAnyActivity ? 'warning' : '')
       : ringkasanData.depositDiscrepancy === 0
       ? 'success'
       : ringkasanData.depositDiscrepancy < 0
@@ -441,7 +441,7 @@ export function LaporanScreen({
                 </span>
                 <span className="laporan-accordion-right">
                   <span className={`laporan-accordion-summary tabular-nums ${ringkasanData.saldoAkhirToko > 0 ? 'green' : ringkasanData.saldoAkhirToko < 0 ? 'red' : 'muted'}`}>
-                    <MoneyDisplay amount={ringkasanData.saldoAkhirToko} size="sm" privacyHidden={privacyHidden} />
+                    <MoneyDisplay amount={ringkasanData.saldoAkhirToko} size="inline" privacyHidden={privacyHidden} />
                   </span>
                   <ChevronDown size={16} className={`laporan-accordion-chevron ${showSlab1 ? 'is-open' : ''}`} aria-hidden="true" />
                 </span>

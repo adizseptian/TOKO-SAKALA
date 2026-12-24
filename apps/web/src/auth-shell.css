@@ -229,6 +229,7 @@ body {
   color: var(--ink);
   font-family: var(--font);
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 .auth-overlay {
@@ -306,16 +307,16 @@ body {
 }
 
 .sakala-brand-lockup.is-wordmark-only .sakala-brand-kicker {
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.2em;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
   color: var(--emerald, #065f46);
 }
 
 .sakala-brand-lockup.is-wordmark-only .sakala-brand-title {
   font-size: 14px;
-  font-weight: 900;
-  letter-spacing: 0.14em;
+  font-weight: 800;
+  letter-spacing: 0.1em;
   color: var(--ink);
 }
 
@@ -362,9 +363,9 @@ body {
 .sakala-brand-kicker {
   display: block;
   margin: 0;
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--muted);
   line-height: 1.05;
@@ -389,8 +390,8 @@ body {
 }
 
 .sakala-brand-lockup.is-sm .sakala-brand-kicker {
-  font-size: 8.5px;
-  letter-spacing: 0.16em;
+  font-size: 11px;
+  letter-spacing: 0.1em;
 }
 
 .sakala-brand-lockup.is-sm .sakala-brand-title {
@@ -494,7 +495,7 @@ body {
 }
 
 /* ============================================================================
-   TOKO SAKALA Unified Intro Splash (Clean Monogram + Radial Aura Bloom)
+   TOKO SAKALA Unified Intro Splash (App Emblem + Brand Wordmark + Aura)
    ============================================================================ */
 
 .sakala-splash {
@@ -504,7 +505,10 @@ body {
   display: grid;
   place-items: center;
   overflow: hidden;
-  background: var(--bg-canvas);
+  background:
+    radial-gradient(60% 45% at 22% 14%, var(--canvas-ambient-a) 0%, transparent 70%),
+    radial-gradient(55% 45% at 84% 88%, var(--canvas-ambient-b) 0%, transparent 70%),
+    var(--bg-canvas);
   color: var(--ink);
   font-family: var(--font);
   padding: max(20px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
@@ -527,7 +531,7 @@ body {
   z-index: 2;
   display: grid;
   justify-items: center;
-  gap: 18px;
+  gap: 16px;
 }
 
 .sakala-splash-emblem-stage {
@@ -549,13 +553,13 @@ body {
 
 .sakala-splash-aura {
   position: absolute;
-  width: 300px;
-  height: 300px;
+  width: 380px;
+  height: 380px;
   border-radius: 999px;
   pointer-events: none;
   background:
-    radial-gradient(circle at 38% 42%, var(--splash-aura-a) 0%, transparent 62%),
-    radial-gradient(circle at 64% 58%, var(--splash-aura-b) 0%, transparent 64%);
+    radial-gradient(circle closest-side at 44% 46%, var(--splash-aura-a) 0%, transparent 100%),
+    radial-gradient(circle closest-side at 58% 54%, var(--splash-aura-b) 0%, transparent 100%);
   animation: sakala-splash-aura-bloom 840ms cubic-bezier(0.22, 1, 0.36, 1) 180ms both;
   transition:
     transform 360ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -564,14 +568,14 @@ body {
 
 .sakala-splash-aura-accent {
   position: absolute;
-  width: 220px;
-  height: 220px;
+  width: 280px;
+  height: 280px;
   border-radius: 999px;
   pointer-events: none;
   background: radial-gradient(
-    circle at 64% 34%,
+    circle closest-side at 54% 42%,
     var(--splash-aura-c) 0%,
-    transparent 68%
+    transparent 100%
   );
   animation: sakala-splash-aura-accent-bloom 880ms cubic-bezier(0.22, 1, 0.36, 1) 240ms both;
   transition:
@@ -601,20 +605,68 @@ body {
   position: relative;
   z-index: 1;
   display: block;
-  width: 96px;
-  height: 96px;
+  width: 88px;
+  height: 88px;
   border-radius: 22%;
   object-fit: cover;
   box-shadow: none;
-  filter: drop-shadow(0 12px 18px rgba(5, 33, 19, 0.24));
+  filter: drop-shadow(0 12px 18px rgba(5, 33, 19, 0.22));
+}
+
+.sakala-splash-wordmark {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  text-align: center;
+  animation: sakala-splash-wordmark-in 360ms cubic-bezier(0.22, 1, 0.36, 1) 60ms both;
+  transition:
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sakala-splash.is-leaving .sakala-splash-wordmark {
+  opacity: 0;
+  transform: translate3d(0, -10px, 0);
+}
+
+.sakala-splash-kicker {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  line-height: 1.1;
+  text-indent: 0.18em;
+  color: var(--brand-tint-text);
+}
+
+.sakala-splash-title {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1.06;
+  text-indent: 0.04em;
+  color: var(--ink);
+}
+
+.sakala-splash-sub {
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  line-height: 1.25;
+  text-indent: 0.16em;
+  color: var(--muted);
 }
 
 .sakala-splash-track {
   position: relative;
-  width: 68px;
+  z-index: 1;
+  width: 84px;
   height: 3px;
+  margin-top: 2px;
   border-radius: 999px;
-  background: var(--border-hairline);
+  background: var(--border-soft);
   overflow: hidden;
   transition:
     opacity 240ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -642,9 +694,13 @@ body {
   }
 
   .sakala-splash-crest {
-    width: 88px;
-    height: 88px;
+    width: 80px;
+    height: 80px;
     border-radius: 22%;
+  }
+
+  .sakala-splash-title {
+    font-size: 24px;
   }
 
   .sakala-splash-ring {
@@ -652,8 +708,8 @@ body {
   }
 
   .sakala-splash-aura {
-    width: 250px;
-    height: 250px;
+    width: 320px;
+    height: 320px;
   }
 }
 
@@ -722,8 +778,20 @@ body {
   }
 }
 
+@keyframes sakala-splash-wordmark-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sakala-splash-emblem-stage,
+  .sakala-splash-wordmark,
   .sakala-splash-aura,
   .sakala-splash-aura-accent,
   .sakala-splash-ring,
@@ -733,6 +801,7 @@ body {
 
   .sakala-splash,
   .sakala-splash-emblem-stage,
+  .sakala-splash-wordmark,
   .sakala-splash-aura,
   .sakala-splash-aura-accent,
   .sakala-splash-ring,
@@ -1490,8 +1559,8 @@ body {
   text-wrap: balance;
   font-size: clamp(25px, 7.2vw, 34px);
   font-weight: 800;
-  line-height: 1.1;
-  letter-spacing: -0.03em;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
   color: var(--ink);
   margin: 0;
 }

@@ -11,12 +11,7 @@ import {
   WifiOff,
   X,
 } from 'lucide-react';
-import {
-  SakalaClayMascot,
-  type SakalaMascotEmote,
-  type SakalaMascotMood,
-} from '@/components/ui/SakalaClayMascot';
-import { SakalaComicTail } from '@/components/ui/SakalaComicTail';
+import { SakalaClayMascot, type SakalaMascotEmote, type SakalaMascotMood } from '@/components/ui/SakalaClayMascot';
 import { SAKALA_EASE_OUT } from '@/utils/motion';
 
 export type TopbarSakaPointerTone = 'warning' | 'ready' | 'ok' | 'neutral';
@@ -44,13 +39,13 @@ export interface SakalaTopbarCompanionProps {
 }
 
 function getPointerIcon(tone: TopbarSakaPointerTone, id: string) {
-  if (id.includes('offline')) return <WifiOff size={15} strokeWidth={2.2} aria-hidden="true" />;
-  if (id.includes('stok')) return <ClipboardCheck size={15} strokeWidth={2.2} aria-hidden="true" />;
-  if (id.includes('setoran')) return <Wallet size={15} strokeWidth={2.2} aria-hidden="true" />;
-  if (id.includes('audit') || id.includes('modal')) return <ShieldAlert size={15} strokeWidth={2.2} aria-hidden="true" />;
-  if (id.includes('biaya')) return <Receipt size={15} strokeWidth={2.2} aria-hidden="true" />;
-  if (tone === 'warning') return <AlertTriangle size={15} strokeWidth={2.2} aria-hidden="true" />;
-  return <CheckCircle2 size={15} strokeWidth={2.2} aria-hidden="true" />;
+  if (id.includes('offline')) return <WifiOff size={16} strokeWidth={2.1} aria-hidden="true" />;
+  if (id.includes('stok')) return <ClipboardCheck size={16} strokeWidth={2.1} aria-hidden="true" />;
+  if (id.includes('setoran')) return <Wallet size={16} strokeWidth={2.1} aria-hidden="true" />;
+  if (id.includes('audit') || id.includes('modal')) return <ShieldAlert size={16} strokeWidth={2.1} aria-hidden="true" />;
+  if (id.includes('biaya')) return <Receipt size={16} strokeWidth={2.1} aria-hidden="true" />;
+  if (tone === 'warning') return <AlertTriangle size={16} strokeWidth={2.1} aria-hidden="true" />;
+  return <CheckCircle2 size={16} strokeWidth={2.1} aria-hidden="true" />;
 }
 
 function getDefaultContextLabel(context: SakalaTopbarCompanionProps['context']): string {
@@ -68,13 +63,12 @@ function getDefaultContextLabel(context: SakalaTopbarCompanionProps['context']):
 
 /**
  * Interactive borderless SAKA button for screen Topbars.
- * Clamps anchored speech-bubble popover strictly within viewport margins [12px, vw - 12px]
- * with a dynamic tail pointing straight at SAKA so it never clips on mobile viewports.
+ * Opens a single clean soft-bento popover clamped strictly within [12px, vw - 12px]
+ * with a border-matched caret pointing straight at SAKA and a non-blurred click-away scrim.
  */
 export function SakalaTopbarCompanion({
   context,
   mood,
-  emote = 'auto',
   headline,
   tips,
   pointers,
@@ -89,7 +83,7 @@ export function SakalaTopbarCompanion({
     top: number;
     left: number;
     width: number;
-    tailLeft: number;
+    caretLeft: number;
   } | null>(null);
   const reducedMotion = Boolean(useReducedMotion());
   const containerRef = useRef<HTMLDivElement>(null);
@@ -110,13 +104,13 @@ export function SakalaTopbarCompanion({
       if (!anchorEl) return;
       const rect = anchorEl.getBoundingClientRect();
       const vw = window.innerWidth;
-      const width = Math.min(308, vw - 24);
-      const idealLeft = rect.right - width + 6;
+      const width = Math.min(366, vw - 24);
+      const idealLeft = rect.right - width;
       const left = Math.max(12, Math.min(idealLeft, vw - 12 - width));
-      const top = Math.max(12, rect.bottom + 1);
+      const top = Math.max(12, rect.bottom + 8);
       const anchorCenterX = rect.left + rect.width / 2;
-      const tailLeft = Math.max(18, Math.min(anchorCenterX - left - 12, width - 40));
-      setPopoverCoords({ top, left, width, tailLeft });
+      const caretLeft = Math.max(20, Math.min(anchorCenterX - left - 6, width - 32));
+      setPopoverCoords({ top, left, width, caretLeft });
     };
 
     updatePosition();
@@ -184,106 +178,100 @@ export function SakalaTopbarCompanion({
 
       <AnimatePresence>
         {open && popoverCoords && (
-          <motion.div
-            id={popoverId}
-            role="dialog"
-            aria-label={headline}
-            className="topbar-saka-popover"
-            style={{
-              top: `${popoverCoords.top}px`,
-              left: `${popoverCoords.left}px`,
-              width: `${popoverCoords.width}px`,
-            }}
-            initial={reducedMotion ? { opacity: 1 } : { opacity: 0, y: -6, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.96 }}
-            transition={reducedMotion ? { duration: 0.08 } : { duration: 0.18, ease: SAKALA_EASE_OUT }}
-          >
-            <div
-              className="topbar-saka-popover-tail"
-              style={{ left: `${popoverCoords.tailLeft}px`, right: 'auto' }}
+          <>
+            <motion.div
+              className="topbar-saka-scrim"
               aria-hidden="true"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={reducedMotion ? { duration: 0.06 } : { duration: 0.16, ease: SAKALA_EASE_OUT }}
+              onClick={() => setOpen(false)}
+            />
+            <motion.div
+              id={popoverId}
+              role="dialog"
+              aria-label={headline}
+              className="topbar-saka-popover"
+              style={{
+                top: `${popoverCoords.top}px`,
+                left: `${popoverCoords.left}px`,
+                width: `${popoverCoords.width}px`,
+              }}
+              initial={reducedMotion ? { opacity: 1 } : { opacity: 0, y: -6, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.98 }}
+              transition={reducedMotion ? { duration: 0.08 } : { duration: 0.18, ease: SAKALA_EASE_OUT }}
             >
-              <SakalaComicTail direction="up-right" />
-            </div>
-
-            <div className="topbar-saka-pop-head">
-              <SakalaClayMascot
-                size={46}
-                mood={mood}
-                emote={emote}
-                reducedMotion={reducedMotion}
-                tapKey={tapKey}
-                ariaLabel="Ketuk SAKA buat lihat info lain"
-                onTap={() => {
-                  setTapKey((k) => k + 1);
-                  if (tips.length > 1) {
-                    setTipIdx((idx) => (idx + 1) % tips.length);
-                  }
-                }}
+              <span
+                className="topbar-saka-popover-caret"
+                style={{ left: `${popoverCoords.caretLeft}px` }}
+                aria-hidden="true"
               />
-              <div className="topbar-saka-pop-bubble" aria-live="polite">
-                <SakalaComicTail direction="left" className="topbar-saka-inner-tail" />
-                <div className="topbar-saka-pop-kicker-row">
-                  <span className="topbar-saka-pop-kicker">SAKA</span>
-                  {tips.length > 1 && (
-                    <span className="sakala-companion-step tabular-nums">
-                      {(tipIdx % tips.length) + 1}/{tips.length}
-                    </span>
-                  )}
+
+              <div className="topbar-saka-pop-head">
+                <div className="topbar-saka-pop-copy" aria-live="polite">
+                  <div className="topbar-saka-pop-kicker-row">
+                    <span className="topbar-saka-pop-kicker">SAKA</span>
+                    {tips.length > 1 && (
+                      <span className="topbar-saka-pop-step tabular-nums">
+                        {(tipIdx % tips.length) + 1}/{tips.length}
+                      </span>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    className="topbar-saka-tip-trigger"
+                    onClick={() => {
+                      setTapKey((k) => k + 1);
+                      if (tips.length > 1) {
+                        setTipIdx((idx) => (idx + 1) % tips.length);
+                      }
+                    }}
+                  >
+                    {activeTip}
+                  </button>
                 </div>
                 <button
                   type="button"
-                  className="topbar-saka-tip-trigger"
-                  onClick={() => {
-                    setTapKey((k) => k + 1);
-                    if (tips.length > 1) {
-                      setTipIdx((idx) => (idx + 1) % tips.length);
-                    }
-                  }}
+                  className="topbar-saka-close"
+                  aria-label="Tutup SAKA"
+                  onClick={() => setOpen(false)}
                 >
-                  {activeTip}
+                  <X size={16} strokeWidth={2.2} aria-hidden="true" />
                 </button>
               </div>
-              <button
-                type="button"
-                className="topbar-saka-close"
-                aria-label="Tutup SAKA"
-                onClick={() => setOpen(false)}
-              >
-                <X size={16} strokeWidth={2.2} aria-hidden="true" />
-              </button>
-            </div>
 
-            {visiblePointers.length > 0 && (
-              <div className="topbar-saka-pointers" role="list" aria-label="Pintasan cepat">
-                {visiblePointers.map((ptr) => (
-                  <button
-                    key={ptr.id}
-                    type="button"
-                    role="listitem"
-                    className={`topbar-saka-pointer-row is-${ptr.tone}`}
-                    onClick={() => {
-                      setOpen(false);
-                      ptr.onSelect();
-                    }}
-                  >
-                    <span className={`topbar-saka-pointer-icon is-${ptr.tone}`}>
-                      {getPointerIcon(ptr.tone, ptr.id)}
-                    </span>
-                    <span className="topbar-saka-pointer-copy">
-                      <span className="topbar-saka-pointer-label">{ptr.label}</span>
-                      <span className="topbar-saka-pointer-detail">{ptr.detail}</span>
-                    </span>
-                    <span className="topbar-saka-pointer-cta">
-                      {ptr.ctaLabel ? <span>{ptr.ctaLabel}</span> : null}
-                      <ChevronRight size={15} aria-hidden="true" />
-                    </span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </motion.div>
+              {visiblePointers.length > 0 && (
+                <div className="topbar-saka-pointers" role="list" aria-label="Pintasan cepat">
+                  {visiblePointers.map((ptr) => (
+                    <button
+                      key={ptr.id}
+                      type="button"
+                      role="listitem"
+                      className={`topbar-saka-pointer-row is-${ptr.tone}`}
+                      onClick={() => {
+                        setOpen(false);
+                        ptr.onSelect();
+                      }}
+                    >
+                      <span className={`topbar-saka-pointer-icon is-${ptr.tone}`}>
+                        {getPointerIcon(ptr.tone, ptr.id)}
+                      </span>
+                      <span className="topbar-saka-pointer-copy">
+                        <span className="topbar-saka-pointer-label">{ptr.label}</span>
+                        <span className="topbar-saka-pointer-detail">{ptr.detail}</span>
+                      </span>
+                      <span className="topbar-saka-pointer-cta">
+                        {ptr.ctaLabel ? <span>{ptr.ctaLabel}</span> : null}
+                        <ChevronRight size={14} strokeWidth={2.4} aria-hidden="true" />
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </motion.div>
+          </>
         )}
       </AnimatePresence>
     </div>

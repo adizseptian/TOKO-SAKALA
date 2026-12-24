@@ -9,8 +9,19 @@ export interface AppSplashScreenProps {
 }
 
 const MIN_SPLASH_MS = 750;
+const STANDALONE_MIN_SPLASH_MS = 360;
 const FADE_OUT_MS = 220;
 const REDUCED_MOTION_MS = 140;
+
+function isStandalonePwa(): boolean {
+  if (typeof window === 'undefined') return false;
+  const matchesStandalone =
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(display-mode: standalone)').matches;
+  const iosStandalone =
+    Boolean((window.navigator as Navigator & { standalone?: boolean }).standalone);
+  return matchesStandalone || iosStandalone;
+}
 
 export function AppSplashScreen({
   theme,
@@ -31,11 +42,13 @@ export function AppSplashScreen({
       typeof window !== 'undefined' &&
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const minDuration = prefersReduced
+      ? REDUCED_MOTION_MS
+      : isStandalonePwa()
+        ? STANDALONE_MIN_SPLASH_MS
+        : MIN_SPLASH_MS;
 
-    const timer = window.setTimeout(
-      () => setMinElapsed(true),
-      prefersReduced ? REDUCED_MOTION_MS : MIN_SPLASH_MS,
-    );
+    const timer = window.setTimeout(() => setMinElapsed(true), minDuration);
     return () => window.clearTimeout(timer);
   }, []);
 
@@ -79,12 +92,16 @@ export function AppSplashScreen({
           <span className="sakala-splash-aura" aria-hidden="true" />
           <span className="sakala-splash-aura-accent" aria-hidden="true" />
           <span className="sakala-splash-ring" aria-hidden="true" />
-          <SakalaMonogramMark size={96} className="sakala-splash-crest" priority />
+          <SakalaMonogramMark size={88} className="sakala-splash-crest" priority />
+        </div>
+        <div className="sakala-splash-wordmark">
+          <span className="sakala-splash-kicker">TOKO</span>
+          <span className="sakala-splash-title">SAKALA</span>
+          <span className="sakala-splash-sub">TOKO MODE</span>
         </div>
         <div className="sakala-splash-track" aria-hidden="true">
           <span className="sakala-splash-track-bar" />
         </div>
-        <span className="sakala-sr-only">TOKO SAKALA</span>
       </div>
     </div>
   );

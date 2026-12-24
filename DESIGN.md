@@ -30,13 +30,15 @@ typography:
     fontFamily: '"Onest", Inter, system-ui, sans-serif'
     fontSize: "14px"
     lineHeight: "1.45"
+    fontWeight: "400"
+  control:
+    fontFamily: '"Onest", Inter, system-ui, sans-serif'
+    fontSize: "16px"
+    lineHeight: "1.35"
     fontWeight: "500"
-  editorial:
-    fontFamily: '"Instrument Serif", Georgia, serif'
-    letterSpacing: "-0.015em"
   hero-money:
     fontFamily: '"Onest", Inter, system-ui, sans-serif'
-    fontSize: "36px"
+    fontSize: "32px"
     lineHeight: "1.05"
     fontWeight: "800"
     letterSpacing: "-0.025em"
@@ -44,12 +46,12 @@ typography:
     fontFamily: '"Onest", Inter, system-ui, sans-serif'
     fontSize: "18px"
     lineHeight: "1.2"
-    fontWeight: "800"
+    fontWeight: "700"
   meta:
     fontFamily: '"Onest", Inter, system-ui, sans-serif'
     fontSize: "12px"
     lineHeight: "1.35"
-    fontWeight: "600"
+    fontWeight: "500"
 rounded:
   hero: "28px"
   sheet-top: "32px"
@@ -91,9 +93,9 @@ Users switch live between 4 curated Luxury Bento themes (`[data-theme]` on `.app
 
 ## Typography
 
-- Primary UI family: `"Onest", Inter, system-ui, sans-serif` with global `font-variant-numeric: tabular-nums`.
-- Optical Rupiah (`<MoneyDisplay />`): `Rp` renders at `0.62em` (`font-weight: 600`, `opacity: 0.75`) aligned to cap-height top; negative values use true typographical minus `\u2212`; privacy mode renders `Rp ••••••`.
-- Minimum operational text size is strictly `12px` (`var(--type-meta-size)`). Never shrink body or table controls below `12px`.
+- Primary UI family: `"Onest", Inter, system-ui, sans-serif` (`400–800` static weights bundled locally); default prose uses `proportional-nums` while numeric counters, tables, and money use `tabular-nums`.
+- Optical Rupiah (`<MoneyDisplay />`): `align-items: baseline` consistently across the app; `Rp` renders at `clamp(11.5px, 0.72em, 16px)` (`max(11.5px, 0.8em)` for `sm`/`inline`), `font-weight: 500`, `opacity: 1` (inherits accessible contrast); negative values use true typographical minus `\u2212`; privacy mode renders `Rp ••••••`.
+- Minimum operational text size is strictly `12px` (`var(--type-meta-size)`), and interactive inputs/selects/textareas use `16px` (`var(--type-control-size)`) to prevent iOS Safari auto-zoom. Placeholder text uses dedicated `--placeholder` tokens verified `>= 4.5:1`.
 
 ## Layout
 

@@ -5,6 +5,8 @@ const blocks = [
   { name: "light", selector: ":root", pairs: [
     ["ink on paper", "--ink", "--paper"],
     ["muted on canvas", "--muted", "--canvas"],
+    ["placeholder on paper", "--placeholder", "--paper"],
+    ["placeholder on surface-subtle", "--placeholder", "--surface-subtle"],
     ["white on emerald CTA", "#ffffff", "--cta-accent"],
     ["CTA danger fg on danger bg", "--cta-danger-fg", "--cta-danger-bg"],
     ["active label on brand tint", "--soft-active-fg", "--soft-active-bg"],
@@ -26,6 +28,8 @@ const blocks = [
   { name: "emerald", selector: '[data-theme="emerald"]', pairs: [
     ["ink on paper", "--ink", "--paper"],
     ["muted on canvas", "--muted", "--canvas"],
+    ["placeholder on paper", "--placeholder", "--paper"],
+    ["placeholder on surface-subtle", "--placeholder", "--surface-subtle"],
     ["muted on pastel-1", "--muted", "--pastel-1"],
     ["muted on pastel-1-end", "--muted", "--pastel-1-end"],
     ["muted on pastel-2", "--muted", "--pastel-2"],
@@ -55,6 +59,8 @@ const blocks = [
   { name: "gold", selector: '[data-theme="gold"]', pairs: [
     ["ink on paper", "--ink", "--paper"],
     ["muted on canvas", "--muted", "--canvas"],
+    ["placeholder on paper", "--placeholder", "--paper"],
+    ["placeholder on surface-subtle", "--placeholder", "--surface-subtle"],
     ["muted on pastel-1", "--muted", "--pastel-1"],
     ["muted on pastel-1-end", "--muted", "--pastel-1-end"],
     ["muted on pastel-2", "--muted", "--pastel-2"],
@@ -84,6 +90,8 @@ const blocks = [
   { name: "amethyst", selector: '[data-theme="amethyst"]', pairs: [
     ["ink on paper", "--ink", "--paper"],
     ["muted on canvas", "--muted", "--canvas"],
+    ["placeholder on paper", "--placeholder", "--paper"],
+    ["placeholder on surface-subtle", "--placeholder", "--surface-subtle"],
     ["muted on pastel-1", "--muted", "--pastel-1"],
     ["muted on pastel-1-end", "--muted", "--pastel-1-end"],
     ["muted on pastel-2", "--muted", "--pastel-2"],
@@ -113,6 +121,8 @@ const blocks = [
   { name: "obsidian", selector: '[data-theme="obsidian"]', pairs: [
     ["ink on paper", "--ink", "--paper"],
     ["muted on canvas", "--muted", "--canvas"],
+    ["placeholder on paper", "--placeholder", "--paper"],
+    ["placeholder on surface-subtle", "--placeholder", "--surface-subtle"],
     ["muted on pastel-1", "--muted", "--pastel-1"],
     ["muted on pastel-1-end", "--muted", "--pastel-1-end"],
     ["muted on pastel-2", "--muted", "--pastel-2"],
@@ -138,6 +148,8 @@ const blocks = [
   { name: "dark", selector: '[data-theme="dark"]', pairs: [
     ["ink on paper", "--ink", "--paper"],
     ["muted on canvas", "--muted", "--canvas"],
+    ["placeholder on paper", "--placeholder", "--paper"],
+    ["placeholder on surface-subtle", "--placeholder", "--surface-subtle"],
     ["muted on pastel-1", "--muted", "--pastel-1"],
     ["muted on pastel-1-end", "--muted", "--pastel-1-end"],
     ["muted on pastel-2", "--muted", "--pastel-2"],
