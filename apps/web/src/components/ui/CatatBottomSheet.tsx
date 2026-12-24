@@ -2,24 +2,27 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'motion/react';
 import {
   AlertCircle,
-  AlertTriangle,
   ArrowRight,
-  Bug,
   Calendar,
   Check,
   ChevronDown,
   ChevronRight,
-  Clock,
-  Coins,
-  HandCoins,
-  PackageX,
   Plus,
-  Receipt,
   RotateCcw,
-  SearchX,
-  ShoppingBag,
   X,
 } from 'lucide-react';
+import {
+  SolarBagCheckBoldDuotone,
+  SolarBillListBoldDuotone,
+  SolarBoxMinimalisticBoldDuotone,
+  SolarBugBoldDuotone,
+  SolarClockCircleBoldDuotone,
+  SolarDangerTriangleBoldDuotone,
+  SolarDangerTriangleLinear,
+  SolarMagniferZoomOutBoldDuotone,
+  SolarWadOfMoneyBoldDuotone,
+  SolarWalletMoneyBoldDuotone,
+} from '../icons/SolarFocusIcons';
 import type { CatalogProduct } from '@/engine/v1/engineBridge';
 import type { ClosedPeriodRecord } from '@/storage/types';
 import { assertTransactionDateAllowed } from '@/domain/period-close';
@@ -137,10 +140,10 @@ const INCOME_PRESETS = [
 ] as const;
 
 const DAMAGE_REASONS = [
-  { key: 'Kedaluwarsa', label: 'Kedaluwarsa', caption: 'Lewat tanggal', Icon: Clock },
-  { key: 'Kemasan Pecah', label: 'Pecah / Sobek', caption: 'Jebol fisik', Icon: PackageX },
-  { key: 'Hama / Jamur', label: 'Hama / Jamur', caption: 'Gigitan / lembap', Icon: Bug },
-  { key: 'Hilang', label: 'Hilang / Susut', caption: 'Selisih rak', Icon: SearchX },
+  { key: 'Kedaluwarsa', label: 'Kedaluwarsa', caption: 'Lewat tanggal', Icon: SolarClockCircleBoldDuotone },
+  { key: 'Kemasan Pecah', label: 'Pecah / Sobek', caption: 'Jebol fisik', Icon: SolarBoxMinimalisticBoldDuotone },
+  { key: 'Hama / Jamur', label: 'Hama / Jamur', caption: 'Gigitan / lembap', Icon: SolarBugBoldDuotone },
+  { key: 'Hilang', label: 'Hilang / Susut', caption: 'Selisih rak', Icon: SolarMagniferZoomOutBoldDuotone },
 ] as const;
 
 const DISCOUNT_NOMINAL_PRESETS = [1_000, 2_000, 5_000, 10_000];
@@ -890,12 +893,12 @@ export function CatatBottomSheet({
     }
   };
 
-  const tabs: Array<{ id: CatatSheetMode; label: string; Icon: typeof ShoppingBag }> = [
-    { id: 'BELANJA', label: 'Belanja', Icon: ShoppingBag },
-    { id: 'BIAYA', label: 'Biaya', Icon: Receipt },
-    { id: 'PEMASUKAN', label: 'Masuk', Icon: HandCoins },
-    { id: 'RUSAK', label: 'Rusak', Icon: AlertTriangle },
-    { id: 'PRIVE', label: 'Prive', Icon: Coins },
+  const tabs: Array<{ id: CatatSheetMode; label: string; Icon: typeof SolarBagCheckBoldDuotone }> = [
+    { id: 'BELANJA', label: 'Belanja', Icon: SolarBagCheckBoldDuotone },
+    { id: 'BIAYA', label: 'Biaya', Icon: SolarBillListBoldDuotone },
+    { id: 'PEMASUKAN', label: 'Masuk', Icon: SolarWadOfMoneyBoldDuotone },
+    { id: 'RUSAK', label: 'Rusak', Icon: SolarDangerTriangleBoldDuotone },
+    { id: 'PRIVE', label: 'Prive', Icon: SolarWalletMoneyBoldDuotone },
   ];
 
   const handleModeTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, currentIndex: number) => {
@@ -958,7 +961,7 @@ export function CatatBottomSheet({
         transition={{ duration: SAKALA_DURATIONS.tap, ease: 'easeOut' }}
       >
         {isIncompleteActive ? (
-          <AlertTriangle size={17} aria-hidden="true" />
+          <SolarDangerTriangleLinear size={17} strokeWidth={2} />
         ) : (
           <InteractiveSaveIcon size={17} active={isBusy} />
         )}
@@ -1331,7 +1334,7 @@ export function CatatBottomSheet({
                   }}
                 >
                   <span className="catat-belanja-secondary-icon" aria-hidden="true">
-                    <ShoppingBag size={15} strokeWidth={1.95} />
+                    <SolarBagCheckBoldDuotone size={16} />
                   </span>
                   <span className="catat-belanja-secondary-label">Keranjang Banyak</span>
                 </motion.button>
@@ -1347,7 +1350,7 @@ export function CatatBottomSheet({
                     }}
                   >
                     <span className="catat-belanja-secondary-icon" aria-hidden="true">
-                      <Receipt size={15} strokeWidth={1.95} />
+                      <SolarBillListBoldDuotone size={16} />
                     </span>
                     <span className="catat-belanja-secondary-label">Baca Nota / Struk</span>
                   </motion.button>
@@ -1572,7 +1575,7 @@ export function CatatBottomSheet({
                     selectedProduct.sellingPricePerUnit > 0 &&
                     purchasePreview.unitCostRounded > selectedProduct.sellingPricePerUnit && (
                       <div className="catat-cost-sanity-warn" role="status">
-                        <AlertTriangle size={14} aria-hidden="true" />
+                        <SolarDangerTriangleLinear size={14} strokeWidth={2} />
                         <span>
                           Modal per pcs melebihi harga jual (Rp {fmtId(selectedProduct.sellingPricePerUnit)}/pcs). Cek kembali jumlah atau nominal nota.
                         </span>
@@ -1764,7 +1767,7 @@ export function CatatBottomSheet({
                         aria-pressed={isSel}
                         onClick={() => setDamageReason(key)}
                       >
-                        <Icon size={17} strokeWidth={2} aria-hidden="true" />
+                        <Icon size={19} />
                         <span className="catat-damage-reason-label">{label}</span>
                         <span className="catat-damage-reason-caption">{caption}</span>
                       </button>
@@ -2037,7 +2040,7 @@ export function CatatBottomSheet({
           {/* PRIVE: Penjelasan ringkas dampak kas & setoran */}
           {mode === 'PRIVE' && (
             <div className="catat-mode-context-note">
-              <Coins size={15} strokeWidth={2} aria-hidden="true" />
+              <SolarWalletMoneyBoldDuotone size={16} />
               <span>
                 Pengambilan uang pribadi pemilik — dicatat di Riwayat &amp; Laporan tanpa mengubah target setoran mitra.
               </span>

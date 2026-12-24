@@ -9,7 +9,6 @@ import {
   ArrowUpRight,
   Banana,
   Banknote,
-  Bell,
   Box,
   Boxes,
   CakeSlice,
@@ -28,8 +27,6 @@ import {
   Droplets,
   Drumstick,
   Egg,
-  Eye,
-  EyeOff,
   Fish,
   Flame,
   GlassWater,
@@ -38,7 +35,6 @@ import {
   Milk,
   Nut,
   Package,
-  PackageCheck,
   PenLine,
   Plus,
   Receipt,
@@ -60,6 +56,17 @@ import {
   Wrench,
   Zap,
 } from 'lucide-react';
+import {
+  SolarBagCheckBoldDuotone,
+  SolarBellBoldDuotone,
+  SolarBellLinear,
+  SolarBillListBoldDuotone,
+  SolarBoxBoldDuotone,
+  SolarDangerTriangleBoldDuotone,
+  SolarEyeClosedLinear,
+  SolarEyeLinear,
+  SolarGraphUpBoldDuotone,
+} from '@/components/icons/SolarFocusIcons';
 
 export const BENTO_ICON_SPRING = SAKALA_SPRING.micro;
 
@@ -93,7 +100,11 @@ export function AnimatedBell({
       whileTap={prefersReducedMotion ? undefined : { rotate: -10, scale: 0.94 }}
       style={{ display: 'inline-flex', position: 'relative', alignItems: 'center', justifyContent: 'center' }}
     >
-      <Bell size={size} strokeWidth={2} aria-hidden="true" />
+      {hasAlert ? (
+        <SolarBellBoldDuotone size={size} />
+      ) : (
+        <SolarBellLinear size={size} strokeWidth={1.9} />
+      )}
       {hasAlert ? <span className="bell-alert-dot" aria-hidden="true" /> : null}
     </motion.span>
   );
@@ -146,7 +157,7 @@ export function AnimatedEye({
           pointerEvents: 'none',
         }}
       >
-        <Eye size={size} strokeWidth={strokeWidth} aria-hidden="true" />
+        <SolarEyeLinear size={size} strokeWidth={strokeWidth} />
       </motion.span>
       <motion.span
         initial={false}
@@ -165,7 +176,7 @@ export function AnimatedEye({
           pointerEvents: 'none',
         }}
       >
-        <EyeOff size={size} strokeWidth={strokeWidth} aria-hidden="true" />
+        <SolarEyeClosedLinear size={size} strokeWidth={strokeWidth} />
       </motion.span>
     </span>
   );
@@ -638,7 +649,7 @@ export function KPIStateIcon({
         style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
         aria-hidden="true"
       >
-        <AlertTriangle size={size} strokeWidth={2.2} />
+        <SolarDangerTriangleBoldDuotone size={Math.max(size, 20)} />
       </motion.span>
     );
   }
@@ -654,13 +665,13 @@ export function KPIStateIcon({
       aria-hidden="true"
     >
       {kind === 'revenue' ? (
-        <TrendingUp size={size} strokeWidth={2.2} />
+        <SolarGraphUpBoldDuotone size={Math.max(size, 20)} />
       ) : kind === 'expense' ? (
-        <Receipt size={size} strokeWidth={2.1} />
+        <SolarBillListBoldDuotone size={Math.max(size, 20)} />
       ) : kind === 'stock' ? (
-        <Boxes size={size} strokeWidth={2.1} />
+        <SolarBoxBoldDuotone size={Math.max(size, 20)} />
       ) : (
-        <PackageCheck size={size} strokeWidth={2.1} />
+        <SolarBagCheckBoldDuotone size={Math.max(size, 20)} />
       )}
     </motion.span>
   );

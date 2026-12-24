@@ -6,7 +6,6 @@ import {
   Banknote,
   BarChart3,
   Boxes,
-  Calendar,
   CircleMinus,
   CirclePlus,
   ClipboardCheck,
@@ -16,14 +15,17 @@ import {
   Package,
   Receipt,
   Save,
-  Search,
   ShoppingCart,
-  SlidersHorizontal,
   Trash2,
   TrendingDown,
   Wallet,
   type LucideIcon,
 } from 'lucide-react';
+import {
+  SolarCalendarLinear,
+  SolarMagnifierLinear,
+  SolarTuning2Linear,
+} from './SolarFocusIcons';
 
 export interface SolarIconProps extends SVGProps<SVGSVGElement> {
   size?: number;
@@ -61,12 +63,57 @@ export const SolarLaporanIcon = createSolarAdapter(BarChart3, 20);
 export const SolarRiwayatIcon = createSolarAdapter(History, 20);
 export const SolarRusakIcon = createSolarAdapter(AlertTriangle, 20);
 
-export const SolarSearchIcon = createSolarAdapter(Search, 18);
-export const SolarFilterIcon = createSolarAdapter(SlidersHorizontal, 16);
+export function SolarSearchIcon({
+  size = 18,
+  active = false,
+  className,
+  color,
+  style,
+}: SolarIconProps) {
+  return (
+    <SolarMagnifierLinear
+      size={size}
+      strokeWidth={active ? 2.15 : 1.85}
+      className={className}
+      style={{ color: color ?? 'currentColor', ...style }}
+    />
+  );
+}
+export function SolarFilterIcon({
+  size = 16,
+  active = false,
+  className,
+  color,
+  style,
+}: SolarIconProps) {
+  return (
+    <SolarTuning2Linear
+      size={size}
+      strokeWidth={active ? 2.15 : 1.85}
+      className={className}
+      style={{ color: color ?? 'currentColor', ...style }}
+    />
+  );
+}
 export const SolarLeastSoldIcon = createSolarAdapter(TrendingDown, 16);
 export const SolarChecklistIcon = createSolarAdapter(ClipboardCheck, 18);
 export const SolarCheckBadgeIcon = createSolarAdapter(BadgeCheck, 16);
-export const SolarCalendarIcon = createSolarAdapter(Calendar, 16);
+export function SolarCalendarIcon({
+  size = 16,
+  active = false,
+  className,
+  color,
+  style,
+}: SolarIconProps) {
+  return (
+    <SolarCalendarLinear
+      size={size}
+      strokeWidth={active ? 2.15 : 1.85}
+      className={className}
+      style={{ color: color ?? 'currentColor', ...style }}
+    />
+  );
+}
 export const SolarPackIcon = createSolarAdapter(Package, 16);
 export const SolarAddCircleIcon = createSolarAdapter(CirclePlus, 18);
 export const SolarMinusCircleIcon = createSolarAdapter(CircleMinus, 18);

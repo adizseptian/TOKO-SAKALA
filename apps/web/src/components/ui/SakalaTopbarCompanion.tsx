@@ -1,16 +1,18 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
-  AlertTriangle,
   CheckCircle2,
   ChevronRight,
-  ClipboardCheck,
-  Receipt,
   ShieldAlert,
-  Wallet,
   WifiOff,
   X,
 } from 'lucide-react';
+import {
+  SolarBillListBoldDuotone,
+  SolarClipboardCheckLinear,
+  SolarDangerTriangleLinear,
+  SolarWalletMoneyBoldDuotone,
+} from '@/components/icons/SolarFocusIcons';
 import { SakalaClayMascot, type SakalaMascotEmote, type SakalaMascotMood } from '@/components/ui/SakalaClayMascot';
 import { SAKALA_EASE_OUT } from '@/utils/motion';
 
@@ -40,11 +42,11 @@ export interface SakalaTopbarCompanionProps {
 
 function getPointerIcon(tone: TopbarSakaPointerTone, id: string) {
   if (id.includes('offline')) return <WifiOff size={16} strokeWidth={2.1} aria-hidden="true" />;
-  if (id.includes('stok')) return <ClipboardCheck size={16} strokeWidth={2.1} aria-hidden="true" />;
-  if (id.includes('setoran')) return <Wallet size={16} strokeWidth={2.1} aria-hidden="true" />;
+  if (id.includes('stok')) return <SolarClipboardCheckLinear size={16} strokeWidth={1.95} />;
+  if (id.includes('setoran')) return <SolarWalletMoneyBoldDuotone size={16} />;
   if (id.includes('audit') || id.includes('modal')) return <ShieldAlert size={16} strokeWidth={2.1} aria-hidden="true" />;
-  if (id.includes('biaya')) return <Receipt size={16} strokeWidth={2.1} aria-hidden="true" />;
-  if (tone === 'warning') return <AlertTriangle size={16} strokeWidth={2.1} aria-hidden="true" />;
+  if (id.includes('biaya')) return <SolarBillListBoldDuotone size={16} />;
+  if (tone === 'warning') return <SolarDangerTriangleLinear size={16} strokeWidth={1.95} />;
   return <CheckCircle2 size={16} strokeWidth={2.1} aria-hidden="true" />;
 }
 

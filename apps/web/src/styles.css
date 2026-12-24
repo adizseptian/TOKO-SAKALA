@@ -112,6 +112,7 @@
   --shadow: 0 2px 6px rgba(15, 23, 42, 0.02), 0 10px 24px -10px rgba(15, 23, 42, 0.06);
   --shadow-lg: 0 18px 36px -12px rgba(6, 78, 59, 0.28), 0 4px 10px rgba(15, 23, 42, 0.05);
   --font: "Onest", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Bricolage Grotesque", var(--font);
   --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
 }
 
@@ -902,7 +903,8 @@ a {
 }
 
 .screen-header-title {
-  font-size: 17px;
+  font-family: var(--font-display);
+  font-size: 17.5px;
   font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--ink);
@@ -1459,7 +1461,8 @@ a {
 }
 
 .section-title {
-  font-size: 16px;
+  font-family: var(--font-display);
+  font-size: 16.5px;
   font-weight: 700;
   letter-spacing: -0.02em;
 }
@@ -3291,7 +3294,8 @@ a {
 }
 
 .laporan-group-title {
-  font-size: 14px;
+  font-family: var(--font-display);
+  font-size: 14.5px;
   font-weight: 800;
   letter-spacing: -0.015em;
   color: var(--ink);
@@ -3707,7 +3711,8 @@ a {
 }
 
 .drawer-header-title {
-  font-size: 12px;
+  font-family: var(--font-display);
+  font-size: 12.5px;
   font-weight: 700;
   letter-spacing: 0.02em;
   color: var(--ink);
@@ -5303,7 +5308,8 @@ a {
 
 .onboarding-card-title {
   margin: 0 0 4px;
-  font-size: 16px;
+  font-family: var(--font-display);
+  font-size: 16.5px;
   font-weight: 800;
   line-height: 1.25;
   color: var(--ink);
@@ -6820,7 +6826,8 @@ a,
 
 .vaul-sheet-title {
   margin: 0;
-  font-size: 16px;
+  font-family: var(--font-display);
+  font-size: 16.5px;
   font-weight: 700;
   letter-spacing: -0.015em;
   line-height: 1.25;
@@ -8923,7 +8930,8 @@ button,
 
 .home-page-title {
   margin: 0;
-  font-size: 20px;
+  font-family: var(--font-display);
+  font-size: 20.5px;
   font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--ink);
@@ -9350,6 +9358,10 @@ button,
 .home-activity-dot.in { background: var(--green-pale); color: var(--green); }
 .home-activity-dot.out { background: var(--red-pale); color: var(--red); }
 .home-activity-dot.neutral { background: var(--blue-pale); color: var(--blue); }
+[data-theme="obsidian"] .home-activity-dot.neutral,
+[data-theme="dark"] .home-activity-dot.neutral {
+  color: #93c5fd;
+}
 
 .home-activity-info {
   min-width: 0;
@@ -12579,7 +12591,8 @@ body {
 }
 
 .home-today-title {
-  font-size: 17px;
+  font-family: var(--font-display);
+  font-size: 17.5px;
   font-weight: 800;
   color: var(--ink);
   letter-spacing: -0.02em;
@@ -15100,7 +15113,8 @@ body {
 }
 
 .kelola-profile-title {
-  font-size: 17px;
+  font-family: var(--font-display);
+  font-size: 17.5px;
   font-weight: 800;
   color: var(--ink);
 }
@@ -15409,7 +15423,8 @@ body {
 
 .laporan-laba-title {
   margin: 0;
-  font-size: 17px;
+  font-family: var(--font-display);
+  font-size: 17.5px;
   font-weight: 800;
   letter-spacing: -0.02em;
   color: var(--ink);
@@ -16063,6 +16078,7 @@ body {
 .sakala-brand-title {
   display: block;
   margin: 0;
+  font-family: var(--font-display);
   font-size: 17.5px;
   font-weight: 800;
   letter-spacing: -0.025em;
@@ -19897,7 +19913,8 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 }
 
 .period-card-title {
-  font-size: 16px;
+  font-family: var(--font-display);
+  font-size: 16.5px;
   font-weight: 800;
   letter-spacing: -0.02em;
   margin: 0;
@@ -21150,7 +21167,8 @@ html {
 }
 
 .catat-screen-header-title {
-  font-size: 16px;
+  font-family: var(--font-display);
+  font-size: 16.5px;
   font-weight: 700;
   margin: 0;
   color: var(--ink);
@@ -21661,7 +21679,8 @@ html {
 
 .riwayat-empty-title {
   margin: 0;
-  font-size: 15px;
+  font-family: var(--font-display);
+  font-size: 15.5px;
   font-weight: 700;
   color: var(--ink);
 }
@@ -21765,6 +21784,7 @@ html {
 
 .pengaturan-block-title {
   display: block;
+  font-family: var(--font-display);
 }
 
 .pengaturan-row-wrap {
@@ -22898,6 +22918,7 @@ html {
 
 .sakala-companion-title {
   display: block;
+  font-family: var(--font-display);
   font-size: 13.5px;
   font-weight: 800;
   color: var(--ink);

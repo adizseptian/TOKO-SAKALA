@@ -12,11 +12,11 @@ import {
   ChevronLeft, ChevronRight, ChevronDown,
   Package, Wallet, ArrowLeft, Plus,
   Check, ArrowRight,
-  Database, ShieldCheck, History,
-  FileDown, Coins,
+  History,
+  FileDown,
   Boxes,
   CheckSquare, Square,
-  AlertTriangle, BarChart3, ClipboardCheck, Clock, Home, LayoutGrid, Receipt, RefreshCw, Settings, ShoppingBag
+  AlertTriangle, BarChart3, ClipboardCheck, Clock, Home, LayoutGrid, Receipt, RefreshCw
 } from 'lucide-react';
 import { readEvents, appendEventsBatch, toLedgerEvent, checkOwnerSessionStatus, createOwnerSession, endOwnerSession, ApiError, type ApiEvent } from '@/api/client';
 import { classifyTransactionRecovery, type PendingTransactionEvent } from '@/api/transactionRecovery';
@@ -34,13 +34,28 @@ import { MoneyDisplay } from '@/components/ui/MoneyDisplay';
 import {
   AnimatedBell,
   AnimatedEye,
-  AnimatedPlus,
   KPIStateIcon,
   KineticAlertPulseIcon,
   KineticHeroTrendIcon,
   KineticStockTrendIcon,
   ProductSemanticIcon,
 } from '@/components/ui/animated-icons';
+import {
+  SolarBagCheckBoldDuotone,
+  SolarBillListBoldDuotone,
+  SolarBoxBoldDuotone,
+  SolarCenterPlusIcon,
+  SolarClipboardCheckLinear,
+  SolarDangerTriangleBoldDuotone,
+  SolarDangerTriangleLinear,
+  SolarDatabaseBoldDuotone,
+  SolarHistoryBoldDuotone,
+  SolarSettingsBoldDuotone,
+  SolarShieldCheckBoldDuotone,
+  SolarShieldCheckLinear,
+  SolarWadOfMoneyBoldDuotone,
+  SolarWalletMoneyBoldDuotone,
+} from '@/components/icons/SolarFocusIcons';
 import {
   SakalaCardMark,
   SakalaCardWaves,
@@ -5863,7 +5878,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                       }`}
                     >
                       {needsReview ? (
-                        <AlertTriangle size={13} strokeWidth={1.85} aria-hidden="true" />
+                        <SolarDangerTriangleLinear size={13} strokeWidth={1.9} />
                       ) : hasOutstandingHandover ? (
                         <Clock size={13} strokeWidth={1.85} aria-hidden="true" />
                       ) : (
@@ -5992,7 +6007,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                     navigateToScreen('stok');
                   }}
                 >
-                  <ClipboardCheck size={16} strokeWidth={2.2} aria-hidden="true" />
+                  <SolarClipboardCheckLinear size={17} strokeWidth={1.95} />
                   <span>Cek Stok</span>
                   {recordedCount < totalCount && (
                     <span className="home-quick-pill-badge" title={`${totalCount - recordedCount} barang belum diisi stok awal`}>
@@ -6010,7 +6025,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                   }
                   onClick={() => navigateToScreen('setoran')}
                 >
-                  <Wallet size={16} strokeWidth={2.1} aria-hidden="true" />
+                  <SolarWalletMoneyBoldDuotone size={17} />
                   <span>Setoran</span>
                 </button>
 
@@ -6023,7 +6038,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                     setShowCatatSheet(true);
                   }}
                 >
-                  <Receipt size={16} strokeWidth={2.1} aria-hidden="true" />
+                  <SolarBillListBoldDuotone size={17} />
                   <span>Biaya</span>
                 </button>
               </motion.div>
@@ -6379,13 +6394,13 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                                 ? 'out'
                                 : 'neutral'
                             }`}>
-                              {item.type === 'belanja' && <ShoppingBag size={16} />}
-                              {item.type === 'cek stok' && <Boxes size={16} />}
-                              {item.type === 'setoran' && <Wallet size={16} />}
-                              {item.type === 'jasa' && <Coins size={16} />}
-                              {item.type === 'biaya' && <Receipt size={16} />}
-                              {item.type === 'rusak' && <AlertTriangle size={16} />}
-                              {item.type !== 'belanja' && item.type !== 'cek stok' && item.type !== 'setoran' && item.type !== 'jasa' && item.type !== 'biaya' && item.type !== 'rusak' && <History size={16} />}
+                              {item.type === 'belanja' && <SolarBagCheckBoldDuotone size={17} />}
+                              {item.type === 'cek stok' && <SolarBoxBoldDuotone size={17} />}
+                              {item.type === 'setoran' && <SolarWalletMoneyBoldDuotone size={17} />}
+                              {item.type === 'jasa' && <SolarWadOfMoneyBoldDuotone size={17} />}
+                              {item.type === 'biaya' && <SolarBillListBoldDuotone size={17} />}
+                              {item.type === 'rusak' && <SolarDangerTriangleBoldDuotone size={17} />}
+                              {item.type !== 'belanja' && item.type !== 'cek stok' && item.type !== 'setoran' && item.type !== 'jasa' && item.type !== 'biaya' && item.type !== 'rusak' && <SolarHistoryBoldDuotone size={17} />}
                             </span>
                             <span className="home-activity-info">
                               <span className="home-activity-name">{item.summary}</span>
@@ -7616,7 +7631,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                   navigateToScreen('stok');
                 }}
               >
-                <div className="kelola-icon-plate tone-3"><Boxes size={19} /></div>
+                <div className="kelola-icon-plate tone-3"><SolarBoxBoldDuotone size={21} /></div>
                 <div className="menu-inset-text">
                   <span className="menu-inset-title">Menu, Kemasan &amp; HPP</span>
                   <span className="menu-inset-meta">{catalogList.length} produk · harga jual, modal kemasan &amp; margin</span>
@@ -7629,7 +7644,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                 className="menu-inset-row bento-card kelola-bento-nav-row"
                 onClick={() => navigateToScreen('setoran')}
               >
-                <div className="kelola-icon-plate tone-1"><Wallet size={19} /></div>
+                <div className="kelola-icon-plate tone-1"><SolarWalletMoneyBoldDuotone size={21} /></div>
                 <div className="menu-inset-text">
                   <span className="menu-inset-title">Setoran &amp; Tutup Kas</span>
                   <span className="menu-inset-meta">Rekonsiliasi laci &amp; serah terima kasir</span>
@@ -7642,7 +7657,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                 className="menu-inset-row bento-card kelola-bento-nav-row"
                 onClick={() => navigateToScreen('biaya')}
               >
-                <div className="kelola-icon-plate tone-2"><Receipt size={19} /></div>
+                <div className="kelola-icon-plate tone-2"><SolarBillListBoldDuotone size={21} /></div>
                 <div className="menu-inset-text">
                   <span className="menu-inset-title">Biaya Rutin &amp; Pemasukan</span>
                   <span className="menu-inset-meta">Listrik, gas, perlengkapan &amp; jasa seduh</span>
@@ -7662,7 +7677,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                   setShowCatatSheet(true);
                 }}
               >
-                <div className="kelola-icon-plate tone-2"><AlertTriangle size={19} /></div>
+                <div className="kelola-icon-plate tone-2"><SolarDangerTriangleBoldDuotone size={21} /></div>
                 <div className="menu-inset-text">
                   <span className="menu-inset-title">Catat Barang Rusak</span>
                   <span className="menu-inset-meta">Kedaluwarsa, pecah &amp; susut modal</span>
@@ -7675,7 +7690,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                 className="menu-inset-row bento-card kelola-bento-nav-row"
                 onClick={() => navigateToScreen('riwayat')}
               >
-                <div className="kelola-icon-plate tone-4"><History size={19} /></div>
+                <div className="kelola-icon-plate tone-4"><SolarHistoryBoldDuotone size={21} /></div>
                 <div className="menu-inset-text">
                   <span className="menu-inset-title">Koreksi &amp; Audit Ledger</span>
                   <span className="menu-inset-meta">Arsip belanja, stok, setoran &amp; koreksi</span>
@@ -7688,7 +7703,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                 className="menu-inset-row bento-card kelola-bento-nav-row"
                 onClick={() => navigateToScreen('pengaturan')}
               >
-                <div className="kelola-icon-plate tone-1"><Settings size={19} /></div>
+                <div className="kelola-icon-plate tone-1"><SolarSettingsBoldDuotone size={21} /></div>
                 <div className="menu-inset-text">
                   <span className="menu-inset-title">Pengaturan</span>
                   <span className="menu-inset-meta">Tema Luxury Bento, keamanan akses &amp; data contoh</span>
@@ -7824,7 +7839,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
               <div className="settings-section-label"><span>Status Data</span><span style={{ fontSize: '12px', fontWeight: 700, textTransform: 'none', letterSpacing: 0 }}>{syncStatus.isOnline ? 'Online' : 'Offline'}</span></div>
               <div className="menu-inset-group" style={{ marginBottom: 0 }}>
                 <div className="settings-row-item">
-                  <div className="menu-inset-icon emerald"><Database size={18} /></div>
+                  <div className="menu-inset-icon emerald"><SolarDatabaseBoldDuotone size={19} /></div>
                   <div className="menu-inset-text">
                     <span className="menu-inset-title">Data toko</span>
                     <span className="menu-inset-meta">
@@ -7902,7 +7917,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
               <div className="settings-section-label"><span>Keamanan Akses</span></div>
               <div className="menu-inset-group" style={{ marginBottom: 0 }}>
                 <div className="settings-row-item">
-                  <div className="menu-inset-icon dark"><ShieldCheck size={18} /></div>
+                  <div className="menu-inset-icon dark"><SolarShieldCheckBoldDuotone size={19} /></div>
                   <div className="menu-inset-text">
                     <span className="menu-inset-title">Sesi pemilik aktif</span>
                     <span className="menu-inset-meta">Sesi berakhir otomatis setelah masa berlaku keamanan habis</span>
@@ -7925,7 +7940,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                 <div className="settings-row-item">
                   <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0, flex: 1 }}>
                     <div className="menu-inset-icon dark">
-                      <Package size={18} />
+                      <SolarBoxBoldDuotone size={19} />
                     </div>
                     <div className="menu-inset-text">
                       <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -7948,7 +7963,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                     disabled={!serverDataLoaded || !syncStatus.isOnline}
                     style={{ flex: 1, minHeight: '44px', fontSize: '12px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
                   >
-                    <Database size={15} />
+                    <SolarDatabaseBoldDuotone size={16} />
                     <span>Muat data contoh</span>
                   </button>
                   <button
@@ -8000,9 +8015,12 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
             )}
 
             <div className="pro-hint-bar" style={{ justifyContent: 'center', padding: '2px 8px 4px' }}>
-              <ShieldCheck size={14} color="var(--cta-accent)" />
+              <SolarShieldCheckLinear size={15} strokeWidth={1.9} style={{ color: 'var(--cta-accent)', flexShrink: 0 }} />
               <span>Sesi pemilik terlindungi · Data toko tersimpan terpusat</span>
             </div>
+            <p className="sakala-prose-note" style={{ textAlign: 'center', fontSize: '12px', marginTop: '2px' }}>
+              Ikon fokus: Solar Icons oleh 480 Design (CC BY 4.0) · stroke disesuaikan
+            </p>
 
 
           </div>
@@ -9046,7 +9064,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                   }}
                   aria-label="Catat"
                 >
-                  <AnimatedPlus isOpen={showCatatSheet} size={22} />
+                  <SolarCenterPlusIcon isOpen={showCatatSheet} size={23} />
                   <span className="dock-center-label">Catat</span>
                 </button>
               }

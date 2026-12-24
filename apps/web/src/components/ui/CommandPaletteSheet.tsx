@@ -4,18 +4,20 @@ import {
   ArrowUp,
   CalendarClock,
   ChevronRight,
-  History,
-  Package,
   Pin,
   PinOff,
   Plus,
-  Receipt,
   RotateCcw,
-  Search,
-  ShoppingBag,
-  SlidersHorizontal,
   X,
 } from 'lucide-react';
+import {
+  SolarBagCheckBoldDuotone,
+  SolarBillListBoldDuotone,
+  SolarBoxBoldDuotone,
+  SolarHistoryBoldDuotone,
+  SolarMagnifierLinear,
+  SolarTuning2Linear,
+} from '@/components/icons/SolarFocusIcons';
 import { ResponsiveSheet } from '@/components/ResponsiveSheet';
 import { SakalaCompanionSpot } from '@/components/ui/SakalaCompanionSpot';
 import {
@@ -55,18 +57,18 @@ export interface CommandPaletteSheetProps {
 function getGroupIcon(group: CommandPaletteGroupId) {
   switch (group) {
     case 'KATALOG_STOK':
-      return <Package size={15} strokeWidth={2.1} aria-hidden="true" />;
+      return <SolarBoxBoldDuotone size={15} />;
     case 'BELANJA_BATCH':
-      return <ShoppingBag size={15} strokeWidth={2.1} aria-hidden="true" />;
+      return <SolarBagCheckBoldDuotone size={15} />;
     case 'BIAYA_DISKON':
-      return <Receipt size={15} strokeWidth={2.1} aria-hidden="true" />;
+      return <SolarBillListBoldDuotone size={15} />;
     case 'RIWAYAT':
-      return <History size={15} strokeWidth={2.1} aria-hidden="true" />;
+      return <SolarHistoryBoldDuotone size={15} />;
     case 'SIKLUS_PERIODE':
       return <CalendarClock size={15} strokeWidth={2.1} aria-hidden="true" />;
     case 'PERINTAH':
     default:
-      return <Search size={15} strokeWidth={2.1} aria-hidden="true" />;
+      return <SolarMagnifierLinear size={15} strokeWidth={1.95} />;
   }
 }
 
@@ -216,7 +218,7 @@ export function CommandPaletteSheet({
       aria-pressed={customizeMode}
       onClick={() => setCustomizeMode((prev) => !prev)}
     >
-      <SlidersHorizontal size={14} strokeWidth={2.2} aria-hidden="true" />
+      <SolarTuning2Linear size={14} strokeWidth={2} />
       <span>{customizeMode ? 'Selesai' : 'Atur'}</span>
     </button>
   );
@@ -311,7 +313,7 @@ export function CommandPaletteSheet({
               Cari barang, transaksi, atau pintasan
             </label>
             <span className="cmd-search-icon" aria-hidden="true">
-              <Search size={18} strokeWidth={2.2} />
+              <SolarMagnifierLinear size={18} strokeWidth={2} />
             </span>
             <input
               ref={inputRef}
@@ -348,7 +350,7 @@ export function CommandPaletteSheet({
           <div className="cmd-group-card">
             <div className="cmd-group-head">
               <span className="cmd-group-title">
-                <SlidersHorizontal size={14} aria-hidden="true" />
+                <SolarTuning2Linear size={14} strokeWidth={1.95} />
                 <span>Urutan Pintasan</span>
               </span>
               <button
@@ -462,7 +464,7 @@ export function CommandPaletteSheet({
                   <section className="cmd-group-card" aria-label="Pintasan Lainnya">
                     <div className="cmd-group-head">
                       <span className="cmd-group-title">
-                        <Search size={14} aria-hidden="true" />
+                        <SolarMagnifierLinear size={14} strokeWidth={1.95} />
                         <span>Pintasan Lainnya</span>
                       </span>
                       <span className="cmd-group-count tabular-nums">{unpinnedEntries.length}</span>

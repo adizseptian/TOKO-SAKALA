@@ -2,20 +2,23 @@ import { Suspense, type Dispatch, type SetStateAction } from 'react';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import { motion, useReducedMotion } from 'motion/react';
 import {
-  AlertTriangle,
-  Boxes,
   Check,
   CheckSquare,
   ChevronRight,
-  ClipboardCheck,
   Clock,
-  Coins,
-  History,
-  Receipt,
-  ShoppingBag,
   Square,
-  Wallet,
 } from 'lucide-react';
+import {
+  SolarBagCheckBoldDuotone,
+  SolarBillListBoldDuotone,
+  SolarBoxBoldDuotone,
+  SolarClipboardCheckLinear,
+  SolarDangerTriangleBoldDuotone,
+  SolarDangerTriangleLinear,
+  SolarHistoryBoldDuotone,
+  SolarWadOfMoneyBoldDuotone,
+  SolarWalletMoneyBoldDuotone,
+} from '@/components/icons/SolarFocusIcons';
 import {
   AnimatedEye,
   KPIStateIcon,
@@ -273,7 +276,7 @@ export function BerandaScreen({
                   }`}
                 >
                   {needsReview ? (
-                    <AlertTriangle size={13} strokeWidth={1.85} aria-hidden="true" />
+                    <SolarDangerTriangleLinear size={13} strokeWidth={1.9} />
                   ) : hasOutstandingHandover ? (
                     <Clock size={13} strokeWidth={1.85} aria-hidden="true" />
                   ) : (
@@ -397,7 +400,7 @@ export function BerandaScreen({
           }}
         >
           <span data-hover-motion="hop" style={{ display: 'inline-flex', alignItems: 'center' }}>
-            <ClipboardCheck size={16} strokeWidth={2.2} aria-hidden="true" />
+            <SolarClipboardCheckLinear size={17} strokeWidth={1.95} />
           </span>
           <span>Cek Stok</span>
           {recordedCount < totalCount && (
@@ -417,7 +420,7 @@ export function BerandaScreen({
           onClick={() => navigateToScreen('setoran')}
         >
           <span data-hover-motion="hop" style={{ display: 'inline-flex', alignItems: 'center' }}>
-            <Wallet size={16} strokeWidth={2.1} aria-hidden="true" />
+            <SolarWalletMoneyBoldDuotone size={17} />
           </span>
           <span>Setoran</span>
         </button>
@@ -428,7 +431,7 @@ export function BerandaScreen({
           onClick={() => openCatatSheet('BIAYA')}
         >
           <span data-hover-motion="hop" style={{ display: 'inline-flex', alignItems: 'center' }}>
-            <Receipt size={16} strokeWidth={2.1} aria-hidden="true" />
+            <SolarBillListBoldDuotone size={17} />
           </span>
           <span>Biaya</span>
         </button>
@@ -776,13 +779,13 @@ export function BerandaScreen({
                         ? 'out'
                         : 'neutral'
                     }`}>
-                      {item.type === 'belanja' && <ShoppingBag size={16} />}
-                      {item.type === 'cek stok' && <Boxes size={16} />}
-                      {item.type === 'setoran' && <Wallet size={16} />}
-                      {item.type === 'jasa' && <Coins size={16} />}
-                      {item.type === 'biaya' && <Receipt size={16} />}
-                      {item.type === 'rusak' && <AlertTriangle size={16} />}
-                      {item.type !== 'belanja' && item.type !== 'cek stok' && item.type !== 'setoran' && item.type !== 'jasa' && item.type !== 'biaya' && item.type !== 'rusak' && <History size={16} />}
+                      {item.type === 'belanja' && <SolarBagCheckBoldDuotone size={17} />}
+                      {item.type === 'cek stok' && <SolarBoxBoldDuotone size={17} />}
+                      {item.type === 'setoran' && <SolarWalletMoneyBoldDuotone size={17} />}
+                      {item.type === 'jasa' && <SolarWadOfMoneyBoldDuotone size={17} />}
+                      {item.type === 'biaya' && <SolarBillListBoldDuotone size={17} />}
+                      {item.type === 'rusak' && <SolarDangerTriangleBoldDuotone size={17} />}
+                      {item.type !== 'belanja' && item.type !== 'cek stok' && item.type !== 'setoran' && item.type !== 'jasa' && item.type !== 'biaya' && item.type !== 'rusak' && <SolarHistoryBoldDuotone size={17} />}
                     </span>
                     <span className="home-activity-info">
                       <span className="home-activity-name">{item.summary}</span>

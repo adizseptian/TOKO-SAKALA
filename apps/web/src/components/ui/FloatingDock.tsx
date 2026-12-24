@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react';
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'motion/react';
-import { BarChart3, Boxes, Check, Home, LayoutGrid, Undo2 } from 'lucide-react';
+import { Check, Undo2 } from 'lucide-react';
 import {
   getEnterTransition,
   getExitTransition,
   getSharedLayoutTransition,
 } from '@/utils/motion';
 import { AnimatedTrash } from './animated-icons';
+import { SolarDockIcon } from '../icons/SolarFocusIcons';
 
 export type PrimaryDockTab = 'beranda' | 'stok' | 'laporan' | 'lainnya';
 
@@ -27,14 +28,14 @@ export interface FloatingDockProps {
   onCancelMultiSelect: () => void;
 }
 
-const LEFT_TABS: Array<{ id: PrimaryDockTab; label: string; Icon: typeof Home }> = [
-  { id: 'beranda', label: 'Beranda', Icon: Home },
-  { id: 'stok', label: 'Stok', Icon: Boxes },
+const LEFT_TABS: Array<{ id: PrimaryDockTab; label: string }> = [
+  { id: 'beranda', label: 'Beranda' },
+  { id: 'stok', label: 'Stok' },
 ];
 
-const RIGHT_TABS: Array<{ id: PrimaryDockTab; label: string; Icon: typeof Home }> = [
-  { id: 'laporan', label: 'Laporan', Icon: BarChart3 },
-  { id: 'lainnya', label: 'Kelola', Icon: LayoutGrid },
+const RIGHT_TABS: Array<{ id: PrimaryDockTab; label: string }> = [
+  { id: 'laporan', label: 'Laporan' },
+  { id: 'lainnya', label: 'Kelola' },
 ];
 
 export function FloatingDock({
@@ -55,7 +56,7 @@ export function FloatingDock({
   const prefersReduced = Boolean(useReducedMotion());
   const sharedTransition = getSharedLayoutTransition(prefersReduced);
 
-  const renderTab = ({ id, label, Icon }: { id: PrimaryDockTab; label: string; Icon: typeof Home }) => {
+  const renderTab = ({ id, label }: { id: PrimaryDockTab; label: string }) => {
     const isActive = activeTab === id;
     return (
       <motion.button
@@ -85,7 +86,7 @@ export function FloatingDock({
             data-motion={isActive ? 'hop' : undefined}
             style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
           >
-            <Icon size={20} strokeWidth={isActive ? 2.25 : 1.85} aria-hidden="true" />
+            <SolarDockIcon name={id} active={isActive} size={21} />
           </span>
           {isActive && <span className="dock-item-label">{label}</span>}
         </span>

@@ -2,22 +2,23 @@ import { useEffect, useId, useRef, useState, type FormEvent, type PointerEvent }
 import { animate, AnimatePresence, motion, useMotionValue, useSpring } from 'motion/react';
 import { useDrag } from '@use-gesture/react';
 import {
-  AlertTriangle,
-  Boxes,
   ChevronDown,
   ChevronUp,
-  ClipboardCheck,
   Coins,
-  Eye,
-  EyeOff,
-  Lock,
-  Package,
-  Receipt,
-  ShieldCheck,
-  ShoppingBag,
-  TrendingUp,
-  Wallet,
 } from 'lucide-react';
+import {
+  SolarBagCheckBoldDuotone,
+  SolarBillListBoldDuotone,
+  SolarBoxBoldDuotone,
+  SolarClipboardCheckBoldDuotone,
+  SolarDangerTriangleBoldDuotone,
+  SolarEyeClosedLinear,
+  SolarEyeLinear,
+  SolarGraphUpBoldDuotone,
+  SolarLockBoldDuotone,
+  SolarShieldCheckBoldDuotone,
+  SolarWalletMoneyBoldDuotone,
+} from '@/components/icons/SolarFocusIcons';
 import { SakalaBrandLogo } from '@/components/ui/SakalaBrandLogo';
 import { SakalaClayMascot } from '@/components/ui/SakalaClayMascot';
 import { SakalaComicTail } from '@/components/ui/SakalaComicTail';
@@ -124,25 +125,25 @@ const COLUMN_E_CARDS: MosaicCardItem[] = [
 function renderCardIcon(icon: Extract<MosaicCardItem, { kind: 'metric' }>['icon']) {
   switch (icon) {
     case 'trending':
-      return <TrendingUp size={15} strokeWidth={2.2} />;
+      return <SolarGraphUpBoldDuotone size={15} />;
     case 'bag':
-      return <ShoppingBag size={15} strokeWidth={2.2} />;
+      return <SolarBagCheckBoldDuotone size={15} />;
     case 'package':
-      return <Package size={15} strokeWidth={2.2} />;
+      return <SolarBoxBoldDuotone size={15} />;
     case 'boxes':
-      return <Boxes size={15} strokeWidth={2.2} />;
+      return <SolarBoxBoldDuotone size={15} />;
     case 'receipt':
-      return <Receipt size={15} strokeWidth={2.2} />;
+      return <SolarBillListBoldDuotone size={15} />;
     case 'clipboard':
-      return <ClipboardCheck size={15} strokeWidth={2.2} />;
+      return <SolarClipboardCheckBoldDuotone size={15} />;
     case 'coins':
       return <Coins size={15} strokeWidth={2.2} />;
     case 'shield':
-      return <ShieldCheck size={15} strokeWidth={2.2} />;
+      return <SolarShieldCheckBoldDuotone size={15} />;
     case 'wallet':
-      return <Wallet size={15} strokeWidth={2.2} />;
+      return <SolarWalletMoneyBoldDuotone size={15} />;
     case 'alert':
-      return <AlertTriangle size={15} strokeWidth={2.2} />;
+      return <SolarDangerTriangleBoldDuotone size={15} />;
   }
 }
 
@@ -152,7 +153,7 @@ function renderMosaicCard(card: MosaicCardItem, keyPrefix: string) {
       <div key={`${keyPrefix}-${card.id}`} className="sakala-mosaic-card is-hero">
         <div className="sakala-mosaic-card-head">
           <span className="sakala-mosaic-hero-icon">
-            <Wallet size={15} strokeWidth={2.1} />
+            <SolarWalletMoneyBoldDuotone size={15} />
           </span>
           <span className="sakala-mosaic-hero-label">{card.label}</span>
         </div>
@@ -583,7 +584,7 @@ export function OwnerOnboardingBento({
               >
                 <SakalaClayMascot
                   className="sakala-mascot-character"
-                  size={196}
+                  size={140}
                   paused={pageHidden || expanded}
                   reducedMotion={reducedMotion}
                   gazeX={reducedMotion ? undefined : gazeX}
@@ -665,7 +666,7 @@ export function OwnerOnboardingBento({
                       </div>
                     )}
                     <SakalaClayMascot
-                      size={48}
+                      size={40}
                       mood={errorMessage ? 'calm' : keyInput.trim() ? 'nudge' : 'curious'}
                       paused={pageHidden}
                       reducedMotion={reducedMotion}
@@ -692,7 +693,7 @@ export function OwnerOnboardingBento({
                   Kunci akses pemilik
                 </label>
                 <div className="sakala-sheet-input-wrap">
-                  <Lock size={16} strokeWidth={2.1} className="sakala-sheet-input-icon" aria-hidden="true" />
+                  <SolarLockBoldDuotone size={17} className="sakala-sheet-input-icon" />
                   <input
                     ref={inputRef}
                     id={inputId}
@@ -715,9 +716,9 @@ export function OwnerOnboardingBento({
                     aria-pressed={showKey}
                   >
                     {showKey ? (
-                      <EyeOff size={17} strokeWidth={2} aria-hidden="true" />
+                      <SolarEyeClosedLinear size={17} strokeWidth={1.95} />
                     ) : (
-                      <Eye size={17} strokeWidth={2} aria-hidden="true" />
+                      <SolarEyeLinear size={17} strokeWidth={1.95} />
                     )}
                   </button>
                 </div>

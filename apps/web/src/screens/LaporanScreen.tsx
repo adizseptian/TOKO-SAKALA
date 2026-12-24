@@ -4,19 +4,21 @@ import { BentoCardSkeleton } from '@/components/ui/BentoSkeleton';
 import {
   AlertTriangle,
   ArrowLeft,
-  Calendar,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   Info,
-  Share2,
-  ShieldCheck,
-  Wallet,
 } from 'lucide-react';
+import {
+  SolarShareLinear,
+  SolarShieldCheckLinear,
+  SolarWalletMoneyBoldDuotone,
+} from '@/components/icons/SolarFocusIcons';
 import type { ApiEvent } from '@/api/client';
 import type { ForensicAuditReport } from '@/domain/forensic-audit';
 import type { DateRangePeriodSummary, StoreFinancialSummary } from '@/engine/v1/engineBridge';
 import type { ClosedPeriodRecord, TokoSakalaPayload } from '@/storage';
+import { SolarCalendarIcon } from '@/components/icons/SolarIcons';
 import { KPIStateIcon } from '@/components/ui/animated-icons';
 import { MoneyDisplay } from '@/components/ui/MoneyDisplay';
 import { SakalaCompanionSpot } from '@/components/ui/SakalaCompanionSpot';
@@ -264,7 +266,7 @@ export function LaporanScreen({
                 onClick={() => setShowRingkasanDatePicker(true)}
                 aria-label="Pilih tanggal acuan ringkasan"
               >
-                <Calendar size={15} strokeWidth={1.75} color="var(--brand-tint-text)" aria-hidden="true" />
+                <SolarCalendarIcon size={15} color="var(--brand-tint-text)" />
                 <span className="laporan-period-center-text">{laporanPeriodCapsuleLabel}</span>
               </button>
               <button
@@ -325,7 +327,7 @@ export function LaporanScreen({
                 className="laporan-bagikan-btn laporan-bagikan-compact-btn"
                 onClick={handleShareReport}
               >
-                <Share2 size={14} strokeWidth={1.75} aria-hidden="true" />
+                <SolarShareLinear size={14} strokeWidth={1.85} />
                 <span>Bagikan</span>
               </button>
             </div>
@@ -397,7 +399,7 @@ export function LaporanScreen({
             >
               <div className="laporan-kpi-top">
                 <span className={`pastel-bento-icon-pill ${ringkasanData.depositDiscrepancy < 0 ? 'is-attention' : 'is-emerald'}`}>
-                  <Wallet size={16} strokeWidth={2.1} aria-hidden="true" />
+                  <SolarWalletMoneyBoldDuotone size={16} />
                 </span>
                 <span className={`laporan-kpi-badge ${depositStatusTone ? `is-${depositStatusTone}` : ''}`}>
                   {depositStatusShort}
@@ -1244,7 +1246,7 @@ export function LaporanScreen({
                   >
                     <span className="laporan-accordion-title-wrap">
                       {forensicReport.findings.length === 0 ? (
-                        <ShieldCheck size={15} color="var(--green)" aria-hidden="true" />
+                        <SolarShieldCheckLinear size={15} strokeWidth={2} style={{ color: 'var(--green)' }} />
                       ) : (
                         <AlertTriangle
                           size={15}

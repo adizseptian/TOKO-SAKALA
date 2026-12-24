@@ -77,7 +77,8 @@ test.describe("TOKO SAKALA owner access shell", () => {
       const mascotSvg = page.locator(".sakala-clay-mascot-svg");
       await expect(mascotSvg).toBeVisible();
       const mascotBox = await mascotSvg.boundingBox();
-      expect(mascotBox?.width ?? 0, `SAKA mascot width at ${width}px`).toBeGreaterThanOrEqual(150);
+      expect(mascotBox?.width ?? 0, `SAKA mascot width at ${width}px`).toBeGreaterThanOrEqual(115);
+      expect(mascotBox?.width ?? 0, `SAKA mascot width at ${width}px`).toBeLessThanOrEqual(165);
       await expect(page.locator(".sakala-mascot-bubble")).toBeVisible();
       await expect(page.locator(".sakala-mascot-bubble")).toContainText(/SAKA|rak|omzet|setoran|info/i);
       await expect(page.getByText(/Kelola stok barang/i)).toHaveCount(0);
