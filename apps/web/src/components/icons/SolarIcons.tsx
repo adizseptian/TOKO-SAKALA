@@ -1,30 +1,38 @@
-import type { SVGProps } from 'react';
+import type { ComponentType, SVGProps } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import {
-  AlertTriangle,
-  BadgeCheck,
-  Banknote,
-  BarChart3,
-  Boxes,
-  CircleMinus,
-  CirclePlus,
-  ClipboardCheck,
-  History,
-  Home,
-  LayoutGrid,
-  Package,
-  Receipt,
-  Save,
-  ShoppingCart,
-  Trash2,
-  TrendingDown,
-  Wallet,
-  type LucideIcon,
-} from 'lucide-react';
-import {
+  SolarAddCircleLinear,
+  SolarBanknote2Linear,
+  SolarBillListLinear,
+  SolarBoxLinear,
+  SolarBoxMinimalisticBoldDuotone,
+  SolarBoxMinimalisticLinear,
   SolarCalendarLinear,
+  SolarCartLarge2Linear,
+  SolarChart2BoldDuotone,
+  SolarChart2Linear,
+  SolarClipboardCheckBoldDuotone,
+  SolarClipboardCheckLinear,
+  SolarDangerTriangleBoldDuotone,
+  SolarDangerTriangleLinear,
+  SolarDisketteBoldDuotone,
+  SolarDisketteLinear,
+  SolarGraphDownLinear,
+  SolarHistoryBoldDuotone,
+  SolarHistoryLinear,
+  SolarHome2BoldDuotone,
+  SolarHome2Linear,
   SolarMagnifierLinear,
+  SolarMinusCircleLinear,
+  SolarTrashBinTrashBoldDuotone,
+  SolarTrashBinTrashLinear,
   SolarTuning2Linear,
+  SolarVerifiedCheckBoldDuotone,
+  SolarWalletMoneyBoldDuotone,
+  SolarWalletMoneyLinear,
+  SolarWidget5BoldDuotone,
+  SolarWidget5Linear,
+  type SolarFocusIconProps,
 } from './SolarFocusIcons';
 
 export interface SolarIconProps extends SVGProps<SVGSVGElement> {
@@ -32,36 +40,50 @@ export interface SolarIconProps extends SVGProps<SVGSVGElement> {
   active?: boolean;
 }
 
-function createSolarAdapter(Icon: LucideIcon, defaultSize = 20) {
-  return function SolarLucideAdapter({
+function createSolarAdapter(
+  LinearIcon: ComponentType<SolarFocusIconProps>,
+  ActiveIcon?: ComponentType<SolarFocusIconProps>,
+  defaultSize = 20,
+) {
+  return function SolarLocalAdapter({
     size = defaultSize,
     active = false,
     className,
     color,
+    style,
   }: SolarIconProps) {
+    const mergedStyle = color ? { color, ...style } : style;
+    if (active && ActiveIcon) {
+      return (
+        <ActiveIcon
+          size={size}
+          className={className}
+          style={mergedStyle}
+        />
+      );
+    }
     return (
-      <Icon
+      <LinearIcon
         size={size}
-        strokeWidth={active ? 2.2 : 1.85}
+        strokeWidth={active ? 2.15 : 1.85}
         className={className}
-        color={color ?? 'currentColor'}
-        aria-hidden
+        style={mergedStyle}
       />
     );
   };
 }
 
-export const SolarBerandaIcon = createSolarAdapter(Home, 20);
-export const SolarStokIcon = createSolarAdapter(Boxes, 20);
-export const SolarCatatIcon = createSolarAdapter(ShoppingCart, 21);
-export const SolarSetoranIcon = createSolarAdapter(Wallet, 20);
-export const SolarLainnyaIcon = createSolarAdapter(LayoutGrid, 20);
+export const SolarBerandaIcon = createSolarAdapter(SolarHome2Linear, SolarHome2BoldDuotone, 20);
+export const SolarStokIcon = createSolarAdapter(SolarBoxMinimalisticLinear, SolarBoxMinimalisticBoldDuotone, 20);
+export const SolarCatatIcon = createSolarAdapter(SolarCartLarge2Linear, undefined, 21);
+export const SolarSetoranIcon = createSolarAdapter(SolarWalletMoneyLinear, SolarWalletMoneyBoldDuotone, 20);
+export const SolarLainnyaIcon = createSolarAdapter(SolarWidget5Linear, SolarWidget5BoldDuotone, 20);
 
-export const SolarBiayaIcon = createSolarAdapter(Receipt, 20);
-export const SolarPemasukanIcon = createSolarAdapter(Banknote, 20);
-export const SolarLaporanIcon = createSolarAdapter(BarChart3, 20);
-export const SolarRiwayatIcon = createSolarAdapter(History, 20);
-export const SolarRusakIcon = createSolarAdapter(AlertTriangle, 20);
+export const SolarBiayaIcon = createSolarAdapter(SolarBillListLinear, undefined, 20);
+export const SolarPemasukanIcon = createSolarAdapter(SolarBanknote2Linear, undefined, 20);
+export const SolarLaporanIcon = createSolarAdapter(SolarChart2Linear, SolarChart2BoldDuotone, 20);
+export const SolarRiwayatIcon = createSolarAdapter(SolarHistoryLinear, SolarHistoryBoldDuotone, 20);
+export const SolarRusakIcon = createSolarAdapter(SolarDangerTriangleLinear, SolarDangerTriangleBoldDuotone, 20);
 
 export function SolarSearchIcon({
   size = 18,
@@ -79,6 +101,7 @@ export function SolarSearchIcon({
     />
   );
 }
+
 export function SolarFilterIcon({
   size = 16,
   active = false,
@@ -95,9 +118,11 @@ export function SolarFilterIcon({
     />
   );
 }
-export const SolarLeastSoldIcon = createSolarAdapter(TrendingDown, 16);
-export const SolarChecklistIcon = createSolarAdapter(ClipboardCheck, 18);
-export const SolarCheckBadgeIcon = createSolarAdapter(BadgeCheck, 16);
+
+export const SolarLeastSoldIcon = createSolarAdapter(SolarGraphDownLinear, undefined, 16);
+export const SolarChecklistIcon = createSolarAdapter(SolarClipboardCheckLinear, SolarClipboardCheckBoldDuotone, 18);
+export const SolarCheckBadgeIcon = createSolarAdapter(SolarVerifiedCheckBoldDuotone, SolarVerifiedCheckBoldDuotone, 16);
+
 export function SolarCalendarIcon({
   size = 16,
   active = false,
@@ -114,9 +139,10 @@ export function SolarCalendarIcon({
     />
   );
 }
-export const SolarPackIcon = createSolarAdapter(Package, 16);
-export const SolarAddCircleIcon = createSolarAdapter(CirclePlus, 18);
-export const SolarMinusCircleIcon = createSolarAdapter(CircleMinus, 18);
+
+export const SolarPackIcon = createSolarAdapter(SolarBoxLinear, undefined, 16);
+export const SolarAddCircleIcon = createSolarAdapter(SolarAddCircleLinear, undefined, 18);
+export const SolarMinusCircleIcon = createSolarAdapter(SolarMinusCircleLinear, undefined, 18);
 
 export function InteractiveSaveIcon({
   size = 18,
@@ -137,7 +163,11 @@ export function InteractiveSaveIcon({
       }
       style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
     >
-      <Save size={size} strokeWidth={2.1} aria-hidden="true" />
+      {active ? (
+        <SolarDisketteBoldDuotone size={size} />
+      ) : (
+        <SolarDisketteLinear size={size} strokeWidth={2} />
+      )}
     </motion.span>
   );
 }
@@ -167,7 +197,11 @@ export function InteractiveDeleteIcon({
       }
       style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
     >
-      <Trash2 size={size} strokeWidth={2.1} aria-hidden="true" />
+      {active ? (
+        <SolarTrashBinTrashBoldDuotone size={size} />
+      ) : (
+        <SolarTrashBinTrashLinear size={size} strokeWidth={2} />
+      )}
     </motion.span>
   );
 }

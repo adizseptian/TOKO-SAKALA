@@ -110,7 +110,7 @@ export function ExpandableSearch({
           style={{ transformOrigin: 'right center' }}
         >
           <span className="expandable-search-icon" aria-hidden="true">
-            <SolarSearchIcon size={17} />
+            <SolarSearchIcon size={16} />
           </span>
           <input
             ref={inputRef}

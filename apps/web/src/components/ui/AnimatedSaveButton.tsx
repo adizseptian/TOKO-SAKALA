@@ -1,6 +1,7 @@
+import { SolarDangerTriangleLinear } from '../icons/SolarFocusIcons';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { AlertTriangle, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { InteractiveSaveIcon } from '@/components/icons/SolarIcons';
 import { SAKALA_DURATIONS, SAKALA_EASE_OUT } from '@/utils/motion';
 
@@ -139,7 +140,7 @@ export function AnimatedSaveButton({
                       : { duration: 0.38, ease: SAKALA_EASE_OUT }
                   }
                 >
-                  <AlertTriangle size={17} strokeWidth={2.25} aria-hidden="true" />
+                  <SolarDangerTriangleLinear size={16} strokeWidth={2.25} />
                 </motion.span>
                 <span>{activeInvalidText}</span>
               </>

@@ -1,4 +1,5 @@
-import { Check, Copy, FileDown, Printer } from 'lucide-react';
+import { SolarCopyLinear, SolarDownloadMinimalisticLinear, SolarPrinterLinear } from '../icons/SolarFocusIcons';
+import { Check } from 'lucide-react';
 import { useState } from 'react';
 import { ResponsiveSheet } from '../ResponsiveSheet';
 import { MoneyDisplay } from './MoneyDisplay';
@@ -230,11 +231,11 @@ export function DepositReceiptSheet({
             disabled={downloadingPdf}
             aria-busy={downloadingPdf}
           >
-            <FileDown size={16} aria-hidden="true" />
+            <SolarDownloadMinimalisticLinear size={16} />
             <span>{downloadingPdf ? 'Menyiapkan PDF...' : 'Unduh PDF Struk'}</span>
           </button>
           <button type="button" className="btn btn-paper" onClick={handleCopy}>
-            {copied ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
+            {copied ? <Check size={15} aria-hidden="true" /> : <SolarCopyLinear size={16} />}
             <span>{copied ? 'Tersalin' : 'Salin Teks'}</span>
           </button>
           <button
@@ -242,7 +243,7 @@ export function DepositReceiptSheet({
             className="btn btn-paper"
             onClick={() => window.print()}
           >
-            <Printer size={15} aria-hidden="true" />
+            <SolarPrinterLinear size={16} />
             <span>Cetak</span>
           </button>
         </div>

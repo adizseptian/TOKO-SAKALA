@@ -1,5 +1,5 @@
+import { SolarInfoCircleLinear } from '../components/icons/SolarFocusIcons';
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
-import { Info } from 'lucide-react';
 import { extractPackUnitLabel } from '@/utils/catalogUnits';
 import type { ProductCategory } from '@/storage/types';
 import type { CorrectionType } from '@/domain/correction-helpers';
@@ -177,7 +177,7 @@ export function InfoButton({
         margin: 0,
       }}
     >
-      <Info size={size} />
+      <SolarInfoCircleLinear size={size} />
     </button>
   );
 }

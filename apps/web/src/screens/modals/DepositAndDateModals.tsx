@@ -1,4 +1,5 @@
-import { AlertTriangle, Check, ChevronDown, SlidersHorizontal, Wallet } from 'lucide-react';
+import { SolarDangerTriangleLinear, SolarTuning2Linear, SolarWalletMoneyLinear } from '../../components/icons/SolarFocusIcons';
+import { Check, ChevronDown } from 'lucide-react';
 import { ResponsiveSheet } from '@/components/ResponsiveSheet';
 import { InteractiveSaveIcon } from '@/components/icons/SolarIcons';
 import { CurrencyInput } from '@/components/micro/CurrencyInput';
@@ -520,7 +521,7 @@ export function DepositAndDateModals({
       >
         <div className="prive-intro-banner">
           <div className="prive-intro-title">
-            <Wallet size={15} color="var(--amber)" />
+            <SolarWalletMoneyLinear size={16}  style={{ color: "var(--amber)" }}/>
             <span>Pengambilan Pribadi (Prive)</span>
           </div>
           <p className="prive-intro-desc">
@@ -632,7 +633,7 @@ export function DepositAndDateModals({
                 style={{ minHeight: '48px', width: '100%', fontSize: '13.5px', fontWeight: 600, borderRadius: '14px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
               >
                 {withdrawIncomplete ? (
-                  <AlertTriangle size={17} aria-hidden="true" />
+                  <SolarDangerTriangleLinear size={16} />
                 ) : (
                   <InteractiveSaveIcon size={17} active={syncStatus.isSyncing} />
                 )}
@@ -839,7 +840,7 @@ export function DepositAndDateModals({
                 aria-pressed={showTimelineFilterSheet || timelineFilterCount > 0}
                 onClick={() => setShowTimelineFilterSheet(true)}
               >
-                <SlidersHorizontal size={15} />
+                <SolarTuning2Linear size={16} />
                 <span>Filter</span>
                 {timelineFilterCount > 0 && (
                   <span key={timelineFilterCount} className="utility-filter-badge tabular-nums">{timelineFilterCount}</span>

@@ -101,11 +101,11 @@ export function PullToRefreshStage({
             </svg>
             <span className="ptr-center-glyph">
               {phase === 'done' ? (
-                <Check size={11} strokeWidth={3} />
+                <Check size={12} strokeWidth={2.75} />
               ) : phase === 'refreshing' ? null : (
                 <ArrowDown
-                  size={11}
-                  strokeWidth={2.75}
+                  size={12}
+                  strokeWidth={2.5}
                   style={{
                     transform: phase === 'ready' ? 'rotate(180deg)' : 'rotate(0deg)',
                     transition: prefersReduced ? 'none' : 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1)',

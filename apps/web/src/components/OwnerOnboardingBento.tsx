@@ -1,24 +1,8 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type PointerEvent } from 'react';
 import { animate, AnimatePresence, motion, useMotionValue, useSpring } from 'motion/react';
 import { useDrag } from '@use-gesture/react';
-import {
-  ChevronDown,
-  ChevronUp,
-  Coins,
-} from 'lucide-react';
-import {
-  SolarBagCheckBoldDuotone,
-  SolarBillListBoldDuotone,
-  SolarBoxBoldDuotone,
-  SolarClipboardCheckBoldDuotone,
-  SolarDangerTriangleBoldDuotone,
-  SolarEyeClosedLinear,
-  SolarEyeLinear,
-  SolarGraphUpBoldDuotone,
-  SolarLockBoldDuotone,
-  SolarShieldCheckBoldDuotone,
-  SolarWalletMoneyBoldDuotone,
-} from '@/components/icons/SolarFocusIcons';
+import { ChevronDown, ChevronUp } from 'lucide-react';
+import { SolarBagCheckBoldDuotone, SolarBanknote2Linear, SolarBillListBoldDuotone, SolarBoxBoldDuotone, SolarClipboardCheckBoldDuotone, SolarDangerTriangleBoldDuotone, SolarEyeClosedLinear, SolarEyeLinear, SolarGraphUpBoldDuotone, SolarLockBoldDuotone, SolarShieldCheckBoldDuotone, SolarWalletMoneyBoldDuotone } from './icons/SolarFocusIcons';
 import { SakalaBrandLogo } from '@/components/ui/SakalaBrandLogo';
 import { SakalaClayMascot } from '@/components/ui/SakalaClayMascot';
 import { SakalaComicTail } from '@/components/ui/SakalaComicTail';
@@ -125,25 +109,25 @@ const COLUMN_E_CARDS: MosaicCardItem[] = [
 function renderCardIcon(icon: Extract<MosaicCardItem, { kind: 'metric' }>['icon']) {
   switch (icon) {
     case 'trending':
-      return <SolarGraphUpBoldDuotone size={15} />;
+      return <SolarGraphUpBoldDuotone size={16} />;
     case 'bag':
-      return <SolarBagCheckBoldDuotone size={15} />;
+      return <SolarBagCheckBoldDuotone size={16} />;
     case 'package':
-      return <SolarBoxBoldDuotone size={15} />;
+      return <SolarBoxBoldDuotone size={16} />;
     case 'boxes':
-      return <SolarBoxBoldDuotone size={15} />;
+      return <SolarBoxBoldDuotone size={16} />;
     case 'receipt':
-      return <SolarBillListBoldDuotone size={15} />;
+      return <SolarBillListBoldDuotone size={16} />;
     case 'clipboard':
-      return <SolarClipboardCheckBoldDuotone size={15} />;
+      return <SolarClipboardCheckBoldDuotone size={16} />;
     case 'coins':
-      return <Coins size={15} strokeWidth={2.2} />;
+      return <SolarBanknote2Linear size={16} strokeWidth={2.2} />;
     case 'shield':
-      return <SolarShieldCheckBoldDuotone size={15} />;
+      return <SolarShieldCheckBoldDuotone size={16} />;
     case 'wallet':
-      return <SolarWalletMoneyBoldDuotone size={15} />;
+      return <SolarWalletMoneyBoldDuotone size={16} />;
     case 'alert':
-      return <SolarDangerTriangleBoldDuotone size={15} />;
+      return <SolarDangerTriangleBoldDuotone size={16} />;
   }
 }
 
@@ -153,7 +137,7 @@ function renderMosaicCard(card: MosaicCardItem, keyPrefix: string) {
       <div key={`${keyPrefix}-${card.id}`} className="sakala-mosaic-card is-hero">
         <div className="sakala-mosaic-card-head">
           <span className="sakala-mosaic-hero-icon">
-            <SolarWalletMoneyBoldDuotone size={15} />
+            <SolarWalletMoneyBoldDuotone size={16} />
           </span>
           <span className="sakala-mosaic-hero-label">{card.label}</span>
         </div>
@@ -693,7 +677,7 @@ export function OwnerOnboardingBento({
                   Kunci akses pemilik
                 </label>
                 <div className="sakala-sheet-input-wrap">
-                  <SolarLockBoldDuotone size={17} className="sakala-sheet-input-icon" />
+                  <SolarLockBoldDuotone size={16} className="sakala-sheet-input-icon" />
                   <input
                     ref={inputRef}
                     id={inputId}
@@ -716,9 +700,9 @@ export function OwnerOnboardingBento({
                     aria-pressed={showKey}
                   >
                     {showKey ? (
-                      <SolarEyeClosedLinear size={17} strokeWidth={1.95} />
+                      <SolarEyeClosedLinear size={16} strokeWidth={1.95} />
                     ) : (
-                      <SolarEyeLinear size={17} strokeWidth={1.95} />
+                      <SolarEyeLinear size={16} strokeWidth={1.95} />
                     )}
                   </button>
                 </div>

@@ -1,13 +1,7 @@
+import { SolarBanknote2Linear, SolarBillListLinear } from './icons/SolarFocusIcons';
 import { useMemo, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import {
-  ArrowUpRight,
-  ChevronDown,
-  ChevronUp,
-  Coins,
-  Plus,
-  ReceiptText,
-} from 'lucide-react';
+import { ArrowUpRight, ChevronDown, ChevronUp, Plus } from 'lucide-react';
 import { InteractiveDeleteIcon } from '@/components/icons/SolarIcons';
 import { CurrencyInput } from './micro';
 import {
@@ -215,7 +209,7 @@ export function SetoranCausalPanel({
         onClick={() => setIsExpanded((prev) => !prev)}
       >
         <span className="setoran-causal-heading">
-          <ReceiptText size={15} className="setoran-causal-icon" aria-hidden="true" />
+          <SolarBillListLinear size={16} className="setoran-causal-icon" />
           <span className="setoran-causal-title">Hitungan Kas Laci</span>
           {operationalEntryCount > 0 && (
             <span className="setoran-causal-count-badge">{operationalEntryCount}</span>
@@ -367,7 +361,7 @@ export function SetoranCausalPanel({
           aria-pressed={activeDrawer === 'JASA'}
           onClick={() => toggleDrawer('JASA')}
         >
-          <Coins size={13} aria-hidden="true" />
+          <SolarBanknote2Linear size={13} />
           <span>Pemasukan Jasa</span>
         </button>
 
@@ -397,7 +391,7 @@ export function SetoranCausalPanel({
           >
             <div className="slip-drawer-header">
               <div className="drawer-header-left">
-                <ReceiptText size={14} color="var(--amber)" aria-hidden="true" />
+                <SolarBillListLinear size={14}  style={{ color: "var(--amber)" }}/>
                 <span className="drawer-header-title">Catat Biaya Operasional</span>
               </div>
               <button
@@ -605,7 +599,7 @@ export function SetoranCausalPanel({
           >
             <div className="slip-drawer-header">
               <div className="drawer-header-left">
-                <Coins size={14} color="var(--green)" aria-hidden="true" />
+                <SolarBanknote2Linear size={14}  style={{ color: "var(--green)" }}/>
                 <span className="drawer-header-title">Catat Pemasukan / Jasa</span>
               </div>
               <button

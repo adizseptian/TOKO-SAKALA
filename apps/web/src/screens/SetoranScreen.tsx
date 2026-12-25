@@ -1,16 +1,7 @@
+import { SolarBanknote2Linear, SolarCalendarLinear, SolarCheckCircleBoldDuotone, SolarHistoryLinear, SolarPen2Linear, SolarPrinterLinear, SolarShieldCheckLinear } from '../components/icons/SolarFocusIcons';
 import { Suspense, useState, type Dispatch, type PointerEvent as ReactPointerEvent, type ReactNode, type Ref, type SetStateAction, type TouchEvent as ReactTouchEvent } from 'react';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
-import {
-  Calendar,
-  CheckCircle2,
-  ChevronDown,
-  ChevronRight,
-  Coins,
-  History,
-  Pencil,
-  Printer,
-  ShieldCheck,
-} from 'lucide-react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 import { KineticAlertPulseIcon, KineticCashFlowIcon } from '@/components/ui/animated-icons';
 import { InteractiveSaveIcon } from '@/components/icons/SolarIcons';
 import { ScrollReveal } from '@/components/ui/ScrollMotion';
@@ -330,7 +321,7 @@ export function SetoranScreen({
             }}
             title="Ubah Tanggal Setoran"
           >
-            <Calendar size={14} color="var(--brand-tint-text)" aria-hidden="true" />
+            <SolarCalendarLinear size={14}  style={{ color: "var(--brand-tint-text)" }}/>
             <span>{compactDepositDateLabel}</span>
             {selectedDateTab !== 'HARI_INI' && <span className="slip-date-badge-modified">Kustom</span>}
             <ChevronDown size={14} className="setoran-date-chevron" aria-hidden="true" />
@@ -425,7 +416,7 @@ export function SetoranScreen({
                 </button>
               ) : (
                 <span className="setoran-readiness-pill is-ready">
-                  <CheckCircle2 size={13} aria-hidden="true" />
+                  <SolarCheckCircleBoldDuotone size={13} />
                   <span>
                     Stok dicek ({depositReadiness.checkedProductsCount}/{depositReadiness.stockedProductsCount})
                   </span>
@@ -617,7 +608,7 @@ export function SetoranScreen({
               onClick={() => setShowDepositNoteInput(true)}
             >
               <span className="setoran-note-row-left">
-                <Pencil size={14} aria-hidden="true" />
+                <SolarPen2Linear size={14} />
                 <span className="setoran-note-row-text">
                   {depositNote ? `Catatan: ${depositNote}` : 'Tambah catatan serah terima (opsional)'}
                 </span>
@@ -810,7 +801,7 @@ export function SetoranScreen({
                 onClick={() => setShowHistoryAccordion((prev) => !prev)}
               >
                 <span className="setoran-causal-heading">
-                  <History size={15} className="setoran-causal-icon" aria-hidden="true" />
+                  <SolarHistoryLinear size={16} className="setoran-causal-icon" />
                   <span className="setoran-causal-title">Riwayat Setoran</span>
                   <span className="setoran-causal-count-badge">{sortedDeposits.length}</span>
                 </span>
@@ -942,7 +933,7 @@ export function SetoranScreen({
                                   setShowReceiptSheet(true);
                                 }}
                               >
-                                <Printer size={13} aria-hidden="true" />
+                                <SolarPrinterLinear size={13} />
                                 <span>Struk</span>
                               </button>
                             </div>
@@ -965,7 +956,7 @@ export function SetoranScreen({
           >
             <span className="setoran-owner-prive-left">
               <span className="setoran-owner-prive-icon">
-                <Coins size={16} aria-hidden="true" />
+                <SolarBanknote2Linear size={16} />
               </span>
               <span className="setoran-utility-copy">
                 <strong>Ambil Prive</strong>
@@ -984,7 +975,7 @@ export function SetoranScreen({
             >
               <span className="setoran-tutup-koreksi-left">
                 <span className="setoran-tutup-koreksi-icon" aria-hidden="true">
-                  <ShieldCheck size={16} strokeWidth={1.85} />
+                  <SolarShieldCheckLinear size={16} strokeWidth={1.85} />
                 </span>
                 <span className="setoran-utility-copy">
                   <strong>Tutup dan Koreksi</strong>

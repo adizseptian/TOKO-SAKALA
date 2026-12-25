@@ -1,5 +1,6 @@
+import { SolarBanknote2Linear, SolarBoxLinear, SolarCartLarge2Linear } from './icons/SolarFocusIcons';
 import { useState } from 'react';
-import { ChevronDown, Coins, Package, ShoppingCart } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import type { DepositCycleSummary } from '@/domain/deposit-cycles';
 import { ProductSemanticIcon } from './ui/animated-icons';
 import { SakalaCompanionSpot } from './ui/SakalaCompanionSpot';
@@ -53,7 +54,7 @@ export function DepositCyclesView({
                 onClick={onStartPurchase}
                 style={{ minHeight: '44px', padding: '0 16px', fontWeight: 600 }}
               >
-                <ShoppingCart size={15} />
+                <SolarCartLarge2Linear size={16} />
                 <span>Catat Belanja Pertama</span>
               </button>
             ) : undefined
@@ -279,7 +280,7 @@ export function DepositCyclesView({
                 aria-expanded={isExpanded}
                 onClick={() => setExpandedCycleKey(isExpanded ? null : key)}
               >
-                <Package size={14} />
+                <SolarBoxLinear size={14} />
                 <span>
                   {isExpanded ? 'Tutup rincian barang' : `Lihat rincian barang (${detailCount})`}
                 </span>
@@ -351,7 +352,7 @@ export function DepositCyclesView({
                     {cycle.otherIncomesList.map((inc) => (
                       <div key={inc.id} className="cycle-detail-item">
                         <span>
-                          <Coins size={12} style={{ verticalAlign: 'middle', marginRight: '4px', color: 'var(--green)' }} />
+                          <SolarBanknote2Linear size={12} style={{ verticalAlign: 'middle', marginRight: '4px', color: 'var(--green)' }} />
                           {inc.name} ({inc.quantity}x)
                         </span>
                         <span className="tabular-nums is-positive">+Rp {fmt(inc.totalAmount)}</span>

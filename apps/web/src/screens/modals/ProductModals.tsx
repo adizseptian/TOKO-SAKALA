@@ -1,18 +1,6 @@
+import { SolarDangerTriangleLinear, SolarGalleryOffLinear, SolarHistoryLinear, SolarPen2Linear, SolarShopLinear, SolarSignalZeroLinear } from '../../components/icons/SolarFocusIcons';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  AlertTriangle,
-  CheckSquare,
-  Contrast,
-  History,
-  ImageOff,
-  Loader2,
-  Pencil,
-  RotateCw,
-  Sparkles,
-  Square,
-  Store,
-  WifiOff,
-} from 'lucide-react';
+import { CheckSquare, Contrast, Loader2, RotateCw, Sparkles, Square } from 'lucide-react';
 import type { ReceiptRotationDeg } from '@/utils/receiptImageOptimizer';
 import { toLocalDateKey } from '@/utils/localDate';
 import { prefersReducedMotion } from '@/utils/motion';
@@ -292,7 +280,7 @@ export function ProductModals({
         disabled={npActionDisabled}
       >
         {npIsIncompleteActive ? (
-          <AlertTriangle size={17} aria-hidden="true" />
+          <SolarDangerTriangleLinear size={16} />
         ) : (
           <InteractiveSaveIcon size={17} active={syncStatus.isSyncing} />
         )}
@@ -455,7 +443,7 @@ export function ProductModals({
                         aria-label="Buang foto nota sementara"
                         onClick={onDiscardSingleReceiptImage}
                       >
-                        <ImageOff size={15} aria-hidden="true" />
+                        <SolarGalleryOffLinear size={16} />
                         <span>Buang</span>
                       </button>
                     )}
@@ -540,7 +528,7 @@ export function ProductModals({
                         </>
                       ) : (
                         <>
-                          <WifiOff size={13} aria-hidden="true" />
+                          <SolarSignalZeroLinear size={13} />
                           <span>Pembaca Offline</span>
                         </>
                       )}
@@ -555,7 +543,7 @@ export function ProductModals({
                         Nama Supplier / Toko
                       </label>
                       <div className="receipt-input-icon-wrap">
-                        <Store size={14} className="receipt-input-icon" aria-hidden="true" />
+                        <SolarShopLinear size={14} className="receipt-input-icon" />
                         <input
                           id="np-receipt-supplier"
                           type="text"
@@ -1296,7 +1284,7 @@ export function ProductModals({
                         style={{ minHeight: '48px', width: '100%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
                       >
                         {qrIncomplete ? (
-                          <AlertTriangle size={17} aria-hidden="true" />
+                          <SolarDangerTriangleLinear size={16} />
                         ) : (
                           <InteractiveSaveIcon size={17} active={syncStatus.isSyncing} />
                         )}
@@ -1419,7 +1407,7 @@ export function ProductModals({
                     style={{ minHeight: '44px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
                   >
                     {pcIncomplete ? (
-                      <AlertTriangle size={16} aria-hidden="true" />
+                      <SolarDangerTriangleLinear size={16} />
                     ) : (
                       <InteractiveSaveIcon size={16} active={syncStatus.isSyncing} />
                     )}
@@ -1472,7 +1460,7 @@ export function ProductModals({
           >
             {cycleCheckMovements.length === 0 ? (
               <div style={{ textAlign: 'center', padding: '24px 12px', color: 'var(--muted)' }}>
-                <History size={28} style={{ margin: '0 auto 8px', opacity: 0.5 }} />
+                <SolarHistoryLinear size={28} style={{ margin: '0 auto 8px', opacity: 0.5 }} />
                 <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--ink)' }}>
                   Belum ada cek stok tersimpan di siklus ini
                 </div>
@@ -1611,7 +1599,7 @@ export function ProductModals({
                               }}
                               style={{ width: '44px', height: '44px', flexShrink: 0 }}
                             >
-                              <Pencil size={15} />
+                              <SolarPen2Linear size={16} />
                             </button>
                             <button
                               type="button"

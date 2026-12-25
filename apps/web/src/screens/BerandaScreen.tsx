@@ -1,24 +1,8 @@
 import { Suspense, type Dispatch, type SetStateAction } from 'react';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import { motion, useReducedMotion } from 'motion/react';
-import {
-  Check,
-  CheckSquare,
-  ChevronRight,
-  Clock,
-  Square,
-} from 'lucide-react';
-import {
-  SolarBagCheckBoldDuotone,
-  SolarBillListBoldDuotone,
-  SolarBoxBoldDuotone,
-  SolarClipboardCheckLinear,
-  SolarDangerTriangleBoldDuotone,
-  SolarDangerTriangleLinear,
-  SolarHistoryBoldDuotone,
-  SolarWadOfMoneyBoldDuotone,
-  SolarWalletMoneyBoldDuotone,
-} from '@/components/icons/SolarFocusIcons';
+import { Check, CheckSquare, ChevronRight, Square } from 'lucide-react';
+import { SolarBagCheckBoldDuotone, SolarBillListBoldDuotone, SolarBoxBoldDuotone, SolarClipboardCheckBoldDuotone, SolarClockCircleLinear, SolarDangerTriangleBoldDuotone, SolarDangerTriangleLinear, SolarHistoryBoldDuotone, SolarWadOfMoneyBoldDuotone, SolarWalletMoneyBoldDuotone } from '../components/icons/SolarFocusIcons';
 import {
   AnimatedEye,
   KPIStateIcon,
@@ -278,10 +262,10 @@ export function BerandaScreen({
                   {needsReview ? (
                     <SolarDangerTriangleLinear size={13} strokeWidth={1.9} />
                   ) : hasOutstandingHandover ? (
-                    <Clock size={13} strokeWidth={1.85} aria-hidden="true" />
+                    <SolarClockCircleLinear size={13} strokeWidth={1.85} />
                   ) : (
                     <span className="platinum-status-check-dot" aria-hidden="true">
-                      <Check size={9} strokeWidth={2.6} />
+                      <Check size={12} strokeWidth={2.5} />
                     </span>
                   )}
                   <span>{heroStatusLabel}</span>
@@ -400,7 +384,7 @@ export function BerandaScreen({
           }}
         >
           <span data-hover-motion="hop" style={{ display: 'inline-flex', alignItems: 'center' }}>
-            <SolarClipboardCheckLinear size={17} strokeWidth={1.95} />
+            <SolarClipboardCheckBoldDuotone size={16} />
           </span>
           <span>Cek Stok</span>
           {recordedCount < totalCount && (
@@ -420,7 +404,7 @@ export function BerandaScreen({
           onClick={() => navigateToScreen('setoran')}
         >
           <span data-hover-motion="hop" style={{ display: 'inline-flex', alignItems: 'center' }}>
-            <SolarWalletMoneyBoldDuotone size={17} />
+            <SolarWalletMoneyBoldDuotone size={16} />
           </span>
           <span>Setoran</span>
         </button>
@@ -431,7 +415,7 @@ export function BerandaScreen({
           onClick={() => openCatatSheet('BIAYA')}
         >
           <span data-hover-motion="hop" style={{ display: 'inline-flex', alignItems: 'center' }}>
-            <SolarBillListBoldDuotone size={17} />
+            <SolarBillListBoldDuotone size={16} />
           </span>
           <span>Biaya</span>
         </button>
@@ -779,13 +763,13 @@ export function BerandaScreen({
                         ? 'out'
                         : 'neutral'
                     }`}>
-                      {item.type === 'belanja' && <SolarBagCheckBoldDuotone size={17} />}
-                      {item.type === 'cek stok' && <SolarBoxBoldDuotone size={17} />}
-                      {item.type === 'setoran' && <SolarWalletMoneyBoldDuotone size={17} />}
-                      {item.type === 'jasa' && <SolarWadOfMoneyBoldDuotone size={17} />}
-                      {item.type === 'biaya' && <SolarBillListBoldDuotone size={17} />}
-                      {item.type === 'rusak' && <SolarDangerTriangleBoldDuotone size={17} />}
-                      {item.type !== 'belanja' && item.type !== 'cek stok' && item.type !== 'setoran' && item.type !== 'jasa' && item.type !== 'biaya' && item.type !== 'rusak' && <SolarHistoryBoldDuotone size={17} />}
+                      {item.type === 'belanja' && <SolarBagCheckBoldDuotone size={16} />}
+                      {item.type === 'cek stok' && <SolarBoxBoldDuotone size={16} />}
+                      {item.type === 'setoran' && <SolarWalletMoneyBoldDuotone size={16} />}
+                      {item.type === 'jasa' && <SolarWadOfMoneyBoldDuotone size={16} />}
+                      {item.type === 'biaya' && <SolarBillListBoldDuotone size={16} />}
+                      {item.type === 'rusak' && <SolarDangerTriangleBoldDuotone size={16} />}
+                      {item.type !== 'belanja' && item.type !== 'cek stok' && item.type !== 'setoran' && item.type !== 'jasa' && item.type !== 'biaya' && item.type !== 'rusak' && <SolarHistoryBoldDuotone size={16} />}
                     </span>
                     <span className="home-activity-info">
                       <span className="home-activity-name">{item.summary}</span>

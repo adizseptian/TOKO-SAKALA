@@ -1,6 +1,7 @@
+import { SolarMagnifierLinear } from '../icons/SolarFocusIcons';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, type PanInfo } from 'motion/react';
-import { ArrowRight, Search, X } from 'lucide-react';
+import { ArrowRight, X } from 'lucide-react';
 import {
   SakalaClayMascot,
   type SakalaMascotMood,
@@ -499,7 +500,7 @@ export function SakalaFloatingCompanion({
                       onOpenCommandPalette();
                     }}
                   >
-                    <Search size={15} aria-hidden="true" />
+                    <SolarMagnifierLinear size={16} />
                   </button>
                 )}
                 <button
@@ -549,7 +550,7 @@ export function SakalaFloatingCompanion({
                     onOpenCommandPalette();
                   }}
                 >
-                  <Search size={13} strokeWidth={2.2} aria-hidden="true" />
+                  <SolarMagnifierLinear size={13} strokeWidth={2.2} />
                   <span>Cari Cepat</span>
                 </button>
               )}

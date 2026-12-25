@@ -1,5 +1,6 @@
+import { SolarDangerTriangleLinear, SolarShieldCheckLinear, SolarTuning2Linear } from '../components/icons/SolarFocusIcons';
 import { Suspense, useState, type Dispatch, type SetStateAction } from 'react';
-import { AlertTriangle, CheckSquare, ShieldCheck, SlidersHorizontal, Square } from 'lucide-react';
+import { CheckSquare, Square } from 'lucide-react';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import { BentoCardSkeleton } from '@/components/ui/BentoSkeleton';
 import type { DepositCycleSummary } from '@/domain/deposit-cycles';
@@ -142,7 +143,7 @@ export function RiwayatScreen({
               onClick={() => setShowRiwayatFilterSheet(true)}
               aria-label={`Buka filter riwayat (${riwayatFilterCount} aktif)`}
             >
-              <SlidersHorizontal size={15} />
+              <SolarTuning2Linear size={16} />
               <span>Filter</span>
               {riwayatFilterCount > 0 && (
                 <span key={riwayatFilterCount} className="utility-filter-badge tabular-nums">
@@ -180,7 +181,10 @@ export function RiwayatScreen({
                 aria-expanded={showForensicDetails}
               >
                 <span className="riwayat-forensic-head">
-                  <AlertTriangle size={15} color={forensicReport.criticalCount > 0 ? 'var(--red)' : 'var(--amber)'} aria-hidden="true" />
+                  <SolarDangerTriangleLinear
+                    size={16}
+                    style={{ color: forensicReport.criticalCount > 0 ? 'var(--red)' : 'var(--amber)' }}
+                  />
                   <span>
                     Audit Forensik: {forensicReport.findings.length} temuan
                     {forensicReport.quarantinedCount > 0 ? ` (${forensicReport.quarantinedCount} dikarantina)` : ''}
@@ -212,7 +216,7 @@ export function RiwayatScreen({
 
           {forensicReport && forensicReport.findings.length === 0 && forensicReport.totalRecordsChecked > 0 && (
             <div className="riwayat-clean-audit-bar">
-              <ShieldCheck size={14} color="var(--green)" aria-hidden="true" />
+              <SolarShieldCheckLinear size={14}  style={{ color: "var(--green)" }}/>
               <span>Audit forensik bersih ({forensicReport.totalRecordsChecked} catatan diperiksa)</span>
             </div>
           )}

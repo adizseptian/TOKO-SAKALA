@@ -1,19 +1,7 @@
+import { SolarDangerTriangleLinear, SolarGalleryOffLinear, SolarPen2Linear, SolarShopLinear, SolarSignalZeroLinear } from '../icons/SolarFocusIcons';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import {
-  AlertTriangle,
-  Check,
-  Contrast,
-  ImageOff,
-  Loader2,
-  PackagePlus,
-  PencilLine,
-  Plus,
-  RotateCw,
-  Sparkles,
-  Store,
-  WifiOff,
-} from 'lucide-react';
+import { Check, Contrast, Loader2, PackagePlus, Plus, RotateCw, Sparkles } from 'lucide-react';
 import { ResponsiveSheet } from '@/components/ResponsiveSheet';
 import { InteractiveDeleteIcon, InteractiveSaveIcon } from '@/components/icons/SolarIcons';
 import { CurrencyInput } from '@/components/micro/CurrencyInput';
@@ -471,7 +459,7 @@ export function ReceiptReviewSheet({
           onClick={() => void handleSave()}
         >
           {isReceiptIncompleteActive ? (
-            <AlertTriangle size={17} aria-hidden="true" />
+            <SolarDangerTriangleLinear size={16} />
           ) : (
             <InteractiveSaveIcon size={17} active={isSyncing} />
           )}
@@ -576,7 +564,7 @@ export function ReceiptReviewSheet({
                       onToast('Foto sementara dibuang dari memori.');
                     }}
                   >
-                    <ImageOff size={15} aria-hidden="true" />
+                    <SolarGalleryOffLinear size={16} />
                     <span>Buang</span>
                   </button>
                 </div>
@@ -789,12 +777,12 @@ export function ReceiptReviewSheet({
                     </>
                   ) : isManualDraft ? (
                     <>
-                      <PencilLine size={13} aria-hidden="true" />
+                      <SolarPen2Linear size={13} />
                       <span>Input Manual</span>
                     </>
                   ) : (
                     <>
-                      <WifiOff size={13} aria-hidden="true" />
+                      <SolarSignalZeroLinear size={13} />
                       <span>Pembaca Offline</span>
                     </>
                   )}
@@ -818,7 +806,7 @@ export function ReceiptReviewSheet({
                     Nama Supplier / Toko
                   </label>
                   <div className="receipt-input-icon-wrap">
-                    <Store size={14} className="receipt-input-icon" aria-hidden="true" />
+                    <SolarShopLinear size={14} className="receipt-input-icon" />
                     <input
                       id="rcpt-supplier"
                       type="text"
@@ -895,7 +883,7 @@ export function ReceiptReviewSheet({
                 </div>
                 {summary.grandMismatch && (
                   <div className="receipt-sanity-badge" role="status">
-                    <AlertTriangle size={14} aria-hidden="true" />
+                    <SolarDangerTriangleLinear size={14} />
                     <span>Periksa angka</span>
                   </div>
                 )}
@@ -969,7 +957,7 @@ export function ReceiptReviewSheet({
                       aria-pressed={itemViewFilter === 'REVIEW'}
                       onClick={() => setItemViewFilter('REVIEW')}
                     >
-                      <AlertTriangle size={13} aria-hidden="true" />
+                      <SolarDangerTriangleLinear size={13} />
                       <span>Perlu Cek ({summary.reviewCount})</span>
                     </button>
                   </div>
@@ -1073,12 +1061,12 @@ export function ReceiptReviewSheet({
                         )}
                         {item.mathMismatchReason ? (
                           <span className="receipt-sanity-badge" title={item.mathMismatchReason}>
-                            <AlertTriangle size={13} aria-hidden="true" />
+                            <SolarDangerTriangleLinear size={13} />
                             <span>Periksa angka</span>
                           </span>
                         ) : item.needsReview ? (
                           <span className="receipt-sanity-badge">
-                            <AlertTriangle size={13} aria-hidden="true" />
+                            <SolarDangerTriangleLinear size={13} />
                             <span>Perlu cek</span>
                           </span>
                         ) : null}
@@ -1231,7 +1219,7 @@ export function ReceiptReviewSheet({
                         {hasDuplicateName && (
                           <div className="receipt-duplicate-alert" role="alert">
                             <div className="receipt-duplicate-alert-head">
-                              <AlertTriangle size={15} aria-hidden="true" />
+                              <SolarDangerTriangleLinear size={16} />
                               <span>
                                 {duplicateCatalogProd
                                   ? `Produk "${duplicateCatalogProd.name}" sudah ada di katalog${duplicateCatalogProd.active === false ? ' (Nonaktif)' : ''}. Ganti nama atau pakai mode Restock.`

@@ -25,7 +25,7 @@ export function SakalaComicTail({ direction, className = '' }: SakalaComicTailPr
         <path
           className="sakala-comic-tail-shadow"
           d="M15.2 2 L15.2 5.2 C14.6 14.8 10 23.2 3.2 27.6 C15.2 26 25.8 18 28.8 5.2 L28.8 2 Z"
-          transform="translate(4, 2.5)"
+          transform="translate(2, 1.3)"
         />
         {/* Seamless paper bridge covering bubble bottom border */}
         <path
@@ -57,7 +57,7 @@ export function SakalaComicTail({ direction, className = '' }: SakalaComicTailPr
         <path
           className="sakala-comic-tail-shadow"
           d="M21 4 C13 4.5 6 9 2.2 18.2 C9 15 15.5 13.8 21 13.8 Z"
-          transform="translate(2.5, 2.8)"
+          transform="translate(1.3, 1.4)"
         />
         <path
           className="sakala-comic-tail-fill"
@@ -87,7 +87,7 @@ export function SakalaComicTail({ direction, className = '' }: SakalaComicTailPr
         <path
           className="sakala-comic-tail-shadow"
           d="M3 4 C11 4.5 18 9 21.8 18.2 C15 15 8.5 13.8 3 13.8 Z"
-          transform="translate(2.2, 2.5)"
+          transform="translate(1.2, 1.3)"
         />
         <path
           className="sakala-comic-tail-fill"
@@ -117,7 +117,7 @@ export function SakalaComicTail({ direction, className = '' }: SakalaComicTailPr
       <path
         className="sakala-comic-tail-shadow"
         d="M5.5 19 C8.5 11.5 16 5 25.8 2.2 C21 8.5 19.2 13.8 19.2 19 Z"
-        transform="translate(3.2, 2)"
+        transform="translate(1.6, 1.1)"
       />
       <path
         className="sakala-comic-tail-fill"

@@ -1,12 +1,6 @@
+import { SolarBillListLinear, SolarCameraLinear, SolarDangerTriangleLinear, SolarGalleryLinear, SolarShieldCheckLinear } from '../icons/SolarFocusIcons';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  AlertTriangle,
-  Camera,
-  Image as ImageIcon,
-  Loader2,
-  ReceiptText,
-  ShieldCheck,
-} from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { ResponsiveSheet } from '@/components/ResponsiveSheet';
 import type { ReceiptCatalogProduct } from '@/utils/receiptParser';
 import {
@@ -223,13 +217,13 @@ export function ReceiptScanTrigger({
                 data-motion={busyStage ? 'scan' : undefined}
                 aria-hidden="true"
               >
-                <ReceiptText size={14} strokeWidth={2.2} />
+                <SolarBillListLinear size={14} strokeWidth={2.2} />
               </span>
               <strong className="receipt-trigger-title">Isi dari Nota / Struk</strong>
             </div>
 
             <span className="receipt-compact-meta">
-              <ShieldCheck size={12} aria-hidden="true" />
+              <SolarShieldCheckLinear size={12} />
               <span>
                 <span className="receipt-ram-prefix">RAM · </span>Auto-Hapus
               </span>
@@ -251,7 +245,7 @@ export function ReceiptScanTrigger({
                 onClick={handleDirectCameraClick}
               >
                 <span data-hover-motion="hop" style={{ display: 'inline-flex', alignItems: 'center' }}>
-                  <Camera size={15} strokeWidth={2.2} aria-hidden="true" />
+                  <SolarCameraLinear size={16} strokeWidth={2.2} />
                 </span>
                 <span>Foto Kamera</span>
               </button>
@@ -263,7 +257,7 @@ export function ReceiptScanTrigger({
                 onClick={() => galleryInputRef.current?.click()}
               >
                 <span data-hover-motion="hop" style={{ display: 'inline-flex', alignItems: 'center' }}>
-                  <ImageIcon size={15} strokeWidth={2.1} aria-hidden="true" />
+                  <SolarGalleryLinear size={16} strokeWidth={2.1} />
                 </span>
                 <span>Pilih Galeri</span>
               </button>
@@ -274,11 +268,11 @@ export function ReceiptScanTrigger({
         <div className="receipt-studio-hero">
           <div className="receipt-studio-top">
             <span className="receipt-studio-eyebrow">
-              <ReceiptText size={14} aria-hidden="true" />
+              <SolarBillListLinear size={14} />
               <span>Isi dari Nota / Struk</span>
             </span>
             <span className="receipt-studio-ram-pill">
-              <ShieldCheck size={12} aria-hidden="true" />
+              <SolarShieldCheckLinear size={12} />
               <span>RAM · Auto-Hapus</span>
             </span>
           </div>
@@ -301,7 +295,7 @@ export function ReceiptScanTrigger({
 
           {scanError && !busyStage && (
             <div className="receipt-scan-error-box" role="alert">
-              <AlertTriangle size={15} aria-hidden="true" />
+              <SolarDangerTriangleLinear size={16} />
               <span>Gagal terbaca — coba foto lebih terang atau isi manual.</span>
             </div>
           )}
@@ -320,7 +314,7 @@ export function ReceiptScanTrigger({
                 onClick={handleDirectCameraClick}
               >
                 <span data-hover-motion="hop" style={{ display: 'inline-flex', alignItems: 'center' }}>
-                  <Camera size={17} strokeWidth={2.2} aria-hidden="true" />
+                  <SolarCameraLinear size={16} strokeWidth={2.2} />
                 </span>
                 <span>Foto Kamera</span>
               </button>
@@ -331,7 +325,7 @@ export function ReceiptScanTrigger({
                 onClick={() => galleryInputRef.current?.click()}
               >
                 <span data-hover-motion="hop" style={{ display: 'inline-flex', alignItems: 'center' }}>
-                  <ImageIcon size={17} strokeWidth={2.1} aria-hidden="true" />
+                  <SolarGalleryLinear size={16} strokeWidth={2.1} />
                 </span>
                 <span>Pilih Galeri</span>
               </button>
@@ -365,7 +359,7 @@ export function ReceiptScanTrigger({
                   cameraInputRef.current?.click();
                 }}
               >
-                <Camera size={16} aria-hidden="true" />
+                <SolarCameraLinear size={16} />
                 <span>Buka Kamera / File Perangkat</span>
               </button>
             </div>
@@ -395,7 +389,7 @@ export function ReceiptScanTrigger({
                     galleryInputRef.current?.click();
                   }}
                 >
-                  <ImageIcon size={16} aria-hidden="true" />
+                  <SolarGalleryLinear size={16} />
                   <span>Pilih Galeri</span>
                 </button>
                 <button
@@ -404,7 +398,7 @@ export function ReceiptScanTrigger({
                   disabled={!cameraReady}
                   onClick={handleSnapLiveCamera}
                 >
-                  <Camera size={16} aria-hidden="true" />
+                  <SolarCameraLinear size={16} />
                   <span>{cameraReady ? 'Jepret Nota' : 'Menyalakan Kamera...'}</span>
                 </button>
               </div>

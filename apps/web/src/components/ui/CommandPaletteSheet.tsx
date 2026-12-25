@@ -1,23 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
-import {
-  ArrowDown,
-  ArrowUp,
-  CalendarClock,
-  ChevronRight,
-  Pin,
-  PinOff,
-  Plus,
-  RotateCcw,
-  X,
-} from 'lucide-react';
-import {
-  SolarBagCheckBoldDuotone,
-  SolarBillListBoldDuotone,
-  SolarBoxBoldDuotone,
-  SolarHistoryBoldDuotone,
-  SolarMagnifierLinear,
-  SolarTuning2Linear,
-} from '@/components/icons/SolarFocusIcons';
+import { ArrowDown, ArrowUp, CalendarClock, ChevronRight, Pin, PinOff, Plus, X } from 'lucide-react';
+import { SolarBagCheckBoldDuotone, SolarBillListBoldDuotone, SolarBoxBoldDuotone, SolarHistoryBoldDuotone, SolarMagnifierLinear, SolarRestartLinear, SolarTuning2Linear } from '../icons/SolarFocusIcons';
 import { ResponsiveSheet } from '@/components/ResponsiveSheet';
 import { SakalaCompanionSpot } from '@/components/ui/SakalaCompanionSpot';
 import {
@@ -57,18 +40,18 @@ export interface CommandPaletteSheetProps {
 function getGroupIcon(group: CommandPaletteGroupId) {
   switch (group) {
     case 'KATALOG_STOK':
-      return <SolarBoxBoldDuotone size={15} />;
+      return <SolarBoxBoldDuotone size={16} />;
     case 'BELANJA_BATCH':
-      return <SolarBagCheckBoldDuotone size={15} />;
+      return <SolarBagCheckBoldDuotone size={16} />;
     case 'BIAYA_DISKON':
-      return <SolarBillListBoldDuotone size={15} />;
+      return <SolarBillListBoldDuotone size={16} />;
     case 'RIWAYAT':
-      return <SolarHistoryBoldDuotone size={15} />;
+      return <SolarHistoryBoldDuotone size={16} />;
     case 'SIKLUS_PERIODE':
       return <CalendarClock size={15} strokeWidth={2.1} aria-hidden="true" />;
     case 'PERINTAH':
     default:
-      return <SolarMagnifierLinear size={15} strokeWidth={1.95} />;
+      return <SolarMagnifierLinear size={16} strokeWidth={1.95} />;
   }
 }
 
@@ -358,7 +341,7 @@ export function CommandPaletteSheet({
                 className="cmd-reset-prefs-btn"
                 onClick={() => onChangePrefs(sanitizeCommandPalettePrefs(null))}
               >
-                <RotateCcw size={13} aria-hidden="true" />
+                <SolarRestartLinear size={13} />
                 <span>Reset</span>
               </button>
             </div>

@@ -1,4 +1,5 @@
-import { ArrowRight, Calendar, Pencil } from 'lucide-react';
+import { SolarCalendarLinear, SolarPen2Linear } from '../../components/icons/SolarFocusIcons';
+import { ArrowRight } from 'lucide-react';
 import { ResponsiveSheet } from '@/components/ResponsiveSheet';
 import { SwipeableItemCard } from '@/components/SwipeableItemCard';
 import { AnimatedSaveButton } from '@/components/ui/AnimatedSaveButton';
@@ -307,7 +308,7 @@ export function LedgerAndReviewModals({
                 disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
                 style={{ width: '100%', minHeight: '44px', marginBottom: '8px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
               >
-                <Pencil size={15} />
+                <SolarPen2Linear size={16} />
                 <span>Koreksi Nilai Catatan</span>
               </button>
             )}
@@ -688,7 +689,7 @@ export function LedgerAndReviewModals({
                   cursor: 'pointer',
                 }}
               >
-                <Calendar size={13} color="var(--blue)" />
+                <SolarCalendarLinear size={13}  style={{ color: "var(--blue)" }}/>
                 <span>{purchaseDateShortLabel}</span>
                 <span style={{ color: 'var(--blue)', fontWeight: 600 }}>· Ubah</span>
               </button>

@@ -1,4 +1,5 @@
-import { Check, RotateCcw } from 'lucide-react';
+import { SolarRestartLinear } from './icons/SolarFocusIcons';
+import { Check } from 'lucide-react';
 import { ResponsiveSheet } from './ResponsiveSheet';
 
 export interface FilterOptionItem {
@@ -137,7 +138,7 @@ export function FilterBottomSheet({
           }}
           style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px', minHeight: '48px' }}
         >
-          <RotateCcw size={15} />
+          <SolarRestartLinear size={16} />
           <span>Reset Filter</span>
         </button>
         <button

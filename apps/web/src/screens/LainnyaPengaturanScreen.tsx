@@ -80,7 +80,7 @@ export function LainnyaScreen({
             navigateToScreen('stok');
           }}
         >
-          <div className="kelola-icon-plate tone-3" data-hover-motion="hop"><SolarBoxBoldDuotone size={21} /></div>
+          <div className="kelola-icon-plate tone-3" data-hover-motion="hop"><SolarBoxBoldDuotone size={25} /></div>
           <div className="menu-inset-text">
             <span className="menu-inset-title">Menu, Kemasan &amp; HPP</span>
             <span className="menu-inset-meta">{activeCatalogCount} produk · harga jual, modal kemasan &amp; margin</span>
@@ -93,7 +93,7 @@ export function LainnyaScreen({
           className="menu-inset-row bento-card kelola-bento-nav-row group"
           onClick={() => navigateToScreen('setoran')}
         >
-          <div className="kelola-icon-plate tone-1" data-hover-motion="hop"><SolarWalletMoneyBoldDuotone size={21} /></div>
+          <div className="kelola-icon-plate tone-1" data-hover-motion="hop"><SolarWalletMoneyBoldDuotone size={25} /></div>
           <div className="menu-inset-text">
             <span className="menu-inset-title">Setoran &amp; Tutup Kas</span>
             <span className="menu-inset-meta">Rekonsiliasi laci &amp; serah terima kasir</span>
@@ -106,7 +106,7 @@ export function LainnyaScreen({
           className="menu-inset-row bento-card kelola-bento-nav-row group"
           onClick={() => navigateToScreen('biaya')}
         >
-          <div className="kelola-icon-plate tone-2" data-hover-motion="hop"><SolarBillListBoldDuotone size={21} /></div>
+          <div className="kelola-icon-plate tone-2" data-hover-motion="hop"><SolarBillListBoldDuotone size={25} /></div>
           <div className="menu-inset-text">
             <span className="menu-inset-title">Biaya Rutin &amp; Pemasukan</span>
             <span className="menu-inset-meta">Listrik, gas, perlengkapan &amp; jasa seduh</span>
@@ -125,7 +125,7 @@ export function LainnyaScreen({
             openCatatSheet('RUSAK');
           }}
         >
-          <div className="kelola-icon-plate tone-2" data-hover-motion="hop"><SolarDangerTriangleBoldDuotone size={21} /></div>
+          <div className="kelola-icon-plate tone-2" data-hover-motion="hop"><SolarDangerTriangleBoldDuotone size={25} /></div>
           <div className="menu-inset-text">
             <span className="menu-inset-title">Catat Barang Rusak</span>
             <span className="menu-inset-meta">Kedaluwarsa, pecah &amp; susut modal</span>
@@ -138,7 +138,7 @@ export function LainnyaScreen({
           className="menu-inset-row bento-card kelola-bento-nav-row group"
           onClick={() => navigateToScreen('riwayat')}
         >
-          <div className="kelola-icon-plate tone-4" data-hover-motion="hop"><SolarHistoryBoldDuotone size={21} /></div>
+          <div className="kelola-icon-plate tone-4" data-hover-motion="hop"><SolarHistoryBoldDuotone size={25} /></div>
           <div className="menu-inset-text">
             <span className="menu-inset-title">Koreksi &amp; Audit Ledger</span>
             <span className="menu-inset-meta">Arsip belanja, stok, setoran &amp; koreksi</span>
@@ -151,7 +151,7 @@ export function LainnyaScreen({
           className="menu-inset-row bento-card kelola-bento-nav-row group"
           onClick={() => navigateToScreen('pengaturan')}
         >
-          <div className="kelola-icon-plate tone-1" data-hover-motion="hop"><SolarSettingsBoldDuotone size={21} /></div>
+          <div className="kelola-icon-plate tone-neutral" data-hover-motion="hop"><SolarSettingsBoldDuotone size={25} /></div>
           <div className="menu-inset-text">
             <span className="menu-inset-title">Pengaturan</span>
             <span className="menu-inset-meta">Tema Luxury Bento, keamanan akses &amp; data contoh</span>
@@ -231,7 +231,7 @@ export function PengaturanScreen({
         </div>
         <div className="menu-inset-group pengaturan-group-flush">
           <div className="settings-row-item">
-            <div className="menu-inset-icon emerald"><SolarDatabaseBoldDuotone size={19} /></div>
+            <div className="menu-inset-icon emerald"><SolarDatabaseBoldDuotone size={22} /></div>
             <div className="menu-inset-text">
               <span className="menu-inset-title">Data toko</span>
               <span className="menu-inset-meta">
@@ -309,7 +309,7 @@ export function PengaturanScreen({
         <div className="settings-section-label"><span>Keamanan Akses</span></div>
         <div className="menu-inset-group pengaturan-group-flush">
           <div className="settings-row-item">
-            <div className="menu-inset-icon dark"><SolarShieldCheckBoldDuotone size={19} /></div>
+            <div className="menu-inset-icon dark"><SolarShieldCheckBoldDuotone size={22} /></div>
             <div className="menu-inset-text">
               <span className="menu-inset-title">Sesi pemilik aktif</span>
               <span className="menu-inset-meta">Sesi berakhir otomatis setelah masa berlaku keamanan habis</span>
@@ -334,7 +334,7 @@ export function PengaturanScreen({
           <div className="settings-row-item">
             <div className="pengaturan-sample-lead">
               <div className="menu-inset-icon dark">
-                <SolarBoxBoldDuotone size={19} />
+                <SolarBoxBoldDuotone size={22} />
               </div>
               <div className="menu-inset-text">
                 <div className="pengaturan-sample-title-row">
@@ -387,7 +387,7 @@ export function PengaturanScreen({
       )}
 
       <div className="pro-hint-bar pengaturan-footer-trust">
-        <SolarShieldCheckLinear size={15} strokeWidth={1.9} style={{ color: 'var(--cta-accent)', flexShrink: 0 }} />
+        <SolarShieldCheckLinear size={16} strokeWidth={1.9} style={{ color: 'var(--cta-accent)', flexShrink: 0 }} />
         <span>Sesi pemilik terlindungi · Data toko tersimpan terpusat</span>
       </div>
       <p className="sakala-prose-note" style={{ textAlign: 'center', fontSize: '12px', marginTop: '2px' }}>

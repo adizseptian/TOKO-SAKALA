@@ -1,5 +1,6 @@
+import { SolarMagnifierLinear, SolarRestartLinear } from '../icons/SolarFocusIcons';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
-import { Check, ChevronDown, RotateCcw, Search, X } from 'lucide-react';
+import { Check, ChevronDown, X } from 'lucide-react';
 import { ResponsiveSheet } from '../ResponsiveSheet';
 import { SolarSearchIcon } from '../icons/SolarIcons';
 import { ProductSemanticIcon } from '../ui/animated-icons';
@@ -162,7 +163,7 @@ export function SearchableCombobox({
         <div className="searchable-combobox-sheet">
           <div className="searchable-combobox-search-wrap" data-vaul-no-drag="true">
             <span className="searchable-combobox-search-icon" aria-hidden="true">
-              <SolarSearchIcon size={17} />
+              <SolarSearchIcon size={16} />
             </span>
             <input
               ref={searchInputRef}
@@ -244,7 +245,7 @@ export function SearchableCombobox({
           <div className="searchable-combobox-list" role="listbox" aria-label={sheetTitle}>
             {filteredOptions.length === 0 ? (
               <div className="searchable-combobox-empty">
-                <Search size={18} strokeWidth={2} aria-hidden="true" />
+                <SolarMagnifierLinear size={18} strokeWidth={2} />
                 <span>{emptyLabel}</span>
                 {onCreateFromQuery && query.trim().length > 0 && (
                   <button
@@ -266,7 +267,7 @@ export function SearchableCombobox({
                     className="searchable-combobox-empty-reset"
                     onClick={handleResetFilters}
                   >
-                    <RotateCcw size={14} strokeWidth={2.2} aria-hidden="true" />
+                    <SolarRestartLinear size={14} strokeWidth={2.2} />
                     <span>Tampilkan semua barang</span>
                   </button>
                 )}

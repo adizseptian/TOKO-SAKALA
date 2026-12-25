@@ -649,7 +649,7 @@ export function KPIStateIcon({
         style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
         aria-hidden="true"
       >
-        <SolarDangerTriangleBoldDuotone size={Math.max(size, 20)} />
+        <SolarDangerTriangleBoldDuotone size={Math.max(size, 25)} />
       </motion.span>
     );
   }
@@ -665,13 +665,13 @@ export function KPIStateIcon({
       aria-hidden="true"
     >
       {kind === 'revenue' ? (
-        <SolarGraphUpBoldDuotone size={Math.max(size, 20)} />
+        <SolarGraphUpBoldDuotone size={Math.max(size, 24)} />
       ) : kind === 'expense' ? (
-        <SolarBillListBoldDuotone size={Math.max(size, 20)} />
+        <SolarBillListBoldDuotone size={Math.max(size, 25)} />
       ) : kind === 'stock' ? (
-        <SolarBoxBoldDuotone size={Math.max(size, 20)} />
+        <SolarBoxBoldDuotone size={Math.max(size, 25)} />
       ) : (
-        <SolarBagCheckBoldDuotone size={Math.max(size, 20)} />
+        <SolarBagCheckBoldDuotone size={Math.max(size, 25)} />
       )}
     </motion.span>
   );

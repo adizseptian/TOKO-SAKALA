@@ -1,3 +1,4 @@
+import { SolarBoxLinear, SolarBoxMinimalisticLinear, SolarHistoryLinear } from '../components/icons/SolarFocusIcons';
 import {
   Suspense,
   type Dispatch,
@@ -7,17 +8,7 @@ import {
   type TouchEvent as ReactTouchEvent,
 } from 'react';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
-import {
-  ArrowRight,
-  Boxes,
-  Check,
-  CheckSquare,
-  ChevronDown,
-  History,
-  Package,
-  Plus,
-  Square,
-} from 'lucide-react';
+import { ArrowRight, Check, CheckSquare, ChevronDown, Plus, Square } from 'lucide-react';
 import { CategoryBadge25D } from '@/components/DuotoneIcons';
 import { ExpandableSearch } from '@/components/ExpandableSearch';
 import { LiveStockIntelligenceStrip } from '@/components/LiveStockIntelligenceStrip';
@@ -394,7 +385,7 @@ function UnifiedCatalogSection(props: SharedCatalogSectionProps) {
           onClick={() => setShowKatalogFilterSheet(true)}
           aria-label={`Buka filter katalog (${activeFilterCount} aktif)`}
         >
-          <SolarFilterIcon size={15} active={activeFilterCount > 0} />
+          <SolarFilterIcon size={16} active={activeFilterCount > 0} />
           <span>Filter</span>
           {activeFilterCount > 0 && (
             <span key={activeFilterCount} className="utility-filter-badge tabular-nums">
@@ -669,7 +660,7 @@ export function StokScreen(props: StokScreenProps) {
       return (
         <div>
           <div className="katalog-archive-notice">
-            <Package size={34} strokeWidth={1.6} color="var(--blue)" />
+            <SolarBoxLinear size={34} strokeWidth={1.6}  style={{ color: "var(--blue)" }}/>
             <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--ink)' }}>
               Semua Produk Sedang Nonaktif
             </div>
@@ -1160,12 +1151,12 @@ export function StokScreen(props: StokScreenProps) {
             {
               id: 'KATALOG',
               label: `Katalog (${activeCatalogList.length})`,
-              icon: <Package size={15} />,
+              icon: <SolarBoxLinear size={16} />,
             },
             {
               id: 'CEK',
               label: 'Cek Sisa Stok',
-              icon: <Boxes size={15} />,
+              icon: <SolarBoxMinimalisticLinear size={16} />,
               badge: needCheckTotal > 0 ? needCheckTotal : undefined,
             },
           ]}
@@ -1192,7 +1183,7 @@ export function StokScreen(props: StokScreenProps) {
                 onClick={() => setShowStokFilterSheet(true)}
                 aria-label={`Buka filter stok (${stokFilterCount} aktif)`}
               >
-                <SolarFilterIcon size={15} active={stokFilterCount > 0} />
+                <SolarFilterIcon size={16} active={stokFilterCount > 0} />
                 <span>Filter</span>
                 {stokFilterCount > 0 && (
                   <span key={stokFilterCount} className="utility-filter-badge tabular-nums">
@@ -1288,7 +1279,7 @@ export function StokScreen(props: StokScreenProps) {
                   onClick={() => setShowSavedChecksSheet(true)}
                   aria-label={`Lihat cek tersimpan (${cycleCheckMovements.length})`}
                 >
-                  <History size={13} />
+                  <SolarHistoryLinear size={13} />
                   <span className="tabular-nums">Cek tersimpan ({cycleCheckMovements.length})</span>
                 </button>
               </div>
@@ -1449,7 +1440,7 @@ export function BarangScreen(props: BarangScreenProps) {
       {activeCatalogList.length === 0 && katalogStockFilter !== 'NONAKTIF' ? (
         inactiveCatalogList.length > 0 ? (
           <div className="katalog-archive-notice">
-            <Package size={34} strokeWidth={1.6} color="var(--blue)" />
+            <SolarBoxLinear size={34} strokeWidth={1.6}  style={{ color: "var(--blue)" }}/>
             <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--ink)' }}>
               Semua Produk Sedang Nonaktif
             </div>

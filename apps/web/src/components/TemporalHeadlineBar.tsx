@@ -1,5 +1,6 @@
+import { SolarCalendarLinear, SolarClockCircleLinear, SolarRestartLinear } from './icons/SolarFocusIcons';
 import { useEffect, useState } from 'react';
-import { Calendar, ChevronLeft, ChevronRight, Clock, RotateCcw } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { showSakalaToast } from './ui/SakalaToast';
 import { ResponsiveSheet } from './ResponsiveSheet';
 import { useNativeGestures } from '@/hooks/useNativeGestures';
@@ -224,7 +225,7 @@ export function TemporalHeadlineBar({
               title="Kembali ke waktu LIVE"
             >
               <span data-motion="undo" style={{ display: 'inline-flex', alignItems: 'center' }}>
-                <RotateCcw size={13} />
+                <SolarRestartLinear size={13} />
               </span>
               <span>Live</span>
             </button>
@@ -274,7 +275,7 @@ export function TemporalHeadlineBar({
         <div className="temporal-sheet-inputs">
           <div className="field-group">
             <label htmlFor="temporal-date-input" className="field-label">
-              <Calendar size={13} style={{ verticalAlign: 'text-bottom', marginRight: 4 }} />
+              <SolarCalendarLinear size={13} style={{ verticalAlign: 'text-bottom', marginRight: 4 }} />
               Tanggal
             </label>
             <input
@@ -289,7 +290,7 @@ export function TemporalHeadlineBar({
 
           <div className="field-group">
             <label htmlFor="temporal-time-input" className="field-label">
-              <Clock size={13} style={{ verticalAlign: 'text-bottom', marginRight: 4 }} />
+              <SolarClockCircleLinear size={13} style={{ verticalAlign: 'text-bottom', marginRight: 4 }} />
               Jam (WIB)
             </label>
             <input

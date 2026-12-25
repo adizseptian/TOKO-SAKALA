@@ -1,19 +1,8 @@
 import { Suspense, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import { BentoCardSkeleton } from '@/components/ui/BentoSkeleton';
-import {
-  AlertTriangle,
-  ArrowLeft,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  Info,
-} from 'lucide-react';
-import {
-  SolarShareLinear,
-  SolarShieldCheckLinear,
-  SolarWalletMoneyBoldDuotone,
-} from '@/components/icons/SolarFocusIcons';
+import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
+import { SolarDangerTriangleLinear, SolarInfoCircleLinear, SolarShareLinear, SolarShieldCheckLinear, SolarWalletMoneyBoldDuotone } from '../components/icons/SolarFocusIcons';
 import type { ApiEvent } from '@/api/client';
 import type { ForensicAuditReport } from '@/domain/forensic-audit';
 import type { DateRangePeriodSummary, StoreFinancialSummary } from '@/engine/v1/engineBridge';
@@ -266,7 +255,7 @@ export function LaporanScreen({
                 onClick={() => setShowRingkasanDatePicker(true)}
                 aria-label="Pilih tanggal acuan ringkasan"
               >
-                <SolarCalendarIcon size={15} color="var(--brand-tint-text)" />
+                <SolarCalendarIcon size={16} color="var(--brand-tint-text)" />
                 <span className="laporan-period-center-text">{laporanPeriodCapsuleLabel}</span>
               </button>
               <button
@@ -319,7 +308,7 @@ export function LaporanScreen({
                   note: 'Modal pembelian barang tidak pernah dicampur ke target setoran mitra maupun Uang Kas di Tangan.',
                 })}
               >
-                <Info size={14} strokeWidth={1.75} color="var(--brand-tint-text)" aria-hidden="true" />
+                <SolarInfoCircleLinear size={14} strokeWidth={1.75}  style={{ color: "var(--brand-tint-text)" }}/>
                 <span>Panduan</span>
               </button>
               <button
@@ -1246,12 +1235,11 @@ export function LaporanScreen({
                   >
                     <span className="laporan-accordion-title-wrap">
                       {forensicReport.findings.length === 0 ? (
-                        <SolarShieldCheckLinear size={15} strokeWidth={2} style={{ color: 'var(--green)' }} />
+                        <SolarShieldCheckLinear size={16} strokeWidth={2} style={{ color: 'var(--green)' }} />
                       ) : (
-                        <AlertTriangle
-                          size={15}
-                          color={forensicReport.criticalCount > 0 ? 'var(--red)' : 'var(--amber)'}
-                          aria-hidden="true"
+                        <SolarDangerTriangleLinear
+                          size={16}
+                          style={{ color: forensicReport.criticalCount > 0 ? 'var(--red)' : 'var(--amber)' }}
                         />
                       )}
                       <span className="laporan-accordion-title">Audit Data</span>

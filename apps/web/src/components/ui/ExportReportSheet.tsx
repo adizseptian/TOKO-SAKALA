@@ -1,4 +1,5 @@
-import { ChevronRight, FileDown, FileSpreadsheet, Loader2, Printer, Share2 } from 'lucide-react';
+import { SolarDownloadMinimalisticLinear, SolarPrinterLinear, SolarShareLinear } from '../icons/SolarFocusIcons';
+import { ChevronRight, FileSpreadsheet, Loader2 } from 'lucide-react';
 import { useState } from 'react';
 import { ResponsiveSheet } from '../ResponsiveSheet';
 
@@ -95,7 +96,7 @@ export function ExportReportSheet({
             data-hover-motion="hop"
             aria-hidden="true"
           >
-            {busyKind === 'pdf' ? <Loader2 size={20} className="is-spinning" /> : <FileDown size={20} />}
+            {busyKind === 'pdf' ? <Loader2 size={20} className="is-spinning" /> : <SolarDownloadMinimalisticLinear size={20} />}
           </span>
           <span className="export-option-copy">
             <strong>{busyKind === 'pdf' ? 'Menyiapkan Dokumen PDF...' : 'Unduh Dokumen PDF (.pdf)'}</strong>
@@ -138,7 +139,7 @@ export function ExportReportSheet({
               data-hover-motion="hop"
               aria-hidden="true"
             >
-              <Printer size={19} />
+              <SolarPrinterLinear size={20} />
             </span>
             <span className="export-option-copy">
               <strong>Cetak Langsung lewat Browser</strong>
@@ -160,7 +161,7 @@ export function ExportReportSheet({
               data-hover-motion="hop"
               aria-hidden="true"
             >
-              <Share2 size={19} />
+              <SolarShareLinear size={20} />
             </span>
             <span className="export-option-copy">
               <strong>Bagikan Ringkasan Teks</strong>

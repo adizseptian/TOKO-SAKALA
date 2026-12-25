@@ -1,6 +1,7 @@
+import { SolarPen2Linear } from '../icons/SolarFocusIcons';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useDrag } from '@use-gesture/react';
-import { Check, Pencil } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { AnimatedTrash } from '../ui/animated-icons';
 
 export interface SwipeRowProps {
@@ -340,7 +341,7 @@ export function SwipeRow({
               }}
               aria-label={`${editLabel} cepat`}
             >
-              <Pencil size={15} />
+              <SolarPen2Linear size={16} />
               <span>{editLabel}</span>
             </button>
           )}

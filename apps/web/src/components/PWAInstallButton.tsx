@@ -1,5 +1,5 @@
+import { SolarDownloadMinimalisticLinear, SolarShareLinear, SolarSmartphoneLinear } from './icons/SolarFocusIcons';
 import { useEffect, useState } from 'react';
-import { Download, Share, Smartphone } from 'lucide-react';
 import { ResponsiveSheet } from './ResponsiveSheet';
 
 interface BeforeInstallPromptEvent extends Event {
@@ -48,7 +48,7 @@ export function PWAInstallButton() {
   if (isInstalled) {
     return (
       <div className="pwa-installed-badge">
-        <Smartphone size={16} />
+        <SolarSmartphoneLinear size={16} />
         <span>Terpasang sebagai Aplikasi Layar Utama</span>
       </div>
     );
@@ -82,7 +82,7 @@ export function PWAInstallButton() {
           fontWeight: 700,
         }}
       >
-        {isIosSafari && !deferredPrompt ? <Share size={15} /> : <Download size={15} />}
+        {isIosSafari && !deferredPrompt ? <SolarShareLinear size={16} /> : <SolarDownloadMinimalisticLinear size={16} />}
         <span>Pasang di Layar Utama (Aplikasi)</span>
       </button>
 

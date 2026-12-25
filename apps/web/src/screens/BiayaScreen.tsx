@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, HandCoins, ReceiptText } from 'lucide-react';
+import { SolarBillListLinear, SolarCheckCircleBoldDuotone, SolarDangerTriangleLinear, SolarHandMoneyLinear } from '../components/icons/SolarFocusIcons';
 import { CurrencyInput } from '@/components/micro/CurrencyInput';
 import { InteractiveDeleteIcon, InteractiveSaveIcon } from '@/components/icons/SolarIcons';
 import { ScrollReveal } from '@/components/ui/ScrollMotion';
@@ -203,7 +203,7 @@ export function BiayaScreen({
           aria-pressed={biayaTab === 'PENGELUARAN'}
           onClick={() => setBiayaTab('PENGELUARAN')}
         >
-          <ReceiptText size={14} />
+          <SolarBillListLinear size={14} />
           <span>Biaya Operasional</span>
         </button>
         <button
@@ -212,7 +212,7 @@ export function BiayaScreen({
           aria-pressed={biayaTab === 'PEMASUKAN'}
           onClick={() => setBiayaTab('PEMASUKAN')}
         >
-          <HandCoins size={14} aria-hidden="true" />
+          <SolarHandMoneyLinear size={14} />
           <span>Pemasukan Lain</span>
         </button>
       </div>
@@ -390,7 +390,7 @@ export function BiayaScreen({
                 >
                   <span className="biaya-source-title">
                     <span>Uang Laci Kasir</span>
-                    {expenseSourceMoney === 'LACI' && <CheckCircle2 size={14} color="var(--cta-accent)" />}
+                    {expenseSourceMoney === 'LACI' && <SolarCheckCircleBoldDuotone size={14}  style={{ color: "var(--cta-accent)" }}/>}
                   </span>
                   <span className="biaya-source-sub">Potong target setoran</span>
                 </button>
@@ -402,7 +402,7 @@ export function BiayaScreen({
                 >
                   <span className="biaya-source-title">
                     <span>Uang Pribadi / Lain</span>
-                    {expenseSourceMoney === 'PRIBADI' && <CheckCircle2 size={14} color="var(--cta-accent)" />}
+                    {expenseSourceMoney === 'PRIBADI' && <SolarCheckCircleBoldDuotone size={14}  style={{ color: "var(--cta-accent)" }}/>}
                   </span>
                   <span className="biaya-source-sub">Tanpa potong setoran</span>
                 </button>
@@ -456,7 +456,7 @@ export function BiayaScreen({
                   disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
                 >
                   {isIncomplete ? (
-                    <AlertTriangle size={17} aria-hidden="true" />
+                    <SolarDangerTriangleLinear size={16} />
                   ) : (
                     <InteractiveSaveIcon size={17} active={syncStatus.isSyncing} />
                   )}
@@ -687,7 +687,7 @@ export function BiayaScreen({
                   disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
                 >
                   {isIncomplete ? (
-                    <AlertTriangle size={17} aria-hidden="true" />
+                    <SolarDangerTriangleLinear size={16} />
                   ) : (
                     <InteractiveSaveIcon size={17} active={syncStatus.isSyncing} />
                   )}

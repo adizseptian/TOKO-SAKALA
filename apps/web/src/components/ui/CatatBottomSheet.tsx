@@ -1,28 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'motion/react';
-import {
-  AlertCircle,
-  ArrowRight,
-  Calendar,
-  Check,
-  ChevronDown,
-  ChevronRight,
-  Plus,
-  RotateCcw,
-  X,
-} from 'lucide-react';
-import {
-  SolarBagCheckBoldDuotone,
-  SolarBillListBoldDuotone,
-  SolarBoxMinimalisticBoldDuotone,
-  SolarBugBoldDuotone,
-  SolarClockCircleBoldDuotone,
-  SolarDangerTriangleBoldDuotone,
-  SolarDangerTriangleLinear,
-  SolarMagniferZoomOutBoldDuotone,
-  SolarWadOfMoneyBoldDuotone,
-  SolarWalletMoneyBoldDuotone,
-} from '../icons/SolarFocusIcons';
+import { ArrowRight, Check, ChevronDown, ChevronRight, Plus, X } from 'lucide-react';
+import { SolarBagCheckBoldDuotone, SolarBillListBoldDuotone, SolarBoxMinimalisticBoldDuotone, SolarBugBoldDuotone, SolarCalendarLinear, SolarClockCircleBoldDuotone, SolarDangerCircleLinear, SolarDangerTriangleBoldDuotone, SolarDangerTriangleLinear, SolarMagniferZoomOutBoldDuotone, SolarRestartLinear, SolarWadOfMoneyBoldDuotone, SolarWalletMoneyBoldDuotone } from '../icons/SolarFocusIcons';
 import type { CatalogProduct } from '@/engine/v1/engineBridge';
 import type { ClosedPeriodRecord } from '@/storage/types';
 import { assertTransactionDateAllowed } from '@/domain/period-close';
@@ -934,7 +913,7 @@ export function CatatBottomSheet({
       }}
       aria-label="Reset form pencatatan"
     >
-      <RotateCcw size={14} strokeWidth={2.2} aria-hidden="true" />
+      <SolarRestartLinear size={14} strokeWidth={2.2} />
       <span>Reset</span>
     </button>
   ) : null;
@@ -961,7 +940,7 @@ export function CatatBottomSheet({
         transition={{ duration: SAKALA_DURATIONS.tap, ease: 'easeOut' }}
       >
         {isIncompleteActive ? (
-          <SolarDangerTriangleLinear size={17} strokeWidth={2} />
+          <SolarDangerTriangleLinear size={16} strokeWidth={2} />
         ) : (
           <InteractiveSaveIcon size={17} active={isBusy} />
         )}
@@ -1433,7 +1412,7 @@ export function CatatBottomSheet({
                             className="catat-quick-tile-icon"
                             style={{ color: isSel ? 'var(--brand-tint-text)' : iconColor }}
                           >
-                            <ProductSemanticIcon name={prod.name} category={prod.category} size={20} />
+                            <ProductSemanticIcon name={prod.name} category={prod.category} size={23} />
                           </span>
                           <span className="catat-quick-tile-name">{prod.name}</span>
                         </button>
@@ -1686,7 +1665,7 @@ export function CatatBottomSheet({
                           className="catat-quick-tile-icon"
                           style={{ color: isSel ? 'var(--brand-tint-text)' : iconColor }}
                         >
-                          <ProductSemanticIcon name={prod.name} category={prod.category} size={20} />
+                          <ProductSemanticIcon name={prod.name} category={prod.category} size={23} />
                         </span>
                         <span className="catat-quick-tile-name">{prod.name}</span>
                       </button>
@@ -1794,7 +1773,7 @@ export function CatatBottomSheet({
                   >
                     <span className="catat-day-trigger-left">
                       <span className="catat-day-trigger-icon" aria-hidden="true">
-                        <Calendar size={16} strokeWidth={2} />
+                        <SolarCalendarLinear size={16} strokeWidth={2} />
                       </span>
                       <span className="catat-day-trigger-value">
                         {expenseDiscountDay ?? 'Semua Hari'}
@@ -1884,7 +1863,7 @@ export function CatatBottomSheet({
                         className="catat-quick-tile-icon"
                         style={{ color: isSel ? 'var(--brand-tint-text)' : iconColor }}
                       >
-                        <ExpenseSemanticIcon description={preset} size={18} />
+                        <ExpenseSemanticIcon description={preset} size={22} />
                       </span>
                       <span className="catat-quick-tile-name">{preset}</span>
                     </button>
@@ -1956,7 +1935,7 @@ export function CatatBottomSheet({
                         className="catat-quick-tile-icon"
                         style={{ color: isSel ? 'var(--brand-tint-text)' : iconColor }}
                       >
-                        <IncomeSemanticIcon name={preset} size={18} />
+                        <IncomeSemanticIcon name={preset} size={22} />
                       </span>
                       <span className="catat-quick-tile-name">{preset}</span>
                     </button>
@@ -2055,7 +2034,7 @@ export function CatatBottomSheet({
               <label htmlFor="catat-sheet-date">Tanggal</label>
               <div className="catat-date-row">
                 <div className="catat-date-input-wrap">
-                  <Calendar size={15} className="catat-date-icon" aria-hidden="true" />
+                  <SolarCalendarLinear size={16} className="catat-date-icon" />
                   <input
                     id="catat-sheet-date"
                     type="date"
@@ -2130,7 +2109,7 @@ export function CatatBottomSheet({
             className="inline-notice-banner danger"
             style={{ flexDirection: 'row', alignItems: 'flex-start', gap: '8px' }}
           >
-            <AlertCircle size={15} strokeWidth={1.75} style={{ flexShrink: 0, marginTop: '1px' }} aria-hidden="true" />
+            <SolarDangerCircleLinear size={16} strokeWidth={1.75} style={{ flexShrink: 0, marginTop: '1px' }} />
             <span>{closedDateCheck.message}</span>
           </div>
         )}

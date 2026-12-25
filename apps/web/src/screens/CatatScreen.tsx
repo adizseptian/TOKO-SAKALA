@@ -1,6 +1,7 @@
+import { SolarBillListLinear, SolarDangerTriangleLinear, SolarPen2Linear } from '../components/icons/SolarFocusIcons';
 import { Suspense, useDeferredValue, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { AlertTriangle, CheckSquare, ChevronDown, Pencil, Plus, ReceiptText, Square, X } from 'lucide-react';
+import { CheckSquare, ChevronDown, Plus, Square, X } from 'lucide-react';
 import { ExpandableSearch } from '@/components/ExpandableSearch';
 import { SwipeableItemCard } from '@/components/SwipeableItemCard';
 import { TemporalHeadlineBar } from '@/components/TemporalHeadlineBar';
@@ -220,7 +221,7 @@ export function CatatScreen({
                   whileTap={!prefersReduced ? { scale: 0.965 } : undefined}
                   onClick={onOpenReceiptScanner}
                 >
-                  <ReceiptText size={15} strokeWidth={1.85} aria-hidden="true" />
+                  <SolarBillListLinear size={16} strokeWidth={1.85} />
                   <span>Baca Nota</span>
                 </motion.button>
               )}
@@ -243,7 +244,7 @@ export function CatatScreen({
               onClick={() => setShowCatatFilterSheet(true)}
               aria-label={`Buka filter belanja (${catatFilterCount} aktif)`}
             >
-              <SolarFilterIcon size={15} active={catatFilterCount > 0} />
+              <SolarFilterIcon size={16} active={catatFilterCount > 0} />
               <span>Filter</span>
               {catatFilterCount > 0 && (
                 <span key={catatFilterCount} className="utility-filter-badge tabular-nums">
@@ -462,7 +463,7 @@ export function CatatScreen({
                             aria-label={`Ubah ${item.name}`}
                             onClick={() => handleOpenProductCard(item)}
                           >
-                            <Pencil size={18} aria-hidden="true" />
+                            <SolarPen2Linear size={18} />
                           </button>
                         </div>
                       </article>
@@ -752,7 +753,7 @@ export function CatatScreen({
                             onClick={focusNotaIfIncomplete}
                             style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '7px' }}
                           >
-                            {isNotaIncomplete ? <AlertTriangle size={15} aria-hidden="true" /> : <InteractiveSaveIcon size={15} />}
+                            {isNotaIncomplete ? <SolarDangerTriangleLinear size={16} /> : <InteractiveSaveIcon size={15} />}
                             <span>{isNotaIncomplete ? 'Isi total nota' : 'Ubah'}</span>
                           </button>
                           <button
@@ -771,7 +772,7 @@ export function CatatScreen({
                           onClick={focusNotaIfIncomplete}
                           style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
                         >
-                          {isNotaIncomplete ? <AlertTriangle size={16} aria-hidden="true" /> : <InteractiveSaveIcon size={16} />}
+                          {isNotaIncomplete ? <SolarDangerTriangleLinear size={16} /> : <InteractiveSaveIcon size={16} />}
                           <span>{isNotaIncomplete ? 'Belum lengkap · Isi total nota' : 'Tambah ke keranjang'}</span>
                         </button>
                       );

@@ -1,20 +1,6 @@
+import { SolarCalendarLinear, SolarCheckCircleBoldDuotone, SolarDangerTriangleLinear, SolarHistoryLinear, SolarLockUnlockedLinear, SolarMagnifierLinear, SolarRestartLinear, SolarShieldCheckLinear, SolarTuning2Linear } from './icons/SolarFocusIcons';
 import { useEffect, useMemo, useState } from "react";
-import {
-  AlertTriangle,
-  ArrowRight,
-  Calendar,
-  Check,
-  CheckCircle2,
-  ChevronDown,
-  ChevronUp,
-  History,
-  LockOpen,
-  Redo2,
-  RotateCcw,
-  Search,
-  ShieldCheck,
-  SlidersHorizontal,
-} from "lucide-react";
+import { ArrowRight, Check, ChevronDown, ChevronUp, Redo2 } from 'lucide-react';
 import { type CatalogProduct } from "@/engine/v1/engineBridge";
 import type { ClosedPeriodRecord, TokoSakalaPayload } from "@/storage/types";
 import type { ApiEvent } from "@/api/client";
@@ -645,7 +631,7 @@ export function PeriodManagementPanel({
             </p>
           </div>
           <span className={`period-status-pill ${statusPill.tone}`}>
-            <LockOpen size={13} strokeWidth={1.75} aria-hidden="true" />
+            <SolarLockUnlockedLinear size={13} strokeWidth={1.75} />
             <span>{statusPill.text}</span>
           </span>
         </div>
@@ -897,7 +883,7 @@ export function PeriodManagementPanel({
         {blockers && !depositReadyToLock && (
           <div className="period-blocker-card" role="alert">
             <div className="period-blocker-head">
-              <AlertTriangle size={16} strokeWidth={1.75} aria-hidden="true" />
+              <SolarDangerTriangleLinear size={16} strokeWidth={1.75} />
               <strong>Lengkapi sebelum mengunci periode</strong>
             </div>
 
@@ -973,7 +959,7 @@ export function PeriodManagementPanel({
           <div className="period-peak-summary" role="status" aria-live="polite">
             <div className="period-peak-head">
               <span className="period-peak-title">
-                <ShieldCheck size={16} strokeWidth={2} aria-hidden="true" />
+                <SolarShieldCheckLinear size={16} strokeWidth={2} />
                 <span>Periode Berhasil Dikunci</span>
               </span>
               <button
@@ -1078,7 +1064,7 @@ export function PeriodManagementPanel({
           onClick={() => setShowArchiveDrawer(true)}
         >
           <div className="period-hub-icon tone-neutral">
-            <History size={18} strokeWidth={1.75} aria-hidden="true" />
+            <SolarHistoryLinear size={18} strokeWidth={1.75} />
           </div>
           <div className="period-hub-copy">
             <strong>Arsip Terhapus &amp; Pemulihan</strong>
@@ -1100,7 +1086,7 @@ export function PeriodManagementPanel({
           onClick={() => setShowCorrectionDrawer(true)}
         >
           <div className="period-hub-icon tone-brand">
-            <ShieldCheck size={18} strokeWidth={1.75} aria-hidden="true" />
+            <SolarShieldCheckLinear size={18} strokeWidth={1.75} />
           </div>
           <div className="period-hub-copy">
             <strong>Koreksi Catatan</strong>
@@ -1194,7 +1180,7 @@ export function PeriodManagementPanel({
         {/* Filter Stack: Date Preset, Type, Status, Search */}
         <div className="archive-filter-stack">
           <div className="archive-search-wrap">
-            <Search size={15} strokeWidth={1.75} aria-hidden="true" />
+            <SolarMagnifierLinear size={16} strokeWidth={1.75} />
             <input
               type="search"
               value={archiveSearch}
@@ -1208,7 +1194,7 @@ export function PeriodManagementPanel({
           {/* Date/Time Filter */}
           <div>
             <span className="archive-filter-label">
-              <Calendar size={13} strokeWidth={1.75} aria-hidden="true" /> Waktu &amp; Tanggal
+              <SolarCalendarLinear size={13} strokeWidth={1.75} /> Waktu &amp; Tanggal
             </span>
             <div className="template-chip-row" style={{ marginBottom: archiveDatePreset === "kustom" ? "8px" : 0 }}>
               {(
@@ -1260,7 +1246,7 @@ export function PeriodManagementPanel({
           {/* Type Filter */}
           <div>
             <span className="archive-filter-label">
-              <SlidersHorizontal size={13} strokeWidth={1.75} aria-hidden="true" /> Jenis Catatan
+              <SolarTuning2Linear size={13} strokeWidth={1.75} /> Jenis Catatan
             </span>
             <div className="template-chip-row" style={{ marginBottom: 0 }}>
               {(
@@ -1509,7 +1495,7 @@ export function PeriodManagementPanel({
                   onClick={handleRestoreSelected}
                   style={{ flex: 1, minHeight: "48px", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "6px" }}
                 >
-                  <RotateCcw size={16} strokeWidth={1.75} aria-hidden="true" />
+                  <SolarRestartLinear size={16} strokeWidth={1.75} />
                   <span>Pulihkan Pilihan ({selectedDeletedIds.length})</span>
                 </button>
               )}
@@ -1527,7 +1513,7 @@ export function PeriodManagementPanel({
               )}
               {selectedDeletedIds.length === 0 && selectedRestoredIds.length === 0 && (
                 <div className="archive-selection-hint">
-                  <CheckCircle2 size={15} strokeWidth={1.75} aria-hidden="true" />
+                  <SolarCheckCircleBoldDuotone size={16} />
                   <span>Centang item di atas untuk memulihkan (Undo) atau menghapus ulang (Redo).</span>
                 </div>
               )}
