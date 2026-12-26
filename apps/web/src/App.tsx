@@ -4614,25 +4614,27 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
 
     return (
       <div className="screen-reveal">
-        {/* Ringkasan Katalog 1 Baris 3 Kolom */}
-        <div className="katalog-summary-strip">
-          <div className="katalog-summary-cell">
-            <span className="katalog-summary-label">Produk</span>
-            <strong className="katalog-summary-val tabular-nums">{activeCatalogList.length} jenis</strong>
+        {/* Ringkasan Katalog 1 Baris 3 Kolom — tampil di halaman Katalog standalone saja agar tidak duplikat dengan ringkasan hub Stok */}
+        {source !== 'stok' && (
+          <div className="katalog-summary-strip">
+            <div className="katalog-summary-cell">
+              <span className="katalog-summary-label">Produk</span>
+              <strong className="katalog-summary-val tabular-nums">{activeCatalogList.length} jenis</strong>
+            </div>
+            <div className="katalog-summary-cell">
+              <span className="katalog-summary-label">Tersedia</span>
+              <strong className="katalog-summary-val tabular-nums">
+                {stockedItemCount} <span style={{ fontWeight: 500, color: 'var(--muted)', fontSize: '12px' }}>({emptyItemCount} habis)</span>
+              </strong>
+            </div>
+            <div className="katalog-summary-cell">
+              <span className="katalog-summary-label">Potensi Jual</span>
+              <strong className="katalog-summary-val tabular-nums" style={{ color: 'var(--green)' }}>
+                Rp {new Intl.NumberFormat('id-ID').format(totalPotentialSales)}
+              </strong>
+            </div>
           </div>
-          <div className="katalog-summary-cell">
-            <span className="katalog-summary-label">Tersedia</span>
-            <strong className="katalog-summary-val tabular-nums">
-              {stockedItemCount} <span style={{ fontWeight: 500, color: 'var(--muted)', fontSize: '12px' }}>({emptyItemCount} habis)</span>
-            </strong>
-          </div>
-          <div className="katalog-summary-cell">
-            <span className="katalog-summary-label">Potensi Jual</span>
-            <strong className="katalog-summary-val tabular-nums" style={{ color: 'var(--green)' }}>
-              Rp {new Intl.NumberFormat('id-ID').format(totalPotentialSales)}
-            </strong>
-          </div>
-        </div>
+        )}
 
         {/* Compact GoPay/DANA Toolbar: ExpandableSearch + Badge Filter + Multi-Select */}
         <div className="native-utility-toolbar">
@@ -5294,7 +5296,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                     {currentScreen === 'setoran' && 'Setoran Mitra'}
                     {currentScreen === 'biaya' && 'Biaya & Pemasukan'}
                     {currentScreen === 'laporan' && 'Laporan'}
-                    {currentScreen === 'riwayat' && 'Riwayat Catatan'}
+                    {currentScreen === 'riwayat' && 'Riwayat'}
                     {currentScreen === 'barang' && `Katalog Produk (${activeCatalogList.length})`}
                     {currentScreen === 'asisten' && 'Asisten Pencatatan'}
                     {currentScreen === 'pengaturan' && 'Pengaturan'}
@@ -6170,7 +6172,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                   <div className="pastel-bento-value">
                     <MoneyDisplay amount={ringkasanData.omzetBersih.min} size="lg" privacyHidden={privacyHidden} />
                   </div>
-                  <span className="pastel-bento-sub">Setelah biaya, diskon &amp; sisa</span>
+                  <span className="pastel-bento-sub">Setelah biaya &amp; diskon</span>
                 </button>
 
                 <button
@@ -6290,8 +6292,21 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                       size={72}
                       tips={[
                         'Belum ada transaksi di tanggal ini.',
-                        'Ketuk + di bawah buat mulai catat ya.',
+                        'Ketuk tombol di bawah untuk mulai mencatat.',
                       ]}
+                      action={
+                        <button
+                          type="button"
+                          className="btn btn-primary home-empty-cta"
+                          onClick={() => {
+                            setCatatSheetMode('BELANJA');
+                            setShowCatatSheet(true);
+                          }}
+                        >
+                          <Plus size={16} strokeWidth={2.5} aria-hidden="true" />
+                          <span>Catat Transaksi</span>
+                        </button>
+                      }
                     />
                   </div>
                 ) : (
@@ -7587,7 +7602,8 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                 <div className="kelola-profile-copy">
                   <strong className="kelola-profile-title">Toko Sakala</strong>
                   <span className="kelola-profile-sub">
-                    {catalogList.length} produk · {syncStatus.isOnline ? 'Online' : 'Offline'}
+                    {catalogList.length} produk terdaftar
+                    {!syncStatus.isOnline ? ' · Offline' : ''}
                     {sampleStats.count > 0 ? ` · ${sampleStats.count} contoh aktif` : ''}
                   </span>
                 </div>
@@ -7595,34 +7611,34 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
               <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
                 <span className={`settings-status-dot ${syncStatus.isOnline ? 'ok' : 'idle'}`} />
                 <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--muted)' }}>
-                  Operasional
+                  {syncStatus.isOnline ? 'Operasional' : 'Luring'}
                 </span>
               </div>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <div className="kelola-inset-group bento-card">
               <button
                 type="button"
-                className="menu-inset-row bento-card kelola-bento-nav-row"
+                className="menu-inset-row kelola-bento-nav-row"
                 onClick={() => {
                   setStokTab('KATALOG');
                   navigateToScreen('stok');
                 }}
               >
-                <div className="kelola-icon-plate tone-3"><SolarBoxBoldDuotone size={25} /></div>
+                <div className="kelola-icon-plate tone-3"><SolarBoxBoldDuotone size={24} /></div>
                 <div className="menu-inset-text">
                   <span className="menu-inset-title">Menu, Kemasan &amp; HPP</span>
-                  <span className="menu-inset-meta">{catalogList.length} produk · harga jual, modal kemasan &amp; margin</span>
+                  <span className="menu-inset-meta">{catalogList.length} produk · harga jual &amp; modal kemasan</span>
                 </div>
                 <ChevronRight size={18} className="menu-inset-chevron" />
               </button>
 
               <button
                 type="button"
-                className="menu-inset-row bento-card kelola-bento-nav-row"
+                className="menu-inset-row kelola-bento-nav-row"
                 onClick={() => navigateToScreen('setoran')}
               >
-                <div className="kelola-icon-plate tone-1"><SolarWalletMoneyBoldDuotone size={25} /></div>
+                <div className="kelola-icon-plate tone-1"><SolarWalletMoneyBoldDuotone size={24} /></div>
                 <div className="menu-inset-text">
                   <span className="menu-inset-title">Setoran &amp; Tutup Kas</span>
                   <span className="menu-inset-meta">Rekonsiliasi laci &amp; serah terima kasir</span>
@@ -7632,10 +7648,10 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
 
               <button
                 type="button"
-                className="menu-inset-row bento-card kelola-bento-nav-row"
+                className="menu-inset-row kelola-bento-nav-row"
                 onClick={() => navigateToScreen('biaya')}
               >
-                <div className="kelola-icon-plate tone-2"><SolarBillListBoldDuotone size={25} /></div>
+                <div className="kelola-icon-plate tone-2"><SolarBillListBoldDuotone size={24} /></div>
                 <div className="menu-inset-text">
                   <span className="menu-inset-title">Biaya Rutin &amp; Pemasukan</span>
                   <span className="menu-inset-meta">Listrik, gas, perlengkapan &amp; jasa seduh</span>
@@ -7645,7 +7661,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
 
               <button
                 type="button"
-                className="menu-inset-row bento-card kelola-bento-nav-row"
+                className="menu-inset-row kelola-bento-nav-row"
                 onClick={() => {
                   if (catalogList.length === 0) {
                     showToast('Tambahkan barang dulu lewat katalog produk.');
@@ -7655,7 +7671,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                   setShowCatatSheet(true);
                 }}
               >
-                <div className="kelola-icon-plate tone-2"><SolarDangerTriangleBoldDuotone size={25} /></div>
+                <div className="kelola-icon-plate tone-2"><SolarDangerTriangleBoldDuotone size={24} /></div>
                 <div className="menu-inset-text">
                   <span className="menu-inset-title">Catat Barang Rusak</span>
                   <span className="menu-inset-meta">Kedaluwarsa, pecah &amp; susut modal</span>
@@ -7665,10 +7681,10 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
 
               <button
                 type="button"
-                className="menu-inset-row bento-card kelola-bento-nav-row"
+                className="menu-inset-row kelola-bento-nav-row"
                 onClick={() => navigateToScreen('riwayat')}
               >
-                <div className="kelola-icon-plate tone-4"><SolarHistoryBoldDuotone size={25} /></div>
+                <div className="kelola-icon-plate tone-4"><SolarHistoryBoldDuotone size={24} /></div>
                 <div className="menu-inset-text">
                   <span className="menu-inset-title">Koreksi &amp; Audit Ledger</span>
                   <span className="menu-inset-meta">Arsip belanja, stok, setoran &amp; koreksi</span>
@@ -7678,13 +7694,13 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
 
               <button
                 type="button"
-                className="menu-inset-row bento-card kelola-bento-nav-row"
+                className="menu-inset-row kelola-bento-nav-row"
                 onClick={() => navigateToScreen('pengaturan')}
               >
-                <div className="kelola-icon-plate tone-neutral"><SolarSettingsBoldDuotone size={25} /></div>
+                <div className="kelola-icon-plate tone-neutral"><SolarSettingsBoldDuotone size={24} /></div>
                 <div className="menu-inset-text">
                   <span className="menu-inset-title">Pengaturan</span>
-                  <span className="menu-inset-meta">Tema Luxury Bento, keamanan akses &amp; data contoh</span>
+                  <span className="menu-inset-meta">Tema, keamanan &amp; preferensi</span>
                 </div>
                 <ChevronRight size={18} className="menu-inset-chevron" />
               </button>
@@ -8582,7 +8598,7 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                 <div className="katalog-detail-footer-action">
                   <button
                     type="button"
-                    className={`katalog-detail-status-btn ${!isProdActive || impact?.hasClosedPeriodHistory ? '' : 'is-danger'}`}
+                    className={`katalog-detail-status-btn ${isProdActive ? 'is-danger' : ''}`}
                     disabled={!serverDataLoaded || !syncStatus.isOnline || syncStatus.isSyncing}
                     onClick={() => {
                       const target = detailProd;

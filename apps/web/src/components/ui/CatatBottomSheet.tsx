@@ -939,9 +939,7 @@ export function CatatBottomSheet({
         whileTap={!prefersReduced && canSubmit && !isBusy ? { scale: 0.985 } : undefined}
         transition={{ duration: SAKALA_DURATIONS.tap, ease: 'easeOut' }}
       >
-        {isIncompleteActive ? (
-          <SolarDangerTriangleLinear size={16} strokeWidth={2} />
-        ) : (
+        {isIncompleteActive ? null : (
           <InteractiveSaveIcon size={17} active={isBusy} />
         )}
         <span>
@@ -1886,8 +1884,8 @@ export function CatatBottomSheet({
                   className="catat-text-input"
                   placeholder={
                     expenseCategory === 'DISKON'
-                      ? 'Tulis diskon, misal: Berkah Jumat, Promo harian...'
-                      : 'Tulis biaya, misal: Kantong plastik, Gas elpiji...'
+                      ? 'Misal: promo Jumat, potongan...'
+                      : 'Misal: plastik, gas, listrik...'
                   }
                   value={expenseTitle}
                   onChange={(e) => setExpenseTitle(e.target.value)}
@@ -1956,7 +1954,7 @@ export function CatatBottomSheet({
                   data-vaul-no-drag="true"
                   aria-invalid={submitAttempted && !incomeTitle.trim() ? 'true' : undefined}
                   className="catat-text-input"
-                  placeholder="Tulis pemasukan, misal: Jasa seduh mie, Kardus bekas..."
+                  placeholder="Misal: jasa seduh, kardus..."
                   value={incomeTitle}
                   onChange={(e) => setIncomeTitle(e.target.value)}
                 />
@@ -2073,7 +2071,19 @@ export function CatatBottomSheet({
                 id="catat-sheet-notes"
                 type="text"
                 data-vaul-no-drag="true"
-                placeholder="Contoh: Nota supplier, ongkir..."
+                placeholder={
+                  mode === 'BELANJA'
+                    ? 'Misal: nota supplier, ongkir...'
+                    : mode === 'BIAYA'
+                    ? expenseCategory === 'DISKON'
+                      ? 'Misal: pelanggan tetap, promo...'
+                      : 'Misal: toko, listrik, mendadak...'
+                    : mode === 'PEMASUKAN'
+                    ? 'Misal: titip jual, kardus bekas...'
+                    : mode === 'RUSAK'
+                    ? 'Misal: kemasan sobek, bocor...'
+                    : 'Misal: keperluan pribadi...'
+                }
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
               />

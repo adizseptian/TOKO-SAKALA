@@ -85,7 +85,7 @@ export function SwipeRow({
 
   const hasDrawerActions = Boolean(onQuickEdit || onQuickDelete);
   const drawerActionCount = (onQuickEdit ? 1 : 0) + (onQuickDelete ? 1 : 0);
-  const revealedWidth = drawerActionCount * 68 + (drawerActionCount > 1 ? 6 : 0);
+  const revealedWidth = drawerActionCount * 68 + (drawerActionCount > 1 ? 6 : 0) + 10;
   const hasLeftSwipe = Boolean(onDirectSwipeLeft || hasDrawerActions);
   const hasRightAction = Boolean(onSwipeRight);
   const canDrag = !disabled && (hasLeftSwipe || hasRightAction);

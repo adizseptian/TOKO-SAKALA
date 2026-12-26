@@ -157,7 +157,7 @@ export function FloatingDock({
             data-motion={isActive ? 'hop' : undefined}
             style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
           >
-            <SolarDockIcon name={id} active={isActive} size={20} />
+            <SolarDockIcon name={id} active={isActive} size={21} />
           </span>
           {isActive && <span className="dock-item-label">{label}</span>}
         </span>

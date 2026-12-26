@@ -85,7 +85,7 @@ export function ExportReportSheet({
 
         <button
           type="button"
-          className="export-option-card is-primary group"
+          className="export-option-card group"
           onClick={() => void handleRunExport('pdf')}
           disabled={busyKind !== null}
           aria-busy={busyKind === 'pdf'}

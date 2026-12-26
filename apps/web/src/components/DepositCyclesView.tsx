@@ -80,7 +80,7 @@ export function DepositCyclesView({
 
         const statusLabel =
           cycle.depositStatus === 'BERJALAN'
-            ? 'Siklus Berjalan'
+            ? 'Berjalan'
             : cycle.depositStatus === 'COCOK'
               ? 'Setoran Cocok'
               : cycle.depositStatus === 'KURANG'
