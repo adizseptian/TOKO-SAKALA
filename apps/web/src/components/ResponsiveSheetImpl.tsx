@@ -25,6 +25,7 @@ interface KeyboardViewportMetrics {
   maxHeightPx: number;
   bottomOffsetPx: number;
   isCompactViewport: boolean;
+  isKeyboardOpen: boolean;
 }
 
 /**
@@ -59,16 +60,28 @@ export function ResponsiveSheetImpl({
       return;
     }
 
+    let baselineHeight = window.innerHeight || document.documentElement.clientHeight || 0;
+    let lastOrientation = window.innerWidth > window.innerHeight ? 'landscape' : 'portrait';
+
     const updateMetrics = () => {
       const vv = window.visualViewport;
-      if (!vv) {
-        setKbMetrics(null);
-        return;
+      const layoutHeight = window.innerHeight || document.documentElement.clientHeight || vv?.height || 0;
+      const orientation = window.innerWidth > window.innerHeight ? 'landscape' : 'portrait';
+      if (orientation !== lastOrientation) {
+        lastOrientation = orientation;
+        baselineHeight = layoutHeight;
+      } else if (layoutHeight > baselineHeight) {
+        baselineHeight = layoutHeight;
       }
-      const layoutHeight = window.innerHeight || document.documentElement.clientHeight || vv.height;
-      const keyboardHeight = Math.max(0, Math.round(layoutHeight - (vv.height + vv.offsetTop)));
-      const isKeyboardLikelyOpen = keyboardHeight > 90 || vv.height < layoutHeight - 90;
-      const isShortScreen = vv.height < 640;
+
+      const vvHeight = vv ? vv.height : layoutHeight;
+      const vvOffsetTop = vv ? vv.offsetTop : 0;
+      const overlayKeyboardHeight = Math.max(0, Math.round(layoutHeight - (vvHeight + vvOffsetTop)));
+      const shrinkFromBaseline = Math.max(0, Math.round(baselineHeight - vvHeight));
+      const rootKeyboardFlag = document.documentElement.getAttribute('data-keyboard-open') === 'true';
+      const isKeyboardLikelyOpen =
+        overlayKeyboardHeight > 90 || shrinkFromBaseline > 105 || rootKeyboardFlag;
+      const isShortScreen = vvHeight < 640;
 
       if (!isKeyboardLikelyOpen && !isShortScreen) {
         setKbMetrics(null);
@@ -76,9 +89,10 @@ export function ResponsiveSheetImpl({
       }
 
       setKbMetrics({
-        maxHeightPx: Math.max(250, Math.round(vv.height - (isKeyboardLikelyOpen ? 10 : 20))),
-        bottomOffsetPx: isKeyboardLikelyOpen ? keyboardHeight : 0,
+        maxHeightPx: Math.max(240, Math.round(vvHeight - (isKeyboardLikelyOpen ? 6 : 20))),
+        bottomOffsetPx: overlayKeyboardHeight > 90 ? overlayKeyboardHeight : 0,
         isCompactViewport: isKeyboardLikelyOpen || isShortScreen,
+        isKeyboardOpen: isKeyboardLikelyOpen,
       });
     };
 
@@ -87,17 +101,27 @@ export function ResponsiveSheetImpl({
     vv?.addEventListener('resize', updateMetrics);
     vv?.addEventListener('scroll', updateMetrics);
     window.addEventListener('resize', updateMetrics);
+    document.addEventListener('focusin', updateMetrics);
+    document.addEventListener('focusout', updateMetrics);
 
     return () => {
       vv?.removeEventListener('resize', updateMetrics);
       vv?.removeEventListener('scroll', updateMetrics);
       window.removeEventListener('resize', updateMetrics);
+      document.removeEventListener('focusin', updateMetrics);
+      document.removeEventListener('focusout', updateMetrics);
       if (focusTimerRef.current !== null) {
         window.clearTimeout(focusTimerRef.current);
         focusTimerRef.current = null;
       }
     };
   }, [open]);
+
+  const handleDismissKeyboard = () => {
+    const active = document.activeElement as HTMLElement | null;
+    active?.blur?.();
+    setHasActiveInputFocus(false);
+  };
 
   const handleBodyFocusCapture = (event: FocusEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement | null;
@@ -123,7 +147,7 @@ export function ResponsiveSheetImpl({
     };
 
     window.requestAnimationFrame(scrollFocusedIntoView);
-    focusTimerRef.current = window.setTimeout(scrollFocusedIntoView, 160);
+    focusTimerRef.current = window.setTimeout(scrollFocusedIntoView, 200);
   };
 
   const handleBodyBlurCapture = () => {
@@ -140,6 +164,7 @@ export function ResponsiveSheetImpl({
     });
   };
 
+  const isKeyboardMode = Boolean(kbMetrics?.isKeyboardOpen || (hasActiveInputFocus && kbMetrics?.isCompactViewport));
   const overlayStyle = zIndex ? { zIndex } : undefined;
   const contentStyle: CSSProperties | undefined = (() => {
     const next: CSSProperties = {};
@@ -182,6 +207,7 @@ export function ResponsiveSheetImpl({
           style={contentStyle}
           data-sheet-size={size !== 'default' ? size : undefined}
           data-compact-viewport={kbMetrics?.isCompactViewport ? 'true' : undefined}
+          data-keyboard-open={isKeyboardMode ? 'true' : undefined}
           data-no-animation={disableAnimation ? 'true' : undefined}
           onPointerDownOutside={(event) => {
             const target = event.target as HTMLElement | null;
@@ -211,6 +237,17 @@ export function ResponsiveSheetImpl({
               )}
             </div>
             <div className="vaul-sheet-header-actions">
+              {isKeyboardMode && hasActiveInputFocus && (
+                <button
+                  type="button"
+                  className="vaul-sheet-kb-done-btn"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={handleDismissKeyboard}
+                  aria-label="Selesai mengetik dan tutup keyboard"
+                >
+                  Selesai
+                </button>
+              )}
               {headerActions}
               <button
                 type="button"

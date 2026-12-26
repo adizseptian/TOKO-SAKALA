@@ -1,4 +1,4 @@
-import { SolarBanknote2Linear, SolarBillListLinear } from './icons/SolarFocusIcons';
+import { SolarBanknote2Linear, SolarBillListBoldDuotone, SolarBillListLinear } from './icons/SolarFocusIcons';
 import { useMemo, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ArrowUpRight, ChevronDown, ChevronUp, Plus } from 'lucide-react';
@@ -209,10 +209,12 @@ export function SetoranCausalPanel({
         onClick={() => setIsExpanded((prev) => !prev)}
       >
         <span className="setoran-causal-heading">
-          <SolarBillListLinear size={16} className="setoran-causal-icon" />
+          <span className="setoran-accordion-icon-halo tone-brand" aria-hidden="true">
+            <SolarBillListBoldDuotone size={19} className="setoran-causal-icon" />
+          </span>
           <span className="setoran-causal-title">Hitungan Kas Laci</span>
           {operationalEntryCount > 0 && (
-            <span className="setoran-causal-count-badge">{operationalEntryCount}</span>
+            <span className="setoran-causal-count-badge tabular-nums">{operationalEntryCount}</span>
           )}
         </span>
         <span className="setoran-causal-summary-right">

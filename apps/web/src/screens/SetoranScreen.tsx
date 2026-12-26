@@ -1,8 +1,17 @@
-import { SolarBanknote2Linear, SolarCalendarLinear, SolarCheckCircleBoldDuotone, SolarHistoryLinear, SolarPen2Linear, SolarPrinterLinear, SolarShieldCheckLinear } from '../components/icons/SolarFocusIcons';
+import {
+  SolarCalendarLinear,
+  SolarCheckCircleBoldDuotone,
+  SolarClockCircleBoldDuotone,
+  SolarDangerTriangleBoldDuotone,
+  SolarHistoryBoldDuotone,
+  SolarPen2Linear,
+  SolarPrinterLinear,
+  SolarShieldCheckBoldDuotone,
+} from '../components/icons/SolarFocusIcons';
 import { Suspense, useState, type Dispatch, type PointerEvent as ReactPointerEvent, type ReactNode, type Ref, type SetStateAction, type TouchEvent as ReactTouchEvent } from 'react';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import { ChevronDown, ChevronRight } from 'lucide-react';
-import { KineticAlertPulseIcon, KineticCashFlowIcon } from '@/components/ui/animated-icons';
+import { KineticAlertPulseIcon } from '@/components/ui/animated-icons';
 import { InteractiveSaveIcon } from '@/components/icons/SolarIcons';
 import { ScrollReveal } from '@/components/ui/ScrollMotion';
 import { showSakalaToast } from '@/components/ui/SakalaToast';
@@ -85,7 +94,7 @@ export interface SetoranScreenProps {
   showDepositNoteInput: boolean;
   setShowDepositNoteInput: (open: boolean) => void;
   depositNote: string;
-  setShowWithdrawModal: (open: boolean) => void;
+  setShowWithdrawModal?: (open: boolean) => void;
   privacyHidden: boolean;
   serverDataLoaded: boolean;
   syncStatus: SyncStatusState;
@@ -142,7 +151,6 @@ export function SetoranScreen({
   showDepositNoteInput,
   setShowDepositNoteInput,
   depositNote,
-  setShowWithdrawModal,
   privacyHidden,
   serverDataLoaded,
   syncStatus,
@@ -230,27 +238,27 @@ export function SetoranScreen({
     needsSalesCheckBeforeDeposit && expectedAmount === 0 && actualReceived === 0;
   const closedDepositNotice = getLatestClosedPeriodDepositNotice(docPayload);
 
-  let statusTag = 'MENUNGGU SETORAN';
+  let statusTag = 'Menunggu setoran';
   let statusColor = 'var(--muted)';
-  let statusBg = 'var(--surface-subtle)';
+  let statusTone: 'neutral' | 'review' | 'match' | 'over' | 'short' = 'neutral';
 
   if (isCashCounted) {
     if (awaitingInitialSalesCheck || storeSummary.depositCertainty !== 'PASTI') {
-      statusTag = 'PERLU DIPERIKSA';
+      statusTag = 'Perlu diperiksa';
       statusColor = 'var(--amber)';
-      statusBg = 'var(--amber-pale)';
+      statusTone = 'review';
     } else if (actualReceived === expectedAmount) {
-      statusTag = 'COCOK';
+      statusTag = 'Cocok';
       statusColor = 'var(--green)';
-      statusBg = 'var(--green-pale)';
+      statusTone = 'match';
     } else if (actualReceived > expectedAmount) {
-      statusTag = 'BELUM COCOK';
+      statusTag = 'Lebih setor';
       statusColor = 'var(--blue)';
-      statusBg = 'var(--blue-pale)';
+      statusTone = 'over';
     } else {
-      statusTag = 'BELUM COCOK';
+      statusTag = 'Kurang setor';
       statusColor = 'var(--red)';
-      statusBg = 'var(--red-pale)';
+      statusTone = 'short';
     }
   }
 
@@ -300,10 +308,9 @@ export function SetoranScreen({
     <div className="setoran-v2-root screen-reveal">
       <div className="master-settlement-slip">
         <div className="slip-header-bar setoran-compact-header-bar">
-          <div className="slip-docket-title">
-            <span className="slip-docket-dot" />
+          <div className="slip-docket-title setoran-docket-clean">
             <div>
-              <span>Setoran ke-{(docPayload.deposits?.length || 0) + 1}</span>
+              <span className="setoran-docket-heading">Setoran ke-{(docPayload.deposits?.length || 0) + 1}</span>
               <span className="slip-docket-sub">
                 {salesStockChecksCount > 0
                   ? `${salesStockChecksCount}× cek jual siklus ini`
@@ -356,16 +363,17 @@ export function SetoranScreen({
             <details className="setoran-prior-details">
               <summary className="setoran-prior-summary">
                 <span className="setoran-prior-summary-left">
-                  <span className={`setoran-prior-badge ${closedNoticeTone}`}>
+                  <span className={`setoran-prior-label ${closedNoticeTone}`}>
                     {closedNoticeBadge}
                   </span>
+                  <span className="setoran-prior-sep" aria-hidden="true">·</span>
                   <span className="setoran-prior-summary-text tabular-nums">
                     Periode lalu
                     {closedDepositNotice.varianceStatus === 'SHORTAGE'
-                      ? `: ${privacyHidden ? 'Rp ••••••' : `Rp ${new Intl.NumberFormat('id-ID').format(closedDepositNotice.varianceAmount)}`}`
+                      ? ` ${privacyHidden ? 'Rp ••••••' : `Rp ${new Intl.NumberFormat('id-ID').format(closedDepositNotice.varianceAmount)}`}`
                       : closedDepositNotice.varianceStatus === 'SURPLUS'
-                      ? `: ${privacyHidden ? 'Rp ••••••' : `+Rp ${new Intl.NumberFormat('id-ID').format(closedDepositNotice.varianceAmount)}`}`
-                      : ': Lunas'}
+                      ? ` ${privacyHidden ? 'Rp ••••••' : `+Rp ${new Intl.NumberFormat('id-ID').format(closedDepositNotice.varianceAmount)}`}`
+                      : ' lunas'}
                   </span>
                 </span>
                 <ChevronDown size={15} className="setoran-prior-chevron" aria-hidden="true" />
@@ -403,6 +411,7 @@ export function SetoranScreen({
                 <button
                   type="button"
                   className="setoran-readiness-pill is-warning"
+                  aria-label={hasOnlyOpeningStock ? 'Belum cek jual, buka Cek Stok' : `Cek stok ${depositReadiness.checkedProductsCount} dari ${depositReadiness.stockedProductsCount}`}
                   onClick={() => {
                     setStokTab('CEK');
                     navigateToScreen('stok');
@@ -410,15 +419,16 @@ export function SetoranScreen({
                 >
                   <span>
                     {hasOnlyOpeningStock
-                      ? 'Belum cek jual · Cek Stok →'
-                      : `Cek stok (${depositReadiness.checkedProductsCount}/${depositReadiness.stockedProductsCount}) →`}
+                      ? 'Belum cek jual'
+                      : `Cek stok ${depositReadiness.checkedProductsCount}/${depositReadiness.stockedProductsCount}`}
                   </span>
+                  <ChevronRight size={12} strokeWidth={2.5} aria-hidden="true" />
                 </button>
               ) : (
                 <span className="setoran-readiness-pill is-ready">
-                  <SolarCheckCircleBoldDuotone size={13} />
+                  <SolarCheckCircleBoldDuotone size={12} />
                   <span>
-                    Stok dicek ({depositReadiness.checkedProductsCount}/{depositReadiness.stockedProductsCount})
+                    Dicek {depositReadiness.checkedProductsCount}/{depositReadiness.stockedProductsCount}
                   </span>
                 </span>
               )
@@ -616,10 +626,17 @@ export function SetoranScreen({
               <ChevronRight size={15} className="setoran-note-chevron" aria-hidden="true" />
             </button>
 
-            <div className={`slip-reconcile-card is-compact ${!isCashCounted ? 'neutral' : awaitingInitialSalesCheck || storeSummary.depositCertainty !== 'PASTI' ? 'review' : actualReceived === expectedAmount ? 'match' : actualReceived > expectedAmount ? 'over' : 'short'}`}>
+            <div className={`slip-reconcile-card is-compact is-inline-status ${statusTone}`}>
               <div className="slip-reconcile-content">
-                <span className="slip-status-label" style={{ color: statusColor, background: statusBg }}>
-                  {statusTag}
+                <span className="slip-status-inline" style={{ color: statusColor }}>
+                  {statusTone === 'match' ? (
+                    <SolarCheckCircleBoldDuotone size={14} />
+                  ) : statusTone === 'review' || statusTone === 'short' ? (
+                    <SolarDangerTriangleBoldDuotone size={14} />
+                  ) : (
+                    <SolarClockCircleBoldDuotone size={14} />
+                  )}
+                  <span>{statusTag}</span>
                 </span>
                 <span className="slip-reconcile-description">{reconciliationDescription}</span>
                 {isCashCounted && awaitingInitialSalesCheck && (
@@ -675,12 +692,12 @@ export function SetoranScreen({
               />
             )}
 
-            {isCashCounted && (discrepancy > 0 || actualReceived > cycleNetAfterOpsAndDamage) && (
+            {isCashCounted && discrepancy > 0 && (
               <div className="setoran-surplus-card" role="note">
                 <div className="setoran-surplus-head">
                   <span>Analisis Lebih Setor</span>
                   <strong className="tabular-nums">
-                    +Rp {new Intl.NumberFormat('id-ID').format(Math.max(0, discrepancy))}
+                    +Rp {new Intl.NumberFormat('id-ID').format(discrepancy)}
                   </strong>
                 </div>
                 <div className="setoran-surplus-rows">
@@ -801,13 +818,15 @@ export function SetoranScreen({
                 onClick={() => setShowHistoryAccordion((prev) => !prev)}
               >
                 <span className="setoran-causal-heading">
-                  <SolarHistoryLinear size={16} className="setoran-causal-icon" />
+                  <span className="setoran-accordion-icon-halo tone-brand" aria-hidden="true">
+                    <SolarHistoryBoldDuotone size={19} className="setoran-causal-icon" />
+                  </span>
                   <span className="setoran-causal-title">Riwayat Setoran</span>
-                  <span className="setoran-causal-count-badge">{sortedDeposits.length}</span>
+                  <span className="setoran-causal-count-badge tabular-nums">{sortedDeposits.length}</span>
                 </span>
                 <span className="setoran-causal-summary-right">
                   <span className="setoran-causal-summary-val tabular-nums is-muted">
-                    Terakhir{' '}
+                    <span className="sr-only">Setoran terakhir </span>
                     {privacyHidden
                       ? 'Rp ••••'
                       : `Rp ${new Intl.NumberFormat('id-ID').format(sortedDeposits[0].receivedAmount)}`}
@@ -948,44 +967,30 @@ export function SetoranScreen({
           </ScrollReveal>
         )}
 
-        <div className="setoran-utility-grid">
-          <button
-            type="button"
-            className="setoran-owner-prive-card setoran-utility-tile bento-card"
-            onClick={() => setShowWithdrawModal(true)}
-          >
-            <span className="setoran-owner-prive-left">
-              <span className="setoran-owner-prive-icon">
-                <SolarBanknote2Linear size={16} />
-              </span>
-              <span className="setoran-utility-copy">
-                <strong>Ambil Prive</strong>
-                <small>Kas pribadi</small>
-              </span>
-            </span>
-            <KineticCashFlowIcon direction="out" size={15} />
-          </button>
-
-          {onOpenTutupKoreksi && (
+        {onOpenTutupKoreksi && (
+          <section className="setoran-tutup-koreksi-section" aria-label="Fitur kunci periode dan koreksi">
             <button
               ref={tutupKoreksiButtonRef}
               type="button"
-              className="setoran-tutup-koreksi-card setoran-utility-tile bento-card"
+              className="setoran-tutup-koreksi-card is-featured"
               onClick={onOpenTutupKoreksi}
             >
               <span className="setoran-tutup-koreksi-left">
-                <span className="setoran-tutup-koreksi-icon" aria-hidden="true">
-                  <SolarShieldCheckLinear size={16} strokeWidth={1.85} />
+                <span className="setoran-tutup-koreksi-icon is-featured" aria-hidden="true">
+                  <SolarShieldCheckBoldDuotone size={24} />
                 </span>
                 <span className="setoran-utility-copy">
+                  <span className="setoran-tutup-kicker">Fitur kunci · Buku &amp; audit</span>
                   <strong>Tutup dan Koreksi</strong>
-                  <small>Kunci &amp; audit</small>
+                  <small>Kunci buku periode &amp; koreksi resmi</small>
                 </span>
               </span>
-              <ChevronRight size={16} className="setoran-tutup-koreksi-chevron" aria-hidden="true" />
+              <span className="setoran-tutup-cta-arrow" aria-hidden="true">
+                <ChevronRight size={17} strokeWidth={2.4} />
+              </span>
             </button>
-          )}
-        </div>
+          </section>
+        )}
       </div>
     </div>
   );

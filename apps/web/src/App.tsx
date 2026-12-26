@@ -6,6 +6,7 @@ import { BentoCardSkeleton, BentoListSkeleton } from '@/components/ui/BentoSkele
 import { BerandaLoadingSkeleton } from '@/components/ui/BerandaLoadingSkeleton';
 import './styles.css';
 import { useNativeGestures } from '@/hooks/useNativeGestures';
+import { useKeyboardViewport } from '@/hooks/useKeyboardViewport';
 import { appQueryClient, TOKO_LEDGER_QUERY_KEY } from '@/lib/queryClient';
 import { importWithRetry, lazyWithRetry } from '@/lib/lazyWithRetry';
 import { ChevronLeft, ChevronRight, ChevronDown, ArrowLeft, Plus, Check, ArrowRight, CheckSquare, Square } from 'lucide-react';
@@ -353,6 +354,7 @@ function AppInner({
   const mainContentRef = useRef<HTMLElement | null>(null);
   const headerSentinelRef = useRef<HTMLDivElement | null>(null);
   const [isHeaderScrolled, setIsHeaderScrolled] = useState(false);
+  useKeyboardViewport();
 
   useEffect(() => {
     if (!ownerAuthenticated || typeof window === 'undefined') {

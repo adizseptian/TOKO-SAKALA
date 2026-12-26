@@ -1279,6 +1279,7 @@ export function CatatBottomSheet({
                   <motion.button
                     type="button"
                     className="catat-belanja-secondary-btn is-toko-green"
+                    aria-label="Tambah produk baru"
                     whileTap={!prefersReduced ? { scale: 0.965 } : undefined}
                     transition={{ duration: 0.12, ease: 'easeOut' }}
                     onClick={() => {
@@ -1289,12 +1290,13 @@ export function CatatBottomSheet({
                     <span className="catat-belanja-secondary-icon" aria-hidden="true">
                       <Plus size={15} strokeWidth={2.2} />
                     </span>
-                    <span className="catat-belanja-secondary-label">Produk Baru</span>
+                    <span className="catat-belanja-secondary-label">Produk</span>
                   </motion.button>
                 )}
                 <motion.button
                   type="button"
                   className="catat-belanja-secondary-btn"
+                  aria-label="Buka keranjang belanja banyak barang"
                   whileTap={!prefersReduced ? { scale: 0.965 } : undefined}
                   transition={{ duration: 0.12, ease: 'easeOut' }}
                   onClick={() => {
@@ -1315,12 +1317,13 @@ export function CatatBottomSheet({
                   <span className="catat-belanja-secondary-icon" aria-hidden="true">
                     <SolarBagCheckBoldDuotone size={16} />
                   </span>
-                  <span className="catat-belanja-secondary-label">Keranjang Banyak</span>
+                  <span className="catat-belanja-secondary-label">Keranjang</span>
                 </motion.button>
                 {onOpenReceiptScanner && (
                   <motion.button
                     type="button"
                     className="catat-belanja-secondary-btn"
+                    aria-label="Baca nota atau struk belanja"
                     whileTap={!prefersReduced ? { scale: 0.965 } : undefined}
                     transition={{ duration: 0.12, ease: 'easeOut' }}
                     onClick={() => {
@@ -1331,7 +1334,7 @@ export function CatatBottomSheet({
                     <span className="catat-belanja-secondary-icon" aria-hidden="true">
                       <SolarBillListBoldDuotone size={16} />
                     </span>
-                    <span className="catat-belanja-secondary-label">Baca Nota / Struk</span>
+                    <span className="catat-belanja-secondary-label">Baca Nota</span>
                   </motion.button>
                 )}
               </div>

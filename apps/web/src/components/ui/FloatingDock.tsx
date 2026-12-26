@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'motion/react';
 import { Check, Undo2 } from 'lucide-react';
 import {
@@ -40,6 +40,7 @@ const RIGHT_TABS: Array<{ id: PrimaryDockTab; label: string }> = [
 
 export function FloatingDock({
   activeTab,
+  catatOpen,
   multiSelectActive,
   selectedCount,
   allSelected = false,
@@ -55,6 +56,76 @@ export function FloatingDock({
 }: FloatingDockProps) {
   const prefersReduced = Boolean(useReducedMotion());
   const sharedTransition = getSharedLayoutTransition(prefersReduced);
+  const [scrollHidden, setScrollHidden] = useState(false);
+  const lastScrollYRef = useRef(0);
+  const deltaAccumRef = useRef(0);
+  const rafRef = useRef(0);
+
+  // Always reveal dock when changing tabs, opening/closing sheets, or toggling multi-select
+  useEffect(() => {
+    setScrollHidden(false);
+    deltaAccumRef.current = 0;
+    if (typeof window !== 'undefined') {
+      lastScrollYRef.current = window.scrollY || 0;
+    }
+  }, [activeTab, catatOpen, multiSelectActive]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+
+    lastScrollYRef.current = Math.max(0, window.scrollY || 0);
+
+    const handleScrollUpdate = () => {
+      rafRef.current = 0;
+      if (catatOpen || multiSelectActive) {
+        setScrollHidden(false);
+        return;
+      }
+
+      const currentY = Math.max(0, window.scrollY || 0);
+      const doc = document.documentElement;
+      const maxScroll = Math.max(0, doc.scrollHeight - window.innerHeight);
+      const delta = currentY - lastScrollYRef.current;
+      lastScrollYRef.current = currentY;
+
+      // Always visible near very top or at the very bottom of the page
+      if (currentY <= 48 || (maxScroll > 140 && currentY >= maxScroll - 64)) {
+        deltaAccumRef.current = 0;
+        setScrollHidden(false);
+        return;
+      }
+
+      // Accumulate directional movement to prevent micro-jitter toggling
+      if ((delta > 0 && deltaAccumRef.current < 0) || (delta < 0 && deltaAccumRef.current > 0)) {
+        deltaAccumRef.current = 0;
+      }
+      deltaAccumRef.current += delta;
+
+      if (deltaAccumRef.current >= 14 && currentY > 72) {
+        deltaAccumRef.current = 0;
+        setScrollHidden(true);
+      } else if (deltaAccumRef.current <= -8) {
+        deltaAccumRef.current = 0;
+        setScrollHidden(false);
+      }
+    };
+
+    const onScroll = () => {
+      if (rafRef.current) return;
+      rafRef.current = window.requestAnimationFrame(handleScrollUpdate);
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+
+    return () => {
+      if (rafRef.current) window.cancelAnimationFrame(rafRef.current);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, [catatOpen, multiSelectActive]);
+
+  const isDockHidden = multiSelectActive || scrollHidden;
 
   const renderTab = ({ id, label }: { id: PrimaryDockTab; label: string }) => {
     const isActive = activeTab === id;
@@ -97,9 +168,13 @@ export function FloatingDock({
   return (
     <>
       <nav
-        className={`dock-wrapper ${multiSelectActive ? 'is-dock-hidden' : ''}`}
+        className={`dock-wrapper ${isDockHidden ? 'is-dock-hidden' : ''}`}
+        data-dock-scroll-hidden={scrollHidden && !multiSelectActive ? 'true' : undefined}
         aria-label="Navigasi Bawah"
-        aria-hidden={multiSelectActive}
+        aria-hidden={isDockHidden}
+        onFocusCapture={() => {
+          if (scrollHidden) setScrollHidden(false);
+        }}
       >
         <LayoutGroup id="bento-floating-dock">
           <div className="floating-dock">
