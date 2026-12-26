@@ -1242,11 +1242,19 @@ export function createBlankReceiptDraftItem(index = 0): ReceiptDraftItem {
   };
 }
 
+const TESSERACT_CDN_URL = 'https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/+esm';
+
 export async function recognizeReceiptImageWithTesseract(
   imageBlob: Blob,
 ): Promise<ReceiptOcrRawResponse> {
-  const { createWorker } = await import('tesseract.js');
-  let worker: Awaited<ReturnType<typeof createWorker>> | null = null;
+  const mod = (await import(
+    /* @vite-ignore */ TESSERACT_CDN_URL
+  )) as import('@/types/external-parsers').TesseractModule;
+  const createWorker = mod.createWorker ?? mod.default?.createWorker;
+  if (typeof createWorker !== 'function') {
+    throw new Error('Modul OCR Tesseract tidak dapat dimuat dari CDN.');
+  }
+  let worker: import('@/types/external-parsers').TesseractWorker | null = null;
   try {
     try {
       worker = await createWorker('ind+eng');

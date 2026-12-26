@@ -1,6 +1,14 @@
-import type ExcelJS from 'exceljs';
-import type { jsPDF as JsPdfType } from 'jspdf';
-import type { UserOptions as AutoTableOptions } from 'jspdf-autotable';
+import type {
+  AutoTableCellHookData,
+  AutoTableFn,
+  ExcelCellFormulaValue,
+  ExcelJsStatic,
+  ExcelRowLike,
+  ExcelWorkbookLike,
+  ExcelWorksheetLike,
+  JsPdfConstructor,
+  JsPdfLike,
+} from '@/types/external-parsers';
 import type { DepositCycleSummary } from '@/domain/deposit-cycles';
 import type { ForensicAuditReport } from '@/domain/forensic-audit';
 import type { DateRangePeriodSummary, StoreFinancialSummary } from '@/engine/v1/engineBridge';
@@ -11,9 +19,9 @@ import {
   SAKALA_REPORT_LOGO_DATA_URL,
 } from './sakalaLogoBase64';
 
-const workbookLogoImageCache = new WeakMap<ExcelJS.Workbook, number>();
+const workbookLogoImageCache = new WeakMap<ExcelWorkbookLike, number>();
 
-function getWorkbookLogoImageId(workbook: ExcelJS.Workbook): number | null {
+function getWorkbookLogoImageId(workbook: ExcelWorkbookLike): number | null {
   const existing = workbookLogoImageCache.get(workbook);
   if (existing !== undefined) return existing;
   if (typeof workbook.addImage !== 'function') return null;
@@ -44,9 +52,7 @@ const PDF_TINT_BG: [number, number, number] = [240, 253, 244];
 const PDF_ALT_BG: [number, number, number] = [248, 250, 252];
 const PDF_RED: [number, number, number] = [185, 28, 28];
 
-type AutoTableFn = (doc: JsPdfType, options: AutoTableOptions) => void;
-
-interface JsPdfWithAutoTable extends JsPdfType {
+interface JsPdfWithAutoTable extends JsPdfLike {
   lastAutoTable?: { finalY?: number };
 }
 
@@ -124,29 +130,43 @@ function getDateStamp(d: Date): string {
   return parts;
 }
 
-async function loadExcelJs(): Promise<typeof ExcelJS> {
-  const mod = await import('exceljs');
+const EXCELJS_CDN_URL = 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/+esm';
+
+async function loadExcelJs(): Promise<ExcelJsStatic> {
+  const mod = (await import(/* @vite-ignore */ EXCELJS_CDN_URL)) as {
+    default?: ExcelJsStatic;
+    Workbook?: ExcelJsStatic['Workbook'];
+  };
   const candidate =
-    (mod as unknown as { default?: typeof ExcelJS }).default ??
-    (mod as unknown as typeof ExcelJS) ??
-    (globalThis as unknown as { ExcelJS?: typeof ExcelJS }).ExcelJS;
+    mod.default ??
+    (typeof mod.Workbook === 'function' ? (mod as ExcelJsStatic) : undefined) ??
+    (globalThis as unknown as { ExcelJS?: ExcelJsStatic }).ExcelJS;
   if (!candidate || typeof candidate.Workbook !== 'function') {
-    throw new Error('Modul ExcelJS tidak dapat dimuat.');
+    throw new Error('Modul ExcelJS tidak dapat dimuat dari CDN.');
   }
   return candidate;
 }
 
-async function loadPdfTools(): Promise<{ JsPDF: typeof JsPdfType; autoTable: AutoTableFn }> {
+const JSPDF_CDN_URL = 'https://cdn.jsdelivr.net/npm/jspdf@4.2.1/+esm';
+const JSPDF_AUTOTABLE_CDN_URL = 'https://cdn.jsdelivr.net/npm/jspdf-autotable@5.0.9/+esm';
+
+async function loadPdfTools(): Promise<{ JsPDF: JsPdfConstructor; autoTable: AutoTableFn }> {
   const [jspdfMod, autoTableMod] = await Promise.all([
-    import('jspdf'),
-    import('jspdf-autotable'),
+    import(/* @vite-ignore */ JSPDF_CDN_URL) as Promise<{
+      jsPDF?: JsPdfConstructor;
+      default?: JsPdfConstructor | { jsPDF?: JsPdfConstructor };
+    }>,
+    import(/* @vite-ignore */ JSPDF_AUTOTABLE_CDN_URL) as Promise<{
+      default?: AutoTableFn;
+      autoTable?: AutoTableFn;
+    }>,
   ]);
-  const JsPDF = jspdfMod.jsPDF;
-  const autoTable =
-    (autoTableMod as unknown as { default?: AutoTableFn; autoTable?: AutoTableFn }).default ??
-    (autoTableMod as unknown as { autoTable?: AutoTableFn }).autoTable;
+  const JsPDF =
+    jspdfMod.jsPDF ??
+    (typeof jspdfMod.default === 'function' ? jspdfMod.default : jspdfMod.default?.jsPDF);
+  const autoTable = autoTableMod.default ?? autoTableMod.autoTable;
   if (typeof JsPDF !== 'function' || typeof autoTable !== 'function') {
-    throw new Error('Modul PDF tidak dapat dimuat.');
+    throw new Error('Modul PDF tidak dapat dimuat dari CDN.');
   }
   return { JsPDF, autoTable };
 }
@@ -175,7 +195,7 @@ const AMBER_TINT = 'FFFFFBEB';
 const AMBER_TEXT = 'FF92400E';
 
 function applySheetPageSetup(
-  sheet: ExcelJS.Worksheet,
+  sheet: ExcelWorksheetLike,
   orientation: 'portrait' | 'landscape'
 ): void {
   sheet.pageSetup = {
@@ -196,7 +216,7 @@ function applySheetPageSetup(
 }
 
 function styleBannerRow(
-  sheet: ExcelJS.Worksheet,
+  sheet: ExcelWorksheetLike,
   rowIndex: number,
   colCount: number,
   title: string,
@@ -214,7 +234,7 @@ function styleBannerRow(
   const logoImageId = getWorkbookLogoImageId(sheet.workbook);
   if (logoImageId !== null && typeof sheet.addImage === 'function') {
     sheet.addImage(logoImageId, {
-      tl: { col: 0.14, row: rowIndex - 1 + 0.18 } as unknown as ExcelJS.Anchor,
+      tl: { col: 0.14, row: rowIndex - 1 + 0.18 },
       ext: { width: 28, height: 28 },
     });
     cell.alignment = { vertical: 'middle', horizontal: 'left', indent: 5 };
@@ -235,7 +255,7 @@ function styleBannerRow(
   }
 }
 
-function styleTableHeaderRow(row: ExcelJS.Row): void {
+function styleTableHeaderRow(row: ExcelRowLike): void {
   row.height = 24;
   row.eachCell((cell) => {
     cell.font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
@@ -250,7 +270,7 @@ function styleTableHeaderRow(row: ExcelJS.Row): void {
   });
 }
 
-function styleSectionRow(sheet: ExcelJS.Worksheet, rowIdx: number, colCount: number, title: string): void {
+function styleSectionRow(sheet: ExcelWorksheetLike, rowIdx: number, colCount: number, title: string): void {
   const lastCol = sheet.getColumn(colCount).letter;
   sheet.mergeCells(`A${rowIdx}:${lastCol}${rowIdx}`);
   const row = sheet.getRow(rowIdx);
@@ -263,7 +283,7 @@ function styleSectionRow(sheet: ExcelJS.Worksheet, rowIdx: number, colCount: num
 }
 
 function applyDataRowBorder(
-  row: ExcelJS.Row,
+  row: ExcelRowLike,
   isBold = false,
   isHighlight = false,
   isInfoNote = false
@@ -294,7 +314,7 @@ function applyDataRowBorder(
 }
 
 function appendDepositCyclesSheet(
-  workbook: ExcelJS.Workbook,
+  workbook: ExcelWorkbookLike,
   depositCycles: DepositCycleSummary[],
   subtitle: string
 ): void {
@@ -424,7 +444,7 @@ function appendDepositCyclesSheet(
 }
 
 function appendHistorySheet(
-  workbook: ExcelJS.Workbook,
+  workbook: ExcelWorkbookLike,
   historyItems: UnifiedHistoryItem[],
   subtitle: string
 ): void {
@@ -473,7 +493,7 @@ function appendHistorySheet(
 }
 
 function appendForensicSheet(
-  workbook: ExcelJS.Workbook,
+  workbook: ExcelWorkbookLike,
   report: ForensicAuditReport,
   subtitle: string
 ): void {
@@ -571,7 +591,7 @@ export async function buildLaporanXlsxBuffer(input: LaporanExportInput): Promise
     row: number;
     label: string;
     scope: string;
-    value: number | ExcelJS.CellFormulaValue;
+    value: number | ExcelCellFormulaValue;
     note: string;
     fmt?: string;
     bold?: boolean;
@@ -676,7 +696,7 @@ export async function buildLaporanXlsxBuffer(input: LaporanExportInput): Promise
     row: number;
     label: string;
     scope: string;
-    value: number | string | ExcelJS.CellFormulaValue;
+    value: number | string | ExcelCellFormulaValue;
     fmt: string;
     note: string;
     bold?: boolean;
@@ -779,7 +799,7 @@ export async function buildLaporanXlsxBuffer(input: LaporanExportInput): Promise
     row: number;
     label: string;
     scope: string;
-    value: number | string | ExcelJS.CellFormulaValue;
+    value: number | string | ExcelCellFormulaValue;
     note: string;
     bold?: boolean;
   }> = [
@@ -1156,7 +1176,7 @@ export async function buildLaporanPdfBytes(input: LaporanExportInput): Promise<U
       1: { cellWidth: 38, textColor: PDF_MUTED },
       2: { halign: 'right', fontStyle: 'bold', cellWidth: 42 },
     },
-    didParseCell: (data) => {
+    didParseCell: (data: AutoTableCellHookData) => {
       if (data.section === 'body' && (data.row.index === 6 || data.row.index === 8)) {
         data.cell.styles.fillColor = PDF_TINT_BG;
         data.cell.styles.fontStyle = 'bold';
@@ -1227,7 +1247,7 @@ export async function buildLaporanPdfBytes(input: LaporanExportInput): Promise<U
       1: { cellWidth: 38, textColor: PDF_MUTED },
       2: { halign: 'right', fontStyle: 'bold', cellWidth: 46 },
     },
-    didParseCell: (data) => {
+    didParseCell: (data: AutoTableCellHookData) => {
       if (data.section === 'body' && data.row.index === 2 && data.column.index === 2 && discrepancyVal < 0) {
         data.cell.styles.textColor = PDF_RED;
       }
@@ -1581,7 +1601,7 @@ export async function buildDepositReceiptPdfBytes(
     columnStyles: {
       1: { halign: 'right', fontStyle: 'bold', cellWidth: 58 },
     },
-    didParseCell: (data) => {
+    didParseCell: (data: AutoTableCellHookData) => {
       if (data.section === 'body' && data.row.index === receivedRowIdx) {
         data.cell.styles.fillColor = PDF_TINT_BG;
         data.cell.styles.fontStyle = 'bold';

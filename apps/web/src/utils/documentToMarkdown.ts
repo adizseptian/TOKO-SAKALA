@@ -90,22 +90,81 @@ async function readBlobArrayBuffer(blob: Blob): Promise<ArrayBuffer> {
   return new Response(blob).arrayBuffer();
 }
 
+const PDFJS_CDN_URL = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/pdf.min.mjs';
+const PDFJS_WORKER_CDN_URL = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/pdf.worker.min.mjs';
+const MAMMOTH_CDN_URL = 'https://cdn.jsdelivr.net/npm/mammoth@1.13.1/+esm';
+
+function formatExcelCellValue(value: unknown): string {
+  if (value === null || value === undefined) return '';
+  if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+    return String(value);
+  }
+  if (value instanceof Date) {
+    return value.toISOString().slice(0, 10);
+  }
+  if (typeof value === 'object') {
+    const obj = value as Record<string, unknown>;
+    if (Array.isArray(obj.richText)) {
+      return obj.richText
+        .map((part) => (part && typeof part === 'object' ? String((part as { text?: unknown }).text ?? '') : ''))
+        .join('');
+    }
+    if ('result' in obj && obj.result !== undefined && obj.result !== null) {
+      return formatExcelCellValue(obj.result);
+    }
+    if ('text' in obj && typeof obj.text === 'string') {
+      return obj.text;
+    }
+  }
+  return String(value);
+}
+
 export async function extractWorkbookRowsToText(arrayBuffer: ArrayBuffer): Promise<{
   text: string;
   sheetCount: number;
 }> {
-  const XLSX = await import('xlsx');
-  const workbook = XLSX.read(new Uint8Array(arrayBuffer), { type: 'array' });
+  const header = new Uint8Array(arrayBuffer.slice(0, 4));
+  const isZipXlsx = header.length >= 2 && header[0] === 0x50 && header[1] === 0x4b;
+  if (!isZipXlsx) {
+    throw new Error('Format Excel lama (.xls/.ods) belum didukung langsung. Simpan ulang sebagai .xlsx atau .csv lalu unggah lagi.');
+  }
+
+  const EXCELJS_CDN_URL = 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/+esm';
+  const excelMod = (await import(
+    /* @vite-ignore */ EXCELJS_CDN_URL
+  )) as {
+    default?: import('@/types/external-parsers').ExcelJsStatic;
+    Workbook?: import('@/types/external-parsers').ExcelJsStatic['Workbook'];
+  };
+  const ExcelJS =
+    excelMod.default ??
+    (typeof excelMod.Workbook === 'function'
+      ? (excelMod as import('@/types/external-parsers').ExcelJsStatic)
+      : undefined);
+  if (!ExcelJS || typeof ExcelJS.Workbook !== 'function') {
+    throw new Error('Modul ExcelJS tidak dapat dimuat dari CDN.');
+  }
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.load(arrayBuffer);
+
   const sections: string[] = [];
   let sheetCount = 0;
 
-  for (const sheetName of workbook.SheetNames) {
-    const sheet = workbook.Sheets[sheetName];
-    if (!sheet) continue;
-    const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, {
-      header: 1,
-      raw: false,
-      defval: '',
+  for (const worksheet of workbook.worksheets) {
+    const rows: unknown[][] = [];
+    worksheet.eachRow({ includeEmpty: false }, (row) => {
+      const cells: string[] = [];
+      row.eachCell({ includeEmpty: false }, (cell, colNumber) => {
+        const formatted = (() => {
+          try {
+            return cell.text || formatExcelCellValue(cell.value);
+          } catch {
+            return formatExcelCellValue(cell.value);
+          }
+        })();
+        cells[colNumber - 1] = formatted;
+      });
+      if (cells.length > 0) rows.push(cells);
     });
     const cleanLines = normalizeTabularRowsToLines(rows);
     if (cleanLines.length > 0) {
@@ -122,24 +181,21 @@ export async function extractWorkbookRowsToText(arrayBuffer: ArrayBuffer): Promi
 
 let pdfWorkerConfigured = false;
 
-async function ensurePdfWorkerConfigured(pdfjsLib: typeof import('pdfjs-dist')): Promise<void> {
+async function ensurePdfWorkerConfigured(
+  pdfjsLib: import('@/types/external-parsers').PdfJsModule,
+): Promise<void> {
   if (pdfWorkerConfigured || typeof window === 'undefined') return;
-  try {
-    const workerModule = await import('pdfjs-dist/build/pdf.worker.min.mjs?url');
-    if (workerModule?.default) {
-      pdfjsLib.GlobalWorkerOptions.workerSrc = workerModule.default;
-      pdfWorkerConfigured = true;
-    }
-  } catch {
-    // Fallback gracefully in test/non-Vite environments
-  }
+  pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER_CDN_URL;
+  pdfWorkerConfigured = true;
 }
 
 export async function extractPdfTextToMarkdown(arrayBuffer: ArrayBuffer): Promise<{
   text: string;
   pageCount: number;
 }> {
-  const pdfjsLib = await import('pdfjs-dist');
+  const pdfjsLib = (await import(
+    /* @vite-ignore */ PDFJS_CDN_URL
+  )) as import('@/types/external-parsers').PdfJsModule;
   await ensurePdfWorkerConfigured(pdfjsLib);
 
   const loadingTask = pdfjsLib.getDocument({
@@ -194,8 +250,10 @@ export async function extractPdfTextToMarkdown(arrayBuffer: ArrayBuffer): Promis
 export async function extractDocxToMarkdown(arrayBuffer: ArrayBuffer): Promise<{
   text: string;
 }> {
-  const mammoth = await import('mammoth');
-  const extractor = mammoth.extractRawText ?? (mammoth as unknown as { default?: typeof mammoth }).default?.extractRawText;
+  const mammoth = (await import(
+    /* @vite-ignore */ MAMMOTH_CDN_URL
+  )) as import('@/types/external-parsers').MammothModule;
+  const extractor = mammoth.extractRawText ?? mammoth.default?.extractRawText;
   if (typeof extractor !== 'function') {
     throw new Error('Pembaca file Word (.docx) tidak tersedia di browser ini.');
   }

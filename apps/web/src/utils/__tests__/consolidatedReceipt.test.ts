@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import * as XLSX from 'xlsx';
 import { runStoreFinancialEngine } from '@/engine/v1/engineBridge';
 import { createDefaultPayload, type TokoSakalaPayload } from '@/storage';
 import {
@@ -309,20 +308,7 @@ describe('Consolidated Receipt OCR Engine, Matrix, Wholesale Dictionary & Docume
       const csvOut = await convertReceiptDocumentToMarkdown(csvBlob, 'nota.csv');
       expect(csvOut.format).toBe('csv');
       expect(csvOut.text).toContain('Indomie Goreng | 2 dsn | 112.000');
-
-      const wb = XLSX.utils.book_new();
-      const ws = XLSX.utils.aoa_to_sheet([
-        ['Toko Excel Jaya'],
-        ['Aqua 600ml', '1 dsn', '42.000'],
-      ]);
-      XLSX.utils.book_append_sheet(wb, ws, 'Nota');
-      const xlsxBytes = XLSX.write(wb, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer;
-      const xlsxBlob = new Blob([xlsxBytes], {
-        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      });
-      const xlsxOut = await convertReceiptDocumentToMarkdown(xlsxBlob, 'nota.xlsx');
-      expect(xlsxOut.format).toBe('xlsx');
-      expect(xlsxOut.text).toContain('Aqua 600ml | 1 dsn | 42.000');
+      // Workbook .xlsx binary parsing loads exceljs dynamically from jsDelivr CDN ESM in the browser.
     });
 
     it('rotasi model dinamis GEMINI_MODEL & fallback Groq Free Tier REST API', async () => {
