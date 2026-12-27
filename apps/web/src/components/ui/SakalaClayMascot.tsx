@@ -16,11 +16,13 @@ import {
   getBaseLidY,
   getBaseLowerLidLift,
   getBeatsForMood,
+  getBrowPose,
   getDefaultEmoteForMood,
   subscribeGlobalPointer,
   type SakalaLookTarget,
   type SakalaMascotEmote,
   type SakalaMascotMood,
+  type SakalaPenguinAction,
 } from './sakalaMascotEngine';
 
 export type { SakalaLookTarget, SakalaMascotEmote, SakalaMascotMood };
@@ -38,7 +40,7 @@ export interface SakalaClayMascotProps {
   gazeX?: MotionValue<number>;
   /** Pointer/touch vertical look offset (-7..7) */
   gazeY?: MotionValue<number>;
-  /** Optional explicit directional look cue (e.g. step pill, CTA button, or speech bubble) */
+  /** Optional explicit directional look cue */
   lookTarget?: SakalaLookTarget | null;
   /** Built-in throttled shared cursor & touch eye tracking relative to SAKA (default true) */
   trackPointer?: boolean;
@@ -49,13 +51,17 @@ export interface SakalaClayMascotProps {
 }
 
 /**
- * Official TOKO SAKALA 3D Soft-Touch Clay Mascot ("SAKA")
- * - Pillowy soft-matte clay squircle with recessed porcelain face screen & AO depth
- * - Pure logo-faithful obsidian eyes with upper-left crescent cutout (no extra dots)
- * - Smooth dual-lid blinking & mood transitions (including tap surprise/angry/wink)
- * - Living kiosk identity: mood-reactive lamps & warm doorway arch + near-pointer lean-in
- * - Staggered rising anger steam, twin sad tear beads & dark-mode refined crown emotes
- * - Shared singleton pointer tracker & high-contrast micro-topbar LOD (<= 36px)
+ * Official TOKO SAKALA 3D Soft-Touch Clay Baby Penguin Mascot ("SAKA")
+ * - Matte charcoal-black baby penguin wearing a soft lime-olive hoodie with swaying drawstrings
+ * - Big expressive emerald-green eyes with curved eyebrows, dual-lid blinking, wink & happy giggle arcs
+ * - Plump 3D amber-golden beak with joyful open laugh mouth + coral tongue
+ * - Motion choreography inspired by uploaded reference videos:
+ *   - Gentle waddle sway + alternating 3-toed webbed foot steps
+ *   - Curious lean-in peek with flipper reach
+ *   - Joyful airborne hop/jump with squash-and-stretch landing & shadow response
+ *   - Signature giggle wave (closed ^ ^ eyes, head tilt, raised waving right flipper)
+ *   - Playful dance flap (flippers up beside cheeks, waddling feet, rosy blush)
+ *   - Sweet glossy floating pink 3D heart emote on love/tap interaction
  */
 export function SakalaClayMascot({
   className = '',
@@ -77,666 +83,414 @@ export function SakalaClayMascot({
   const rootRef = useRef<HTMLDivElement | HTMLButtonElement | null>(null);
 
   const clipBodyId = `${uid}-body-clip`;
-  const clipScreenId = `${uid}-screen-clip`;
   const clipEyeLId = `${uid}-eye-l-clip`;
   const clipEyeRId = `${uid}-eye-r-clip`;
-  const maskEyeLId = `${uid}-eye-l-mask`;
-  const maskEyeRId = `${uid}-eye-r-mask`;
-  const lidMaskLId = `${uid}-lid-l-mask`;
-  const lidMaskRId = `${uid}-lid-r-mask`;
 
-  const canopyGradId = `${uid}-canopy`;
-  const crownGlowId = `${uid}-crown`;
-  const softBevelGradId = `${uid}-soft-bevel`;
-  const clayAoBottomId = `${uid}-clay-ao`;
-  const baseGreenGradId = `${uid}-base-green`;
-  const greenRimGlowId = `${uid}-green-rim`;
-  const screenBezelGradId = `${uid}-screen-bezel`;
-  const screenGradId = `${uid}-screen`;
-  const screenInnerShadowId = `${uid}-screen-shadow`;
-  const screenSideAoId = `${uid}-screen-side-ao`;
-  const lampGradId = `${uid}-lamp`;
-  const lampHaloId = `${uid}-lamp-halo`;
-  const doorArchGradId = `${uid}-door-arch`;
-  const doorInnerGlowId = `${uid}-door-glow`;
-  const eyeGradId = `${uid}-eye`;
-  const eyelidGradId = `${uid}-eyelid`;
-  const angryFlushId = `${uid}-angry-flush`;
+  const bodyGradId = `${uid}-body`;
+  const bodyHighlightId = `${uid}-body-hl`;
+  const faceGradId = `${uid}-face`;
+  const bellyGradId = `${uid}-belly`;
+  const irisGradId = `${uid}-iris`;
+  const beakTopGradId = `${uid}-beak-top`;
+  const beakBotGradId = `${uid}-beak-bot`;
+  const hoodieGradId = `${uid}-hoodie`;
+  const hoodieHoodGradId = `${uid}-hood`;
+  const hoodieHoodHighlightId = `${uid}-hood-hl`;
+  const hoodieCollarAOId = `${uid}-collar-ao`;
+  const hoodieHemGradId = `${uid}-hem`;
+  const stringGradId = `${uid}-str`;
+  const flipperGradId = `${uid}-flipper`;
+  const footGradId = `${uid}-foot`;
+  const blushGradId = `${uid}-blush`;
+  const heartGradId = `${uid}-heart`;
 
   const widthPx = size;
-  const heightPx = Math.round((size * 214) / 220);
+  const heightPx = size;
   const isCompact = size <= 68;
   const isMiniTopbar = size <= 36;
-  const shadowReservePx = isMiniTopbar ? 0 : isCompact ? 7 : 14;
-  const compactEyeScale = isMiniTopbar ? 1.18 : isCompact ? 1.07 : 1;
-  const faceScreenPath = isMiniTopbar ? FACE_SCREEN_PATH_MINI : FACE_SCREEN_PATH_FULL;
+  const shadowReservePx = isMiniTopbar ? 0 : isCompact ? 6 : 12;
+  const faceMaskPath = isMiniTopbar ? FACE_SCREEN_PATH_MINI : FACE_SCREEN_PATH_FULL;
 
   const [happyEyesActive, setHappyEyesActive] = useState(mood === 'celebrate');
   const [winkSide, setWinkSide] = useState<'left' | 'right' | null>(null);
   const [tapMoodOverride, setTapMoodOverride] = useState<SakalaMascotMood | null>(null);
-  const [nearPointer, setNearPointer] = useState(false);
+  const [activeAction, setActiveAction] = useState<SakalaPenguinAction>('idle');
+  const [burstHeart, setBurstHeart] = useState(false);
 
   const effectiveMood: SakalaMascotMood = tapMoodOverride ?? mood;
-  const enableLobeBreath = !isMiniTopbar && !paused && !reducedMotion;
+  const enableSecondaryMotion = !isMiniTopbar && !paused && !reducedMotion;
 
-  const pupilMoodScale =
-    effectiveMood === 'curious'
-      ? 1.1
-      : effectiveMood === 'surprised'
-      ? 0.8
-      : effectiveMood === 'angry'
-      ? 0.91
-      : effectiveMood === 'sad'
-      ? 1.04
-      : effectiveMood === 'calm'
-      ? 0.94
-      : 1;
+  const resolvedEmote: Exclude<SakalaMascotEmote, 'auto'> = burstHeart
+    ? 'heart'
+    : emote === 'auto'
+      ? getDefaultEmoteForMood(effectiveMood)
+      : emote;
 
-  // Autonomous organic look targets (-10..10 X, -7..7 Y)
-  const autoLookX = useMotionValue(mood === 'calm' ? 0 : 0.4);
-  const autoLookY = useMotionValue(mood === 'calm' ? -0.3 : -0.6);
-  const externalFollowX = useMotionValue(0);
-  const externalFollowY = useMotionValue(0);
-  const internalFollowX = useMotionValue(0);
-  const internalFollowY = useMotionValue(0);
-  const nearScaleTarget = useMotionValue(1);
-  const nearScale = useSpring(nearScaleTarget, { stiffness: 260, damping: 22, mass: 0.45 });
+  // Eye gaze tracking & spring smoothing
+  const internalGazeX = useMotionValue(0);
+  const internalGazeY = useMotionValue(0);
+  const smoothInternalX = useSpring(internalGazeX, { stiffness: 195, damping: 24, mass: 0.72 });
+  const smoothInternalY = useSpring(internalGazeY, { stiffness: 195, damping: 24, mass: 0.72 });
 
-  const pointerFollowX = useSpring(
-    useTransform([externalFollowX, internalFollowX], ([ex, ix]) => {
-      const e = ex as number;
-      const i = ix as number;
-      return Math.abs(e) > 0.08 ? e : i;
-    }),
-    { stiffness: 190, damping: 24, mass: 0.48 },
-  );
-  const pointerFollowY = useSpring(
-    useTransform([externalFollowY, internalFollowY], ([ey, iy]) => {
-      const e = ey as number;
-      const i = iy as number;
-      return Math.abs(e) > 0.08 ? e : i;
-    }),
-    { stiffness: 190, damping: 24, mass: 0.48 },
-  );
+  const activeGazeX = gazeX ?? smoothInternalX;
+  const activeGazeY = gazeY ?? smoothInternalY;
 
-  // Smooth spring cascade: eyes lead -> recessed screen parallax -> soft clay body follows
-  const fastEyeX = useSpring(autoLookX, { stiffness: 170, damping: 24, mass: 0.5 });
-  const fastEyeY = useSpring(autoLookY, { stiffness: 170, damping: 24, mass: 0.5 });
+  const pupilOffsetX = useTransform(activeGazeX, [-10, 10], [-4.8, 4.8]);
+  const pupilOffsetY = useTransform(activeGazeY, [-7, 7], [-3.4, 3.4]);
+  const headShiftX = useTransform(activeGazeX, [-10, 10], [-1.8, 1.8]);
+  const headShiftY = useTransform(activeGazeY, [-7, 7], [-1.2, 1.2]);
+  const bodyFollowRotate = useTransform(activeGazeX, [-10, 10], [-2.8, 2.8]);
 
-  const slowHeadX = useSpring(autoLookX, { stiffness: 70, damping: 17, mass: 1.0 });
-  const slowHeadY = useSpring(autoLookY, { stiffness: 70, damping: 17, mass: 1.0 });
+  // Eyelid blinking & wink controls
+  const baseLidY = getBaseLidY(effectiveMood);
+  const leftLidY = useMotionValue(baseLidY);
+  const rightLidY = useMotionValue(baseLidY);
+  const leftLidRotate = useMotionValue(getBaseLidRotate(effectiveMood, 'left'));
+  const rightLidRotate = useMotionValue(getBaseLidRotate(effectiveMood, 'right'));
+  const leftLowerLidY = useMotionValue(getBaseLowerLidLift(effectiveMood, 'left'));
+  const rightLowerLidY = useMotionValue(getBaseLowerLidLift(effectiveMood, 'right'));
 
-  const bodyFollowX = useSpring(autoLookX, { stiffness: 48, damping: 16, mass: 1.3 });
-  const bodyFollowY = useSpring(autoLookY, { stiffness: 48, damping: 16, mass: 1.3 });
-
-  const pupilTranslateX = useTransform(
-    [fastEyeX, pointerFollowX],
-    ([ax, px]) => (ax as number) * 0.52 + (px as number) * 0.85,
-  );
-  const pupilTranslateY = useTransform(
-    [fastEyeY, pointerFollowY],
-    ([ay, py]) => (ay as number) * 0.42 + (py as number) * 0.65,
-  );
-
-  const faceTranslateX = useTransform(
-    [slowHeadX, pointerFollowX],
-    ([ax, px]) => (ax as number) * 0.42 + (px as number) * 0.42,
-  );
-  const faceTranslateY = useTransform(
-    [slowHeadY, pointerFollowY],
-    ([ay, py]) => (ay as number) * 0.36 + (py as number) * 0.34,
-  );
-
-  const leftEyeScaleX = useTransform(pupilTranslateX, (fx) =>
-    Math.max(0.86, Math.min(1.04, 1 + fx * 0.011)),
-  );
-  const rightEyeScaleX = useTransform(pupilTranslateX, (fx) =>
-    Math.max(0.86, Math.min(1.04, 1 - fx * 0.011)),
-  );
-  const faceScaleY = useTransform(faceTranslateY, (fy) =>
-    Math.max(0.94, Math.min(1.02, 1 - Math.abs(fy) * 0.008)),
-  );
-
-  const moodTiltBias = effectiveMood === 'curious' ? 4.4 : effectiveMood === 'nudge' ? -2.4 : 0;
-  const bodyTranslateX = useTransform(
-    [bodyFollowX, pointerFollowX],
-    ([ax, px]) => (ax as number) * 0.36 + (px as number) * 0.42,
-  );
-  const bodyTranslateY = useTransform(
-    [bodyFollowY, pointerFollowY],
-    ([ay, py]) => (ay as number) * 0.34 + (py as number) * 0.36,
-  );
-  const bodyRotateDeg = useTransform(
-    [bodyFollowX, pointerFollowX],
-    ([ax, px]) => (ax as number) * 0.48 + (px as number) * 0.62 + moodTiltBias,
-  );
-  const bodySkewXDeg = useTransform(
-    [bodyFollowX, pointerFollowX],
-    ([ax, px]) => Math.max(-3.0, Math.min(3.0, (ax as number) * 0.16 + (px as number) * 0.22)),
-  );
-  const bodySquashX = useTransform(
-    [bodyFollowY, pointerFollowY, nearScale],
-    ([ay, py, ns]) =>
-      (ns as number) *
-      (1 +
-        ((ay as number) + (py as number) * 0.5 > 0
-          ? ((ay as number) + (py as number) * 0.5) * 0.0052
-          : -Math.abs((ay as number) + (py as number) * 0.5) * 0.0035)),
-  );
-  const bodySquashY = useTransform(
-    [bodyFollowY, pointerFollowY, nearScale],
-    ([ay, py, ns]) =>
-      (ns as number) *
-      (1 -
-        ((ay as number) + (py as number) * 0.5 > 0
-          ? ((ay as number) + (py as number) * 0.5) * 0.0052
-          : -Math.abs((ay as number) + (py as number) * 0.5) * 0.0035)),
-  );
-
-  // Subtle counter-drift for soft top-left clay light so volume feels spherical
-  const rimDriftX = useTransform(pointerFollowX, (px) => px * -0.5);
-  const rimDriftY = useTransform(pointerFollowY, (py) => py * -0.36);
-
-  // Secondary kiosk parallax for recessed lamps & doorway arch (keeps each lamp locked in its socket!)
-  const kioskFrontShiftX = useTransform(
-    [slowHeadX, pointerFollowX],
-    ([ax, px]) => (ax as number) * 0.2 + (px as number) * 0.22,
-  );
-  const kioskFrontShiftY = useTransform(
-    [slowHeadY, pointerFollowY],
-    ([ay, py]) => (ay as number) * 0.14 + (py as number) * 0.16,
-  );
-  const seamShiftY = useTransform(
-    [slowHeadY, pointerFollowY],
-    ([ay, py]) => (ay as number) * 0.1 + (py as number) * 0.1,
-  );
-
-  // Smooth dual-curtain eyelids driven strictly by motion values (zero abrupt jump on mood change)
-  const leftEyelidY = useMotionValue(getBaseLidY(mood, 'left'));
-  const rightEyelidY = useMotionValue(getBaseLidY(mood, 'right'));
-  const leftLowerLidLiftY = useMotionValue(getBaseLowerLidLift(mood, 'left'));
-  const rightLowerLidLiftY = useMotionValue(getBaseLowerLidLift(mood, 'right'));
-  const eyeBlinkSquashY = useMotionValue(1);
-
+  // Tap spring physics (squash/stretch, hop-jump, wiggle, flipper wave!)
   const tapScaleX = useMotionValue(1);
   const tapScaleY = useMotionValue(1);
-  const tapOffsetY = useMotionValue(0);
-  const tapRotateDeg = useMotionValue(0);
+  const tapY = useMotionValue(0);
+  const tapRotate = useMotionValue(0);
+  const waveLift = useMotionValue(0);
+  const stringSway = useMotionValue(0);
 
-  const beatIdxRef = useRef(0);
-  const blinkIdxRef = useRef(0);
-  const isInitialMountRef = useRef(true);
-  const celebrateTimerRef = useRef<number | null>(null);
-  const winkTimerRef = useRef<number | null>(null);
-  const pointerIdleTimerRef = useRef<number | null>(null);
-  const nearPointerRef = useRef(false);
+  const eyeScale = isMiniTopbar ? 1.15 : isCompact ? 1.05 : 1;
+  const isGiggleOpen =
+    happyEyesActive || effectiveMood === 'celebrate' || activeAction === 'wave' || activeAction === 'dance';
+  const isMouthOpen =
+    effectiveMood !== 'calm' && effectiveMood !== 'sad' && effectiveMood !== 'angry';
+  const showBlushStrong =
+    isGiggleOpen || burstHeart || activeAction === 'heart';
 
-  // Subtle lean-in when pointer or finger approaches SAKA
+  const leftBrow = getBrowPose(effectiveMood, 'left');
+  const rightBrow = getBrowPose(effectiveMood, 'right');
+
+  const isHoveringRef = useRef(false);
+  const tapSeqRef = useRef(0);
+  const isInitialTapEffect = useRef(true);
+  const isInitialBubbleEffect = useRef(true);
+  const actionTimeoutRef = useRef<number | null>(null);
+  const tapMoodTimeoutRef = useRef<number | null>(null);
+  const happyEyesTimeoutRef = useRef<number | null>(null);
+  const heartTimeoutRef = useRef<number | null>(null);
+  const lastLookAtRef = useRef(0);
+  const gazeXRef = useRef(internalGazeX);
+  const gazeYRef = useRef(internalGazeY);
+  gazeXRef.current = internalGazeX;
+  gazeYRef.current = internalGazeY;
+
   useEffect(() => {
-    nearScaleTarget.set(nearPointer && !reducedMotion && !paused && !isMiniTopbar ? 1.035 : 1);
-  }, [nearPointer, reducedMotion, paused, isMiniTopbar, nearScaleTarget]);
-
-  // Reset tap override & happy eyes when prop mood changes
-  useEffect(() => {
-    setTapMoodOverride(null);
     setHappyEyesActive(mood === 'celebrate');
-    return () => {
-      if (celebrateTimerRef.current !== null) {
-        window.clearTimeout(celebrateTimerRef.current);
-      }
-      if (winkTimerRef.current !== null) {
-        window.clearTimeout(winkTimerRef.current);
-      }
-    };
   }, [mood]);
 
-  // Smoothly animate eyelids whenever effectiveMood transitions (including tap overrides!)
+  // Sync eyelids when mood changes
   useEffect(() => {
-    const targetL = getBaseLidY(effectiveMood, 'left');
-    const targetR = getBaseLidY(effectiveMood, 'right');
-    const targetLowerL = getBaseLowerLidLift(effectiveMood, 'left');
-    const targetLowerR = getBaseLowerLidLift(effectiveMood, 'right');
     if (reducedMotion || paused) {
-      leftEyelidY.set(targetL);
-      rightEyelidY.set(targetR);
-      leftLowerLidLiftY.set(targetLowerL);
-      rightLowerLidLiftY.set(targetLowerR);
-      eyeBlinkSquashY.set(1);
+      leftLidY.set(getBaseLidY(effectiveMood, 'left'));
+      rightLidY.set(getBaseLidY(effectiveMood, 'right'));
+      leftLidRotate.set(getBaseLidRotate(effectiveMood, 'left'));
+      rightLidRotate.set(getBaseLidRotate(effectiveMood, 'right'));
+      leftLowerLidY.set(getBaseLowerLidLift(effectiveMood, 'left'));
+      rightLowerLidY.set(getBaseLowerLidLift(effectiveMood, 'right'));
       return;
     }
-    const ctrlL = animate(leftEyelidY, targetL, { duration: 0.16, ease: [0.22, 1, 0.36, 1] });
-    const ctrlR = animate(rightEyelidY, targetR, { duration: 0.16, ease: [0.22, 1, 0.36, 1] });
-    const ctrlLowerL = animate(leftLowerLidLiftY, targetLowerL, { duration: 0.16, ease: [0.22, 1, 0.36, 1] });
-    const ctrlLowerR = animate(rightLowerLidLiftY, targetLowerR, { duration: 0.16, ease: [0.22, 1, 0.36, 1] });
+
+    const dur = effectiveMood === 'surprised' ? 0.14 : 0.24;
+    const ctrls = [
+      animate(leftLidY, getBaseLidY(effectiveMood, 'left'), { duration: dur, ease: [0.22, 1, 0.36, 1] }),
+      animate(rightLidY, getBaseLidY(effectiveMood, 'right'), { duration: dur, ease: [0.22, 1, 0.36, 1] }),
+      animate(leftLidRotate, getBaseLidRotate(effectiveMood, 'left'), { duration: dur, ease: [0.22, 1, 0.36, 1] }),
+      animate(rightLidRotate, getBaseLidRotate(effectiveMood, 'right'), { duration: dur, ease: [0.22, 1, 0.36, 1] }),
+      animate(leftLowerLidY, getBaseLowerLidLift(effectiveMood, 'left'), { duration: dur, ease: [0.22, 1, 0.36, 1] }),
+      animate(rightLowerLidY, getBaseLowerLidLift(effectiveMood, 'right'), { duration: dur, ease: [0.22, 1, 0.36, 1] }),
+    ];
     return () => {
-      ctrlL.stop();
-      ctrlR.stop();
-      ctrlLowerL.stop();
-      ctrlLowerR.stop();
+      for (const c of ctrls) c.stop();
     };
   }, [
     effectiveMood,
-    reducedMotion,
-    paused,
-    leftEyelidY,
-    rightEyelidY,
-    leftLowerLidLiftY,
-    rightLowerLidLiftY,
-    eyeBlinkSquashY,
-  ]);
-
-  useEffect(() => {
-    if (!gazeX || !gazeY || reducedMotion) {
-      externalFollowX.set(0);
-      externalFollowY.set(0);
-      return;
-    }
-    const unsubX = gazeX.on('change', (v) => externalFollowX.set(v));
-    const unsubY = gazeY.on('change', (v) => externalFollowY.set(v));
-    return () => {
-      unsubX();
-      unsubY();
-    };
-  }, [gazeX, gazeY, reducedMotion, externalFollowX, externalFollowY]);
-
-  // Shared singleton pointer/touch tracking relative to this SAKA's own bounds
-  useEffect(() => {
-    if (!trackPointer || paused || reducedMotion || typeof window === 'undefined') {
-      internalFollowX.set(0);
-      internalFollowY.set(0);
-      setNearPointer(false);
-      return undefined;
-    }
-
-    const onPoint = (clientX: number, clientY: number) => {
-      const el = rootRef.current;
-      if (!el) return;
-      const rect = el.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) return;
-
-      const cx = rect.left + rect.width / 2;
-      const cy = rect.top + rect.height / 2;
-      const dx = clientX - cx;
-      const dy = clientY - cy;
-      const dist = Math.hypot(dx, dy);
-
-      const scaleDist = Math.max(
-        120,
-        Math.min(340, Math.max(window.innerWidth, window.innerHeight) * 0.42),
-      );
-      const nx = Math.max(-1, Math.min(1, dx / scaleDist));
-      const ny = Math.max(-1, Math.min(1, dy / (scaleDist * 0.85)));
-
-      internalFollowX.set(nx * 9.2);
-      internalFollowY.set(ny * 6.4);
-
-      const isClose = dist < Math.max(92, rect.width * 1.15);
-      if (isClose !== nearPointerRef.current) {
-        nearPointerRef.current = isClose;
-        setNearPointer(isClose);
-      }
-
-      if (pointerIdleTimerRef.current !== null) {
-        window.clearTimeout(pointerIdleTimerRef.current);
-      }
-      pointerIdleTimerRef.current = window.setTimeout(() => {
-        internalFollowX.set(0);
-        internalFollowY.set(0);
-        if (nearPointerRef.current) {
-          nearPointerRef.current = false;
-          setNearPointer(false);
-        }
-      }, 1850);
-    };
-
-    const onLeave = () => {
-      internalFollowX.set(0);
-      internalFollowY.set(0);
-      if (nearPointerRef.current) {
-        nearPointerRef.current = false;
-        setNearPointer(false);
-      }
-    };
-
-    const unsubscribe = subscribeGlobalPointer(onPoint, onLeave);
-    return () => {
-      if (pointerIdleTimerRef.current !== null) window.clearTimeout(pointerIdleTimerRef.current);
-      unsubscribe();
-    };
-  }, [trackPointer, paused, reducedMotion, internalFollowX, internalFollowY]);
-
-  useEffect(() => {
-    if (paused || reducedMotion || !lookTarget) return;
-    autoLookX.set(lookTarget.x);
-    autoLookY.set(lookTarget.y);
-  }, [lookTarget, paused, reducedMotion, autoLookX, autoLookY]);
-
-  // Organic look & mood expression choreography
-  useEffect(() => {
-    if (paused || reducedMotion) {
-      autoLookX.set(0);
-      autoLookY.set(0);
-      return;
-    }
-
-    let timerId = 0;
-    let initTimerId = 0;
-    let cancelled = false;
-    const beats = getBeatsForMood(mood);
-
-    if (mood === 'idle') {
-      autoLookX.set(1.2);
-      autoLookY.set(-0.6);
-
-      initTimerId = window.setTimeout(() => {
-        if (cancelled) return;
-        autoLookX.set(-7.0);
-        autoLookY.set(-3.8);
-      }, 940);
-    } else if (mood === 'celebrate') {
-      autoLookX.set(0);
-      autoLookY.set(-2.0);
-      setHappyEyesActive(true);
-      animate(tapScaleX, [1, 1.09, 0.94, 1.03, 1], { duration: 0.48, ease: [0.22, 1, 0.36, 1] });
-      animate(tapScaleY, [1, 0.9, 1.08, 0.97, 1], { duration: 0.48, ease: [0.22, 1, 0.36, 1] });
-      animate(tapOffsetY, [0, 3.5, -8.5, 1, 0], { duration: 0.48, ease: [0.22, 1, 0.36, 1] });
-      if (celebrateTimerRef.current !== null) window.clearTimeout(celebrateTimerRef.current);
-      celebrateTimerRef.current = window.setTimeout(async () => {
-        if (cancelled) return;
-        leftEyelidY.set(0);
-        rightEyelidY.set(0);
-        setHappyEyesActive(false);
-        await Promise.all([
-          animate(leftEyelidY, getBaseLidY(mood, 'left'), { duration: 0.14, ease: [0.22, 1, 0.36, 1] }),
-          animate(rightEyelidY, getBaseLidY(mood, 'right'), { duration: 0.14, ease: [0.22, 1, 0.36, 1] }),
-        ]);
-      }, 1750);
-    } else if (mood === 'nudge') {
-      autoLookX.set(5.2);
-      autoLookY.set(1.4);
-      animate(tapOffsetY, [0, -2.5, 0.5, 0], { duration: 0.38, ease: [0.22, 1, 0.36, 1] });
-    } else {
-      autoLookX.set(beats[0].x);
-      autoLookY.set(beats[0].y);
-    }
-
-    const scheduleNext = (delayMs: number) => {
-      timerId = window.setTimeout(() => {
-        if (cancelled) return;
-        const beat = beats[beatIdxRef.current % beats.length];
-        beatIdxRef.current += 1;
-        autoLookX.set(beat.x);
-        autoLookY.set(beat.y);
-        scheduleNext(beat.holdMs);
-      }, delayMs);
-    };
-
-    scheduleNext(mood === 'idle' ? 2350 : 1350);
-
-    return () => {
-      cancelled = true;
-      window.clearTimeout(initTimerId);
-      window.clearTimeout(timerId);
-    };
-  }, [paused, reducedMotion, mood, autoLookX, autoLookY, leftEyelidY, rightEyelidY, tapScaleX, tapScaleY, tapOffsetY]);
-
-  useEffect(() => {
-    if (isInitialMountRef.current) {
-      isInitialMountRef.current = false;
-      return;
-    }
-    if (paused || reducedMotion || bubbleKey === undefined || bubbleKey === '' || lookTarget) return;
-    autoLookX.set(mood === 'nudge' ? 5.2 : -6.6);
-    autoLookY.set(-3.8);
-  }, [bubbleKey, lookTarget, mood, paused, reducedMotion, autoLookX, autoLookY]);
-
-  // Organic upper + lower-lid blink aligned with effectiveMood (so tap overrides blink seamlessly!)
-  useEffect(() => {
-    if (paused || reducedMotion) return;
-
-    let timerId = 0;
-    let cancelled = false;
-    const openL = getBaseLidY(effectiveMood, 'left');
-    const openR = getBaseLidY(effectiveMood, 'right');
-    const openLowerL = getBaseLowerLidLift(effectiveMood, 'left');
-    const openLowerR = getBaseLowerLidLift(effectiveMood, 'right');
-    const blinkLowerL = Math.min(-11, openLowerL);
-    const blinkLowerR = Math.min(-11, openLowerR);
-
-    const runSingleBlink = async (closeDuration = 0.068, openDuration = 0.135) => {
-      if (cancelled) return;
-      await Promise.all([
-        animate(leftEyelidY, 0, { duration: closeDuration, ease: [0.4, 0, 1, 1] }),
-        animate(rightEyelidY, 0, { duration: closeDuration, ease: [0.4, 0, 1, 1] }),
-        animate(leftLowerLidLiftY, blinkLowerL, { duration: closeDuration, ease: [0.4, 0, 1, 1] }),
-        animate(rightLowerLidLiftY, blinkLowerR, { duration: closeDuration, ease: [0.4, 0, 1, 1] }),
-        animate(eyeBlinkSquashY, 0.9, { duration: closeDuration, ease: [0.4, 0, 1, 1] }),
-      ]);
-      if (cancelled) return;
-      await Promise.all([
-        animate(leftEyelidY, openL, { duration: openDuration, ease: [0.22, 1, 0.36, 1] }),
-        animate(rightEyelidY, openR, { duration: openDuration, ease: [0.22, 1, 0.36, 1] }),
-        animate(leftLowerLidLiftY, openLowerL, { duration: openDuration, ease: [0.22, 1, 0.36, 1] }),
-        animate(rightLowerLidLiftY, openLowerR, { duration: openDuration, ease: [0.22, 1, 0.36, 1] }),
-        animate(eyeBlinkSquashY, 1, { duration: openDuration, ease: [0.22, 1, 0.36, 1] }),
-      ]);
-    };
-
-    const scheduleBlink = () => {
-      const idx = blinkIdxRef.current;
-      const waitMs = BLINK_GAP_SEQUENCE_MS[idx % BLINK_GAP_SEQUENCE_MS.length];
-      const shouldDoubleBlink = idx % 4 === 2 && effectiveMood !== 'calm';
-      blinkIdxRef.current += 1;
-
-      timerId = window.setTimeout(async () => {
-        await runSingleBlink();
-        if (!cancelled && shouldDoubleBlink) {
-          await new Promise<void>((res) => window.setTimeout(res, 90));
-          if (!cancelled) await runSingleBlink(0.055, 0.11);
-        }
-        if (!cancelled) scheduleBlink();
-      }, waitMs);
-    };
-
-    scheduleBlink();
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timerId);
-    };
-  }, [
+    leftLidRotate,
+    leftLidY,
+    leftLowerLidY,
     paused,
     reducedMotion,
-    effectiveMood,
-    leftEyelidY,
-    rightEyelidY,
-    leftLowerLidLiftY,
-    rightLowerLidLiftY,
-    eyeBlinkSquashY,
+    rightLidRotate,
+    rightLidY,
+    rightLowerLidY,
   ]);
 
-  // Soft clay squish & joyful peek on tap
+  // Ambient penguin motion beat cycle (matches Video 1 wave/jump/peek & Video 2 happy dance!)
   useEffect(() => {
-    if (tapKey <= 0 || reducedMotion) return;
-    const tiltDir = tapKey % 2 === 0 ? -4.2 : 4.2;
-    const hopHeight = mood === 'celebrate' ? -9 : isCompact ? -4.5 : -8;
-    const squashWide = isCompact ? 1.07 : 1.1;
-    const squashTall = isCompact ? 0.93 : 0.89;
+    if (isMiniTopbar || paused || reducedMotion || tapMoodOverride) {
+      if (!tapMoodOverride) {
+        setActiveAction('idle');
+      }
+      return;
+    }
 
-    animate(tapScaleX, [1, squashWide, 0.94, 1.02, 1], { duration: 0.42, ease: [0.22, 1, 0.36, 1] });
-    animate(tapScaleY, [1, squashTall, 1.07, 0.98, 1], { duration: 0.42, ease: [0.22, 1, 0.36, 1] });
-    animate(tapOffsetY, [0, 3.5, hopHeight, 1.5, 0], { duration: 0.42, ease: [0.22, 1, 0.36, 1] });
-    animate(tapRotateDeg, [0, tiltDir, -tiltDir * 0.32, 0], { duration: 0.42, ease: [0.22, 1, 0.36, 1] });
+    const cycleByMood: SakalaPenguinAction[] =
+      mood === 'celebrate'
+        ? ['dance', 'wave', 'jump', 'heart']
+        : mood === 'curious'
+          ? ['peek', 'idle', 'peek']
+          : mood === 'nudge'
+            ? ['wave', 'peek', 'idle']
+            : mood === 'idle'
+              ? ['idle', 'wave', 'idle', 'peek', 'idle', 'jump']
+              : ['idle'];
 
-    let nextMood: SakalaMascotMood = mood;
-    if (mood === 'celebrate' || tapKey % 5 === 3) {
-      setWinkSide(null);
-      setTapMoodOverride(null);
-      setHappyEyesActive(true);
-      if (celebrateTimerRef.current !== null) window.clearTimeout(celebrateTimerRef.current);
-      celebrateTimerRef.current = window.setTimeout(async () => {
-        leftEyelidY.set(0);
-        rightEyelidY.set(0);
-        setHappyEyesActive(false);
-        await Promise.all([
-          animate(leftEyelidY, getBaseLidY(mood, 'left'), { duration: 0.14, ease: [0.22, 1, 0.36, 1] }),
-          animate(rightEyelidY, getBaseLidY(mood, 'right'), { duration: 0.14, ease: [0.22, 1, 0.36, 1] }),
-        ]);
-      }, mood === 'celebrate' ? 1350 : 880);
-    } else if (tapKey % 5 === 4 && !isMiniTopbar) {
-      setWinkSide(null);
-      setHappyEyesActive(false);
-      nextMood = 'surprised';
+    if (cycleByMood.length <= 1) {
+      setActiveAction(cycleByMood[0] ?? 'idle');
+      return;
+    }
+
+    let idx = 0;
+    let timer = 0;
+    let cancelled = false;
+
+    const tick = () => {
+      if (cancelled) return;
+      const next = cycleByMood[idx % cycleByMood.length] ?? 'idle';
+      idx += 1;
+      setActiveAction(next);
+      const holdMs = next === 'idle' ? 4200 : next === 'jump' ? 1450 : 2400;
+      timer = window.setTimeout(tick, holdMs);
+    };
+
+    timer = window.setTimeout(tick, mood === 'celebrate' ? 600 : 2800);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [isMiniTopbar, mood, paused, reducedMotion, tapMoodOverride]);
+
+  // Natural dual-lid blinking loop
+  useEffect(() => {
+    if (paused || reducedMotion || happyEyesActive) return;
+
+    let cancelled = false;
+    let timer = 0;
+    let beat = 0;
+
+    const runBlink = () => {
+      if (cancelled) return;
+      const closedY = -2;
+      const openY = getBaseLidY(effectiveMood);
+      const doDouble = beat % 4 === 2;
+      beat += 1;
+
+      const closeL = animate(leftLidY, closedY, { duration: 0.085, ease: [0.4, 0, 1, 1] });
+      const closeR = animate(rightLidY, closedY, { duration: 0.085, ease: [0.4, 0, 1, 1] });
+
+      Promise.all([closeL, closeR]).then(() => {
+        if (cancelled) return;
+        const openL = animate(leftLidY, openY, { duration: 0.14, ease: [0.22, 1, 0.36, 1] });
+        const openR = animate(rightLidY, openY, { duration: 0.14, ease: [0.22, 1, 0.36, 1] });
+        if (doDouble) {
+          Promise.all([openL, openR]).then(() => {
+            if (cancelled) return;
+            timer = window.setTimeout(() => {
+              if (cancelled) return;
+              const c2L = animate(leftLidY, closedY, { duration: 0.075, ease: [0.4, 0, 1, 1] });
+              const c2R = animate(rightLidY, closedY, { duration: 0.075, ease: [0.4, 0, 1, 1] });
+              Promise.all([c2L, c2R]).then(() => {
+                if (cancelled) return;
+                animate(leftLidY, openY, { duration: 0.12, ease: [0.22, 1, 0.36, 1] });
+                animate(rightLidY, openY, { duration: 0.12, ease: [0.22, 1, 0.36, 1] });
+              });
+            }, 95);
+          });
+        }
+      });
+
+      const gap = BLINK_GAP_SEQUENCE_MS[beat % BLINK_GAP_SEQUENCE_MS.length] ?? 3200;
+      timer = window.setTimeout(runBlink, gap);
+    };
+
+    timer = window.setTimeout(runBlink, 1900);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [effectiveMood, happyEyesActive, leftLidY, paused, reducedMotion, rightLidY]);
+
+  // Ambient gaze beats when pointer isn't steering eyes
+  useEffect(() => {
+    if (paused || reducedMotion || gazeX || gazeY) return;
+    if (lookTarget) {
+      gazeXRef.current.set(Math.max(-10, Math.min(10, lookTarget.x)));
+      gazeYRef.current.set(Math.max(-7, Math.min(7, lookTarget.y)));
+      return;
+    }
+
+    const beats = getBeatsForMood(effectiveMood);
+    let idx = 0;
+    let timer = 0;
+    let cancelled = false;
+
+    const run = () => {
+      if (cancelled) return;
+      const sincePointer = Date.now() - lastLookAtRef.current;
+      if (sincePointer > 2200) {
+        const beat = beats[idx % beats.length];
+        idx += 1;
+        if (beat) {
+          gazeXRef.current.set(beat.x);
+          gazeYRef.current.set(beat.y);
+        }
+      }
+      const nextHold = beats[idx % beats.length]?.holdMs ?? 1500;
+      timer = window.setTimeout(run, nextHold);
+    };
+
+    timer = window.setTimeout(run, 650);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [effectiveMood, gazeX, gazeY, lookTarget, paused, reducedMotion]);
+
+  // Shared pointer tracking
+  useEffect(() => {
+    if (!trackPointer || paused || reducedMotion || gazeX || gazeY) return;
+    return subscribeGlobalPointer(
+      (clientX, clientY) => {
+        const node = rootRef.current;
+        if (!node) return;
+        const rect = node.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const dx = clientX - cx;
+        const dy = clientY - cy;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 520) return;
+
+        lastLookAtRef.current = Date.now();
+        const maxX = Math.max(90, rect.width * 1.4);
+        const maxY = Math.max(90, rect.height * 1.4);
+        gazeXRef.current.set(Math.max(-9.5, Math.min(9.5, (dx / maxX) * 9.5)));
+        gazeYRef.current.set(Math.max(-6.5, Math.min(6.5, (dy / maxY) * 6.5)));
+      },
+      () => {
+        isHoveringRef.current = false;
+      },
+    );
+  }, [gazeX, gazeY, paused, reducedMotion, trackPointer]);
+
+  // Glance toward speech bubble text updates
+  useEffect(() => {
+    if (isInitialBubbleEffect.current) {
+      isInitialBubbleEffect.current = false;
+      return;
+    }
+    if (paused || reducedMotion || gazeX || gazeY || bubbleKey === undefined) return;
+    lastLookAtRef.current = Date.now();
+    gazeXRef.current.set(-2.5);
+    gazeYRef.current.set(-4.5);
+  }, [bubbleKey, gazeX, gazeY, paused, reducedMotion]);
+
+  // Clean up timers on unmount
+  useEffect(() => {
+    return () => {
+      if (actionTimeoutRef.current) window.clearTimeout(actionTimeoutRef.current);
+      if (tapMoodTimeoutRef.current) window.clearTimeout(tapMoodTimeoutRef.current);
+      if (happyEyesTimeoutRef.current) window.clearTimeout(happyEyesTimeoutRef.current);
+      if (heartTimeoutRef.current) window.clearTimeout(heartTimeoutRef.current);
+    };
+  }, []);
+
+  // Signature tap reaction cycling through the uploaded video motions:
+  // 0: Joyful hop-jump + squash/stretch landing (Video 1 @ 00:05)
+  // 1: Sweet floating pink heart + blush + giggle wave (Video 1 @ 00:07–00:08)
+  // 2: Playful happy waddle-dance + wing flap (Video 2 @ 00:00–00:04)
+  // 3: Cheeky wink + head tilt!
+  useEffect(() => {
+    if (isInitialTapEffect.current) {
+      isInitialTapEffect.current = false;
+      return;
+    }
+    if (!tapKey || reducedMotion) return;
+
+    const seq = tapSeqRef.current;
+    tapSeqRef.current += 1;
+    const mode = seq % 4;
+
+    if (actionTimeoutRef.current) window.clearTimeout(actionTimeoutRef.current);
+    if (tapMoodTimeoutRef.current) window.clearTimeout(tapMoodTimeoutRef.current);
+    if (happyEyesTimeoutRef.current) window.clearTimeout(happyEyesTimeoutRef.current);
+    if (heartTimeoutRef.current) window.clearTimeout(heartTimeoutRef.current);
+
+    if (mode === 0) {
+      // Hop-jump with squash & stretch landing
+      setActiveAction('jump');
       setTapMoodOverride('surprised');
-      if (celebrateTimerRef.current !== null) window.clearTimeout(celebrateTimerRef.current);
-      celebrateTimerRef.current = window.setTimeout(() => {
-        setTapMoodOverride(null);
-      }, 950);
-    } else if (tapKey % 5 === 0 && !isMiniTopbar) {
-      setWinkSide(null);
-      setHappyEyesActive(false);
-      nextMood = 'angry';
-      setTapMoodOverride('angry');
-      if (celebrateTimerRef.current !== null) window.clearTimeout(celebrateTimerRef.current);
-      celebrateTimerRef.current = window.setTimeout(() => {
-        setTapMoodOverride(null);
-      }, 1150);
-    } else if (tapKey % 2 === 0 && !isMiniTopbar) {
-      const side: 'left' | 'right' = tapKey % 4 === 0 ? 'left' : 'right';
-      setWinkSide(side);
-      if (winkTimerRef.current !== null) window.clearTimeout(winkTimerRef.current);
-      winkTimerRef.current = window.setTimeout(() => {
-        setWinkSide(null);
-      }, 520);
+      animate(tapScaleX, [1, 1.14, 0.9, 1.08, 0.97, 1], { duration: 0.72, ease: [0.22, 1, 0.36, 1] });
+      animate(tapScaleY, [1, 0.86, 1.14, 0.93, 1.04, 1], { duration: 0.72, ease: [0.22, 1, 0.36, 1] });
+      animate(tapY, [0, 5, isMiniTopbar ? -5 : -19, 2, -5, 0], { duration: 0.72, ease: [0.22, 1, 0.36, 1] });
+      animate(tapRotate, [0, -2, 4, -3, 1, 0], { duration: 0.72, ease: [0.22, 1, 0.36, 1] });
+      animate(stringSway, [0, -9, 11, -7, 4, 0], { duration: 0.85, ease: [0.22, 1, 0.36, 1] });
+      tapMoodTimeoutRef.current = window.setTimeout(() => setTapMoodOverride(null), 950);
+      actionTimeoutRef.current = window.setTimeout(() => setActiveAction('idle'), 1150);
+    } else if (mode === 1) {
+      // Signature giggle wave + glossy pink floating heart!
+      setActiveAction('wave');
+      setHappyEyesActive(true);
+      setBurstHeart(true);
+      setTapMoodOverride('celebrate');
+      animate(tapScaleX, [1, 1.08, 0.96, 1.04, 1], { duration: 0.62, ease: [0.22, 1, 0.36, 1] });
+      animate(tapScaleY, [1, 0.93, 1.05, 0.97, 1], { duration: 0.62, ease: [0.22, 1, 0.36, 1] });
+      animate(tapRotate, [0, -5, 6, -4, 2, 0], { duration: 0.85, ease: [0.22, 1, 0.36, 1] });
+      animate(waveLift, [0, -1, 0], { duration: 0.9, ease: [0.22, 1, 0.36, 1] });
+      animate(stringSway, [0, 10, -8, 5, 0], { duration: 0.9, ease: [0.22, 1, 0.36, 1] });
+      happyEyesTimeoutRef.current = window.setTimeout(() => setHappyEyesActive(mood === 'celebrate'), 1650);
+      heartTimeoutRef.current = window.setTimeout(() => setBurstHeart(false), 1850);
+      tapMoodTimeoutRef.current = window.setTimeout(() => setTapMoodOverride(null), 1650);
+      actionTimeoutRef.current = window.setTimeout(() => setActiveAction('idle'), 1950);
+    } else if (mode === 2) {
+      // Happy penguin waddle dance!
+      setActiveAction('dance');
+      setHappyEyesActive(true);
+      setTapMoodOverride('celebrate');
+      animate(tapRotate, [0, -9, 9, -8, 8, -4, 0], { duration: 1.05, ease: 'easeInOut' });
+      animate(tapY, [0, -5, 1, -6, 1, -3, 0], { duration: 1.05, ease: 'easeInOut' });
+      animate(tapScaleX, [1, 1.07, 0.95, 1.07, 0.96, 1], { duration: 1.05, ease: 'easeInOut' });
+      animate(tapScaleY, [1, 0.94, 1.06, 0.94, 1.05, 1], { duration: 1.05, ease: 'easeInOut' });
+      animate(stringSway, [0, 12, -12, 10, -10, 4, 0], { duration: 1.15, ease: 'easeInOut' });
+      happyEyesTimeoutRef.current = window.setTimeout(() => setHappyEyesActive(mood === 'celebrate'), 1550);
+      tapMoodTimeoutRef.current = window.setTimeout(() => setTapMoodOverride(null), 1550);
+      actionTimeoutRef.current = window.setTimeout(() => setActiveAction('idle'), 1750);
+    } else {
+      // Playful wink + lean-in curious peek
+      setActiveAction('peek');
+      setWinkSide('right');
+      animate(tapScaleX, [1, 1.09, 0.98, 1], { duration: 0.52, ease: [0.22, 1, 0.36, 1] });
+      animate(tapScaleY, [1, 0.94, 1.04, 1], { duration: 0.52, ease: [0.22, 1, 0.36, 1] });
+      animate(tapRotate, [0, 6, -2, 0], { duration: 0.58, ease: [0.22, 1, 0.36, 1] });
+      animate(stringSway, [0, -8, 6, 0], { duration: 0.65, ease: [0.22, 1, 0.36, 1] });
+      happyEyesTimeoutRef.current = window.setTimeout(() => setWinkSide(null), 850);
+      actionTimeoutRef.current = window.setTimeout(() => setActiveAction('idle'), 1250);
     }
-
-    if (!lookTarget) {
-      autoLookX.set(mood === 'celebrate' ? 0 : -6.2);
-      autoLookY.set(-4.0);
-    }
-
-    const openL = getBaseLidY(nextMood, 'left');
-    const openR = getBaseLidY(nextMood, 'right');
-    const openLowerL = getBaseLowerLidLift(nextMood, 'left');
-    const openLowerR = getBaseLowerLidLift(nextMood, 'right');
-
-    void (async () => {
-      await Promise.all([
-        animate(leftEyelidY, 0, { duration: 0.056, ease: 'easeIn' }),
-        animate(rightEyelidY, 0, { duration: 0.056, ease: 'easeIn' }),
-        animate(leftLowerLidLiftY, Math.min(-10.5, openLowerL), { duration: 0.056, ease: 'easeIn' }),
-        animate(rightLowerLidLiftY, Math.min(-10.5, openLowerR), { duration: 0.056, ease: 'easeIn' }),
-      ]);
-      await Promise.all([
-        animate(leftEyelidY, openL, { duration: 0.14, ease: [0.22, 1, 0.36, 1] }),
-        animate(rightEyelidY, openR, { duration: 0.14, ease: [0.22, 1, 0.36, 1] }),
-        animate(leftLowerLidLiftY, openLowerL, { duration: 0.14, ease: [0.22, 1, 0.36, 1] }),
-        animate(rightLowerLidLiftY, openLowerR, { duration: 0.14, ease: [0.22, 1, 0.36, 1] }),
-      ]);
-    })();
-  }, [
-    tapKey,
-    mood,
-    isCompact,
-    isMiniTopbar,
-    lookTarget,
-    reducedMotion,
-    tapScaleX,
-    tapScaleY,
-    tapOffsetY,
-    tapRotateDeg,
-    autoLookX,
-    autoLookY,
-    leftEyelidY,
-    rightEyelidY,
-    leftLowerLidLiftY,
-    rightLowerLidLiftY,
-  ]);
+  }, [mood, isMiniTopbar, reducedMotion, stringSway, tapKey, tapRotate, tapScaleX, tapScaleY, tapY, waveLift]);
 
   const handlePressDown = () => {
-    if (reducedMotion || !onTap) return;
-    animate(tapScaleX, 1.045, { duration: 0.08, ease: 'easeOut' });
-    animate(tapScaleY, 0.945, { duration: 0.08, ease: 'easeOut' });
-    animate(tapOffsetY, 2, { duration: 0.08, ease: 'easeOut' });
+    if (reducedMotion || paused) return;
+    animate(tapScaleX, 1.09, { duration: 0.08, ease: 'easeOut' });
+    animate(tapScaleY, 0.91, { duration: 0.08, ease: 'easeOut' });
+    animate(tapY, 3, { duration: 0.08, ease: 'easeOut' });
   };
 
   const handlePressReleaseWithoutClick = () => {
-    if (reducedMotion || !onTap) return;
-    animate(tapScaleX, 1, { duration: 0.18, ease: [0.22, 1, 0.36, 1] });
-    animate(tapScaleY, 1, { duration: 0.18, ease: [0.22, 1, 0.36, 1] });
-    animate(tapOffsetY, 0, { duration: 0.18, ease: [0.22, 1, 0.36, 1] });
+    if (reducedMotion || paused) return;
+    animate(tapScaleX, 1, { duration: 0.22, ease: [0.22, 1, 0.36, 1] });
+    animate(tapScaleY, 1, { duration: 0.22, ease: [0.22, 1, 0.36, 1] });
+    animate(tapY, 0, { duration: 0.22, ease: [0.22, 1, 0.36, 1] });
   };
 
-  const resolvedEmote: Exclude<SakalaMascotEmote, 'auto'> =
-    emote === 'auto' ? getDefaultEmoteForMood(effectiveMood) : emote;
-  const showCrownEmote = resolvedEmote !== 'none' && size >= 30;
-
-  const isAngry = effectiveMood === 'angry';
-  const isSad = effectiveMood === 'sad';
-  const isSurprised = effectiveMood === 'surprised';
-  const isCurious = effectiveMood === 'curious';
-  const isCelebrate = effectiveMood === 'celebrate' || happyEyesActive;
-  const isCalm = effectiveMood === 'calm';
-  const isNudge = effectiveMood === 'nudge';
-  const showRosyCheeks = isCelebrate || winkSide !== null || nearPointer || isAngry;
-
-  const activePupilScale =
-    nearPointer && !isSurprised && !isAngry ? pupilMoodScale * 1.06 : pupilMoodScale;
-
-  const cheekFill = isAngry ? '#EF4444' : '#F46AA8';
-  const cheekOpacity =
-    isAngry ? 0.42 : isCelebrate ? 0.48 : winkSide !== null ? 0.36 : 0.24;
-
-  const eyelidBaseTop = isAngry ? '#FFF8F4' : '#FFFDF8';
-  const eyelidBaseBottom = isAngry ? '#FBECE5' : '#FAF1DA';
-  const eyelidEdgeStroke = isAngry ? '#B91C1C' : isCurious ? '#2E2924' : '#8F7D5A';
-
-  // Living kiosk indicator lamps per mood
-  const lampColorTop = isAngry
-    ? '#FF8A8A'
-    : isSurprised
-    ? '#FFFCD6'
-    : isCelebrate
-    ? '#FFF69A'
-    : isSad
-    ? '#FFE699'
-    : isMiniTopbar
-    ? '#FFF066'
-    : '#FFE654';
-  const lampColorBottom = isAngry
-    ? '#DC2626'
-    : isCelebrate
-    ? '#FFBF00'
-    : isSad
-    ? '#C99B32'
-    : '#E3A000';
-  const lampOpacity = isCalm ? 0.42 : isSad ? 0.52 : 1;
-  const showLampHalo = isCelebrate || isAngry || isSurprised || isNudge || nearPointer;
-  const lampAnimClass =
-    paused || reducedMotion || isMiniTopbar
-      ? ''
-      : isAngry
-      ? 'sakala-lamp-alert'
-      : isCurious
-      ? 'sakala-lamp-glint'
-      : isCelebrate || isNudge || isSurprised || nearPointer
-      ? 'sakala-lamp-pulse is-bright'
-      : !isCalm && !isSad
-      ? 'sakala-lamp-pulse'
-      : '';
-
-  const showDoorWarmGlow = isCelebrate || nearPointer || isNudge;
-  const doorWarmOpacity = isCelebrate ? 0.34 : isNudge ? 0.22 : 0.16;
-
-  const lidRotateL = getBaseLidRotate(effectiveMood, 'left');
-  const lidRotateR = getBaseLidRotate(effectiveMood, 'right');
-  const upperLidSideOffset = isSad ? 24 : 25;
-  const upperLidCtrlOffset = isAngry ? 25 : isSad ? 26 : isCalm ? 20 : 21;
-  const showLowerRimL = false;
-  const showLowerRimR = isCurious;
-
-  const eyeCenterY = isMiniTopbar ? 79 : 78;
-  const leftEyeX = isMiniTopbar ? 80 : 83;
-  const rightEyeX = isMiniTopbar ? 140 : 137;
+  const actionClass = activeAction !== 'idle' ? `is-action-${activeAction}` : '';
 
   const svgContent = (
     <motion.div
@@ -747,8 +501,8 @@ export function SakalaClayMascot({
           : {
               scaleX: tapScaleX,
               scaleY: tapScaleY,
-              y: tapOffsetY,
-              rotate: tapRotateDeg,
+              y: tapY,
+              rotate: tapRotate,
             }
       }
     >
@@ -756,889 +510,748 @@ export function SakalaClayMascot({
         <motion.div
           className="sakala-clay-mascot-body-rig"
           style={
-            reducedMotion
+            reducedMotion || isMiniTopbar
               ? undefined
               : {
-                  x: bodyTranslateX,
-                  y: bodyTranslateY,
-                  rotate: bodyRotateDeg,
-                  skewX: bodySkewXDeg,
-                  scaleX: bodySquashX,
-                  scaleY: bodySquashY,
+                  rotate: bodyFollowRotate,
+                  x: headShiftX,
+                  y: headShiftY,
                 }
           }
         >
           <svg
-            viewBox="0 0 220 214"
+            viewBox="0 0 220 220"
             width={widthPx}
             height={heightPx}
             className="sakala-clay-mascot-svg"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
+            aria-hidden="true"
+            focusable="false"
           >
             <defs>
+              {/* Soft-touch matte charcoal penguin body (warm natural tone matching photo) */}
+              <radialGradient id={bodyGradId} cx="38%" cy="20%" r="78%">
+                <stop offset="0%" stopColor="#4A4945" />
+                <stop offset="44%" stopColor="#2B2B2C" />
+                <stop offset="84%" stopColor="#1B1D1F" />
+                <stop offset="100%" stopColor="#111214" />
+              </radialGradient>
+
+              <linearGradient id={bodyHighlightId} x1="0%" y1="0%" x2="80%" y2="100%">
+                <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.22" />
+                <stop offset="45%" stopColor="#FFFFFF" stopOpacity="0.03" />
+                <stop offset="100%" stopColor="#000000" stopOpacity="0" />
+              </linearGradient>
+
+              {/* Soft warm cream porcelain face mask matching photo (#F0E9DF shadow edge) */}
+              <radialGradient id={faceGradId} cx="50%" cy="38%" r="68%">
+                <stop offset="0%" stopColor="#FFFFFF" />
+                <stop offset="68%" stopColor="#F5F2EC" />
+                <stop offset="100%" stopColor="#E1DBD0" />
+              </radialGradient>
+
+              {/* Lower belly porcelain peek under hoodie */}
+              <radialGradient id={bellyGradId} cx="50%" cy="22%" r="72%">
+                <stop offset="0%" stopColor="#FFFFFF" />
+                <stop offset="68%" stopColor="#ECE7DC" />
+                <stop offset="100%" stopColor="#CFC9BA" />
+              </radialGradient>
+
+              {/* Natural lush emerald-olive iris matching photo (#4A960A glow) */}
+              <radialGradient id={irisGradId} cx="48%" cy="66%" r="54%">
+                <stop offset="0%" stopColor="#58C40D" />
+                <stop offset="46%" stopColor="#2C8208" />
+                <stop offset="82%" stopColor="#0D3C06" />
+                <stop offset="100%" stopColor="#051703" />
+              </radialGradient>
+
+              {/* Plump golden-amber beak */}
+              <linearGradient id={beakTopGradId} x1="25%" y1="0%" x2="75%" y2="100%">
+                <stop offset="0%" stopColor="#FFE14C" />
+                <stop offset="56%" stopColor="#FBB918" />
+                <stop offset="100%" stopColor="#E08904" />
+              </linearGradient>
+              <linearGradient id={beakBotGradId} x1="50%" y1="0%" x2="50%" y2="100%">
+                <stop offset="0%" stopColor="#F5A712" />
+                <stop offset="100%" stopColor="#D47400" />
+              </linearGradient>
+
+              {/* Exact lime-olive 3D matte sleeveless hoodie colors sampled from photo */}
+              <radialGradient id={hoodieGradId} cx="50%" cy="44%" r="64%">
+                <stop offset="0%" stopColor="#B8D23E" />
+                <stop offset="48%" stopColor="#A0BF2A" />
+                <stop offset="82%" stopColor="#83A31C" />
+                <stop offset="100%" stopColor="#658211" />
+              </radialGradient>
+              <linearGradient id={hoodieHoodGradId} x1="50%" y1="0%" x2="50%" y2="100%">
+                <stop offset="0%" stopColor="#BDD746" />
+                <stop offset="45%" stopColor="#9AB928" />
+                <stop offset="84%" stopColor="#7A9A18" />
+                <stop offset="100%" stopColor="#617D10" />
+              </linearGradient>
+              <linearGradient id={hoodieHoodHighlightId} x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#DCED7A" stopOpacity="0.58" />
+                <stop offset="55%" stopColor="#BBD545" stopOpacity="0.16" />
+                <stop offset="100%" stopColor="#7C9B18" stopOpacity="0" />
+              </linearGradient>
+              <linearGradient id={hoodieCollarAOId} x1="50%" y1="0%" x2="50%" y2="100%">
+                <stop offset="0%" stopColor="#465E0B" stopOpacity="0.46" />
+                <stop offset="55%" stopColor="#5C7A12" stopOpacity="0.18" />
+                <stop offset="100%" stopColor="#84A41E" stopOpacity="0" />
+              </linearGradient>
+              <linearGradient id={hoodieHemGradId} x1="50%" y1="0%" x2="50%" y2="100%">
+                <stop offset="0%" stopColor="#9EB92A" />
+                <stop offset="48%" stopColor="#8FAF22" />
+                <stop offset="100%" stopColor="#6C8914" />
+              </linearGradient>
+              <linearGradient id={stringGradId} x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="#6A8814" />
+                <stop offset="42%" stopColor="#C4DD4A" />
+                <stop offset="76%" stopColor="#9AB928" />
+                <stop offset="100%" stopColor="#6D8D16" />
+              </linearGradient>
+
+              {/* Flippers */}
+              <radialGradient id={flipperGradId} cx="36%" cy="28%" r="74%">
+                <stop offset="0%" stopColor="#454542" />
+                <stop offset="52%" stopColor="#222325" />
+                <stop offset="100%" stopColor="#101214" />
+              </radialGradient>
+
+              {/* Plump 3-toed amber webbed feet */}
+              <linearGradient id={footGradId} x1="35%" y1="0%" x2="65%" y2="100%">
+                <stop offset="0%" stopColor="#FFD236" />
+                <stop offset="58%" stopColor="#F09A04" />
+                <stop offset="100%" stopColor="#CD6B00" />
+              </linearGradient>
+
+              {/* Soft rosy blush cheeks */}
+              <radialGradient id={blushGradId} cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stopColor="#F6ADA3" stopOpacity={showBlushStrong ? '0.68' : '0.46'} />
+                <stop offset="100%" stopColor="#F6ADA3" stopOpacity="0" />
+              </radialGradient>
+
+              {/* Glossy pink 3D heart emote */}
+              <radialGradient id={heartGradId} cx="36%" cy="28%" r="72%">
+                <stop offset="0%" stopColor="#FFD3E6" />
+                <stop offset="38%" stopColor="#FF6AA8" />
+                <stop offset="100%" stopColor="#E11D6D" />
+              </radialGradient>
+
               <clipPath id={clipBodyId}>
                 <path d={SAKALA_BODY_PATH} />
               </clipPath>
-              <clipPath id={clipScreenId}>
-                <path d={faceScreenPath} />
-              </clipPath>
               <clipPath id={clipEyeLId}>
-                <ellipse cx={leftEyeX} cy={eyeCenterY} rx="22" ry="26" />
+                <ellipse cx="81" cy="86" rx={17 * eyeScale} ry={20 * eyeScale} />
               </clipPath>
               <clipPath id={clipEyeRId}>
-                <ellipse cx={rightEyeX} cy={eyeCenterY} rx="22" ry="26" />
+                <ellipse cx="139" cy="86" rx={17 * eyeScale} ry={20 * eyeScale} />
               </clipPath>
-              <mask id={maskEyeLId}>
-                <rect x={leftEyeX - 30} y={eyeCenterY - 34} width="60" height="68" fill="#FFFFFF" />
-                <circle cx={leftEyeX - 10.6} cy={eyeCenterY - 9.2} r="8.5" fill="#000000" />
-              </mask>
-              <mask id={maskEyeRId}>
-                <rect x={rightEyeX - 30} y={eyeCenterY - 34} width="60" height="68" fill="#FFFFFF" />
-                <circle cx={rightEyeX - 10.6} cy={eyeCenterY - 9.2} r="8.5" fill="#000000" />
-              </mask>
-              <mask id={lidMaskLId}>
-                <rect x={leftEyeX - 42} y={eyeCenterY - 56} width="84" height="112" fill="#FFFFFF" />
-                <motion.g
-                  style={{
-                    y: reducedMotion ? getBaseLowerLidLift(effectiveMood, 'left') : leftLowerLidLiftY,
-                  }}
-                >
-                  <path
-                    d={`M${leftEyeX - 28} ${eyeCenterY + 32} Q${leftEyeX} ${eyeCenterY + 28} ${leftEyeX + 28} ${eyeCenterY + 32} V${eyeCenterY + 52} H${leftEyeX - 28} Z`}
-                    fill="#000000"
-                  />
-                </motion.g>
-                <motion.g
-                  style={{
-                    y: reducedMotion ? getBaseLidY(effectiveMood, 'left') : leftEyelidY,
-                    rotate: lidRotateL,
-                    transformOrigin: `${leftEyeX}px ${eyeCenterY + 4}px`,
-                  }}
-                >
-                  <path
-                    d={`M${leftEyeX - 38} ${eyeCenterY - 56} H${leftEyeX + 38} V${eyeCenterY + upperLidSideOffset} Q${leftEyeX} ${eyeCenterY + upperLidCtrlOffset} ${leftEyeX - 38} ${eyeCenterY + upperLidSideOffset} Z`}
-                    fill="#000000"
-                  />
-                </motion.g>
-              </mask>
-              <mask id={lidMaskRId}>
-                <rect x={rightEyeX - 42} y={eyeCenterY - 56} width="84" height="112" fill="#FFFFFF" />
-                <motion.g
-                  style={{
-                    y: reducedMotion ? getBaseLowerLidLift(effectiveMood, 'right') : rightLowerLidLiftY,
-                  }}
-                >
-                  <path
-                    d={`M${rightEyeX - 28} ${eyeCenterY + 32} Q${rightEyeX} ${eyeCenterY + 28} ${rightEyeX + 28} ${eyeCenterY + 32} V${eyeCenterY + 52} H${rightEyeX - 28} Z`}
-                    fill="#000000"
-                  />
-                </motion.g>
-                <motion.g
-                  style={{
-                    y: reducedMotion ? getBaseLidY(effectiveMood, 'right') : rightEyelidY,
-                    rotate: lidRotateR,
-                    transformOrigin: `${rightEyeX}px ${eyeCenterY + 4}px`,
-                  }}
-                >
-                  <path
-                    d={`M${rightEyeX - 38} ${eyeCenterY - 56} H${rightEyeX + 38} V${eyeCenterY + upperLidSideOffset} Q${rightEyeX} ${eyeCenterY + upperLidCtrlOffset} ${rightEyeX - 38} ${eyeCenterY + upperLidSideOffset} Z`}
-                    fill="#000000"
-                  />
-                </motion.g>
-              </mask>
-
-              {/* Soft-matte golden clay canopy matching official TOKO SAKALA yellow */}
-              <linearGradient id={canopyGradId} gradientUnits="userSpaceOnUse" x1="22" y1="14" x2="198" y2="140">
-                <stop offset="0%" stopColor="#FFE95C" />
-                <stop offset="38%" stopColor="#FFD200" />
-                <stop offset="82%" stopColor="#EDAD00" />
-                <stop offset="100%" stopColor="#C98700" />
-              </linearGradient>
-
-              <radialGradient id={crownGlowId} gradientUnits="userSpaceOnUse" cx="90" cy="28" r="98" fx="78" fy="18">
-                <stop offset="0%" stopColor="#FFF7B3" stopOpacity="0.62" />
-                <stop offset="56%" stopColor="#FFE047" stopOpacity="0.22" />
-                <stop offset="100%" stopColor="#FFD000" stopOpacity="0" />
-              </radialGradient>
-
-              <linearGradient id={softBevelGradId} gradientUnits="userSpaceOnUse" x1="30" y1="18" x2="160" y2="82">
-                <stop offset="0%" stopColor="#FFFDF0" stopOpacity="0.46" />
-                <stop offset="50%" stopColor="#FFF6B8" stopOpacity="0.16" />
-                <stop offset="100%" stopColor="#FFF6B8" stopOpacity="0" />
-              </linearGradient>
-
-              <radialGradient id={clayAoBottomId} gradientUnits="userSpaceOnUse" cx="110" cy="204" r="108">
-                <stop offset="0%" stopColor="#02240B" stopOpacity="0.54" />
-                <stop offset="68%" stopColor="#033111" stopOpacity="0.14" />
-                <stop offset="100%" stopColor="#033111" stopOpacity="0" />
-              </radialGradient>
-
-              {/* Deep matte emerald clay shop base */}
-              <linearGradient id={baseGreenGradId} gradientUnits="userSpaceOnUse" x1="22" y1="132" x2="198" y2="204">
-                <stop offset="0%" stopColor="#109139" />
-                <stop offset="34%" stopColor="#076E28" />
-                <stop offset="80%" stopColor="#044B1A" />
-                <stop offset="100%" stopColor="#023210" />
-              </linearGradient>
-
-              <radialGradient id={greenRimGlowId} gradientUnits="userSpaceOnUse" cx="110" cy="158" r="88">
-                <stop offset="0%" stopColor="#2FB859" stopOpacity="0.28" />
-                <stop offset="100%" stopColor="#08732A" stopOpacity="0" />
-              </radialGradient>
-
-              {/* Recessed porcelain bevel framing the cream window */}
-              <linearGradient id={screenBezelGradId} x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stopColor="#A66A00" stopOpacity="0.56" />
-                <stop offset="48%" stopColor="#DC9D00" stopOpacity="0.12" />
-                <stop offset="100%" stopColor="#FFF5B3" stopOpacity="0.58" />
-              </linearGradient>
-
-              <linearGradient id={screenGradId} x1="35%" y1="0%" x2="65%" y2="100%">
-                <stop offset="0%" stopColor="#FFFDF8" />
-                <stop offset="62%" stopColor="#FFFBF0" />
-                <stop offset="100%" stopColor="#F2E4BC" />
-              </linearGradient>
-
-              {/* Deeper inner ambient occlusion inside carved clay face window */}
-              <linearGradient id={screenInnerShadowId} x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stopColor="#C7983E" stopOpacity="0.28" />
-                <stop offset="16%" stopColor="#C7983E" stopOpacity="0.06" />
-                <stop offset="28%" stopColor="#C7983E" stopOpacity="0" />
-                <stop offset="84%" stopColor="#BE964A" stopOpacity="0" />
-                <stop offset="100%" stopColor="#B88E40" stopOpacity="0.2" />
-              </linearGradient>
-
-              <linearGradient id={screenSideAoId} x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#C9A04F" stopOpacity="0.16" />
-                <stop offset="12%" stopColor="#C9A04F" stopOpacity="0" />
-                <stop offset="88%" stopColor="#C9A04F" stopOpacity="0" />
-                <stop offset="100%" stopColor="#C9A04F" stopOpacity="0.18" />
-              </linearGradient>
-
-              {/* Mood-reactive indicator lamp clay bumps */}
-              <linearGradient id={lampGradId} x1="18%" y1="0%" x2="82%" y2="100%">
-                <stop offset="0%" stopColor={lampColorTop} />
-                <stop offset="100%" stopColor={lampColorBottom} />
-              </linearGradient>
-
-              <radialGradient id={lampHaloId} cx="50%" cy="50%" r="50%">
-                <stop
-                  offset="0%"
-                  stopColor={isAngry ? '#FF6B6B' : isSurprised ? '#FFF9C4' : '#FFE866'}
-                  stopOpacity="0.62"
-                />
-                <stop
-                  offset="100%"
-                  stopColor={isAngry ? '#FF6B6B' : '#FFD000'}
-                  stopOpacity="0"
-                />
-              </radialGradient>
-
-              {/* Embossed 3D clay doorway arch */}
-              <linearGradient id={doorArchGradId} x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stopColor="#0C8233" />
-                <stop offset="55%" stopColor="#065E22" />
-                <stop offset="100%" stopColor="#033A14" />
-              </linearGradient>
-
-              <linearGradient id={doorInnerGlowId} x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stopColor="#FFE066" stopOpacity={doorWarmOpacity} />
-                <stop offset="100%" stopColor="#FFD000" stopOpacity="0.04" />
-              </linearGradient>
-
-              {/* Pure logo-faithful deep obsidian clay eyes */}
-              <radialGradient id={eyeGradId} cx="42%" cy="34%" r="72%">
-                <stop offset="0%" stopColor="#24282E" />
-                <stop offset="46%" stopColor="#0C0E11" />
-                <stop offset="100%" stopColor="#010203" />
-              </radialGradient>
-
-              <linearGradient id={eyelidGradId} x1="25%" y1="0%" x2="75%" y2="100%">
-                <stop offset="0%" stopColor={eyelidBaseTop} />
-                <stop offset="100%" stopColor={eyelidBaseBottom} />
-              </linearGradient>
-
-              <radialGradient id={angryFlushId} cx="50%" cy="18%" r="70%">
-                <stop offset="0%" stopColor="#EF4444" stopOpacity="0.3" />
-                <stop offset="100%" stopColor="#EF4444" stopOpacity="0" />
-              </radialGradient>
             </defs>
 
-            {/* Full 3D soft-touch clay squircle core */}
-            <g clipPath={`url(#${clipBodyId})`}>
-              {/* Yellow upper canopy */}
-              <rect x="0" y="0" width="220" height="140" fill={`url(#${canopyGradId})`} />
-
-              {/* Lower emerald green shop base */}
-              <rect
-                x="0"
-                y={isMiniTopbar ? 136 : 134}
-                width="220"
-                height="80"
-                fill={`url(#${baseGreenGradId})`}
-              />
-              <ellipse cx="110" cy="160" rx="88" ry="20" fill={`url(#${greenRimGlowId})`} />
-
-              {/* Phase-shifted breathing clay cushions */}
-              {enableLobeBreath && (
-                <g className="sakala-clay-lobe-layer" aria-hidden="true">
-                  <ellipse
-                    cx="96"
-                    cy="30"
-                    rx="74"
-                    ry="32"
-                    fill={`url(#${crownGlowId})`}
-                    className="sakala-clay-lobe-puff is-crown"
-                    style={{ transformOrigin: '96px 30px' }}
-                  />
-                  <ellipse
-                    cx="24"
-                    cy="86"
-                    rx="18"
-                    ry="40"
-                    fill="#FFE761"
-                    opacity="0.2"
-                    className="sakala-clay-lobe-puff is-left"
-                    style={{ transformOrigin: '24px 86px' }}
-                  />
-                  <ellipse
-                    cx="196"
-                    cy="86"
-                    rx="18"
-                    ry="40"
-                    fill="#D18E00"
-                    opacity="0.22"
-                    className="sakala-clay-lobe-puff is-right"
-                    style={{ transformOrigin: '196px 86px' }}
-                  />
-                  <ellipse
-                    cx="55"
-                    cy="166"
-                    rx="24"
-                    ry="18"
-                    fill="#1EA64A"
-                    opacity="0.18"
-                    className="sakala-clay-lobe-puff is-left-belly"
-                    style={{ transformOrigin: '55px 166px' }}
-                  />
-                  <ellipse
-                    cx="165"
-                    cy="166"
-                    rx="24"
-                    ry="18"
-                    fill="#1EA64A"
-                    opacity="0.18"
-                    className="sakala-clay-lobe-puff is-belly"
-                    style={{ transformOrigin: '165px 166px' }}
-                  />
-                </g>
-              )}
-
-              {/* Pillowy bottom & outer-side ambient occlusion for genuine clay volume */}
-              <ellipse cx="110" cy="204" rx="106" ry="38" fill={`url(#${clayAoBottomId})`} />
+            {/* ================= 3-TOED AMBER WEBBED FEET (wider, lower like photo) ================= */}
+            <g className="sakala-penguin-foot is-left" style={{ transformOrigin: '72px 202px' }}>
               <path
-                d={SAKALA_BODY_PATH}
-                stroke="#032C0F"
-                strokeOpacity="0.16"
-                strokeWidth="8"
-                fill="none"
+                d="M52 208 C52 199 60 197 67 200 C70 195 79 195 83 200 C89 198 95 202 93 210 C88 218 55 218 52 208Z"
+                fill={`url(#${footGradId})`}
               />
-
-              {/* Subtle 3D recessed obsidian divider seam */}
-              {isMiniTopbar ? (
-                <rect x="0" y="135" width="220" height="5.5" fill="#0B110E" />
-              ) : (
-                <motion.g style={reducedMotion ? undefined : { y: seamShiftY }}>
-                  {/* Soft yellow overhang lip shadow */}
-                  <rect x="0" y="129.5" width="220" height="2" fill="#9E6A00" opacity="0.34" />
-                  {/* Deep recessed obsidian groove */}
-                  <rect x="0" y="131.5" width="220" height="6.2" fill="#080C0A" />
-                  {/* Micro top catchlight inside seam */}
-                  <rect x="0" y="131.5" width="220" height="1.1" fill="#3B4942" opacity="0.58" />
-                  {/* Lower lip shadow cast on green base */}
-                  <rect x="0" y="137.7" width="220" height="2.4" fill="#02240C" opacity="0.48" />
-                  {/* Subtle top catchlight on green edge */}
-                  <rect x="0" y="140.1" width="220" height="1.1" fill="#31B358" opacity="0.22" />
-                </motion.g>
-              )}
-
-              {/* Left & Right living yellow indicator lamps + socket group (moves cohesively with head!) */}
-              {isMiniTopbar ? (
-                <g opacity={lampOpacity}>
-                  <rect x="40" y="153" width="32" height="28" rx="10" fill="#033B14" opacity="0.48" />
-                  <rect x="148" y="153" width="32" height="28" rx="10" fill="#033B14" opacity="0.48" />
-                  <rect x="42" y="155" width="28" height="24" rx="8.5" fill={`url(#${lampGradId})`} />
-                  <rect x="150" y="155" width="28" height="24" rx="8.5" fill={`url(#${lampGradId})`} />
-                </g>
-              ) : (
-                <motion.g
-                  opacity={lampOpacity}
-                  style={reducedMotion ? undefined : { x: kioskFrontShiftX, y: kioskFrontShiftY }}
-                >
-                  {showLampHalo && (
-                    <>
-                      <circle
-                        cx="55"
-                        cy="165.5"
-                        r={isCelebrate ? 27 : 23}
-                        fill={`url(#${lampHaloId})`}
-                        className={lampAnimClass}
-                      />
-                      <circle
-                        cx="165"
-                        cy="165.5"
-                        r={isCelebrate ? 27 : 23}
-                        fill={`url(#${lampHaloId})`}
-                        className={lampAnimClass ? `${lampAnimClass} is-right` : ''}
-                      />
-                    </>
-                  )}
-                  {/* Recessed green clay sockets */}
-                  <rect x="39.5" y="150.5" width="31" height="31" rx="10.5" fill="#023211" opacity="0.62" />
-                  <rect x="149.5" y="150.5" width="31" height="31" rx="10.5" fill="#023211" opacity="0.62" />
-                  {/* Tactile yellow clay indicator bumps (locked tightly inside sockets) */}
-                  <g className={lampAnimClass}>
-                    <rect x="42.5" y="153" width="25" height="25" rx="8.2" fill={`url(#${lampGradId})`} />
-                    <path
-                      d="M47.5 159 C50 156.5 56 156.5 59.5 157.5"
-                      stroke="#FFF9CC"
-                      strokeWidth="2.1"
-                      strokeLinecap="round"
-                      opacity={isCelebrate || isSurprised ? 0.88 : 0.56}
-                    />
-                  </g>
-                  <g className={lampAnimClass ? `${lampAnimClass} is-right` : ''}>
-                    <rect x="152.5" y="153" width="25" height="25" rx="8.2" fill={`url(#${lampGradId})`} />
-                    <path
-                      d="M157.5 159 C160 156.5 166 156.5 169.5 157.5"
-                      stroke="#FFF9CC"
-                      strokeWidth="2.1"
-                      strokeLinecap="round"
-                      opacity={isCelebrate || isSurprised ? 0.88 : 0.56}
-                    />
-                  </g>
-                </motion.g>
-              )}
-
-              {/* Embossed 3D clay doorway arch (subtle secondary parallax matching lamps) */}
               {!isMiniTopbar && (
-                <motion.g style={reducedMotion ? undefined : { x: kioskFrontShiftX, y: kioskFrontShiftY }}>
-                  {/* Soft recessed outer groove */}
-                  <path
-                    d="M84 203 V172.5 C84 154 136 154 136 172.5 V203 Z"
-                    fill="#022F10"
-                    opacity="0.58"
-                  />
-                  {/* Molded green clay arch rim */}
-                  <path
-                    d="M86.5 203 V173 C86.5 157 133.5 157 133.5 173 V203 Z"
-                    fill={`url(#${doorArchGradId})`}
-                  />
-                  {/* Subtle top catchlight matching clay light direction */}
-                  <path
-                    d="M90 171 C94 160 126 160 130 171"
-                    stroke="#33B55C"
-                    strokeWidth="1.6"
-                    strokeLinecap="round"
-                    opacity="0.28"
-                  />
-                  {/* Deep rounded shop doorway interior */}
-                  <path
-                    d="M96 203 V180.5 C96 169 124 169 124 180.5 V203 Z"
-                    fill={showDoorWarmGlow ? '#132417' : '#040705'}
-                  />
-                  {showDoorWarmGlow && (
-                    <path
-                      d="M98.5 201 V183.5 C98.5 174 121.5 174 121.5 183.5 V201 Z"
-                      fill={`url(#${doorInnerGlowId})`}
-                    />
-                  )}
-                </motion.g>
+                <>
+                  <path d="M63 202 C64 207 64 211 64 214" stroke="#B85C00" strokeWidth="1.9" strokeLinecap="round" opacity="0.45" />
+                  <path d="M79 202 C78 207 78 211 78 214" stroke="#B85C00" strokeWidth="1.9" strokeLinecap="round" opacity="0.45" />
+                  <ellipse cx="71" cy="202" rx="11" ry="2.8" fill="#FFF3A1" opacity="0.34" />
+                </>
               )}
-
-              {/* Soft diffused upper-left clay light rim (no harsh sticker line) */}
-              <motion.path
-                d="M28 54 C33 28 56 20 110 20 C138 20 160 23 174 29"
-                stroke={`url(#${softBevelGradId})`}
-                strokeWidth="9"
-                strokeLinecap="round"
-                fill="none"
-                style={reducedMotion ? undefined : { x: rimDriftX, y: rimDriftY }}
-              />
-
-              {/* Carved recessed bezel ring framing the cream face window */}
-              <path d={faceScreenPath} stroke={`url(#${screenBezelGradId})`} strokeWidth="6.5" fill="none" />
-
-              {/* High-contrast cream porcelain face screen window */}
-              <motion.g
-                className={`sakala-saka-face-look ${isSad && !paused && !reducedMotion ? 'sakala-sad-tremble' : ''}`}
-                style={
-                  reducedMotion
-                    ? undefined
-                    : {
-                        x: faceTranslateX,
-                        y: faceTranslateY,
-                        scaleY: faceScaleY,
-                        transformOrigin: '110px 78px',
-                      }
-                }
-              >
-                <path d={faceScreenPath} fill={`url(#${screenGradId})`} />
-
-                <g clipPath={`url(#${clipScreenId})`}>
-                  <path d={faceScreenPath} fill={`url(#${screenInnerShadowId})`} />
-                  <path d={faceScreenPath} fill={`url(#${screenSideAoId})`} />
-
-                  {isAngry && (
-                    <ellipse cx="110" cy="40" rx="74" ry="38" fill={`url(#${angryFlushId})`} />
-                  )}
-
-                  {showRosyCheeks && (
-                    <>
-                      <ellipse cx="56" cy="103" rx="14.5" ry="7.6" fill={cheekFill} opacity={cheekOpacity} />
-                      <ellipse cx="164" cy="103" rx="14.5" ry="7.6" fill={cheekFill} opacity={cheekOpacity} />
-                    </>
-                  )}
-
-                  {happyEyesActive ? (
-                    <motion.g
-                      className="sakala-saka-happy-eyes"
-                      initial={reducedMotion ? undefined : { scaleY: 0.4, opacity: 0.7 }}
-                      animate={{ scaleY: 1, opacity: 1 }}
-                      transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                      style={{ transformOrigin: '110px 80px' }}
-                    >
-                      <path
-                        d={`M${leftEyeX - 18} ${eyeCenterY + 6} C${leftEyeX - 11} ${eyeCenterY - 14}, ${leftEyeX + 11} ${eyeCenterY - 14}, ${leftEyeX + 18} ${eyeCenterY + 6}`}
-                        stroke="#111418"
-                        strokeWidth="8.5"
-                        strokeLinecap="round"
-                        fill="none"
-                      />
-                      <path
-                        d={`M${rightEyeX - 18} ${eyeCenterY + 6} C${rightEyeX - 11} ${eyeCenterY - 14}, ${rightEyeX + 11} ${eyeCenterY - 14}, ${rightEyeX + 18} ${eyeCenterY + 6}`}
-                        stroke="#111418"
-                        strokeWidth="8.5"
-                        strokeLinecap="round"
-                        fill="none"
-                      />
-                    </motion.g>
-                  ) : (
-                    <>
-                      {/* Left pure logo-faithful obsidian eye + smooth dual-lid blink / wink */}
-                      {winkSide === 'left' ? (
-                        <motion.path
-                          d={`M${leftEyeX - 17} ${eyeCenterY + 4} C${leftEyeX - 10} ${eyeCenterY - 10}, ${leftEyeX + 10} ${eyeCenterY - 10}, ${leftEyeX + 17} ${eyeCenterY + 4}`}
-                          stroke="#111418"
-                          strokeWidth="7.8"
-                          strokeLinecap="round"
-                          fill="none"
-                          initial={reducedMotion ? undefined : { scaleY: 0.5, opacity: 0.6 }}
-                          animate={{ scaleY: 1, opacity: 1 }}
-                          transition={{ duration: 0.12, ease: [0.22, 1, 0.36, 1] }}
-                          style={{ transformOrigin: `${leftEyeX}px ${eyeCenterY}px` }}
-                        />
-                      ) : (
-                        <motion.g
-                          style={
-                            reducedMotion
-                              ? { scale: compactEyeScale, transformOrigin: `${leftEyeX}px ${eyeCenterY}px` }
-                              : {
-                                  scaleX: leftEyeScaleX,
-                                  scaleY: eyeBlinkSquashY,
-                                  scale: compactEyeScale,
-                                  transformOrigin: `${leftEyeX}px ${eyeCenterY}px`,
-                                }
-                          }
-                        >
-                          <g clipPath={`url(#${clipEyeLId})`}>
-                            <g mask={`url(#${lidMaskLId})`}>
-                              <motion.g
-                                style={
-                                  reducedMotion
-                                    ? undefined
-                                    : { x: pupilTranslateX, y: pupilTranslateY }
-                                }
-                              >
-                                <g
-                                  style={{
-                                    transform: `scale(${activePupilScale})`,
-                                    transformOrigin: `${leftEyeX}px ${eyeCenterY}px`,
-                                  }}
-                                >
-                                  <ellipse
-                                    cx={leftEyeX}
-                                    cy={eyeCenterY}
-                                    rx="15.4"
-                                    ry="19.6"
-                                    fill={`url(#${eyeGradId})`}
-                                    mask={`url(#${maskEyeLId})`}
-                                  />
-                                </g>
-                              </motion.g>
-                            </g>
-
-                            {showLowerRimL && (
-                              <motion.g
-                                style={{
-                                  y: reducedMotion
-                                    ? getBaseLowerLidLift(effectiveMood, 'left')
-                                    : leftLowerLidLiftY,
-                                }}
-                              >
-                                <path
-                                  d={`M${leftEyeX - 14} ${eyeCenterY + 31} Q${leftEyeX} ${eyeCenterY + 28} ${leftEyeX + 14} ${eyeCenterY + 31}`}
-                                  stroke={eyelidEdgeStroke}
-                                  strokeWidth="1.6"
-                                  strokeLinecap="round"
-                                  fill="none"
-                                  opacity="0.48"
-                                />
-                              </motion.g>
-                            )}
-
-                            <motion.g
-                              className="sakala-clay-eyelid"
-                              style={{
-                                y: reducedMotion ? getBaseLidY(effectiveMood, 'left') : leftEyelidY,
-                                rotate: lidRotateL,
-                                transformOrigin: `${leftEyeX}px ${eyeCenterY + 4}px`,
-                              }}
-                            >
-                              <path
-                                d={`M${leftEyeX - 17} ${eyeCenterY + upperLidSideOffset - 1} Q${leftEyeX} ${eyeCenterY + upperLidCtrlOffset - 0.5} ${leftEyeX + 17} ${eyeCenterY + upperLidSideOffset - 1}`}
-                                stroke={eyelidEdgeStroke}
-                                strokeWidth={isAngry ? '4.2' : '2.2'}
-                                strokeLinecap="round"
-                                fill="none"
-                                opacity={isAngry ? '0.96' : isSad ? '0.78' : '0.74'}
-                              />
-                            </motion.g>
-                          </g>
-
-                          {isSad && !isMiniTopbar && (
-                            <g>
-                              <path
-                                d={`M${leftEyeX - 13} ${eyeCenterY + 17} C${leftEyeX - 17} ${eyeCenterY + 26}, ${leftEyeX - 16} ${eyeCenterY + 33}, ${leftEyeX - 12} ${eyeCenterY + 33} C${leftEyeX - 8} ${eyeCenterY + 33}, ${leftEyeX - 7} ${eyeCenterY + 26}, ${leftEyeX - 13} ${eyeCenterY + 17} Z`}
-                                fill="#7DD3FC"
-                                stroke="#0284C7"
-                                strokeWidth="1.2"
-                                opacity="0.95"
-                              />
-                              <ellipse
-                                cx={leftEyeX + 4}
-                                cy={eyeCenterY + 17}
-                                rx="7"
-                                ry="2.2"
-                                fill="#BAE6FD"
-                                opacity="0.82"
-                              />
-                            </g>
-                          )}
-                        </motion.g>
-                      )}
-
-                      {/* Right pure logo-faithful obsidian eye + smooth dual-lid blink / wink */}
-                      {winkSide === 'right' ? (
-                        <motion.path
-                          d={`M${rightEyeX - 17} ${eyeCenterY + 4} C${rightEyeX - 10} ${eyeCenterY - 10}, ${rightEyeX + 10} ${eyeCenterY - 10}, ${rightEyeX + 17} ${eyeCenterY + 4}`}
-                          stroke="#111418"
-                          strokeWidth="7.8"
-                          strokeLinecap="round"
-                          fill="none"
-                          initial={reducedMotion ? undefined : { scaleY: 0.5, opacity: 0.6 }}
-                          animate={{ scaleY: 1, opacity: 1 }}
-                          transition={{ duration: 0.12, ease: [0.22, 1, 0.36, 1] }}
-                          style={{ transformOrigin: `${rightEyeX}px ${eyeCenterY}px` }}
-                        />
-                      ) : (
-                        <motion.g
-                          style={
-                            reducedMotion
-                              ? { scale: compactEyeScale, transformOrigin: `${rightEyeX}px ${eyeCenterY}px` }
-                              : {
-                                  scaleX: rightEyeScaleX,
-                                  scaleY: eyeBlinkSquashY,
-                                  scale: compactEyeScale,
-                                  transformOrigin: `${rightEyeX}px ${eyeCenterY}px`,
-                                }
-                          }
-                        >
-                          <g clipPath={`url(#${clipEyeRId})`}>
-                            <g mask={`url(#${lidMaskRId})`}>
-                              <motion.g
-                                style={
-                                  reducedMotion
-                                    ? undefined
-                                    : { x: pupilTranslateX, y: pupilTranslateY }
-                                }
-                              >
-                                <g
-                                  style={{
-                                    transform: `scale(${activePupilScale})`,
-                                    transformOrigin: `${rightEyeX}px ${eyeCenterY}px`,
-                                  }}
-                                >
-                                  <ellipse
-                                    cx={rightEyeX}
-                                    cy={eyeCenterY}
-                                    rx="15.4"
-                                    ry="19.6"
-                                    fill={`url(#${eyeGradId})`}
-                                    mask={`url(#${maskEyeRId})`}
-                                  />
-                                </g>
-                              </motion.g>
-                            </g>
-
-                            {showLowerRimR && (
-                              <motion.g
-                                style={{
-                                  y: reducedMotion
-                                    ? getBaseLowerLidLift(effectiveMood, 'right')
-                                    : rightLowerLidLiftY,
-                                }}
-                              >
-                                <path
-                                  d={`M${rightEyeX - 14} ${eyeCenterY + 31} Q${rightEyeX} ${eyeCenterY + 28} ${rightEyeX + 14} ${eyeCenterY + 31}`}
-                                  stroke={eyelidEdgeStroke}
-                                  strokeWidth="1.9"
-                                  strokeLinecap="round"
-                                  fill="none"
-                                  opacity="0.48"
-                                />
-                              </motion.g>
-                            )}
-
-                            <motion.g
-                              className="sakala-clay-eyelid"
-                              style={{
-                                y: reducedMotion ? getBaseLidY(effectiveMood, 'right') : rightEyelidY,
-                                rotate: lidRotateR,
-                                transformOrigin: `${rightEyeX}px ${eyeCenterY + 4}px`,
-                              }}
-                            >
-                              <path
-                                d={`M${rightEyeX - 17} ${eyeCenterY + upperLidSideOffset - 1} Q${rightEyeX} ${eyeCenterY + upperLidCtrlOffset - 0.5} ${rightEyeX + 17} ${eyeCenterY + upperLidSideOffset - 1}`}
-                                stroke={eyelidEdgeStroke}
-                                strokeWidth={isAngry ? '4.2' : '2.2'}
-                                strokeLinecap="round"
-                                fill="none"
-                                opacity={isAngry ? '0.96' : isSad ? '0.78' : '0.74'}
-                              />
-                            </motion.g>
-                          </g>
-
-                          {isSad && !isMiniTopbar && (
-                            <ellipse
-                              cx={rightEyeX - 4}
-                              cy={eyeCenterY + 17}
-                              rx="7"
-                              ry="2.2"
-                              fill="#BAE6FD"
-                              opacity="0.82"
-                            />
-                          )}
-                        </motion.g>
-                      )}
-                    </>
-                  )}
-
-                  {/* Alert expressive eyebrow arcs for curious (?) and surprised (!) — zero sleepy drooping lids */}
-                  {!isMiniTopbar && !happyEyesActive && isCurious && (
-                    <motion.g
-                      className="sakala-clay-brows"
-                      initial={reducedMotion ? undefined : { opacity: 0, y: 2 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                    >
-                      {/* Left brow: gentle alert flat-tilt */}
-                      <path
-                        d={`M${leftEyeX - 14} ${eyeCenterY - 25} Q${leftEyeX} ${eyeCenterY - 28.5} ${leftEyeX + 13} ${eyeCenterY - 24}`}
-                        stroke="#1E242B"
-                        strokeWidth="4.2"
-                        strokeLinecap="round"
-                        fill="none"
-                        opacity="0.88"
-                      />
-                      {/* Right brow: playfully raised inquisitive arch toward '?' emote */}
-                      <path
-                        d={`M${rightEyeX - 13} ${eyeCenterY - 27.5} Q${rightEyeX + 1} ${eyeCenterY - 35.5} ${rightEyeX + 15} ${eyeCenterY - 28.5}`}
-                        stroke="#1E242B"
-                        strokeWidth="4.4"
-                        strokeLinecap="round"
-                        fill="none"
-                        opacity="0.94"
-                      />
-                    </motion.g>
-                  )}
-
-                  {!isMiniTopbar && !happyEyesActive && isSurprised && (
-                    <motion.g
-                      className="sakala-clay-brows"
-                      initial={reducedMotion ? undefined : { opacity: 0, y: 3 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.12, ease: [0.22, 1, 0.36, 1] }}
-                    >
-                      <path
-                        d={`M${leftEyeX - 13} ${eyeCenterY - 27} Q${leftEyeX} ${eyeCenterY - 35} ${leftEyeX + 13} ${eyeCenterY - 27}`}
-                        stroke="#1E242B"
-                        strokeWidth="4"
-                        strokeLinecap="round"
-                        fill="none"
-                        opacity="0.9"
-                      />
-                      <path
-                        d={`M${rightEyeX - 13} ${eyeCenterY - 27} Q${rightEyeX} ${eyeCenterY - 35} ${rightEyeX + 13} ${eyeCenterY - 27}`}
-                        stroke="#1E242B"
-                        strokeWidth="4"
-                        strokeLinecap="round"
-                        fill="none"
-                        opacity="0.9"
-                      />
-                    </motion.g>
-                  )}
-                </g>
-              </motion.g>
-
-              {/* Delicate ceramic contour rim */}
+            </g>
+            <g className="sakala-penguin-foot is-right" style={{ transformOrigin: '148px 202px' }}>
               <path
-                d={SAKALA_BODY_PATH}
-                stroke="#FFFDF2"
-                strokeOpacity="0.18"
-                strokeWidth="2"
+                d="M127 210 C125 202 131 198 137 200 C141 195 150 195 153 200 C160 197 168 199 168 208 C165 218 132 218 127 210Z"
+                fill={`url(#${footGradId})`}
+              />
+              {!isMiniTopbar && (
+                <>
+                  <path d="M141 202 C142 207 142 211 142 214" stroke="#B85C00" strokeWidth="1.9" strokeLinecap="round" opacity="0.45" />
+                  <path d="M157 202 C156 207 156 211 156 214" stroke="#B85C00" strokeWidth="1.9" strokeLinecap="round" opacity="0.45" />
+                  <ellipse cx="149" cy="202" rx="11" ry="2.8" fill="#FFF3A1" opacity="0.34" />
+                </>
+              )}
+            </g>
+
+            {/* ================= PENGUIN FLIPPERS / ARMS (curved outside sleeveless vest!) ================= */}
+            <g className="sakala-penguin-flipper is-left" style={{ transformOrigin: '48px 128px' }}>
+              <path
+                d="M51 122 C29 126 17 151 20 169 C22 178 31 181 37 174 C45 165 49 148 53 130Z"
+                fill={`url(#${flipperGradId})`}
+              />
+              {!isMiniTopbar && (
+                <ellipse
+                  cx="31"
+                  cy="148"
+                  rx="5.4"
+                  ry="13"
+                  transform="rotate(22 31 148)"
+                  fill="#FFFFFF"
+                  opacity="0.11"
+                />
+              )}
+            </g>
+            <g className="sakala-penguin-flipper is-right" style={{ transformOrigin: '172px 128px' }}>
+              <path
+                d="M169 122 C191 126 203 151 200 169 C198 178 189 181 183 174 C175 165 171 148 167 130Z"
+                fill={`url(#${flipperGradId})`}
+              />
+              {!isMiniTopbar && (
+                <ellipse
+                  cx="189"
+                  cy="148"
+                  rx="5.4"
+                  ry="13"
+                  transform="rotate(-22 189 148)"
+                  fill="#FFFFFF"
+                  opacity="0.1"
+                />
+              )}
+            </g>
+
+            {/* ================= HAIR TUFT ON CROWN (taller & fuller like photo!) ================= */}
+            <g
+              className={`sakala-penguin-tuft ${enableSecondaryMotion ? 'sakala-clay-lobe-puff is-crown' : ''}`}
+              style={{ transformOrigin: '110px 26px' }}
+            >
+              <path
+                d="M90 28 C96 13 111 3 121 5 C117 11 116 15 119 19 C123 15 127 14 130 16 C126 21 124 25 124 28 Z"
+                fill="#262627"
+              />
+              {!isMiniTopbar && (
+                <path d="M98 23 C103 14 111 7 117 8" stroke="#5A5A56" strokeWidth="2.4" strokeLinecap="round" opacity="0.45" fill="none" />
+              )}
+            </g>
+
+            {/* ================= MAIN PENGUIN BODY ================= */}
+            <path d={SAKALA_BODY_PATH} fill={`url(#${bodyGradId})`} />
+            {!isMiniTopbar && (
+              <ellipse
+                cx="82"
+                cy="56"
+                rx="34"
+                ry="18"
+                transform="rotate(-24 82 56)"
+                fill={`url(#${bodyHighlightId})`}
+                clipPath={`url(#${clipBodyId})`}
+              />
+            )}
+
+            {/* White rounded belly peeking cleanly beneath the plush hoodie hem */}
+            <ellipse cx="110" cy="184" rx="53" ry="24" fill={`url(#${bellyGradId})`} clipPath={`url(#${clipBodyId})`} />
+            {!isMiniTopbar && (
+              <path
+                d="M56 182 C75 190 92 193 110 193 C128 193 145 190 164 182"
                 fill="none"
+                stroke="#8F8A7E"
+                strokeWidth="4.5"
+                opacity="0.22"
+                strokeLinecap="round"
+                clipPath={`url(#${clipBodyId})`}
+              />
+            )}
+
+            {/* ================= BACK HOOD RIM (compact rounded cowl sitting snugly at lower cheeks) ================= */}
+            <path
+              d="M44 103 C37 109 35 120 39 128 C41 132 46 134 52 135 L57 115 L44 103Z"
+              fill={`url(#${hoodieHoodGradId})`}
+            />
+            <path
+              d="M176 103 C183 109 185 120 181 128 C179 132 174 134 168 135 L163 115 L176 103Z"
+              fill={`url(#${hoodieHoodGradId})`}
+            />
+            {!isMiniTopbar && (
+              <>
+                <path
+                  d="M43 106 C39 112 38 121 42 127"
+                  fill="none"
+                  stroke="#D9EA72"
+                  strokeWidth="2.2"
+                  opacity="0.45"
+                  strokeLinecap="round"
+                />
+                <path
+                  d="M177 106 C181 112 182 121 178 127"
+                  fill="none"
+                  stroke="#D9EA72"
+                  strokeWidth="2.2"
+                  opacity="0.45"
+                  strokeLinecap="round"
+                />
+              </>
+            )}
+
+            {/* ================= FACE MASK (Twin Heart Arches) ================= */}
+            <path
+              d={faceMaskPath}
+              fill={`url(#${faceGradId})`}
+              className={enableSecondaryMotion ? 'sakala-clay-lobe-puff is-left' : undefined}
+              style={{ transformOrigin: '110px 96px' }}
+            />
+
+            {/* Subtle soft cheek blush spots matching photo */}
+            <ellipse
+              cx="60"
+              cy="108"
+              rx={showBlushStrong ? 11 : 8.8}
+              ry={showBlushStrong ? 6.2 : 5}
+              fill={`url(#${blushGradId})`}
+              className={enableSecondaryMotion ? 'sakala-clay-lobe-puff is-left-belly' : undefined}
+              style={{ transformOrigin: '60px 108px' }}
+            />
+            <ellipse
+              cx="160"
+              cy="108"
+              rx={showBlushStrong ? 11 : 8.8}
+              ry={showBlushStrong ? 6.2 : 5}
+              fill={`url(#${blushGradId})`}
+              className={enableSecondaryMotion ? 'sakala-clay-lobe-puff is-right' : undefined}
+              style={{ transformOrigin: '160px 108px' }}
+            />
+
+            {/* ================= EYES (Sweeter emerald-green proportions + happy arcs) ================= */}
+
+            {/* Left Eye */}
+            {isGiggleOpen || winkSide === 'left' ? (
+              <path
+                d="M66 89 Q81 73 96 89"
+                fill="none"
+                stroke="#181818"
+                strokeWidth={isMiniTopbar ? 7.6 : 6.8}
+                strokeLinecap="round"
+              />
+            ) : (
+              <g clipPath={`url(#${clipEyeLId})`}>
+                <ellipse cx="81" cy="86" rx={17 * eyeScale} ry={20 * eyeScale} fill="#FFFFFF" />
+                <motion.g
+                  style={
+                    reducedMotion
+                      ? undefined
+                      : { x: pupilOffsetX, y: pupilOffsetY }
+                  }
+                >
+                  <circle cx="83.5" cy="87.5" r={13.4 * eyeScale} fill={`url(#${irisGradId})`} />
+                  <circle cx="84" cy="87" r={8.8 * eyeScale} fill="#060806" />
+                  <circle cx="77.5" cy="80" r={4.2 * eyeScale} fill="#FFFFFF" />
+                  {!isMiniTopbar && <circle cx="89" cy="94" r="1.9" fill="#FFFFFF" opacity="0.85" />}
+                </motion.g>
+              </g>
+            )}
+            {/* Right Eye */}
+            {isGiggleOpen || winkSide === 'right' ? (
+              <path
+                d="M124 89 Q139 73 154 89"
+                fill="none"
+                stroke="#181818"
+                strokeWidth={isMiniTopbar ? 7.6 : 6.8}
+                strokeLinecap="round"
+              />
+            ) : (
+              <g clipPath={`url(#${clipEyeRId})`}>
+                <ellipse cx="139" cy="86" rx={17 * eyeScale} ry={20 * eyeScale} fill="#FFFFFF" />
+                <motion.g
+                  style={
+                    reducedMotion
+                      ? undefined
+                      : { x: pupilOffsetX, y: pupilOffsetY }
+                  }
+                >
+                  <circle cx="136.5" cy="87.5" r={13.4 * eyeScale} fill={`url(#${irisGradId})`} />
+                  <circle cx="136" cy="87" r={8.8 * eyeScale} fill="#060806" />
+                  <circle cx="130.5" cy="80" r={4.2 * eyeScale} fill="#FFFFFF" />
+                  {!isMiniTopbar && <circle cx="142" cy="94" r="1.9" fill="#FFFFFF" opacity="0.85" />}
+                </motion.g>
+              </g>
+            )}
+
+            {/* Animated dual eyelids (preserved class `.sakala-clay-eyelid` × 2) */}
+            <g clipPath={`url(#${clipEyeLId})`}>
+              <motion.rect
+                className="sakala-clay-eyelid"
+                x="58"
+                y="58"
+                width="46"
+                height="54"
+                rx="14"
+                fill={isGiggleOpen || winkSide === 'left' ? 'transparent' : `url(#${faceGradId})`}
+                style={{
+                  y: leftLidY,
+                  rotate: leftLidRotate,
+                  transformOrigin: '81px 86px',
+                  opacity: isGiggleOpen || winkSide === 'left' ? 0 : 1,
+                }}
+              />
+            </g>
+            <g clipPath={`url(#${clipEyeRId})`}>
+              <motion.rect
+                className="sakala-clay-eyelid"
+                x="116"
+                y="58"
+                width="46"
+                height="54"
+                rx="14"
+                fill={isGiggleOpen || winkSide === 'right' ? 'transparent' : `url(#${faceGradId})`}
+                style={{
+                  y: rightLidY,
+                  rotate: rightLidRotate,
+                  transformOrigin: '139px 86px',
+                  opacity: isGiggleOpen || winkSide === 'right' ? 0 : 1,
+                }}
               />
             </g>
 
-            {/* Expressive floating crown emote badges (outer <g> anchors position; inner <g> animates) */}
-            {showCrownEmote && (
-              <g className="sakala-clay-emote-layer" aria-hidden="true">
-                {resolvedEmote === 'exclaim' && (
-                  <g transform="translate(186, 6)">
-                    <g className="sakala-emote-pop">
-                      <rect x="-5" y="0" width="10" height="24" rx="5" fill="#EA580C" stroke="#FFFDF5" strokeWidth="2" />
-                      <circle cx="0" cy="31" r="5" fill="#EA580C" stroke="#FFFDF5" strokeWidth="2" />
-                    </g>
-                  </g>
-                )}
-                {resolvedEmote === 'question' && (
-                  <g transform="translate(188, 2)">
-                    <g className="sakala-emote-curious">
-                      <path
-                        d="M-8 10 C-8 0, 10 0, 10 10 C10 17, 1 18, 1 24"
-                        fill="none"
-                        stroke="#FFFDF5"
-                        strokeWidth="7.8"
-                        strokeLinecap="round"
-                      />
-                      <path
-                        d="M-8 10 C-8 0, 10 0, 10 10 C10 17, 1 18, 1 24"
-                        fill="none"
-                        stroke="#059669"
-                        strokeWidth="4.8"
-                        strokeLinecap="round"
-                      />
-                      <circle cx="1" cy="32" r="4.4" fill="#059669" stroke="#FFFDF5" strokeWidth="1.8" />
-                    </g>
-                  </g>
-                )}
-                {(resolvedEmote === 'angry' || resolvedEmote === 'steam') && (
-                  <g className="sakala-emote-steam">
-                    <g transform="translate(178, 34)">
-                      <path
-                        d="M-11 -4 Q-3 -4 -3 -12 M11 -4 Q3 -4 3 -12 M-11 4 Q-3 4 -3 12 M11 4 Q3 4 3 12"
-                        fill="none"
-                        stroke="#FFFDF5"
-                        strokeWidth="5.2"
-                        strokeLinecap="round"
-                      />
-                      <path
-                        d="M-11 -4 Q-3 -4 -3 -12 M11 -4 Q3 -4 3 -12 M-11 4 Q-3 4 -3 12 M11 4 Q3 4 3 12"
-                        fill="none"
-                        stroke="#EF4444"
-                        strokeWidth="3.2"
-                        strokeLinecap="round"
-                      />
-                    </g>
-                    {resolvedEmote === 'steam' && (
-                      <g>
-                        <circle className="sakala-steam-puff p1" cx="42" cy="28" r="8.5" fill="#FCA5A5" />
-                        <circle className="sakala-steam-puff p2" cx="30" cy="20" r="6.8" fill="#EF4444" />
-                        <circle className="sakala-steam-puff p3" cx="20" cy="14" r="5" fill="#F87171" />
-                      </g>
-                    )}
-                  </g>
-                )}
-                {resolvedEmote === 'sparkle' && (
-                  <g className="sakala-emote-twinkle">
+            {/* ================= EXPRESSIVE EYEBROWS (above eyes in z-order, local pivot so both stay symmetric!) ================= */}
+            <g transform="translate(80, 58)">
+              <motion.path
+                d="M-7.5 1.8 Q0 -3 7.5 0.6"
+                fill="none"
+                stroke="#1A1A1A"
+                strokeWidth={isMiniTopbar ? 5.6 : 5}
+                strokeLinecap="round"
+                animate={{
+                  y: reducedMotion ? 0 : leftBrow.y,
+                  rotate: reducedMotion ? 0 : leftBrow.rotate,
+                }}
+                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
+              />
+            </g>
+            <g transform="translate(140, 58)">
+              <motion.path
+                d="M-7.5 0.6 Q0 -3 7.5 1.8"
+                fill="none"
+                stroke="#1A1A1A"
+                strokeWidth={isMiniTopbar ? 5.6 : 5}
+                strokeLinecap="round"
+                animate={{
+                  y: reducedMotion ? 0 : rightBrow.y,
+                  rotate: reducedMotion ? 0 : rightBrow.rotate,
+                }}
+                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
+              />
+            </g>
+
+            {/* ================= AMBER-GOLDEN 3D BEAK & OPEN JOYFUL SMILE ================= */}
+            <g transform="translate(0, 1)">
+              {isMouthOpen ? (
+                <>
+                  {/* Open laughing mouth cavity + deep black interior + warm orange-coral tongue */}
+                  <path
+                    d="M96 98 C100 113 105 117 110 117 C115 117 120 113 124 98 Z"
+                    fill={`url(#${beakBotGradId})`}
+                  />
+                  <path
+                    d="M99 99 C102 110 106 113 110 113 C114 113 118 110 121 99 Z"
+                    fill="#0D0605"
+                  />
+                  <ellipse cx="110" cy="110" rx="5.8" ry="3.6" fill="#E05C28" />
+                </>
+              ) : (
+                <path
+                  d="M97 101 C103 109 117 109 123 101 C117 105 103 105 97 101Z"
+                  fill={`url(#${beakBotGradId})`}
+                />
+              )}
+              {/* Plump upper golden beak */}
+              <path
+                d="M95 98 C99 88 105 85 110 85 C115 85 121 88 125 98 C121 102 115 103 110 101.5 C105 103 99 102 95 98Z"
+                fill={`url(#${beakTopGradId})`}
+              />
+              {!isMiniTopbar && (
+                <ellipse cx="106" cy="91.5" rx="5" ry="2.2" transform="rotate(-14 106 91.5)" fill="#FFF7BA" opacity="0.54" />
+              )}
+            </g>
+
+            {/* ================= SIGNATURE LIME-OLIVE 3D SLEEVELESS HOODIE ================= */}
+            {/* Main wide bell-shaped sleeveless torso curving neatly between the flippers */}
+            <path
+              d="M49 122 C46 139 42 157 40 173 C59 185 83 190 110 190 C137 190 161 185 180 173 C178 157 174 139 171 122 C152 130 130 139 110 140 C90 139 68 130 49 122Z"
+              fill={`url(#${hoodieGradId})`}
+              className={enableSecondaryMotion ? 'sakala-clay-lobe-puff is-belly' : undefined}
+              style={{ transformOrigin: '110px 158px' }}
+            />
+
+            {/* Soft armhole rim creases framing the sleeveless openings */}
+            {!isMiniTopbar && (
+              <>
+                <path
+                  d="M50 124 C45 140 43 157 42 170"
+                  fill="none"
+                  stroke="#4B660B"
+                  strokeWidth="3.2"
+                  opacity="0.34"
+                  strokeLinecap="round"
+                />
+                <path
+                  d="M170 124 C175 140 177 157 178 170"
+                  fill="none"
+                  stroke="#4B660B"
+                  strokeWidth="3.2"
+                  opacity="0.34"
+                  strokeLinecap="round"
+                />
+                {/* Soft ambient occlusion cast downward by the thick rolled hood collar */}
+                <path
+                  d="M47 124 C67 134 89 141 110 142 C131 141 153 134 173 124 L173 139 C153 148 131 153 110 153 C89 153 67 148 47 139 Z"
+                  fill={`url(#${hoodieCollarAOId})`}
+                />
+                {/* Subtle plush highlight across mid-chest */}
+                <ellipse
+                  cx="110"
+                  cy="158"
+                  rx="36"
+                  ry="16"
+                  fill="#DDF06E"
+                  opacity="0.16"
+                />
+              </>
+            )}
+
+            {/* Thick stitched ribbed bottom hem band (deep smiley U-curve matching photo!) */}
+            <path
+              d="M41 168 C61 178 85 182 110 182 C135 182 159 178 179 168 L178 177 C158 187 135 190 110 190 C85 190 62 187 42 177 Z"
+              fill={`url(#${hoodieHemGradId})`}
+            />
+            {!isMiniTopbar && (
+              <>
+                {/* Crisp horizontal recessed hem groove */}
+                <path
+                  d="M41 168 C61 178 85 182 110 182 C135 182 159 178 179 168"
+                  fill="none"
+                  stroke="#5E7B10"
+                  strokeWidth="1.9"
+                  opacity="0.7"
+                />
+                <path
+                  d="M42 170 C61 180 85 184 110 184 C135 184 159 180 178 170"
+                  fill="none"
+                  stroke="#CBE258"
+                  strokeWidth="1.2"
+                  opacity="0.38"
+                />
+                {/* Even delicate vertical knit ribbing */}
+                <path
+                  d="M48 172 V179 M55 175 V182 M62 177 V184 M69 178 V186 M76 180 V187 M83 181 V188 M90 182 V189 M97 182 V189 M104 182 V190 M111 182 V190 M118 182 V189 M125 182 V189 M132 181 V188 M139 180 V187 M146 178 V186 M153 177 V184 M160 175 V182 M167 172 V179"
+                  stroke="#536F0E"
+                  strokeWidth="1"
+                  opacity="0.22"
+                />
+              </>
+            )}
+
+            {/* Shortened plush rounded hood collar sitting snugly below the cheeks into overlapping V-fold */}
+            {/* Left compact collar roll */}
+            <path
+              d="M39 111 C35 120 39 128 51 132 C69 139 91 143 112 140 C100 135 77 129 59 120 C51 116 46 112 44 107 C42 108 40 109 39 111Z"
+              fill={`url(#${hoodieHoodGradId})`}
+            />
+            {/* Right compact collar roll overlapping gracefully at center */}
+            <path
+              d="M181 111 C185 120 181 128 169 132 C151 139 129 143 108 140 C120 135 143 129 161 120 C169 116 174 112 176 107 C178 108 180 109 181 111Z"
+              fill={`url(#${hoodieHoodGradId})`}
+            />
+            {/* Soft 3D rounded cushion sheen along upper faces of both shortened collar rolls */}
+            {!isMiniTopbar && (
+              <>
+                <path
+                  d="M44 114 C42 120 46 125 56 129 C72 135 91 139 109 139.5"
+                  fill="none"
+                  stroke={`url(#${hoodieHoodHighlightId})`}
+                  strokeWidth="3.6"
+                  strokeLinecap="round"
+                />
+                <path
+                  d="M176 114 C178 120 174 125 164 129 C148 135 129 139 111 139.5"
+                  fill="none"
+                  stroke={`url(#${hoodieHoodHighlightId})`}
+                  strokeWidth="3.6"
+                  strokeLinecap="round"
+                />
+                {/* Crisp soft crease along bottom rolled edge of collar */}
+                <path
+                  d="M49 131 C68 138 90 142 110 140.5 C130 142 152 138 171 131"
+                  fill="none"
+                  stroke="#536E0E"
+                  strokeWidth="2"
+                  opacity="0.4"
+                  strokeLinecap="round"
+                />
+              </>
+            )}
+
+            {/* Chunky two-tone white + bright green "S" chest emblem (SAKA signature replacing photo's Z!) */}
+            {!isMiniTopbar && (
+              <g transform="translate(110, 161)">
+                <path
+                  d="M4.2 -4.2 C3.8 -5.8 2.2 -6.6 0 -6.6 C-2.4 -6.6 -4.1 -5.4 -4.1 -3.6 C-4.1 -1.5 -1.9 -0.8 0.2 -0.2 C2.3 0.4 4.3 1.2 4.3 3.4 C4.3 5.4 2.4 6.6 -0.2 6.6 C-2.7 6.6 -4.3 5.6 -4.6 3.9"
+                  fill="none"
+                  stroke="#FFFFFF"
+                  strokeWidth="3.6"
+                  strokeLinecap="round"
+                  opacity="0.97"
+                />
+                <path
+                  d="M-0.4 -0.4 C1.9 0.3 4.3 1.2 4.3 3.4 C4.3 5.4 2.4 6.6 -0.2 6.6 C-2.7 6.6 -4.3 5.6 -4.6 3.9"
+                  fill="none"
+                  stroke="#2FA804"
+                  strokeWidth="2.9"
+                  strokeLinecap="round"
+                />
+              </g>
+            )}
+
+            {/* Twin 3D swaying hoodie drawstrings tucked directly into collar ridge (x=82 & x=138 + double-bead knots!) */}
+            <motion.g
+              className="sakala-penguin-string is-left"
+              style={
+                reducedMotion
+                  ? { transformOrigin: '82px 131px' }
+                  : { rotate: stringSway, transformOrigin: '82px 131px' }
+              }
+            >
+              {/* Soft tucked collar slit shadow */}
+              <ellipse cx="82" cy="131.5" rx="3.4" ry="2.2" fill="#465E0B" opacity="0.72" />
+              {/* Cast cord shadow falling softly onto chest */}
+              <line x1="82" y1="132" x2="82" y2="155" stroke="#536E0E" strokeWidth="5.8" strokeLinecap="round" opacity="0.28" transform="translate(-1.2, 1.4)" />
+              <line x1="82" y1="131.5" x2="82" y2="155" stroke={`url(#${stringGradId})`} strokeWidth="4.4" strokeLinecap="round" />
+              {/* Double-bead knot tip matching photo */}
+              <ellipse cx="82" cy="154.4" rx="3.8" ry="2.3" fill="#82A21C" />
+              <circle cx="82" cy="158.6" r="4.1" fill="#8EAD22" />
+              <circle cx="80.9" cy="157.5" r="1.4" fill="#E6F49B" opacity="0.78" />
+            </motion.g>
+            <motion.g
+              className="sakala-penguin-string is-right"
+              style={
+                reducedMotion
+                  ? { transformOrigin: '138px 131px' }
+                  : { rotate: stringSway, transformOrigin: '138px 131px' }
+              }
+            >
+              <ellipse cx="138" cy="131.5" rx="3.4" ry="2.2" fill="#465E0B" opacity="0.72" />
+              <line x1="138" y1="132" x2="138" y2="155" stroke="#536E0E" strokeWidth="5.8" strokeLinecap="round" opacity="0.28" transform="translate(1.2, 1.4)" />
+              <line x1="138" y1="131.5" x2="138" y2="155" stroke={`url(#${stringGradId})`} strokeWidth="4.4" strokeLinecap="round" />
+              <ellipse cx="138" cy="154.4" rx="3.8" ry="2.3" fill="#82A21C" />
+              <circle cx="138" cy="158.6" r="4.1" fill="#8EAD22" />
+              <circle cx="136.9" cy="157.5" r="1.4" fill="#E6F49B" opacity="0.78" />
+            </motion.g>
+
+            {/* ================= MOOD / VIDEO EMOTES LAYER (preserved class `.sakala-clay-emote-layer`) ================= */}
+            {resolvedEmote !== 'none' && !isMiniTopbar && (
+              <g className="sakala-clay-emote-layer">
+                {resolvedEmote === 'heart' && (
+                  <g transform="translate(154, 42)" className="sakala-emote-pop">
                     <path
-                      d="M186 -2 L189.5 7.5 L199 11 L189.5 14.5 L186 24 L182.5 14.5 L173 11 L182.5 7.5 Z"
-                      fill="#10B981"
+                      d="M0 10 C0 2 -12 -6 -12 -14 C-12 -20 -6 -24 -1 -20 C1 -18 2 -16 0 -14 C2 -16 3 -18 5 -20 C10 -24 16 -20 16 -14 C16 -6 4 2 0 10 Z"
+                      fill={`url(#${heartGradId})`}
+                      transform="scale(1.18)"
+                    />
+                    <ellipse cx="-5" cy="-18" rx="3.2" ry="1.8" transform="rotate(-28 -5 -18)" fill="#FFFFFF" opacity="0.72" />
+                  </g>
+                )}
+
+                {resolvedEmote === 'sparkle' && (
+                  <g transform="translate(168, 36)" className="sakala-emote-twinkle">
+                    <path
+                      d="M0 -14 Q1.5 -1.5 14 0 Q1.5 1.5 0 14 Q-1.5 1.5 -14 0 Q-1.5 -1.5 0 -14 Z"
+                      fill="#FACC15"
                       stroke="#FFFDF5"
                       strokeWidth="1.6"
                     />
-                    <path
-                      d="M34 8 L36 14 L42 16 L36 18 L34 24 L32 18 L26 16 L32 14 Z"
-                      fill="#F59E0B"
+                    <circle cx="-18" cy="-12" r="3.4" fill="#4ADE80" />
+                  </g>
+                )}
+
+                {resolvedEmote === 'question' && (
+                  <g transform="translate(166, 38)" className="sakala-emote-curious">
+                    <text
+                      x="0"
+                      y="0"
+                      textAnchor="middle"
+                      fill="#059669"
                       stroke="#FFFDF5"
-                      strokeWidth="1.3"
+                      strokeWidth="3.8"
+                      paintOrder="stroke"
+                      fontSize="26"
+                      fontWeight="900"
+                    >
+                      ?
+                    </text>
+                  </g>
+                )}
+
+                {resolvedEmote === 'exclaim' && (
+                  <g transform="translate(166, 38)" className="sakala-emote-pop">
+                    <text
+                      x="0"
+                      y="0"
+                      textAnchor="middle"
+                      fill="#D97706"
+                      stroke="#FFFDF5"
+                      strokeWidth="3.8"
+                      paintOrder="stroke"
+                      fontSize="28"
+                      fontWeight="900"
+                    >
+                      !
+                    </text>
+                  </g>
+                )}
+
+                {(resolvedEmote === 'steam' || resolvedEmote === 'angry') && (
+                  <g transform="translate(166, 40)" className="sakala-emote-steam">
+                    <circle cx="0" cy="0" r="8" fill="#FFFFFF" stroke="#FCA5A5" strokeWidth="1.4" className="sakala-steam-puff p1" />
+                    <circle cx="-10" cy="-10" r="6" fill="#FEE2E2" className="sakala-steam-puff p2" />
+                    <circle cx="6" cy="-14" r="5" fill="#FFFFFF" className="sakala-steam-puff p3" />
+                  </g>
+                )}
+
+                {resolvedEmote === 'tear' && (
+                  <g className="sakala-sad-tremble">
+                    <path
+                      d="M66 102 C62 110 62 116 66 116 C70 116 70 110 66 102 Z"
+                      fill="#60A5FA"
+                      stroke="#FFFFFF"
+                      strokeWidth="1.1"
+                    />
+                    <path
+                      d="M154 102 C150 110 150 116 154 116 C158 116 158 110 154 102 Z"
+                      fill="#60A5FA"
+                      stroke="#FFFFFF"
+                      strokeWidth="1.1"
                     />
                   </g>
                 )}
-                {resolvedEmote === 'heart' && (
-                  <g transform="translate(186, 12)">
-                    <g className="sakala-emote-pop">
-                      <path
-                        d="M0 10 C-14 0, -14 -12, 0 -4 C14 -12, 14 0, 0 10 Z"
-                        fill="#F43F5E"
-                        stroke="#FFFDF5"
-                        strokeWidth="1.8"
-                      />
-                    </g>
-                  </g>
-                )}
-                {resolvedEmote === 'tear' && (
-                  <g transform="translate(190, 22)">
-                    <g className="sakala-emote-pop">
-                      <path
-                        d="M0 -14 C-10 0, -11 10, 0 10 C11 10, 10 0, 0 -14 Z"
-                        fill="#38BDF8"
-                        stroke="#FFFDF5"
-                        strokeWidth="1.8"
-                      />
-                    </g>
-                  </g>
-                )}
+
                 {resolvedEmote === 'sleep' && (
-                  <g transform="translate(174, 4)">
-                    <g className="sakala-emote-twinkle">
-                      <text
-                        x="0"
-                        y="18"
-                        fill="#059669"
-                        stroke="#FFFDF5"
-                        strokeWidth="2.8"
-                        paintOrder="stroke"
-                        fontSize="22"
-                        fontWeight="900"
-                      >
-                        z
-                      </text>
-                      <text
-                        x="16"
-                        y="4"
-                        fill="#10B981"
-                        stroke="#FFFDF5"
-                        strokeWidth="2.4"
-                        paintOrder="stroke"
-                        fontSize="16"
-                        fontWeight="900"
-                      >
-                        z
-                      </text>
-                    </g>
+                  <g transform="translate(162, 40)" className="sakala-emote-pop">
+                    <text
+                      x="0"
+                      y="0"
+                      fill="#16A34A"
+                      stroke="#FFFDF5"
+                      strokeWidth="3"
+                      paintOrder="stroke"
+                      fontSize="20"
+                      fontWeight="900"
+                    >
+                      Z
+                    </text>
+                    <text
+                      x="15"
+                      y="-10"
+                      fill="#22C55E"
+                      stroke="#FFFDF5"
+                      strokeWidth="2.4"
+                      paintOrder="stroke"
+                      fontSize="14"
+                      fontWeight="900"
+                    >
+                      z
+                    </text>
                   </g>
                 )}
               </g>
@@ -1661,6 +1274,7 @@ export function SakalaClayMascot({
     effectiveMood === 'angry' ? 'is-angry' : '',
     effectiveMood === 'sad' ? 'is-sad' : '',
     effectiveMood === 'surprised' ? 'is-surprised' : '',
+    actionClass,
     paused ? 'is-paused' : '',
     reducedMotion ? 'is-reduced' : '',
     className,
@@ -1677,6 +1291,7 @@ export function SakalaClayMascot({
         type="button"
         data-mood={mood}
         data-effective-mood={effectiveMood}
+        data-action={activeAction}
         className={`${stateClasses} is-interactive`}
         style={{
           width: Math.max(44, widthPx),
@@ -1700,6 +1315,7 @@ export function SakalaClayMascot({
       }}
       data-mood={mood}
       data-effective-mood={effectiveMood}
+      data-action={activeAction}
       className={stateClasses}
       style={{
         width: widthPx,

@@ -32,84 +32,86 @@ export interface LookBeat {
 }
 
 /**
- * Pillowy soft-bevel 3D clay squircle silhouette faithful to the official TOKO SAKALA logo.
- * Proportions match android-chrome-512x512.png with gentle outward-bowed clay walls.
+ * Soft-touch matte 3D clay Baby Penguin silhouette ("SAKA") with iconic lime-olive hoodie.
+ * Coordinates traced directly from the uploaded SAKA penguin photo at 220x220 scale.
  */
 export const SAKALA_BODY_PATH =
-  'M110 14' +
-  'C162 14 186 20 197 35' +
-  'C205 46 206 72 206 108' +
-  'C206 144 204 173 195 185' +
-  'C183 200 160 202 110 202' +
-  'C60 202 37 200 25 185' +
-  'C16 173 14 144 14 108' +
-  'C14 72 15 46 23 35' +
-  'C34 20 58 14 110 14Z';
+  'M110 22' +
+  'C148 22 172 44 177 84' +
+  'C182 118 181 158 171 182' +
+  'C158 205 136 208 110 208' +
+  'C84 208 62 205 49 182' +
+  'C39 158 38 118 43 84' +
+  'C48 44 72 22 110 22Z';
 
-/** Generous recessed cream porcelain face window matching the official logo proportions */
+/** Twin heart-arched warm cream porcelain face patches extending down into the hoodie V-neck */
 export const FACE_SCREEN_PATH_FULL =
-  'M110 34' +
-  'C148 34 169 35.5 178 43' +
-  'C185 49 186 62 186 78' +
-  'C186 94 185 107 178 113' +
-  'C169 120.5 148 122 110 122' +
-  'C72 122 51 120.5 42 113' +
-  'C35 107 34 94 34 78' +
-  'C34 62 35 49 42 43' +
-  'C51 35.5 72 34 110 34Z';
+  'M110 82' +
+  'C104 60 95 45 77 45' +
+  'C56 45 45 66 47 94' +
+  'C49 116 67 132 110 139' +
+  'C153 132 171 116 173 94' +
+  'C175 66 164 45 143 45' +
+  'C125 45 116 60 110 82Z';
 
-/** Slightly larger simplified face window for micro topbar sizes (<= 36px) */
+/** Slightly wider simplified face mask for micro topbar sizes (<= 36px) */
 export const FACE_SCREEN_PATH_MINI =
-  'M110 29' +
-  'C152 29 175 31 183 39' +
-  'C190 46 191 61 191 79' +
-  'C191 97 190 112 183 119' +
-  'C175 127 152 129 110 129' +
-  'C68 129 45 127 37 119' +
-  'C30 112 29 97 29 79' +
-  'C29 61 30 46 37 39' +
-  'C45 31 68 29 110 29Z';
+  'M110 79' +
+  'C103 57 93 41 74 41' +
+  'C51 41 41 64 43 94' +
+  'C46 118 66 133 110 140' +
+  'C154 133 174 118 177 94' +
+  'C179 64 169 41 146 41' +
+  'C127 41 117 57 110 79Z';
+
+export type SakalaPenguinAction =
+  | 'idle'
+  | 'wave'
+  | 'jump'
+  | 'dance'
+  | 'heart'
+  | 'peek';
 
 const NATURAL_LOOK_BEATS: readonly LookBeat[] = [
-  { x: 0.4, y: -0.6, holdMs: 1450 },
-  { x: 8.6, y: -1.1, holdMs: 1600 },
-  { x: -8.2, y: -4.2, holdMs: 1800 },
-  { x: 0.2, y: -0.4, holdMs: 1550 },
-  { x: 1.5, y: -5.4, holdMs: 1450 },
-  { x: 8.9, y: -0.9, holdMs: 1650 },
-  { x: -5.0, y: 3.2, holdMs: 1400 },
+  { x: 0.3, y: -0.4, holdMs: 1500 },
+  { x: 6.2, y: -0.9, holdMs: 1550 },
+  { x: -6.0, y: -2.4, holdMs: 1700 },
+  { x: 0.0, y: -0.2, holdMs: 1450 },
+  { x: 1.4, y: -3.4, holdMs: 1350 },
+  { x: 5.8, y: -0.6, holdMs: 1500 },
+  { x: -4.2, y: 1.8, holdMs: 1350 },
 ];
 
 const CURIOUS_LOOK_BEATS: readonly LookBeat[] = [
-  { x: 6.8, y: -3.8, holdMs: 1150 },
-  { x: -6.4, y: -1.8, holdMs: 1200 },
-  { x: 5.2, y: -4.2, holdMs: 1300 },
-  { x: -1.2, y: 2.2, holdMs: 1050 },
-  { x: 0.4, y: -1.2, holdMs: 1250 },
+  { x: 5.4, y: -2.6, holdMs: 1100 },
+  { x: -5.2, y: -1.4, holdMs: 1150 },
+  { x: 4.4, y: -2.8, holdMs: 1200 },
+  { x: -1.0, y: 1.4, holdMs: 1000 },
+  { x: 0.2, y: -0.8, holdMs: 1200 },
 ];
 
 const CELEBRATE_LOOK_BEATS: readonly LookBeat[] = [
-  { x: 0.0, y: -2.4, holdMs: 1100 },
-  { x: 6.4, y: -4.2, holdMs: 1050 },
-  { x: -6.4, y: -4.2, holdMs: 1050 },
-  { x: 0.0, y: -1.0, holdMs: 1450 },
+  { x: 0.0, y: -1.8, holdMs: 1050 },
+  { x: 5.0, y: -2.8, holdMs: 950 },
+  { x: -5.0, y: -2.8, holdMs: 950 },
+  { x: 0.0, y: -0.6, holdMs: 1350 },
 ];
 
 const CALM_LOOK_BEATS: readonly LookBeat[] = [
-  { x: 0.0, y: -0.3, holdMs: 2200 },
-  { x: 2.0, y: -0.9, holdMs: 1950 },
-  { x: -2.0, y: -0.7, holdMs: 2050 },
-  { x: 0.0, y: 0.2, holdMs: 2200 },
+  { x: 0.0, y: -0.2, holdMs: 2200 },
+  { x: 1.6, y: -0.6, holdMs: 1950 },
+  { x: -1.6, y: -0.5, holdMs: 2050 },
+  { x: 0.0, y: 0.1, holdMs: 2200 },
 ];
 
 const NUDGE_LOOK_BEATS: readonly LookBeat[] = [
-  { x: 6.2, y: -0.6, holdMs: 1100 },
-  { x: 0.4, y: -1.4, holdMs: 1200 },
-  { x: -5.4, y: -2.2, holdMs: 1150 },
-  { x: 6.6, y: 0.4, holdMs: 1150 },
+  { x: 4.8, y: -0.5, holdMs: 1050 },
+  { x: 0.2, y: -1.0, holdMs: 1150 },
+  { x: -4.4, y: -1.6, holdMs: 1100 },
+  { x: 5.2, y: 0.2, holdMs: 1100 },
 ];
 
-export const BLINK_GAP_SEQUENCE_MS = [2950, 4250, 1800, 3650, 4550] as const;
+export const BLINK_GAP_SEQUENCE_MS = [2850, 4150, 1750, 3550, 4450] as const;
 
 export function getBeatsForMood(mood: SakalaMascotMood): readonly LookBeat[] {
   switch (mood) {
@@ -124,15 +126,15 @@ export function getBeatsForMood(mood: SakalaMascotMood): readonly LookBeat[] {
       return NUDGE_LOOK_BEATS;
     case 'sad':
       return [
-        { x: -1.8, y: 3.6, holdMs: 1850 },
-        { x: 1.4, y: 4.5, holdMs: 1950 },
-        { x: 0.0, y: 3.2, holdMs: 2100 },
+        { x: -1.4, y: 2.8, holdMs: 1850 },
+        { x: 1.2, y: 3.4, holdMs: 1950 },
+        { x: 0.0, y: 2.4, holdMs: 2100 },
       ];
     case 'surprised':
       return [
-        { x: 0.0, y: -1.8, holdMs: 950 },
-        { x: 2.4, y: -2.4, holdMs: 850 },
-        { x: -2.4, y: -2.4, holdMs: 850 },
+        { x: 0.0, y: -1.4, holdMs: 950 },
+        { x: 2.0, y: -1.8, holdMs: 850 },
+        { x: -2.0, y: -1.8, holdMs: 850 },
       ];
     default:
       return NATURAL_LOOK_BEATS;
@@ -140,18 +142,18 @@ export function getBeatsForMood(mood: SakalaMascotMood): readonly LookBeat[] {
 }
 
 export function getBaseLidY(mood: SakalaMascotMood, _side: 'left' | 'right' = 'left'): number {
-  if (mood === 'calm') return -31;
-  if (mood === 'curious') return -68;
-  if (mood === 'nudge') return -60;
-  if (mood === 'angry') return -28;
-  if (mood === 'sad') return -34;
-  if (mood === 'surprised') return -72;
-  return -68;
+  if (mood === 'calm') return -20;
+  if (mood === 'curious') return -50;
+  if (mood === 'nudge') return -44;
+  if (mood === 'angry') return -18;
+  if (mood === 'sad') return -22;
+  if (mood === 'surprised') return -56;
+  return -50;
 }
 
 export function getBaseLidRotate(mood: SakalaMascotMood, side: 'left' | 'right'): number {
-  if (mood === 'angry') return side === 'left' ? 21 : -21;
-  if (mood === 'sad') return side === 'left' ? -17 : 17;
+  if (mood === 'angry') return side === 'left' ? 22 : -22;
+  if (mood === 'sad') return side === 'left' ? -18 : 18;
   if (mood === 'nudge') return side === 'left' ? 8 : -8;
   return 0;
 }
@@ -160,8 +162,32 @@ export function getBaseLowerLidLift(
   mood: SakalaMascotMood,
   side: 'left' | 'right' = 'left',
 ): number {
-  if (mood === 'curious' && side === 'right') return -13;
+  if (mood === 'curious' && side === 'right') return -9;
   return 0;
+}
+
+export function getBrowPose(
+  mood: SakalaMascotMood,
+  side: 'left' | 'right',
+): { y: number; rotate: number } {
+  switch (mood) {
+    case 'angry':
+      return { y: 4.5, rotate: side === 'left' ? 20 : -20 };
+    case 'sad':
+      return { y: 2.2, rotate: side === 'left' ? -18 : 18 };
+    case 'surprised':
+      return { y: -5.5, rotate: side === 'left' ? -8 : 8 };
+    case 'curious':
+      return side === 'right' ? { y: -4.2, rotate: 6 } : { y: 1.2, rotate: -4 };
+    case 'celebrate':
+      return { y: -2.8, rotate: side === 'left' ? -6 : 6 };
+    case 'nudge':
+      return side === 'right' ? { y: -2.5, rotate: 4 } : { y: 0.4, rotate: 6 };
+    case 'calm':
+      return { y: 1.4, rotate: side === 'left' ? -3 : 3 };
+    default:
+      return { y: 0, rotate: side === 'left' ? -4 : 4 };
+  }
 }
 
 export function getDefaultEmoteForMood(

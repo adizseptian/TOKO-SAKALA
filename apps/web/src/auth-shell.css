@@ -1373,29 +1373,29 @@ body {
   display: block;
   overflow: visible;
   filter:
-    drop-shadow(0 5px 8px rgba(4, 48, 22, 0.16))
-    drop-shadow(0 1px 2px rgba(4, 48, 22, 0.12));
+    drop-shadow(0 5px 10px rgba(15, 23, 20, 0.16))
+    drop-shadow(0 1px 2px rgba(15, 23, 20, 0.12));
 }
 
 .sakala-clay-mascot-wrap.is-mini-topbar .sakala-clay-mascot-svg {
   filter:
-    drop-shadow(0 2px 3px rgba(4, 48, 22, 0.2))
-    drop-shadow(0 0 1px rgba(4, 48, 22, 0.14));
+    drop-shadow(0 2px 3px rgba(15, 23, 20, 0.2))
+    drop-shadow(0 0 1px rgba(15, 23, 20, 0.14));
 }
 
 [data-theme="obsidian"] .sakala-clay-mascot-svg,
 [data-theme="dark"] .sakala-clay-mascot-svg {
   filter:
     drop-shadow(0 6px 12px rgba(0, 0, 0, 0.5))
-    drop-shadow(0 0 1px rgba(255, 228, 110, 0.22));
+    drop-shadow(0 0 1px rgba(202, 236, 108, 0.25));
 }
 
 .sakala-clay-mascot-shadow {
-  width: 68%;
-  height: 11px;
-  margin-top: -7px;
+  width: 62%;
+  height: 10px;
+  margin-top: -6px;
   border-radius: 999px;
-  background: radial-gradient(ellipse at center, rgba(6, 56, 26, 0.24) 0%, transparent 72%);
+  background: radial-gradient(ellipse at center, rgba(15, 23, 20, 0.24) 0%, transparent 72%);
   transform-origin: center center;
   animation: sakala-clay-shadow 4.8s ease-in-out infinite;
 }
@@ -1430,7 +1430,11 @@ body {
 .sakala-clay-mascot-wrap.is-paused .sakala-lamp-pulse,
 .sakala-clay-mascot-wrap.is-paused .sakala-lamp-glint,
 .sakala-clay-mascot-wrap.is-paused .sakala-lamp-alert,
-.sakala-clay-mascot-wrap.is-paused .sakala-sad-tremble {
+.sakala-clay-mascot-wrap.is-paused .sakala-sad-tremble,
+.sakala-clay-mascot-wrap.is-paused .sakala-penguin-flipper,
+.sakala-clay-mascot-wrap.is-paused .sakala-penguin-foot,
+.sakala-clay-mascot-wrap.is-paused .sakala-penguin-string,
+.sakala-clay-mascot-wrap.is-paused .sakala-penguin-tuft {
   animation-play-state: paused;
 }
 
@@ -1445,9 +1449,115 @@ body {
 .sakala-clay-mascot-wrap.is-reduced .sakala-lamp-pulse,
 .sakala-clay-mascot-wrap.is-reduced .sakala-lamp-glint,
 .sakala-clay-mascot-wrap.is-reduced .sakala-lamp-alert,
-.sakala-clay-mascot-wrap.is-reduced .sakala-sad-tremble {
+.sakala-clay-mascot-wrap.is-reduced .sakala-sad-tremble,
+.sakala-clay-mascot-wrap.is-reduced .sakala-penguin-flipper,
+.sakala-clay-mascot-wrap.is-reduced .sakala-penguin-foot,
+.sakala-clay-mascot-wrap.is-reduced .sakala-penguin-string,
+.sakala-clay-mascot-wrap.is-reduced .sakala-penguin-tuft {
   animation: none !important;
   transform: none !important;
+}
+
+/* ================= PENGUIN SAKA MOTION CHOREOGRAPHY (Video 1 & Video 2) ================= */
+.sakala-penguin-flipper,
+.sakala-penguin-foot,
+.sakala-penguin-string,
+.sakala-penguin-tuft {
+  transform-box: view-box;
+}
+
+/* Gentle breathing flare at rest */
+.sakala-penguin-flipper.is-left {
+  animation: sakala-wing-idle-l 3.4s ease-in-out infinite;
+}
+.sakala-penguin-flipper.is-right {
+  animation: sakala-wing-idle-r 3.4s ease-in-out infinite;
+}
+
+/* Signature giggle wave (Video 1 @ 00:08) */
+.sakala-clay-mascot-wrap.is-action-wave .sakala-penguin-flipper.is-right {
+  animation: sakala-wing-wave-r 0.42s ease-in-out infinite;
+}
+.sakala-clay-mascot-wrap.is-action-wave .sakala-penguin-flipper.is-left {
+  animation: sakala-wing-tuck-l 0.9s ease-in-out infinite;
+}
+.sakala-clay-mascot-wrap.is-action-wave .sakala-clay-mascot-float {
+  animation: sakala-penguin-giggle-tilt 0.84s ease-in-out infinite;
+}
+
+/* Joyful dance flap + alternating waddle march (Video 2 @ 00:00–00:04) */
+.sakala-clay-mascot-wrap.is-action-dance .sakala-penguin-flipper.is-left,
+.sakala-clay-mascot-wrap.is-celebrate .sakala-penguin-flipper.is-left {
+  animation: sakala-wing-dance-l 0.56s ease-in-out infinite;
+}
+.sakala-clay-mascot-wrap.is-action-dance .sakala-penguin-flipper.is-right,
+.sakala-clay-mascot-wrap.is-celebrate .sakala-penguin-flipper.is-right {
+  animation: sakala-wing-dance-r 0.56s ease-in-out infinite;
+}
+.sakala-clay-mascot-wrap.is-action-dance .sakala-penguin-foot.is-left,
+.sakala-clay-mascot-wrap.is-celebrate .sakala-penguin-foot.is-left {
+  animation: sakala-foot-waddle-l 0.56s ease-in-out infinite;
+}
+.sakala-clay-mascot-wrap.is-action-dance .sakala-penguin-foot.is-right,
+.sakala-clay-mascot-wrap.is-celebrate .sakala-penguin-foot.is-right {
+  animation: sakala-foot-waddle-r 0.56s ease-in-out infinite;
+}
+
+/* Airborne hop-jump wing spread (Video 1 @ 00:05) */
+.sakala-clay-mascot-wrap.is-action-jump .sakala-penguin-flipper.is-left,
+.sakala-clay-mascot-wrap.is-surprised .sakala-penguin-flipper.is-left {
+  animation: sakala-wing-jump-l 0.72s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+.sakala-clay-mascot-wrap.is-action-jump .sakala-penguin-flipper.is-right,
+.sakala-clay-mascot-wrap.is-surprised .sakala-penguin-flipper.is-right {
+  animation: sakala-wing-jump-r 0.72s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+.sakala-clay-mascot-wrap.is-action-jump .sakala-penguin-foot.is-left {
+  animation: sakala-foot-dangle-l 0.72s ease-in-out infinite;
+}
+.sakala-clay-mascot-wrap.is-action-jump .sakala-penguin-foot.is-right {
+  animation: sakala-foot-dangle-r 0.72s ease-in-out infinite;
+}
+
+/* Subtle idle waddle feet */
+.sakala-penguin-foot.is-left {
+  animation: sakala-foot-idle-l 4.8s ease-in-out infinite;
+}
+.sakala-penguin-foot.is-right {
+  animation: sakala-foot-idle-r 4.8s ease-in-out infinite;
+}
+
+/* Curious lean-in reach (Video 1 @ 00:01) */
+.sakala-clay-mascot-wrap.is-action-peek .sakala-penguin-flipper.is-right {
+  animation: sakala-wing-wave-r 0.9s ease-in-out infinite;
+}
+
+/* Sad droop & angry puff */
+.sakala-clay-mascot-wrap.is-sad .sakala-penguin-flipper.is-left,
+.sakala-clay-mascot-wrap.is-sad .sakala-penguin-flipper.is-right {
+  animation: none;
+}
+.sakala-clay-mascot-wrap.is-angry .sakala-penguin-flipper.is-left {
+  animation: sakala-wing-jump-l 0.38s ease-in-out infinite;
+}
+.sakala-clay-mascot-wrap.is-angry .sakala-penguin-flipper.is-right {
+  animation: sakala-wing-jump-r 0.38s ease-in-out infinite;
+}
+
+/* Secondary drawstring sway */
+.sakala-penguin-string.is-left {
+  animation: sakala-string-sway-l 3.4s ease-in-out infinite;
+}
+.sakala-penguin-string.is-right {
+  animation: sakala-string-sway-r 3.4s ease-in-out infinite;
+}
+.sakala-clay-mascot-wrap.is-action-dance .sakala-penguin-string.is-left,
+.sakala-clay-mascot-wrap.is-celebrate .sakala-penguin-string.is-left {
+  animation-duration: 0.56s;
+}
+.sakala-clay-mascot-wrap.is-action-dance .sakala-penguin-string.is-right,
+.sakala-clay-mascot-wrap.is-celebrate .sakala-penguin-string.is-right {
+  animation-duration: 0.56s;
 }
 
 .sakala-emote-pop {
@@ -2080,10 +2190,166 @@ body {
     transform: translate3d(0px, 0px, 0) scale(1, 1);
   }
   22% {
-    transform: translate3d(0px, -7px, 0) scale(0.95, 1.06);
+    transform: translate3d(0px, -9px, 0) scale(0.94, 1.07);
   }
   50% {
-    transform: translate3d(0px, -2px, 0) scale(1.02, 0.98);
+    transform: translate3d(0px, -2px, 0) scale(1.03, 0.97);
+  }
+}
+
+@keyframes sakala-wing-idle-l {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(8deg);
+  }
+}
+@keyframes sakala-wing-idle-r {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(-8deg);
+  }
+}
+@keyframes sakala-wing-wave-r {
+  0%,
+  100% {
+    transform: rotate(-108deg);
+  }
+  50% {
+    transform: rotate(-132deg);
+  }
+}
+@keyframes sakala-wing-tuck-l {
+  0%,
+  100% {
+    transform: rotate(-10deg);
+  }
+  50% {
+    transform: rotate(-4deg);
+  }
+}
+@keyframes sakala-wing-dance-l {
+  0%,
+  100% {
+    transform: rotate(24deg);
+  }
+  50% {
+    transform: rotate(102deg);
+  }
+}
+@keyframes sakala-wing-dance-r {
+  0%,
+  100% {
+    transform: rotate(-24deg);
+  }
+  50% {
+    transform: rotate(-102deg);
+  }
+}
+@keyframes sakala-wing-jump-l {
+  0%,
+  100% {
+    transform: rotate(10deg);
+  }
+  38% {
+    transform: rotate(78deg);
+  }
+}
+@keyframes sakala-wing-jump-r {
+  0%,
+  100% {
+    transform: rotate(-10deg);
+  }
+  38% {
+    transform: rotate(-78deg);
+  }
+}
+@keyframes sakala-foot-idle-l {
+  0%,
+  40%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  20% {
+    transform: translate3d(0, -1.6px, 0) rotate(-3deg);
+  }
+}
+@keyframes sakala-foot-idle-r {
+  0%,
+  50%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  72% {
+    transform: translate3d(0, -1.6px, 0) rotate(3deg);
+  }
+}
+@keyframes sakala-foot-waddle-l {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(-2px, -6px, 0) rotate(-14deg);
+  }
+}
+@keyframes sakala-foot-waddle-r {
+  0%,
+  100% {
+    transform: translate3d(2px, -6px, 0) rotate(14deg);
+  }
+  50% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+}
+@keyframes sakala-foot-dangle-l {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  40% {
+    transform: translate3d(-1px, 3px, 0) rotate(-12deg);
+  }
+}
+@keyframes sakala-foot-dangle-r {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  40% {
+    transform: translate3d(1px, 3px, 0) rotate(12deg);
+  }
+}
+@keyframes sakala-penguin-giggle-tilt {
+  0%,
+  100% {
+    transform: translate3d(0px, 0px, 0) rotate(-3.5deg) scale(1.02, 0.985);
+  }
+  50% {
+    transform: translate3d(1.5px, -3.5px, 0) rotate(3.8deg) scale(0.99, 1.015);
+  }
+}
+@keyframes sakala-string-sway-l {
+  0%,
+  100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(6deg);
+  }
+}
+@keyframes sakala-string-sway-r {
+  0%,
+  100% {
+    transform: rotate(4deg);
+  }
+  50% {
+    transform: rotate(-6deg);
   }
 }
 
