@@ -1,16 +1,16 @@
-const CACHE_NAME = "toko-sakala-shell-v22";
+const CACHE_NAME = "toko-sakala-shell-v23";
 const APP_SHELL = [
   "/",
-  "/favicon.ico?v=7",
-  "/favicon-16x16.png?v=7",
-  "/favicon-32x32.png?v=7",
-  "/apple-touch-icon.png?v=7",
-  "/android-chrome-192x192.png?v=7",
-  "/android-chrome-512x512.png?v=7",
-  "/icon-maskable-512x512.png?v=7",
-  "/icons/toko-sakala.svg?v=7",
-  "/site.webmanifest?v=7",
-  "/manifest.webmanifest?v=7",
+  "/favicon.ico?v=8",
+  "/favicon-16x16.png?v=8",
+  "/favicon-32x32.png?v=8",
+  "/apple-touch-icon.png?v=8",
+  "/android-chrome-192x192.png?v=8",
+  "/android-chrome-512x512.png?v=8",
+  "/icon-maskable-512x512.png?v=8",
+  "/icons/toko-sakala.svg?v=8",
+  "/site.webmanifest?v=8",
+  "/manifest.webmanifest?v=8",
   "/manifest.json",
 ];
 
