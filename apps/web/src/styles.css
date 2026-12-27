@@ -11744,7 +11744,7 @@ body {
 .home-greeting-avatar {
   width: 44px;
   height: 44px;
-  border-radius: 999px;
+  border-radius: 13px;
   background: transparent;
   padding: 0;
   color: var(--avatar-fg);
