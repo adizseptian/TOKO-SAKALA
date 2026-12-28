@@ -5311,13 +5311,13 @@ a {
 
 .onboarding-card-top {
   display: flex;
+  flex-direction: column;
   align-items: flex-start;
-  gap: 12px;
+  gap: 10px;
 }
 
 @media (max-width: 390px) {
   .onboarding-card-top {
-    flex-direction: column;
     align-items: center;
     text-align: center;
   }
@@ -16405,9 +16405,9 @@ html[data-keyboard-open="true"] .dock-wrapper .floating-dock {
 .sakala-brand-kicker {
   display: block;
   margin: 0;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--muted);
   line-height: 1.05;
@@ -16433,8 +16433,8 @@ html[data-keyboard-open="true"] .dock-wrapper .floating-dock {
 }
 
 .sakala-brand-lockup.is-sm .sakala-brand-kicker {
-  font-size: 11px;
-  letter-spacing: 0.1em;
+  font-size: 12px;
+  letter-spacing: 0.08em;
 }
 
 .sakala-brand-lockup.is-sm .sakala-brand-title {
@@ -16565,7 +16565,7 @@ html[data-keyboard-open="true"] .dock-wrapper .floating-dock {
   min-height: 24px;
   padding: 0 9px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.005em;
@@ -16656,7 +16656,7 @@ button.setoran-readiness-pill:active {
   background: rgba(255, 255, 255, 0.12);
   border: 1px solid rgba(255, 255, 255, 0.18);
   color: var(--hero-fg);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   flex-shrink: 0;
   transition: background-color 140ms ease;
@@ -16890,7 +16890,7 @@ button.setoran-readiness-pill:active {
   height: 24px;
   padding: 0 9px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1;
   letter-spacing: 0.01em;
@@ -16919,7 +16919,7 @@ button.setoran-readiness-pill:active {
   min-height: 28px;
   padding: 0 11px;
   border-radius: 999px;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--muted);
   background: var(--surface-subtle);
@@ -17486,7 +17486,7 @@ button.setoran-readiness-pill:active {
 
 .setoran-tutup-kicker {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.01em;
   color: var(--brand-tint-text);
@@ -23137,15 +23137,26 @@ html {
   transform: scale(0.95);
 }
 
-/* Shared hand-drawn comic speech bubbles */
+/* Shared SAKA speech bubbles — organic plush pill shape, right-side tail near head */
+.sakala-companion-hero-row {
+  display: inline-flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 8px;
+  max-width: 100%;
+  min-width: 0;
+}
+
 .sakala-companion-bubble-slot {
   display: inline-flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
+  align-items: flex-end;
+  justify-content: flex-start;
   min-height: 44px;
+  min-width: 0;
   max-width: 100%;
-  margin-bottom: 14px;
+  margin-bottom: 0;
+  padding-top: 2px;
   z-index: 2;
 }
 
@@ -23153,26 +23164,31 @@ html {
   position: relative;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   min-height: 44px;
-  max-width: min(280px, 100%);
+  width: fit-content;
+  max-width: min(216px, 100%);
   padding: 10px 18px;
-  border-radius: 18px;
+  border-radius: 28px;
   border: 1px solid var(--border-hairline);
   background: var(--paper);
   color: var(--ink);
   font-family: inherit;
   font-size: 12.5px;
   font-weight: 600;
-  line-height: 1.4;
+  line-height: 1.38;
   letter-spacing: -0.01em;
-  text-align: center;
-  text-wrap: pretty;
-  box-shadow: 0 6px 20px -6px rgba(15, 23, 42, 0.12), 0 1px 3px rgba(15, 23, 42, 0.05);
+  text-align: left;
+  text-wrap: balance;
+  box-shadow: 0 6px 18px -6px rgba(15, 23, 42, 0.12), 0 1px 3px rgba(15, 23, 42, 0.05);
   cursor: pointer;
   transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 140ms ease;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+}
+
+.sakala-companion-bubble.is-right-tail {
+  margin-right: 9px;
 }
 
 .sakala-companion-bubble .sakala-comic-tail-stroke {
@@ -23213,8 +23229,10 @@ html {
 
 .sakala-companion-bubble-tail {
   position: absolute;
-  left: 26%;
-  bottom: -22px;
+  right: 24px;
+  bottom: -11px;
+  width: 20px;
+  height: 15px;
   display: block;
   pointer-events: none;
   overflow: visible;
@@ -23273,88 +23291,96 @@ html {
 }
 
 .sakala-companion-side-bubble-wrap {
-  flex: 1 1 0%;
+  flex: 0 1 auto;
   min-width: 0;
   display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
 }
 
 .sakala-companion-bubble.is-side {
-  width: 100%;
-  max-width: 100%;
+  width: fit-content;
+  max-width: min(216px, 100%);
   min-height: 44px;
-  margin-left: 6px;
-  padding: 9px 15px 10px;
-  border-radius: 22px 30px 26px 20px / 18px 20px 20px 18px;
-  border-style: solid;
-  border-color: #0e1612;
-  border-width: 2.3px 1.8px 2.6px 2px;
+  margin-left: 0;
+  margin-right: 9px;
+  padding: 10px 17px;
+  border-radius: 26px;
+  border: 1px solid var(--border-hairline);
   text-align: left;
   justify-content: flex-start;
-  box-shadow: 1.5px 1.5px 0 rgba(12, 20, 16, 0.26);
+  box-shadow: 0 6px 18px -6px rgba(15, 23, 42, 0.12), 0 1px 3px rgba(15, 23, 42, 0.05);
 }
 
 .sakala-companion-bubble.is-side.is-warning {
-  border-color: #92400e;
-  box-shadow: 1.5px 1.5px 0 rgba(146, 64, 14, 0.18);
+  border-color: rgba(180, 83, 9, 0.28);
+  box-shadow: 0 6px 18px -6px rgba(146, 64, 14, 0.14), 0 1px 2px rgba(146, 64, 14, 0.06);
 }
 
 .sakala-companion-bubble.is-side.is-ready {
-  border-color: #0e1612;
-  box-shadow: 1.5px 1.5px 0 rgba(12, 20, 16, 0.26);
+  border-color: var(--pastel-border, var(--border-hairline));
+  box-shadow: 0 6px 18px -6px rgba(15, 23, 42, 0.12), 0 1px 3px rgba(15, 23, 42, 0.05);
 }
 
 .sakala-companion-bubble.is-side.is-success {
-  border-color: #065f46;
-  box-shadow: 1.5px 1.5px 0 rgba(6, 95, 70, 0.18);
+  border-color: rgba(4, 120, 87, 0.28);
+  box-shadow: 0 6px 18px -6px rgba(6, 95, 70, 0.14), 0 1px 2px rgba(6, 95, 70, 0.06);
 }
 
 .sakala-companion-bubble.is-side.is-warning .sakala-comic-tail-stroke {
-  stroke: #92400e;
+  stroke: rgba(180, 83, 9, 0.34);
 }
 
 .sakala-companion-bubble.is-side.is-warning .sakala-comic-tail-shadow {
-  fill: rgba(146, 64, 14, 0.16);
+  opacity: 0;
 }
 
 .sakala-companion-bubble.is-side.is-success .sakala-comic-tail-stroke {
-  stroke: #065f46;
+  stroke: rgba(4, 120, 87, 0.34);
 }
 
 .sakala-companion-bubble.is-side.is-success .sakala-comic-tail-shadow {
-  fill: rgba(6, 95, 70, 0.16);
+  opacity: 0;
 }
 
-.sakala-companion-bubble-tail-left {
+.sakala-companion-bubble-tail-right {
   position: absolute;
-  left: -13px;
+  right: -11px;
   top: 52%;
   transform: translateY(-50%);
+  width: 18px;
+  height: 15px;
   display: block;
   pointer-events: none;
   overflow: visible;
 }
 
-.sakala-companion-bubble-tail-left.is-whisper {
-  left: -12px;
-  top: 54%;
+.sakala-companion-bubble-tail-right.is-whisper {
+  right: -10px;
+  top: 52%;
+  width: 16px;
+  height: 14px;
 }
 
 .sakala-companion-whisper {
   width: 100%;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
+  justify-content: flex-start;
   gap: 8px;
   margin: 4px 0 10px;
   box-sizing: border-box;
 }
 
 .sakala-companion-bubble.is-side.is-whisper {
-  flex: 1 1 auto;
-  width: auto;
+  flex: 0 1 auto;
+  width: fit-content;
+  max-width: min(214px, 100%);
   min-height: 44px;
-  padding: 7px 14px;
-  border-radius: 20px 26px 22px 18px / 18px 18px 18px 16px;
-  box-shadow: 1.5px 1.5px 0 rgba(12, 20, 16, 0.22);
+  margin-right: 8px;
+  padding: 9px 16px;
+  border-radius: 24px;
+  box-shadow: 0 4px 14px -6px rgba(15, 23, 42, 0.12), 0 1px 2px rgba(15, 23, 42, 0.04);
 }
 
 .sakala-companion-whisper-text {
@@ -23368,6 +23394,7 @@ html {
 
 .sakala-companion-whisper-action {
   flex-shrink: 0;
+  margin-left: auto;
   display: inline-flex;
   align-items: center;
 }
@@ -23395,34 +23422,35 @@ html {
 
 [data-theme="obsidian"] .sakala-companion-bubble.is-side.is-warning,
 [data-theme="dark"] .sakala-companion-bubble.is-side.is-warning {
-  border-color: #fbbf24;
-  box-shadow: 1.5px 1.5px 0 rgba(0, 0, 0, 0.42);
+  border-color: rgba(251, 191, 36, 0.36);
+  box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.45);
 }
 
 [data-theme="obsidian"] .sakala-companion-bubble.is-side.is-ready,
 [data-theme="dark"] .sakala-companion-bubble.is-side.is-ready {
-  border-color: #f3e29a;
-  box-shadow: 1.5px 1.5px 0 rgba(0, 0, 0, 0.42);
+  border-color: var(--border-hairline);
+  box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.45);
 }
 
 [data-theme="obsidian"] .sakala-companion-bubble.is-side.is-success,
 [data-theme="dark"] .sakala-companion-bubble.is-side.is-success {
-  border-color: #34d399;
-  box-shadow: 1.5px 1.5px 0 rgba(0, 0, 0, 0.42);
+  border-color: rgba(52, 211, 153, 0.36);
+  box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.45);
 }
 
 [data-theme="obsidian"] .sakala-companion-bubble.is-side.is-warning .sakala-comic-tail-stroke,
 [data-theme="dark"] .sakala-companion-bubble.is-side.is-warning .sakala-comic-tail-stroke {
-  stroke: #fbbf24;
+  stroke: rgba(251, 191, 36, 0.4);
 }
 
 [data-theme="obsidian"] .sakala-companion-bubble.is-side.is-success .sakala-comic-tail-stroke,
 [data-theme="dark"] .sakala-companion-bubble.is-side.is-success .sakala-comic-tail-stroke {
-  stroke: #34d399;
+  stroke: rgba(52, 211, 153, 0.4);
 }
 
 .sakala-companion-side-copy {
-  width: 100%;
+  width: auto;
+  max-width: 100%;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -23435,8 +23463,8 @@ html {
   width: 100%;
   box-sizing: border-box;
   display: flex;
-  align-items: center;
-  gap: 9px;
+  align-items: flex-start;
+  gap: 8px;
   padding: 10px 12px;
   margin: 0 0 14px;
   border-radius: var(--radius-card, 18px);
@@ -23527,6 +23555,8 @@ html {
 
 .sakala-companion-action {
   flex-shrink: 0;
+  align-self: center;
+  margin-left: auto;
   display: inline-flex;
   align-items: center;
 }
@@ -23559,8 +23589,8 @@ html {
   width: 100%;
   box-sizing: border-box;
   display: flex;
-  align-items: center;
-  gap: 9px;
+  align-items: flex-start;
+  gap: 8px;
   padding: 11px 14px;
   margin: 10px 0 4px;
   border-radius: 18px;
@@ -24407,7 +24437,7 @@ html[data-keyboard-open="true"] .vaul-sheet-content,
     border-radius: 14px;
   }
   .catat-belanja-secondary-label {
-    font-size: 11px;
+    font-size: 12px;
   }
 }
 
@@ -24417,7 +24447,7 @@ html[data-keyboard-open="true"] .vaul-sheet-content,
     font-size: 12.5px;
   }
   .setoran-causal-summary-val {
-    font-size: 11px;
+    font-size: 12px;
   }
 }/* ============================================================================
    iOS APP STORE HIG POLISH LAYER — scrollbar hiding, typography, tactile press
@@ -24618,3 +24648,2833 @@ html[data-keyboard-open="true"] .vaul-sheet-content,
 [data-theme="dark"] .stok-pill-danger {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
+
+/* ============================================================================
+   iOS APP STORE ULTRA-POLISH LAYER (v4.0)
+   - Concentric radius math (R_inner = R_outer - padding)
+   - Zero-pill metadata clutter & calm borderless tonal chips
+   - Eye-fatigue-free warm/cool surface separation & specular rim lighting
+   - Theme-aware active states (emerald / gold / amethyst / obsidian)
+   - Compositor-only spring press feedback (<= 180ms) + reduced-motion safe
+   - Strictly ZERO backdrop-blur across all surfaces
+   ============================================================================ */
+
+/* Global optical text rendering & calm selection */
+body,
+.app-frame {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: var(--brand-tint);
+  color: var(--brand-tint-text);
+}
+
+/* Balanced headings & comfortable prose measure */
+.screen-header-title,
+.home-today-title,
+.home-activity-title,
+.vaul-sheet-title {
+  text-wrap: balance;
+}
+
+.stock-empty-state p,
+.vaul-sheet-description,
+.temporal-preset-sub {
+  text-wrap: pretty;
+}
+
+/* 1. TEMPORAL HEADLINE BAR — calm single surface, unboxed time, quiet chevrons */
+.temporal-headline-bar {
+  border-radius: 18px;
+  padding: 5px 8px 5px 10px;
+  margin-bottom: 12px;
+  border: 1px solid var(--rim-light);
+  background: var(--paper);
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    0 2px 6px rgba(15, 23, 42, 0.03),
+    0 10px 24px -14px rgba(15, 23, 42, 0.12);
+  transition: transform 160ms var(--ease-out), border-color 160ms ease, background-color 160ms ease;
+}
+
+.temporal-headline-bar.is-history {
+  border-color: rgba(180, 83, 9, 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    0 2px 6px rgba(180, 83, 9, 0.06);
+}
+
+.temporal-status-pill {
+  padding: 5px 10px;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.025em;
+}
+
+.temporal-status-pill.live {
+  background: color-mix(in srgb, var(--green-pale) 82%, transparent);
+  color: var(--green);
+}
+
+.temporal-status-dot {
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+}
+
+/* Unbox clock metadata into calm inline tabular text (zero pill-inside-pill clutter) */
+.temporal-time-chip {
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.temporal-date-text {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Quiet circular iOS stepper chevrons */
+.temporal-nav-btn {
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), background-color 140ms ease, color 140ms ease;
+}
+
+.temporal-nav-btn:hover:not(:disabled) {
+  background: var(--surface-subtle);
+  color: var(--ink);
+}
+
+.temporal-nav-btn:active:not(:disabled) {
+  background: var(--surface-subtle);
+  color: var(--ink);
+  transform: scale(0.91);
+}
+
+.temporal-date-trigger {
+  border-radius: 12px;
+  padding: 4px 10px;
+  transition: background-color 140ms ease, transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.temporal-date-trigger:active {
+  background: var(--surface-subtle);
+  transform: scale(0.97);
+}
+
+/* 2. 3-COL PASTEL STOK BENTO STRIP — concentric 20px, specular rim, crisp spacing */
+.stok-bento-summary-strip {
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+@media (max-width: 360px) {
+  .stok-bento-summary-strip {
+    gap: 8px;
+  }
+}
+
+.stok-bento-stat-card {
+  padding: 13px 12px;
+  border-radius: 20px;
+  gap: 5px;
+  border: 1px solid color-mix(in srgb, var(--ink) 5%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    0 2px 6px rgba(15, 23, 42, 0.03),
+    0 12px 24px -16px rgba(15, 23, 42, 0.14);
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms ease, box-shadow 160ms ease;
+}
+
+.stok-bento-stat-card:active {
+  transform: scale(0.965);
+}
+
+.stok-bento-stat-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  letter-spacing: -0.005em;
+  line-height: 1.25;
+}
+
+.stok-bento-stat-val {
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.stok-bento-stat-card.active {
+  border-color: var(--brand-primary);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 0 0 1.5px var(--brand-primary),
+    0 8px 20px -10px rgba(15, 23, 42, 0.16);
+}
+
+/* Standalone Katalog summary strip parity */
+.katalog-summary-strip {
+  border-radius: 20px;
+  border: 1px solid var(--rim-light);
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    0 2px 6px rgba(15, 23, 42, 0.025),
+    0 10px 24px -14px rgba(15, 23, 42, 0.1);
+}
+
+/* 3. SEGMENTED CONTROL (R_outer 18px - 4px pad = R_inner 14px exact concentric math) */
+.segmented-tabs-bar {
+  border-radius: 18px;
+  padding: 4px;
+  gap: 4px;
+  margin-bottom: 14px;
+  border: 1px solid color-mix(in srgb, var(--ink) 6%, transparent);
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.05);
+}
+
+.segmented-tab-btn {
+  border-radius: 14px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), color 160ms ease;
+}
+
+.segmented-tab-btn.active {
+  font-weight: 700;
+}
+
+.leaf-tab-indicator.is-segmented {
+  border-radius: 14px;
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    0 1px 3px rgba(15, 23, 42, 0.08),
+    0 6px 14px -8px rgba(15, 23, 42, 0.14);
+}
+
+/* 4. SEARCH & UTILITY FILTER TOOLBAR — theme-synced focus halo, concentric 14px */
+.native-utility-toolbar {
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.expandable-search-trigger,
+.utility-filter-btn {
+  border-radius: 14px;
+  border: 1px solid var(--rim-light);
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    0 1px 3px rgba(15, 23, 42, 0.04),
+    0 6px 16px -10px rgba(15, 23, 42, 0.12);
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms ease, background-color 150ms ease, box-shadow 160ms ease;
+}
+
+.expandable-search-trigger:active,
+.utility-filter-btn:active:not(:disabled) {
+  transform: scale(0.955);
+}
+
+.utility-filter-btn {
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: -0.008em;
+  padding: 0 13px;
+}
+
+.utility-filter-btn.active {
+  border-color: var(--brand-primary);
+  background: var(--brand-tint);
+  color: var(--brand-tint-text);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+.expandable-search-bar {
+  border-radius: 14px;
+  padding: 0 6px 0 13px;
+  border: 1.5px solid var(--brand-primary);
+  box-shadow:
+    inset 0 1px 2px rgba(15, 23, 42, 0.04),
+    0 0 0 3px var(--brand-tint);
+}
+
+.expandable-search-bar:focus-within {
+  border-color: var(--brand-primary);
+  box-shadow:
+    inset 0 1px 2px rgba(15, 23, 42, 0.04),
+    0 0 0 3px var(--brand-tint);
+}
+
+.expandable-search-cancel {
+  border-radius: 10px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--brand-tint-text);
+  transition: transform 130ms cubic-bezier(0.22, 1, 0.36, 1), background-color 130ms ease;
+}
+
+.expandable-search-cancel:active {
+  background: var(--surface-subtle);
+  transform: scale(0.94);
+}
+
+/* 5. AUDIT PROGRESS STRIP — calm elevated 20px surface */
+.audit-status-strip,
+.audit-status-strip.is-compact {
+  border-radius: 20px;
+  padding: 13px 15px;
+  border: 1px solid var(--rim-light);
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    0 2px 6px rgba(15, 23, 42, 0.025),
+    0 12px 24px -16px rgba(15, 23, 42, 0.12);
+}
+
+.audit-compact-btn {
+  border-radius: 999px;
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), background-color 140ms ease, border-color 140ms ease;
+}
+
+.audit-compact-btn:active {
+  transform: scale(0.955);
+}
+
+.audit-compact-btn.primary {
+  border-color: color-mix(in srgb, var(--brand-primary) 26%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+/* 6. CATEGORY ACCORDION — iOS inset-grouped header + smooth chevron curve */
+.category-accordion-group {
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.category-accordion-header {
+  border-radius: 18px;
+  min-height: 48px;
+  padding: 8px 14px;
+  border: 1px solid var(--rim-light);
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    0 2px 6px rgba(15, 23, 42, 0.025),
+    0 10px 22px -16px rgba(15, 23, 42, 0.12);
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms ease, box-shadow 160ms ease;
+}
+
+.category-accordion-header:active {
+  transform: scale(0.985);
+}
+
+.category-accordion-meta {
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.accordion-chevron {
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 7. STOCK CHECK CARD & BADGES — eliminate harsh strokes & badge-sandwich clutter */
+.stock-check-card {
+  border-radius: 18px;
+  padding: 15px 14px;
+  border: 1px solid var(--rim-light);
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    0 2px 6px rgba(15, 23, 42, 0.025),
+    0 10px 24px -14px rgba(15, 23, 42, 0.12);
+}
+
+.stock-check-card.is-attention {
+  border-color: rgba(180, 83, 9, 0.2);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    0 2px 8px rgba(180, 83, 9, 0.05);
+}
+
+/* Whisper-quiet borderless tonal status chips */
+.stock-attention-badge {
+  border: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+
+.intel-restok-badge {
+  border: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+
+.stock-status-pill {
+  border: 1px solid color-mix(in srgb, var(--ink) 7%, transparent);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), background-color 140ms ease, color 140ms ease;
+}
+
+.stock-status-pill:active {
+  transform: scale(0.94);
+}
+
+/* 8. SWIPE ROW SHELL & ACTION TRAY — exact concentric 18px -> 14px alignment */
+.swipe-card-shell {
+  border-radius: 18px;
+}
+
+.swipe-foreground {
+  border-radius: 18px;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.swipe-bg-right {
+  border-radius: 18px;
+  padding-left: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.swipe-bg-left {
+  padding: 3px 3px 3px 8px;
+  gap: 6px;
+}
+
+.swipe-action-btn {
+  border-radius: 14px;
+  min-width: 68px;
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), opacity 140ms ease;
+}
+
+.swipe-action-btn:active {
+  transform: scale(0.93);
+}
+
+/* 9. PAGINATION BAR — concentric 20px bar + theme-aware 44x44 active button */
+.pagination-bar {
+  border-radius: 20px;
+  padding: 10px 12px;
+  border: 1px solid var(--rim-light);
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    0 2px 6px rgba(15, 23, 42, 0.025),
+    0 10px 24px -14px rgba(15, 23, 42, 0.1);
+}
+
+.pagination-page-btn {
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--ink) 7%, transparent);
+  font-variant-numeric: tabular-nums;
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.pagination-page-btn:active:not(:disabled) {
+  transform: scale(0.93);
+}
+
+.pagination-page-btn.active {
+  background: var(--cta-accent);
+  color: var(--cta-fg);
+  border-color: var(--cta-accent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 4px 12px -4px rgba(15, 23, 42, 0.22);
+}
+
+/* 10. EMPTY STATE — calm solid tonal surface replacing dashed wireframe box */
+.stock-empty-state {
+  border: 1px solid var(--rim-light);
+  border-radius: 22px;
+  padding: 40px 24px;
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    0 2px 8px rgba(15, 23, 42, 0.03),
+    0 14px 32px -18px rgba(15, 23, 42, 0.12);
+}
+
+/* 11. FILTER CHIPS — soft tactile press & theme-aligned active */
+.filter-chip {
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.filter-chip:active:not(:disabled) {
+  transform: scale(0.955);
+}
+
+/* 12. DARK & OBSIDIAN SPECULAR PARITY — calm eye-comfort luminescence */
+[data-theme="obsidian"] .temporal-headline-bar,
+[data-theme="dark"] .temporal-headline-bar,
+[data-theme="obsidian"] .stok-bento-stat-card,
+[data-theme="dark"] .stok-bento-stat-card,
+[data-theme="obsidian"] .katalog-summary-strip,
+[data-theme="dark"] .katalog-summary-strip,
+[data-theme="obsidian"] .audit-status-strip,
+[data-theme="dark"] .audit-status-strip,
+[data-theme="obsidian"] .category-accordion-header,
+[data-theme="dark"] .category-accordion-header,
+[data-theme="obsidian"] .stock-check-card,
+[data-theme="dark"] .stock-check-card,
+[data-theme="obsidian"] .pagination-bar,
+[data-theme="dark"] .pagination-bar,
+[data-theme="obsidian"] .stock-empty-state,
+[data-theme="dark"] .stock-empty-state,
+[data-theme="obsidian"] .expandable-search-trigger,
+[data-theme="dark"] .expandable-search-trigger,
+[data-theme="obsidian"] .utility-filter-btn,
+[data-theme="dark"] .utility-filter-btn {
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 12px 28px -16px rgba(0, 0, 0, 0.55);
+}
+
+[data-theme="obsidian"] .stok-bento-stat-card.active,
+[data-theme="dark"] .stok-bento-stat-card.active,
+[data-theme="obsidian"] .utility-filter-btn.active,
+[data-theme="dark"] .utility-filter-btn.active {
+  border-color: var(--brand-primary);
+}
+
+[data-theme="obsidian"] .stock-check-card.is-attention,
+[data-theme="dark"] .stock-check-card.is-attention {
+  border-color: rgba(251, 191, 36, 0.24);
+}
+
+[data-theme="obsidian"] .swipe-action-btn,
+[data-theme="dark"] .swipe-action-btn {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+[data-theme="obsidian"] .segmented-tabs-bar,
+[data-theme="dark"] .segmented-tabs-bar {
+  border-color: rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.36);
+}
+
+[data-theme="obsidian"] .leaf-tab-indicator.is-segmented,
+[data-theme="dark"] .leaf-tab-indicator.is-segmented {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 6px 14px -8px rgba(0, 0, 0, 0.6);
+}
+
+/* Reduced motion safety for all v4.0 ultra-polish rules */
+@media (prefers-reduced-motion: reduce) {
+  .temporal-headline-bar,
+  .temporal-nav-btn,
+  .temporal-date-trigger,
+  .stok-bento-stat-card,
+  .segmented-tab-btn,
+  .expandable-search-trigger,
+  .expandable-search-cancel,
+  .utility-filter-btn,
+  .audit-compact-btn,
+  .category-accordion-header,
+  .accordion-chevron,
+  .stock-status-pill,
+  .swipe-foreground,
+  .swipe-action-btn,
+  .pagination-page-btn,
+  .filter-chip {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .temporal-nav-btn:active:not(:disabled),
+  .temporal-date-trigger:active,
+  .stok-bento-stat-card:active,
+  .expandable-search-trigger:active,
+  .expandable-search-cancel:active,
+  .utility-filter-btn:active:not(:disabled),
+  .audit-compact-btn:active,
+  .category-accordion-header:active,
+  .stock-status-pill:active,
+  .swipe-action-btn:active,
+  .pagination-page-btn:active:not(:disabled),
+  .filter-chip:active:not(:disabled) {
+    transform: none !important;
+  }
+}
+
+/* ============================================================================
+   iOS APP STORE ULTRA-POLISH LAYER (v5.0)
+   Forensic upgrade across EVERY remaining micro-component:
+   - Touch, Hold & Tactile Detent Physics (manipulation, no flash, spring release)
+   - Dynamic-Island-inspired Toast Banner & Popover/Notification elevation
+   - Form Cards, Inputs, Search Box & Filter Sheet (theme-aware count badges!)
+   - Button Hierarchy & Hold-State Compression
+   - Solid Tonal Empty States & Accordions (eliminates wireframe dashed boxes)
+   - Bottom Sheet Handle, Specular Top Rim & Close Control
+   - Dark & Obsidian Optical Luminescence + Full Reduced-Motion Safety
+   - Strictly ZERO backdrop-blur & strict 12px typography floor
+   ============================================================================ */
+
+/* 1. GLOBAL TOUCH, HOLD & ZERO-DELAY ERGONOMICS */
+.btn,
+.filter-chip,
+.filter-sheet-pill,
+.filter-action-btn,
+.period-details-toggle,
+.searchable-combobox-create-row,
+.vaul-sheet-close,
+.topbar-saka-close,
+.topbar-saka-tip-trigger,
+.pagination-page-btn,
+.utility-filter-btn,
+.expandable-search-trigger,
+.expandable-search-cancel,
+.audit-compact-btn,
+.category-accordion-header,
+.stock-status-pill,
+.setoran-clear-btn,
+.setoran-readiness-pill,
+.setoran-hero-audit-cue,
+.temporal-nav-btn,
+.temporal-date-trigger {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Tabular figures across financial/status surfaces to prevent scan jitter */
+.toast-notice,
+.filter-pill-count,
+.topbar-saka-pop-step,
+.setoran-diff-pill,
+.setoran-readiness-pill,
+.setoran-causal-summary-val,
+.field-input,
+.field-select {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* 2. TOAST NOTICE — iOS Dynamic-Island-inspired plush capsule */
+.toast-notice {
+  border-radius: 22px;
+  padding: 12px 16px;
+  background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.38;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 14px 34px -10px rgba(15, 23, 42, 0.42),
+    0 4px 10px -2px rgba(15, 23, 42, 0.22);
+  animation: toastIslandDrop 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+@keyframes toastIslandDrop {
+  from {
+    opacity: 0;
+    transform: translateY(-12px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* 3. TOOLTIP / POPOVER / TOPBAR NOTIFICATION — concentric 22px, quiet count chip */
+.topbar-saka-popover {
+  border-radius: 22px;
+  padding: 15px 16px;
+  border: 1px solid var(--rim-light);
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    0 4px 12px rgba(15, 23, 42, 0.06),
+    0 20px 44px -14px rgba(15, 23, 42, 0.22);
+}
+
+.topbar-saka-pop-step {
+  border: none;
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 8px;
+}
+
+.topbar-saka-close {
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), color 140ms ease;
+}
+
+.topbar-saka-close:active {
+  transform: scale(0.9);
+}
+
+.topbar-saka-close::before {
+  transition: background-color 140ms ease;
+}
+
+/* 4. FORM CARDS, INPUTS & SEARCH BOX — calm eye-fatigue-free contrast & focus halo */
+.form-card {
+  border-radius: 22px;
+  padding: 18px 16px;
+  border: 1px solid var(--rim-light);
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    0 2px 6px rgba(15, 23, 42, 0.025),
+    0 12px 26px -16px rgba(15, 23, 42, 0.12);
+}
+
+.form-card-title {
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: -0.018em;
+  text-wrap: balance;
+}
+
+.field-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: -0.008em;
+  color: var(--ink);
+}
+
+.field-input,
+.field-select,
+.field-textarea {
+  border-radius: 14px;
+  padding: 10px 13px;
+  border: 1px solid var(--border-hairline);
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease,
+    box-shadow 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.field-input:focus,
+.field-select:focus,
+.field-textarea:focus {
+  border-color: var(--brand-primary);
+  background: var(--paper);
+  box-shadow:
+    inset 0 1px 2px rgba(15, 23, 42, 0.03),
+    0 0 0 3px var(--brand-tint);
+  outline: none;
+}
+
+.field-input:disabled,
+.field-select:disabled,
+.field-textarea:disabled {
+  opacity: 0.56;
+  cursor: not-allowed;
+}
+
+.search-input-box input {
+  border-radius: 14px;
+  border: 1px solid var(--border-hairline);
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease,
+    box-shadow 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.search-input-box input:focus {
+  border-color: var(--brand-primary);
+  background: var(--paper);
+  box-shadow:
+    inset 0 1px 2px rgba(15, 23, 42, 0.03),
+    0 0 0 3px var(--brand-tint);
+  outline: none;
+}
+
+.filter-action-btn {
+  border-radius: 14px;
+  border: 1px solid var(--rim-light);
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    0 2px 6px rgba(15, 23, 42, 0.04),
+    0 8px 18px -12px rgba(15, 23, 42, 0.14);
+  transition:
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+
+.filter-action-btn:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+/* 5. FILTER SHEET PILLS — tactile detent + theme-aware count badges (fixes dark mode!) */
+.filter-sheet-pill {
+  border-radius: 14px;
+  padding: 8px 13px;
+  transition:
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+
+.filter-sheet-pill:active:not(:disabled) {
+  transform: scale(0.955);
+}
+
+.filter-pill-count {
+  background: color-mix(in srgb, currentColor 11%, transparent);
+  color: inherit;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 999px;
+}
+
+.filter-sheet-pill.active .filter-pill-count {
+  background: color-mix(in srgb, currentColor 15%, transparent);
+}
+
+/* 6. BUTTONS — concentric 16px, hardware-like hold compression */
+.btn {
+  border-radius: 16px;
+  letter-spacing: -0.012em;
+  transition:
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 160ms var(--ease-out),
+    box-shadow 160ms ease,
+    opacity 150ms ease;
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.972);
+}
+
+.btn-primary:active:not(:disabled) {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 3px 10px -4px color-mix(in srgb, var(--cta-accent) 34%, transparent);
+}
+
+.btn:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.setoran-clear-btn:active:not(:disabled),
+button.setoran-readiness-pill:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+/* 7. WIREFRAME DASHED BOXES -> CALM SOLID iOS TONAL SURFACES */
+.empty-state-box {
+  padding: 28px 18px;
+  border-radius: 22px;
+  border: 1px solid var(--rim-light);
+  background: var(--paper);
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    0 2px 8px rgba(15, 23, 42, 0.03),
+    0 12px 28px -18px rgba(15, 23, 42, 0.12);
+}
+
+.archive-empty-box {
+  padding: 24px 16px;
+  border-radius: 18px;
+  border: 1px solid var(--rim-light);
+  background: var(--surface-subtle);
+  text-wrap: pretty;
+}
+
+.period-details-toggle {
+  border: 1px solid var(--border-hairline);
+  border-radius: 14px;
+  background: var(--surface-subtle);
+  transition:
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 140ms ease,
+    border-color 140ms ease;
+}
+
+.period-details-toggle:active {
+  transform: scale(0.985);
+}
+
+.searchable-combobox-create-row {
+  border: 1px solid var(--soft-active-border);
+  background: var(--brand-tint);
+  border-radius: 14px;
+  transition:
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 140ms ease;
+}
+
+.searchable-combobox-create-row:active {
+  transform: scale(0.975);
+}
+
+/* 8. BOTTOM SHEET — specular rim, calm layered depth, refined grabber pill */
+.vaul-sheet-content {
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    0 -4px 16px rgba(15, 23, 42, 0.06),
+    0 -18px 44px -10px rgba(15, 23, 42, 0.18);
+}
+
+.vaul-sheet-handle {
+  width: 40px;
+  height: 4.5px;
+  background: color-mix(in srgb, var(--ink) 18%, transparent);
+}
+
+.vaul-sheet-handle-hitbox:active .vaul-sheet-handle {
+  background: color-mix(in srgb, var(--ink) 32%, transparent);
+}
+
+.vaul-sheet-close {
+  border: 1px solid color-mix(in srgb, var(--ink) 6%, transparent);
+  box-shadow: inset 0 1px 0 var(--specular-top);
+}
+
+.vaul-sheet-close:active {
+  transform: scale(0.91);
+}
+
+/* 9. BADGES & STATUS TAGS — quiet borderless readability */
+.status-tag {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.005em;
+}
+
+.summary-box {
+  border-radius: 18px;
+  border: 1px solid var(--rim-light);
+  box-shadow: inset 0 1px 0 var(--specular-top);
+}
+
+/* 10. DARK & OBSIDIAN OPTICAL PARITY */
+[data-theme="obsidian"] .toast-notice,
+[data-theme="dark"] .toast-notice {
+  background: linear-gradient(180deg, #243044 0%, #172030 100%);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 18px 38px -12px rgba(0, 0, 0, 0.65);
+}
+
+[data-theme="obsidian"] .topbar-saka-popover,
+[data-theme="dark"] .topbar-saka-popover,
+[data-theme="obsidian"] .form-card,
+[data-theme="dark"] .form-card,
+[data-theme="obsidian"] .empty-state-box,
+[data-theme="dark"] .empty-state-box,
+[data-theme="obsidian"] .archive-empty-box,
+[data-theme="dark"] .archive-empty-box,
+[data-theme="obsidian"] .filter-action-btn,
+[data-theme="dark"] .filter-action-btn,
+[data-theme="obsidian"] .summary-box,
+[data-theme="dark"] .summary-box {
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 14px 32px -16px rgba(0, 0, 0, 0.58);
+}
+
+[data-theme="obsidian"] .vaul-sheet-content,
+[data-theme="dark"] .vaul-sheet-content {
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 -20px 52px -12px rgba(0, 0, 0, 0.72);
+}
+
+[data-theme="obsidian"] .vaul-sheet-close,
+[data-theme="dark"] .vaul-sheet-close {
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* 11. KEYBOARD FOCUS CLARITY — unified across all interactive elements */
+.btn:focus-visible,
+.filter-chip:focus-visible,
+.filter-sheet-pill:focus-visible,
+.filter-action-btn:focus-visible,
+.period-details-toggle:focus-visible,
+.searchable-combobox-create-row:focus-visible,
+.pagination-page-btn:focus-visible,
+.setoran-clear-btn:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* 12. REDUCED MOTION SAFETY FOR ALL v5.0 ULTRA-POLISH RULES */
+@media (prefers-reduced-motion: reduce) {
+  .toast-notice,
+  .topbar-saka-close,
+  .topbar-saka-close::before,
+  .field-input,
+  .field-select,
+  .field-textarea,
+  .search-input-box input,
+  .filter-action-btn,
+  .filter-sheet-pill,
+  .btn,
+  .period-details-toggle,
+  .searchable-combobox-create-row,
+  .vaul-sheet-handle,
+  .vaul-sheet-close {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .btn:active:not(:disabled),
+  .filter-action-btn:active:not(:disabled),
+  .filter-sheet-pill:active:not(:disabled),
+  .period-details-toggle:active,
+  .searchable-combobox-create-row:active,
+  .topbar-saka-close:active,
+  .vaul-sheet-close:active,
+  .setoran-clear-btn:active:not(:disabled),
+  button.setoran-readiness-pill:active:not(:disabled) {
+    transform: none !important;
+  }
+}
+
+/* ============================================================================
+   iOS APP STORE ULTRA-MAX LAYER (v6.0)
+   24 forensic fundamental + micro-detail upgrades grounded in live CSS audit:
+   - Steppers, Date Presets, Native Date/Time color-scheme & Period Targets
+   - Floating Dock & Center CTA Squircle, Activity & Riwayat Inset Rows
+   - Topbar SAKA Status Dot & Pointer Rows, Inline Helper Tooltip Strips
+   - Damage Cards, Theme-Aware Checkboxes, Floating Bulk Bar, Command Palette
+   - Caret/Placeholder Optical Readability, Icon Plates, Keyboard Focus Rings
+   - Dark/Obsidian Luminescence Parity + Full Reduced-Motion Safety
+   - Strictly ZERO backdrop-blur & strict 12px typography floor
+   ============================================================================ */
+
+/* 1. GLOBAL CARET, PLACEHOLDER & COLOR-SCHEME READABILITY */
+input,
+textarea,
+select {
+  caret-color: var(--brand-primary);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--muted);
+  opacity: 0.78;
+  font-weight: 500;
+}
+
+:root,
+[data-theme="light"],
+[data-theme="emerald"],
+[data-theme="gold"],
+[data-theme="amethyst"] {
+  color-scheme: light;
+}
+
+[data-theme="obsidian"],
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* 2. GLOBAL TOUCH/HOLD ERGONOMICS FOR NEWLY UPGRADED CONTROLS */
+.stepper-capsule-btn,
+.stepper-btn,
+.temporal-preset-btn,
+.period-target-btn,
+.dock-item,
+.dock-center-action,
+.damage-reason-button,
+.cmd-search-clear,
+.cmd-customize-toggle,
+.cmd-result-row,
+.home-activity-row,
+.riwayat-card-row,
+.topbar-saka-pointer-row,
+.dicek-toggle-btn,
+.btn-subtle-save,
+.bulk-select-checkbox {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* 3. STEPPER CAPSULE — machined iOS Health/Cart tactile stepper */
+.stepper-capsule {
+  border-radius: 14px;
+  border: 1px solid var(--rim-light);
+  background: var(--surface-subtle);
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    inset 0 1px 2px rgba(15, 23, 42, 0.04);
+  transition: border-color 150ms ease, box-shadow 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.stepper-capsule:focus-within {
+  border-color: var(--brand-primary);
+  box-shadow:
+    inset 0 1px 2px rgba(15, 23, 42, 0.03),
+    0 0 0 3px var(--brand-tint);
+}
+
+.stepper-capsule .stepper-capsule-btn {
+  transition: transform 130ms cubic-bezier(0.22, 1, 0.36, 1), background-color 130ms ease, color 130ms ease;
+}
+
+.stepper-capsule .stepper-capsule-btn.minus {
+  border-right-color: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+
+.stepper-capsule .stepper-capsule-btn.plus {
+  border-left-color: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+
+.stepper-capsule .stepper-capsule-btn:active:not(:disabled) {
+  background: color-mix(in srgb, var(--brand-primary) 12%, var(--surface-inset));
+  color: var(--brand-tint-text);
+  transform: scale(0.9);
+}
+
+.stepper-capsule .stepper-capsule-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.stepper-capsule .stepper-capsule-input {
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: -0.015em;
+}
+
+/* 4. LEGACY CIRCULAR STEPPER — unified radius & tactile detent */
+.stepper-btn {
+  border-color: var(--rim-light);
+  box-shadow: inset 0 1px 0 var(--specular-top), 0 1px 3px rgba(15, 23, 42, 0.05);
+  transition: transform 130ms cubic-bezier(0.22, 1, 0.36, 1), background-color 130ms ease, color 130ms ease;
+}
+
+.stepper-btn:active:not(:disabled) {
+  background: color-mix(in srgb, var(--brand-primary) 12%, var(--surface-inset));
+  color: var(--brand-tint-text);
+  transform: scale(0.91);
+}
+
+.stepper-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.stepper-input {
+  border-radius: 14px;
+  font-variant-numeric: tabular-nums lining-nums;
+  transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+
+.stepper-input:focus {
+  border-color: var(--brand-primary);
+  background: var(--paper);
+  box-shadow: 0 0 0 3px var(--brand-tint);
+  outline: none;
+}
+
+/* 5. DATE PRESET CARDS — theme-aware active state (fixes hardcoded green!) */
+.temporal-preset-btn {
+  border-radius: 16px;
+  border: 1px solid var(--rim-light);
+  box-shadow: inset 0 1px 0 var(--specular-top);
+  cursor: pointer;
+  transition:
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 150ms ease,
+    background-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.temporal-preset-btn:active:not(:disabled) {
+  transform: scale(0.965);
+}
+
+.temporal-preset-btn.active {
+  border-color: var(--brand-primary);
+  background: var(--brand-tint);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    0 0 0 1px color-mix(in srgb, var(--brand-primary) 26%, transparent);
+}
+
+.temporal-preset-btn.active .temporal-preset-title {
+  color: var(--brand-tint-text);
+}
+
+.temporal-sheet-inputs input[type="date"].field-input,
+.temporal-sheet-inputs input[type="time"].field-input {
+  font-variant-numeric: tabular-nums lining-nums;
+  min-height: 46px;
+}
+
+/* 6. PERIOD TARGET SELECTOR — tactile hold + crisp concentric radius */
+.period-field-input {
+  border-radius: 14px;
+  font-variant-numeric: tabular-nums lining-nums;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.period-field-input:focus {
+  border-color: var(--brand-primary);
+  box-shadow: 0 0 0 3px var(--brand-tint);
+  outline: none;
+}
+
+.period-target-btn {
+  border-radius: 14px;
+  border: 1px solid var(--rim-light);
+  box-shadow: inset 0 1px 0 var(--specular-top);
+  transition:
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 140ms ease,
+    background-color 140ms ease;
+}
+
+.period-target-btn:active:not(:disabled) {
+  transform: scale(0.975);
+}
+
+/* 7. FLOATING DOCK & CENTER CTA — iOS 26 squircle polish, zero blur */
+.floating-dock {
+  border-radius: 26px;
+  border: 1px solid var(--rim-light);
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    0 4px 12px rgba(15, 23, 42, 0.05),
+    0 16px 36px -14px rgba(15, 23, 42, 0.22);
+}
+
+.dock-item {
+  border-radius: 18px;
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms ease, background-color 150ms ease;
+}
+
+.dock-item:active {
+  transform: scale(0.92);
+}
+
+.dock-center-action {
+  border-radius: 18px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--cta-accent) 88%, #ffffff) 0%,
+    var(--cta-accent) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 10px 24px -6px color-mix(in srgb, var(--cta-accent) 48%, transparent),
+    0 2px 6px rgba(15, 23, 42, 0.14);
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 140ms ease;
+}
+
+.dock-center-action:active {
+  transform: scale(0.93);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 4px 12px -4px color-mix(in srgb, var(--cta-accent) 36%, transparent);
+}
+
+/* 8. HOME ACTIVITY INSET-GROUPED CARD & WALLET-STYLE ICON SQUIRCLE */
+.home-activity-card {
+  border-radius: 22px;
+  border: 1px solid var(--rim-light);
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    0 2px 6px rgba(15, 23, 42, 0.025),
+    0 12px 26px -16px rgba(15, 23, 42, 0.12);
+}
+
+.home-activity-row {
+  padding: 13px 16px;
+  transition: background-color 140ms ease, transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.home-activity-row:active {
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+}
+
+.home-activity-dot {
+  border-radius: 12px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.home-activity-name {
+  letter-spacing: -0.012em;
+}
+
+.home-activity-amount {
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: -0.018em;
+}
+
+/* 9. RIWAYAT CARD ROWS & SOFT PILL BADGES (replaces boxy 8px tags) */
+.riwayat-card-row {
+  padding: 14px 16px;
+  gap: 12px;
+  transition: background-color 140ms ease;
+}
+
+.riwayat-card-row:active {
+  background: color-mix(in srgb, var(--ink) 3.5%, transparent);
+}
+
+.riwayat-type-tag,
+.riwayat-meta-chip,
+.riwayat-forensic-pill {
+  border-radius: 999px;
+  padding: 2px 9px;
+  border: none;
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: -0.005em;
+}
+
+.riwayat-time-text {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.riwayat-row-summary {
+  letter-spacing: -0.012em;
+  line-height: 1.38;
+}
+
+/* 10. TOPBAR SAKA INDICATOR DOT & POINTER ROWS */
+.topbar-saka-status-dot,
+.home-search-saka-dot {
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.18);
+}
+
+.topbar-saka-pointer-row {
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--ink) 5%, transparent);
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), background-color 140ms ease;
+}
+
+.topbar-saka-pointer-row:active {
+  transform: scale(0.975);
+}
+
+.topbar-saka-pointer-icon {
+  border-radius: 12px;
+  border: none;
+  box-shadow: inset 0 1px 0 var(--specular-top), 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+
+.topbar-saka-pointer-cta {
+  border: none;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* 11. HELPER GUIDE / INLINE TOOLTIP BANNER */
+.helper-guide-strip {
+  border-radius: 16px;
+  padding: 11px 14px;
+  border: 1px solid color-mix(in srgb, var(--ink) 5%, transparent);
+  line-height: 1.42;
+  text-wrap: pretty;
+  box-shadow: inset 0 1px 0 var(--specular-top);
+}
+
+/* 12. DAMAGE ADJUSTMENT CARDS — concentric 18px -> 12px + tactile reason buttons */
+.damage-specimen-box {
+  border-radius: 18px;
+  padding: 13px 14px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.damage-transition-bar {
+  border-radius: 12px;
+  border: 1px solid var(--rim-light);
+  box-shadow: inset 0 1px 0 var(--specular-top);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.damage-reason-button {
+  border-radius: 14px;
+  border: 1px solid var(--rim-light);
+  box-shadow: inset 0 1px 0 var(--specular-top);
+  transition:
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 140ms ease,
+    background-color 140ms ease,
+    color 140ms ease;
+}
+
+.damage-reason-button:active {
+  transform: scale(0.96);
+}
+
+/* 13. CHECKBOXES & BULK FLOATING BAR — theme-aware accent (fixes hardcoded blue!) */
+.bulk-select-checkbox {
+  accent-color: var(--brand-primary);
+  transition: transform 130ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bulk-select-checkbox:active {
+  transform: scale(0.9);
+}
+
+.bulk-floating-bar {
+  border-radius: 20px;
+  border: 1px solid var(--rim-light);
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    0 6px 16px rgba(15, 23, 42, 0.08),
+    0 18px 38px -12px rgba(15, 23, 42, 0.24);
+}
+
+.dicek-toggle-btn {
+  transition:
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 140ms ease,
+    color 140ms ease,
+    border-color 140ms ease;
+}
+
+.dicek-toggle-btn:active {
+  transform: scale(0.94);
+}
+
+.dicek-toggle-btn.checked {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+/* 14. COMMAND PALETTE SEARCH & RESULTS — iOS Spotlight polish */
+.cmd-search-bar {
+  border-radius: 16px;
+  transition: border-color 150ms ease, box-shadow 160ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms ease;
+}
+
+.cmd-search-bar:focus-within {
+  border-color: var(--brand-primary);
+  box-shadow:
+    inset 0 1px 2px rgba(15, 23, 42, 0.03),
+    0 0 0 3px var(--brand-tint);
+}
+
+.cmd-search-clear {
+  transition: transform 130ms cubic-bezier(0.22, 1, 0.36, 1), background-color 130ms ease, color 130ms ease;
+}
+
+.cmd-search-clear:active {
+  background: var(--surface-subtle);
+  color: var(--ink);
+  transform: scale(0.9);
+}
+
+.cmd-customize-toggle {
+  transition: transform 130ms cubic-bezier(0.22, 1, 0.36, 1), background-color 140ms ease, border-color 140ms ease;
+}
+
+.cmd-customize-toggle:active {
+  transform: scale(0.94);
+}
+
+.cmd-group-card {
+  border-radius: 20px;
+  border: 1px solid var(--rim-light);
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    0 2px 6px rgba(15, 23, 42, 0.025),
+    0 10px 22px -16px rgba(15, 23, 42, 0.12);
+}
+
+.cmd-result-row {
+  transition: background-color 130ms ease;
+}
+
+.cmd-result-row:active {
+  background: color-mix(in srgb, var(--ink) 4.5%, transparent);
+}
+
+.cmd-match-highlight {
+  border-radius: 5px;
+  padding: 0 2px;
+}
+
+/* 15. KELOLA ICON PLATES — optical spring detent */
+.kelola-icon-plate {
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.kelola-bento-nav-row:active .kelola-icon-plate {
+  transform: scale(0.9);
+}
+
+/* 16. DARK & OBSIDIAN OPTICAL PARITY FOR ALL v6.0 SURFACES */
+[data-theme="obsidian"] .stepper-capsule,
+[data-theme="dark"] .stepper-capsule,
+[data-theme="obsidian"] .floating-dock,
+[data-theme="dark"] .floating-dock,
+[data-theme="obsidian"] .home-activity-card,
+[data-theme="dark"] .home-activity-card,
+[data-theme="obsidian"] .helper-guide-strip,
+[data-theme="dark"] .helper-guide-strip,
+[data-theme="obsidian"] .damage-transition-bar,
+[data-theme="dark"] .damage-transition-bar,
+[data-theme="obsidian"] .damage-reason-button,
+[data-theme="dark"] .damage-reason-button,
+[data-theme="obsidian"] .cmd-group-card,
+[data-theme="dark"] .cmd-group-card,
+[data-theme="obsidian"] .bulk-floating-bar,
+[data-theme="dark"] .bulk-floating-bar,
+[data-theme="obsidian"] .temporal-preset-btn,
+[data-theme="dark"] .temporal-preset-btn,
+[data-theme="obsidian"] .period-target-btn,
+[data-theme="dark"] .period-target-btn {
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 14px 30px -16px rgba(0, 0, 0, 0.6);
+}
+
+[data-theme="obsidian"] .temporal-preset-btn.active,
+[data-theme="dark"] .temporal-preset-btn.active {
+  border-color: var(--brand-primary);
+}
+
+[data-theme="obsidian"] .home-activity-dot,
+[data-theme="dark"] .home-activity-dot,
+[data-theme="obsidian"] .topbar-saka-pointer-icon,
+[data-theme="dark"] .topbar-saka-pointer-icon,
+[data-theme="obsidian"] .kelola-icon-plate,
+[data-theme="dark"] .kelola-icon-plate {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+[data-theme="obsidian"] .stepper-capsule .stepper-capsule-btn.minus,
+[data-theme="dark"] .stepper-capsule .stepper-capsule-btn.minus {
+  border-right-color: rgba(255, 255, 255, 0.09);
+}
+
+[data-theme="obsidian"] .stepper-capsule .stepper-capsule-btn.plus,
+[data-theme="dark"] .stepper-capsule .stepper-capsule-btn.plus {
+  border-left-color: rgba(255, 255, 255, 0.09);
+}
+
+[data-theme="obsidian"] .home-activity-row:active,
+[data-theme="dark"] .home-activity-row:active,
+[data-theme="obsidian"] .riwayat-card-row:active,
+[data-theme="dark"] .riwayat-card-row:active,
+[data-theme="obsidian"] .cmd-result-row:active,
+[data-theme="dark"] .cmd-result-row:active {
+  background: rgba(255, 255, 255, 0.055);
+}
+
+/* 17. UNIFIED KEYBOARD FOCUS-VISIBLE RINGS */
+.stepper-capsule-btn:focus-visible,
+.stepper-btn:focus-visible,
+.temporal-preset-btn:focus-visible,
+.period-target-btn:focus-visible,
+.dock-item:focus-visible,
+.dock-center-action:focus-visible,
+.damage-reason-button:focus-visible,
+.cmd-search-clear:focus-visible,
+.cmd-customize-toggle:focus-visible,
+.home-activity-row:focus-visible,
+.bulk-select-checkbox:focus-visible,
+.dicek-toggle-btn:focus-visible,
+.btn-subtle-save:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* 18. REDUCED MOTION SAFETY FOR ALL v6.0 ULTRA-MAX RULES */
+@media (prefers-reduced-motion: reduce) {
+  .stepper-capsule,
+  .stepper-capsule .stepper-capsule-btn,
+  .stepper-btn,
+  .stepper-input,
+  .temporal-preset-btn,
+  .period-field-input,
+  .period-target-btn,
+  .dock-item,
+  .dock-center-action,
+  .home-activity-row,
+  .riwayat-card-row,
+  .topbar-saka-pointer-row,
+  .damage-reason-button,
+  .bulk-select-checkbox,
+  .dicek-toggle-btn,
+  .cmd-search-bar,
+  .cmd-search-clear,
+  .cmd-customize-toggle,
+  .cmd-result-row,
+  .kelola-icon-plate {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .stepper-capsule .stepper-capsule-btn:active:not(:disabled),
+  .stepper-btn:active:not(:disabled),
+  .temporal-preset-btn:active:not(:disabled),
+  .period-target-btn:active:not(:disabled),
+  .dock-item:active,
+  .dock-center-action:active,
+  .topbar-saka-pointer-row:active,
+  .damage-reason-button:active,
+  .bulk-select-checkbox:active,
+  .dicek-toggle-btn:active,
+  .cmd-search-clear:active,
+  .cmd-customize-toggle:active,
+  .kelola-bento-nav-row:active .kelola-icon-plate {
+    transform: none !important;
+  }
+}
+
+/* ============================================================================
+   iOS APP STORE ULTRA-MAX LAYER (v7.0)
+   Targets untouched surfaces: Home Greeting & Hero, Catat Sheet & Nominal,
+   Receipt OCR Trigger, Deposit Receipt, Setoran Hero & Anchor Card,
+   Katalog Cards & Detail Sheet, and Riwayat Table.
+   Zero backdrop-blur | >= 12px floor | 6-theme safe | >= 44px touch targets
+   ============================================================================ */
+
+/* 1. Home Greeting Bar — Opaque UINavigationBar Scroll Separation */
+.home-greeting-bar {
+  transition: box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms var(--ease-out);
+}
+
+.home-greeting-bar[data-scrolled="true"] {
+  box-shadow: 0 6px 18px -12px color-mix(in srgb, var(--ink) 18%, transparent);
+}
+
+.home-greeting-bar[data-scrolled="true"]::after {
+  background: color-mix(in srgb, var(--border-soft) 72%, transparent);
+}
+
+/* 2. Home Greeting Avatar — Continuous Squircle & Specular Rim */
+.home-greeting-avatar {
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--border-soft) 68%, transparent);
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    0 6px 14px -6px color-mix(in srgb, var(--ink) 14%, transparent);
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 160ms var(--ease-out);
+}
+
+/* 3. Home Period Pills — Theme-Aware Segmented Track & Tactile Thumb */
+.home-period-pills {
+  gap: 3px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--surface-inset);
+  border: 1px solid var(--border-hairline);
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.home-period-pill {
+  border-radius: 10px;
+  border: 1px solid transparent;
+  touch-action: manipulation;
+  transition:
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 160ms var(--ease-out),
+    color 160ms var(--ease-out),
+    box-shadow 160ms var(--ease-out);
+}
+
+.home-period-pill:active {
+  transform: scale(0.95);
+}
+
+.home-period-pill.active {
+  border-color: color-mix(in srgb, var(--border-hairline) 80%, transparent);
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    0 2px 6px -1px color-mix(in srgb, var(--ink) 10%, transparent);
+}
+
+/* 4. Home Hero Pill & Live Activity Dot Halo */
+.home-hero-pill {
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.home-hero-pill-dot {
+  box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.24);
+}
+
+.home-hero-pill-dot.warn {
+  box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.28);
+}
+
+/* 5. Home Hero Privacy Eye Button — Machined Micro-Spring */
+.home-hero-eye-btn {
+  touch-action: manipulation;
+  transition:
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 150ms var(--ease-out),
+    box-shadow 150ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .home-hero-eye-btn:hover {
+    background: rgba(255, 255, 255, 0.16);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  }
+}
+
+.home-hero-eye-btn:active {
+  transform: scale(0.88);
+}
+
+/* 6. Home Hero Inline Status Check Dot — Concentric Halo */
+.home-hero-inline-status.home-priority-status.is-clear .platinum-status-check-dot {
+  box-shadow: 0 0 0 2.5px rgba(52, 211, 153, 0.24);
+}
+
+/* 7. Home Hero CTA — Apple Wallet Pill Detent */
+.home-hero-cta {
+  touch-action: manipulation;
+  transition:
+    transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 150ms var(--ease-out),
+    box-shadow 160ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .home-hero-cta:hover {
+    filter: brightness(1.04);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.32),
+      0 8px 18px -6px rgba(0, 0, 0, 0.42);
+  }
+}
+
+.home-hero-cta:active {
+  transform: scale(0.94);
+  filter: brightness(0.96);
+}
+
+/* 8. Home Hero Balance Figures — Strict Tabular Lining Numerals */
+.home-priority-amount,
+.home-hero-balance-block .money-display,
+.home-hero-balance-block .money-display--hero {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.home-hero-balance-block .money-rp {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 9. Catat Nominal Card — Apple Cash Display Stage */
+.catat-nominal-card {
+  border-radius: 22px;
+  transition:
+    border-color 180ms var(--ease-out),
+    background-color 180ms var(--ease-out),
+    box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.catat-nominal-card.is-compact {
+  border-radius: 18px;
+}
+
+.catat-nominal-input {
+  caret-color: var(--brand-primary);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* 10. Catat Nominal Clear Button & +000 Pill — Tactile Detents */
+.catat-nominal-clear-btn {
+  touch-action: manipulation;
+  box-shadow: inset 0 1px 0 var(--specular-top);
+  transition:
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 150ms var(--ease-out),
+    color 150ms var(--ease-out),
+    border-color 150ms var(--ease-out);
+}
+
+.catat-nominal-clear-btn:active {
+  transform: scale(0.91);
+}
+
+.catat-thousand-pill {
+  touch-action: manipulation;
+  font-variant-numeric: tabular-nums;
+  border-color: color-mix(in srgb, var(--soft-active-border) 55%, transparent);
+  box-shadow: inset 0 1px 0 var(--specular-top);
+  transition:
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 150ms var(--ease-out),
+    border-color 150ms var(--ease-out);
+}
+
+.catat-thousand-pill:active {
+  transform: scale(0.93);
+}
+
+/* 11. Catat Quick Tiles — App-Clip Squircle Tiles & Fine-Pointer Lift */
+.catat-quick-tile {
+  border-radius: 18px;
+  touch-action: manipulation;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .catat-quick-tile:hover {
+    transform: translateY(-1px);
+    border-color: var(--soft-active-border);
+    box-shadow:
+      inset 0 1px 0 var(--specular-top),
+      0 6px 14px -8px color-mix(in srgb, var(--brand-primary) 22%, transparent);
+  }
+}
+
+.catat-quick-tile:active {
+  transform: scale(0.94);
+}
+
+/* 12. Catat Belanja Secondary Row — Quiet Utility Tactility */
+.catat-belanja-secondary-btn {
+  touch-action: manipulation;
+  border-color: color-mix(in srgb, var(--border-hairline) 75%, transparent);
+  box-shadow: inset 0 1px 0 var(--specular-top);
+}
+
+.catat-belanja-secondary-btn:active {
+  transform: scale(0.96);
+}
+
+/* 13. Catat Submit CTA & Calm Guiding Incomplete State */
+.catat-submit-cta {
+  touch-action: manipulation;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .catat-submit-cta:hover:not(:disabled):not(.is-incomplete) {
+    filter: brightness(1.03);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.3),
+      0 12px 26px -8px color-mix(in srgb, var(--cta-accent) 52%, transparent),
+      0 3px 8px color-mix(in srgb, var(--ink) 12%, transparent);
+  }
+}
+
+.catat-submit-cta:active:not(:disabled) {
+  transform: scale(0.975);
+}
+
+.btn.btn-primary.is-incomplete,
+.catat-submit-cta.is-incomplete,
+.receipt-footer-save.is-incomplete,
+.biaya-submit-btn.is-incomplete {
+  border-color: color-mix(in srgb, var(--soft-active-border) 62%, var(--border-hairline));
+  box-shadow: inset 0 1px 0 var(--specular-top);
+}
+
+/* 14. Receipt OCR Trigger Card & Badge — Crisp Document Polish */
+.receipt-trigger-card {
+  border-radius: 20px;
+  border-color: var(--border-hairline);
+}
+
+.receipt-catat-trigger {
+  touch-action: manipulation;
+  transition:
+    transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 150ms var(--ease-out),
+    border-color 150ms var(--ease-out);
+}
+
+.receipt-catat-trigger:active {
+  transform: scale(0.98);
+}
+
+.receipt-catat-badge {
+  border-color: transparent;
+  box-shadow: inset 0 1px 0 var(--specular-top);
+}
+
+/* 15. Deposit Receipt Paper — Elevated Wallet Card + Authentic Inner Tear Lines */
+.deposit-receipt-paper {
+  border-radius: 24px;
+  border: 1px solid var(--border-hairline);
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    0 12px 28px -14px color-mix(in srgb, var(--ink) 14%, transparent),
+    0 2px 6px color-mix(in srgb, var(--ink) 4%, transparent);
+}
+
+.deposit-receipt-num,
+.deposit-receipt-row strong,
+.deposit-receipt-row span:last-child,
+.deposit-receipt-diff {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* 16. Deposit Receipt Badge, Notes & PDF Action Polish */
+.deposit-receipt-badge {
+  letter-spacing: -0.005em;
+  font-variant-numeric: tabular-nums;
+}
+
+.deposit-receipt-notes {
+  border-radius: 16px;
+  border: 1px solid var(--border-hairline);
+}
+
+.deposit-receipt-pdf-btn {
+  touch-action: manipulation;
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), filter 150ms var(--ease-out);
+}
+
+.deposit-receipt-pdf-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* 17. Setoran Hero Sheet — Inner Specular Rim, Tabular Figures & Audit Cue */
+.setoran-hero-sheet {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    var(--shadow-lg);
+}
+
+.setoran-hero-sheet .slip-target-amount,
+.setoran-hero-sheet .slip-sales-reference > strong {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.setoran-hero-audit-cue {
+  touch-action: manipulation;
+  transition:
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 150ms var(--ease-out),
+    border-color 150ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .setoran-hero-audit-cue:hover {
+    background: rgba(255, 255, 255, 0.2);
+    border-color: rgba(255, 255, 255, 0.3);
+  }
+}
+
+.setoran-hero-audit-cue:active {
+  transform: scale(0.94);
+}
+
+/* 18. Setoran Tutup & Koreksi Card — Theme-Aware Brand Shadows (All 6 Themes) */
+.setoran-tutup-koreksi-card {
+  touch-action: manipulation;
+  border-radius: 22px;
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    0 8px 22px -12px color-mix(in srgb, var(--brand-primary) 26%, transparent),
+    0 2px 6px color-mix(in srgb, var(--ink) 5%, transparent);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .setoran-tutup-koreksi-card:hover {
+    box-shadow:
+      inset 0 1px 0 var(--specular-top),
+      0 14px 30px -12px color-mix(in srgb, var(--brand-primary) 34%, transparent),
+      0 4px 10px color-mix(in srgb, var(--ink) 7%, transparent);
+  }
+}
+
+.setoran-tutup-koreksi-icon.is-featured {
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    0 6px 16px -6px color-mix(in srgb, var(--brand-primary) 30%, transparent);
+}
+
+.setoran-tutup-koreksi-icon.is-featured svg {
+  filter: drop-shadow(0 3px 6px color-mix(in srgb, var(--brand-primary) 24%, transparent));
+}
+
+.setoran-tutup-cta-arrow {
+  box-shadow: 0 4px 12px -3px color-mix(in srgb, var(--cta-accent) 38%, transparent);
+}
+
+/* 19. Katalog Card — Tactile Row Elevation & Press Feedback */
+.katalog-card {
+  border-radius: 18px;
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    var(--shadow);
+  transition:
+    transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 150ms var(--ease-out),
+    box-shadow 180ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .katalog-card:hover {
+    border-color: color-mix(in srgb, var(--soft-active-border) 68%, var(--border-hairline));
+    box-shadow:
+      inset 0 1px 0 var(--specular-top),
+      0 8px 20px -12px color-mix(in srgb, var(--ink) 12%, transparent);
+  }
+}
+
+.katalog-row-main-btn {
+  touch-action: manipulation;
+  border-radius: 12px;
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.katalog-row-main-btn:active {
+  transform: scale(0.985);
+}
+
+/* 20. Katalog Detail Meta Strip, Borderless Tonal Chips & Inset Metric Cells */
+.katalog-detail-meta-strip {
+  padding: 8px 10px;
+  border-radius: 16px;
+  box-shadow: inset 0 1px 0 var(--specular-top);
+}
+
+.katalog-detail-icon {
+  border-radius: 10px;
+}
+
+.katalog-detail-chip {
+  padding: 3px 9px;
+  border-radius: 999px;
+  border-color: transparent;
+}
+
+.katalog-detail-chip.is-active,
+.katalog-detail-chip.is-live,
+.katalog-detail-chip.is-history,
+.katalog-detail-chip.is-archived,
+.katalog-detail-chip.is-empty {
+  border-color: transparent;
+}
+
+.katalog-detail-cell {
+  border-radius: 16px;
+  box-shadow: inset 0 1px 0 var(--specular-top);
+}
+
+.katalog-detail-val {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* 21. Katalog Detail History — Inset Grouped Activity Surface & Link Detent */
+.katalog-detail-history {
+  border-radius: 20px;
+  box-shadow: inset 0 1px 0 var(--specular-top);
+}
+
+.katalog-detail-history-kind {
+  padding: 2px 9px;
+  border-radius: 999px;
+}
+
+.katalog-detail-history-summary {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.katalog-detail-history-link {
+  touch-action: manipulation;
+  transition:
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 150ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .katalog-detail-history-link:hover {
+    background: var(--brand-tint);
+  }
+
+  .katalog-detail-history-row:hover {
+    background: color-mix(in srgb, var(--surface-subtle) 55%, transparent);
+  }
+}
+
+.katalog-detail-history-link:active {
+  transform: scale(0.96);
+}
+
+/* 22. Riwayat Table — Sticky Calm Header, Hairlines & Tabular Alignment */
+.riwayat-table-wrap {
+  border-radius: 18px;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  box-shadow: inset 0 1px 0 var(--specular-top);
+}
+
+.riwayat-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--surface-subtle);
+  color: var(--muted);
+  font-weight: 700;
+  text-align: left;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.riwayat-table thead th.riwayat-table-col-nominal,
+.riwayat-table tbody td.riwayat-table-col-nominal {
+  text-align: right;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.riwayat-table tbody td.riwayat-table-col-time {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.riwayat-table tbody tr {
+  border-bottom: 1px solid var(--border-hairline);
+  transition: background-color 140ms var(--ease-out);
+}
+
+.riwayat-table tbody tr:last-child {
+  border-bottom: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .riwayat-table tbody tr:hover {
+    background: color-mix(in srgb, var(--surface-subtle) 65%, transparent);
+  }
+}
+
+/* 23. Dark & Obsidian Optical Luminescence Parity (v7.0 Surfaces) */
+[data-theme="obsidian"] .home-greeting-bar[data-scrolled="true"],
+[data-theme="dark"] .home-greeting-bar[data-scrolled="true"] {
+  box-shadow: 0 8px 20px -12px rgba(0, 0, 0, 0.55);
+}
+
+[data-theme="obsidian"] .catat-nominal-card,
+[data-theme="dark"] .catat-nominal-card,
+[data-theme="obsidian"] .deposit-receipt-paper,
+[data-theme="dark"] .deposit-receipt-paper,
+[data-theme="obsidian"] .katalog-card,
+[data-theme="dark"] .katalog-card,
+[data-theme="obsidian"] .katalog-detail-history,
+[data-theme="dark"] .katalog-detail-history,
+[data-theme="obsidian"] .riwayat-table-wrap,
+[data-theme="dark"] .riwayat-table-wrap {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 12px 28px -16px rgba(0, 0, 0, 0.52);
+}
+
+[data-theme="obsidian"] .home-period-pill.active,
+[data-theme="dark"] .home-period-pill.active {
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+/* 24. Unified 3px Focus-Visible Rings & Complete Reduced-Motion Safety (v7.0) */
+.home-period-pill:focus-visible,
+.home-hero-cta:focus-visible,
+.catat-thousand-pill:focus-visible,
+.catat-quick-tile:focus-visible,
+.catat-belanja-secondary-btn:focus-visible,
+.catat-submit-cta:focus-visible,
+.receipt-catat-trigger:focus-visible,
+.deposit-receipt-pdf-btn:focus-visible,
+.setoran-hero-audit-cue:focus-visible,
+.setoran-tutup-koreksi-card:focus-visible,
+.katalog-row-main-btn:focus-visible,
+.katalog-detail-history-link:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-greeting-bar,
+  .home-greeting-avatar,
+  .home-period-pill,
+  .home-hero-eye-btn,
+  .home-hero-cta,
+  .catat-nominal-card,
+  .catat-nominal-clear-btn,
+  .catat-thousand-pill,
+  .catat-quick-tile,
+  .catat-belanja-secondary-btn,
+  .catat-submit-cta,
+  .receipt-catat-trigger,
+  .deposit-receipt-pdf-btn,
+  .setoran-hero-audit-cue,
+  .setoran-tutup-koreksi-card,
+  .katalog-card,
+  .katalog-row-main-btn,
+  .katalog-detail-history-link,
+  .riwayat-table tbody tr {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .home-period-pill:active,
+  .home-hero-eye-btn:active,
+  .home-hero-cta:active,
+  .catat-nominal-clear-btn:active,
+  .catat-thousand-pill:active,
+  .catat-quick-tile:hover,
+  .catat-quick-tile:active,
+  .catat-belanja-secondary-btn:active,
+  .catat-submit-cta:active:not(:disabled),
+  .receipt-catat-trigger:active,
+  .deposit-receipt-pdf-btn:active:not(:disabled),
+  .setoran-hero-audit-cue:active,
+  .setoran-tutup-koreksi-card:active,
+  .katalog-row-main-btn:active,
+  .katalog-detail-history-link:active {
+    transform: none !important;
+  }
+}
+
+/* ============================================================================
+   iOS APP STORE ULTRA-MAX LAYER (v8.0)
+   Targets untouched surfaces: Reports 6-Month Chart, Theme Swatch Picker,
+   Kelola Profile & Inset Group, Export Sheet, Biaya Cards & Causal Banner,
+   Modal Dialogs, Floating Cart Bar, Onboarding Card, Searchable Combobox,
+   Receipt Review Footer/Chips, Archive Drawer & Diag Details 44px Fix.
+   Zero backdrop-blur | >= 12px floor | 6-theme safe | >= 44px touch targets
+   ============================================================================ */
+
+/* 1. Reports Chart Card & Readout Pill — Apple Health Optical Craft */
+.reports-chart-card {
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    var(--shadow);
+}
+
+.reports-chart-readout-pill {
+  font-variant-numeric: tabular-nums lining-nums;
+  border-color: var(--border-hairline);
+  box-shadow: inset 0 1px 0 var(--specular-top);
+}
+
+/* 2. Reports Chart Columns & Capsule Bars — Scrub Tactility & Depth */
+.reports-chart-col {
+  touch-action: manipulation;
+  transition:
+    transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 150ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .reports-chart-col:hover {
+    background: color-mix(in srgb, var(--surface-subtle) 70%, transparent);
+  }
+}
+
+.reports-chart-col:active {
+  transform: scale(0.95);
+}
+
+.reports-bar {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  transition: opacity 200ms var(--ease-out), filter 180ms var(--ease-out);
+}
+
+.reports-chart-col.active .reports-bar {
+  filter: saturate(1.08);
+}
+
+.reports-chart-month-label {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 3. Reports Legend Dots — Soft Capsule Harmony */
+.reports-legend-dot {
+  border-radius: 999px;
+}
+
+/* 4. Reports Chart Empty Hint — Calm Soft Inset */
+.reports-chart-empty-hint {
+  border-radius: 16px;
+  border-color: transparent;
+}
+
+/* 5. Theme Swatch Cards — iOS Appearance Picker Precision */
+.theme-swatch-card {
+  touch-action: manipulation;
+  border-color: var(--border-hairline);
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    var(--shadow);
+  transition:
+    transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 160ms var(--ease-out),
+    border-color 160ms var(--ease-out),
+    box-shadow 180ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .theme-swatch-card:hover {
+    transform: translateY(-1px);
+    border-color: color-mix(in srgb, var(--soft-active-border) 72%, var(--border-hairline));
+  }
+}
+
+.theme-swatch-card:active {
+  transform: scale(0.96);
+}
+
+.theme-swatch-card.active {
+  border-color: var(--brand-primary);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--brand-primary) 20%, transparent),
+    inset 0 1px 0 var(--specular-top),
+    0 8px 18px -10px color-mix(in srgb, var(--brand-primary) 28%, transparent);
+}
+
+.theme-swatch-hero {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
+}
+
+.theme-swatch-check {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 2px 6px -2px color-mix(in srgb, var(--brand-primary) 42%, transparent);
+}
+
+/* 6. Kelola Profile Card & Inset Group — iOS Settings Hub Craft */
+.kelola-profile-card,
+.kelola-inset-group {
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    var(--shadow);
+}
+
+.kelola-inset-group .kelola-bento-nav-row {
+  touch-action: manipulation;
+  transition: background-color 140ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .kelola-inset-group .kelola-bento-nav-row:hover {
+    background: color-mix(in srgb, var(--surface-subtle) 65%, transparent);
+  }
+}
+
+/* 7. Export Sheet List — iOS Share Sheet Precision & Chevron Shift */
+.export-sheet-list {
+  border-radius: 22px;
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    var(--shadow);
+}
+
+.export-option-card {
+  touch-action: manipulation;
+}
+
+.export-option-icon {
+  border-radius: 14px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+.export-option-chevron {
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), color 140ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .export-option-card:hover:not(:disabled) .export-option-chevron {
+    transform: translateX(2px);
+    color: var(--ink);
+  }
+}
+
+/* 8. Biaya Hero Summary & Source Cards — Tactile Selection Halo */
+.biaya-hero-summary {
+  border-radius: 22px;
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    var(--shadow);
+}
+
+.biaya-source-btn {
+  border-radius: 20px;
+  touch-action: manipulation;
+  box-shadow: inset 0 1px 0 var(--specular-top);
+  transition:
+    transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 150ms var(--ease-out),
+    background-color 150ms var(--ease-out),
+    box-shadow 160ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .biaya-source-btn:hover {
+    border-color: color-mix(in srgb, var(--soft-active-border) 68%, var(--border-hairline));
+  }
+}
+
+.biaya-source-btn:active {
+  transform: scale(0.97);
+}
+
+.biaya-source-btn.active {
+  box-shadow:
+    0 0 0 1.5px var(--soft-active-border),
+    inset 0 1px 0 var(--specular-top),
+    0 6px 14px -8px color-mix(in srgb, var(--brand-primary) 24%, transparent);
+}
+
+/* 9. Biaya Causal Bridge Banner — Tabular Figures & Jump Pill */
+.biaya-causal-banner {
+  border-radius: 20px;
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    var(--shadow);
+}
+
+.biaya-causal-val,
+.biaya-causal-sim {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.biaya-causal-jump {
+  border-radius: 999px;
+  touch-action: manipulation;
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms var(--ease-out);
+}
+
+.biaya-causal-jump:active {
+  transform: scale(0.96);
+}
+
+/* 10. Modal Backdrop & Sheet Card — Spring Depth (Zero Backdrop Blur) */
+.modal-backdrop,
+.detail-modal-overlay {
+  background: rgba(15, 23, 42, 0.56);
+}
+
+.modal-sheet-card,
+.detail-modal-sheet {
+  border-radius: 28px;
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    var(--shadow-lg);
+  animation: modalEnter 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes modalEnter {
+  from {
+    opacity: 0;
+    transform: scale(0.965) translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+/* 11. Modal Close Button — Tactile Circle Detent */
+.modal-close-btn {
+  touch-action: manipulation;
+  transition:
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 140ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .modal-close-btn:hover {
+    background: var(--surface-inset);
+  }
+}
+
+.modal-close-btn:active {
+  transform: scale(0.9);
+}
+
+/* 12. Cart Sticky Bar — Floating Apple Pay Bar */
+.cart-sticky-bar {
+  border-radius: 24px;
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    0 14px 32px -12px color-mix(in srgb, var(--ink) 18%, transparent),
+    0 4px 10px color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+.cart-sticky-main {
+  touch-action: manipulation;
+  border-radius: 14px;
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cart-sticky-main:active {
+  transform: scale(0.985);
+}
+
+.cart-sticky-sub,
+.cart-sticky-sub strong {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* 13. Onboarding Card — Theme-Aware Empty Store Guide */
+.onboarding-card {
+  border-radius: 24px;
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    var(--shadow);
+}
+
+.onboarding-card-icon {
+  border-radius: 14px;
+  border-color: color-mix(in srgb, var(--brand-primary) 20%, transparent);
+  background: var(--brand-tint);
+  color: var(--brand-tint-text);
+  box-shadow: inset 0 1px 0 var(--specular-top);
+}
+
+.onboarding-steps {
+  border-radius: 16px;
+  border-color: var(--border-hairline);
+}
+
+/* 14. Searchable Combobox Trigger & Search Pill */
+.searchable-combobox-trigger {
+  border-radius: 20px;
+  touch-action: manipulation;
+  box-shadow: inset 0 1px 0 var(--specular-top);
+  transition:
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 150ms var(--ease-out),
+    background-color 150ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .searchable-combobox-trigger:hover {
+    border-color: color-mix(in srgb, var(--soft-active-border) 68%, var(--border-hairline));
+  }
+}
+
+.searchable-combobox-trigger:active {
+  transform: scale(0.985);
+}
+
+.searchable-combobox-search-input {
+  caret-color: var(--brand-primary);
+}
+
+.searchable-combobox-search-input:focus,
+.searchable-combobox-search-input:focus-visible {
+  box-shadow:
+    0 0 0 3.5px color-mix(in srgb, var(--brand-primary) 16%, transparent),
+    0 4px 12px -6px color-mix(in srgb, var(--brand-primary) 16%, transparent);
+}
+
+.searchable-combobox-search-clear {
+  touch-action: manipulation;
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), color 140ms var(--ease-out);
+}
+
+.searchable-combobox-search-clear:active {
+  transform: scale(0.92);
+}
+
+/* 15. Searchable Combobox Pills, Inset List & Option Rows */
+.searchable-combobox-cat-btn {
+  border-radius: 999px;
+  touch-action: manipulation;
+}
+
+.searchable-combobox-list {
+  border-radius: 20px;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  box-shadow: inset 0 1px 0 var(--specular-top);
+}
+
+.searchable-combobox-option {
+  touch-action: manipulation;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .searchable-combobox-option:hover:not(.active) {
+    background: color-mix(in srgb, var(--surface-subtle) 65%, transparent);
+  }
+}
+
+.searchable-combobox-stock-metric,
+.searchable-combobox-stock-pill {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* 16. Searchable Combobox Reset Actions */
+.searchable-combobox-empty-reset,
+.searchable-combobox-reset-link {
+  border-radius: 999px;
+  touch-action: manipulation;
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), background-color 140ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .searchable-combobox-reset-link:hover {
+    background: var(--brand-tint);
+  }
+}
+
+.searchable-combobox-empty-reset:active,
+.searchable-combobox-reset-link:active {
+  transform: scale(0.95);
+}
+
+/* 17. Receipt Review Chips & Sanity Note — Borderless Tonal Capsules */
+.receipt-review-chip {
+  border-radius: 999px;
+  border-color: transparent;
+}
+
+.receipt-review-chip.is-attention,
+.receipt-review-chip.is-ready {
+  border-color: transparent;
+}
+
+.receipt-sanity-note {
+  border-radius: 14px;
+}
+
+/* 18. Receipt Review Footer — Tabular Summary & Tactile Buttons */
+.receipt-review-footer-summary strong {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.receipt-footer-cancel,
+.receipt-footer-save {
+  touch-action: manipulation;
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), filter 150ms var(--ease-out);
+}
+
+.receipt-footer-cancel:active:not(:disabled),
+.receipt-footer-save:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* 19. Archive Search Pill & Group Cards */
+.archive-search-wrap {
+  border-radius: 999px;
+  border-color: var(--border-hairline);
+  transition: border-color 150ms var(--ease-out), background-color 150ms var(--ease-out), box-shadow 160ms var(--ease-out);
+}
+
+.archive-search-wrap:focus-within {
+  border-color: var(--brand-primary);
+  background: var(--paper);
+  box-shadow: 0 0 0 3.5px color-mix(in srgb, var(--brand-primary) 16%, transparent);
+}
+
+.archive-search-input {
+  caret-color: var(--brand-primary);
+}
+
+.archive-group-card {
+  border-radius: 20px;
+  box-shadow: inset 0 1px 0 var(--specular-top);
+  transition: border-color 150ms var(--ease-out), background-color 150ms var(--ease-out), box-shadow 160ms var(--ease-out);
+}
+
+.archive-group-card.selected {
+  box-shadow:
+    0 0 0 1.5px var(--soft-active-border),
+    inset 0 1px 0 var(--specular-top),
+    0 8px 18px -12px color-mix(in srgb, var(--brand-primary) 24%, transparent);
+}
+
+.archive-group-amount,
+.archive-member-val {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* 20. Archive Check Controls — Tactile Selection Squares */
+.archive-check-btn {
+  border-radius: 14px;
+  touch-action: manipulation;
+  transition:
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 150ms var(--ease-out),
+    border-color 150ms var(--ease-out);
+}
+
+.archive-check-btn:active {
+  transform: scale(0.9);
+}
+
+.archive-check-btn.checked,
+.archive-check-btn.mixed {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
+}
+
+.archive-mini-check {
+  border-radius: 6px;
+}
+
+/* 21. Archive Expand Button & Member Rows */
+.archive-expand-btn {
+  border-radius: 12px;
+  touch-action: manipulation;
+  transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .archive-expand-btn:hover {
+    background: color-mix(in srgb, var(--surface-subtle) 65%, transparent);
+    color: var(--ink);
+  }
+}
+
+.archive-member-row {
+  border-radius: 14px;
+  touch-action: manipulation;
+  transition:
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 140ms var(--ease-out),
+    background-color 140ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .archive-member-row:hover {
+    background: var(--surface-subtle);
+  }
+}
+
+.archive-member-row:active {
+  transform: scale(0.985);
+}
+
+/* 22. Diagnostics Summary — Strict >= 44px Apple Touch Target Fix */
+.diag-details summary {
+  min-height: 44px;
+  touch-action: manipulation;
+}
+
+/* 23. Dark & Obsidian Optical Luminescence Parity (v8.0 Surfaces) */
+[data-theme="obsidian"] .modal-backdrop,
+[data-theme="dark"] .modal-backdrop,
+[data-theme="obsidian"] .detail-modal-overlay,
+[data-theme="dark"] .detail-modal-overlay {
+  background: rgba(0, 0, 0, 0.68);
+}
+
+[data-theme="obsidian"] .reports-chart-card,
+[data-theme="dark"] .reports-chart-card,
+[data-theme="obsidian"] .kelola-profile-card,
+[data-theme="dark"] .kelola-profile-card,
+[data-theme="obsidian"] .kelola-inset-group,
+[data-theme="dark"] .kelola-inset-group,
+[data-theme="obsidian"] .export-sheet-list,
+[data-theme="dark"] .export-sheet-list,
+[data-theme="obsidian"] .theme-swatch-card,
+[data-theme="dark"] .theme-swatch-card,
+[data-theme="obsidian"] .modal-sheet-card,
+[data-theme="dark"] .modal-sheet-card,
+[data-theme="obsidian"] .cart-sticky-bar,
+[data-theme="dark"] .cart-sticky-bar,
+[data-theme="obsidian"] .biaya-hero-summary,
+[data-theme="dark"] .biaya-hero-summary,
+[data-theme="obsidian"] .biaya-causal-banner,
+[data-theme="dark"] .biaya-causal-banner,
+[data-theme="obsidian"] .onboarding-card,
+[data-theme="dark"] .onboarding-card,
+[data-theme="obsidian"] .searchable-combobox-list,
+[data-theme="dark"] .searchable-combobox-list,
+[data-theme="obsidian"] .archive-group-card,
+[data-theme="dark"] .archive-group-card {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 12px 28px -16px rgba(0, 0, 0, 0.56);
+}
+
+/* 24. Unified 3px Focus-Visible Rings & Complete Reduced-Motion Safety (v8.0) */
+.reports-chart-col:focus-visible,
+.theme-swatch-card:focus-visible,
+.export-option-card:focus-visible,
+.biaya-source-btn:focus-visible,
+.biaya-causal-jump:focus-visible,
+.modal-close-btn:focus-visible,
+.searchable-combobox-trigger:focus-visible,
+.searchable-combobox-search-clear:focus-visible,
+.searchable-combobox-cat-btn:focus-visible,
+.searchable-combobox-option:focus-visible,
+.searchable-combobox-reset-link:focus-visible,
+.searchable-combobox-empty-reset:focus-visible,
+.receipt-footer-cancel:focus-visible,
+.receipt-footer-save:focus-visible,
+.archive-check-btn:focus-visible,
+.archive-expand-btn:focus-visible,
+.archive-member-row:focus-visible,
+.diag-details summary:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reports-chart-col,
+  .reports-bar,
+  .theme-swatch-card,
+  .kelola-inset-group .kelola-bento-nav-row,
+  .export-option-card,
+  .export-option-chevron,
+  .biaya-source-btn,
+  .biaya-causal-jump,
+  .modal-sheet-card,
+  .detail-modal-sheet,
+  .modal-close-btn,
+  .cart-sticky-main,
+  .searchable-combobox-trigger,
+  .searchable-combobox-search-clear,
+  .searchable-combobox-empty-reset,
+  .searchable-combobox-reset-link,
+  .receipt-footer-cancel,
+  .receipt-footer-save,
+  .archive-search-wrap,
+  .archive-group-card,
+  .archive-check-btn,
+  .archive-expand-btn,
+  .archive-member-row {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .reports-chart-col:active,
+  .theme-swatch-card:hover,
+  .theme-swatch-card:active,
+  .export-option-card:hover:not(:disabled) .export-option-chevron,
+  .biaya-source-btn:active,
+  .biaya-causal-jump:active,
+  .modal-close-btn:active,
+  .cart-sticky-main:active,
+  .searchable-combobox-trigger:active,
+  .searchable-combobox-search-clear:active,
+  .searchable-combobox-empty-reset:active,
+  .searchable-combobox-reset-link:active,
+  .receipt-footer-cancel:active:not(:disabled),
+  .receipt-footer-save:active:not(:disabled),
+  .archive-check-btn:active,
+  .archive-member-row:active {
+    transform: none !important;
+  }
+}
+
+
+
+
+

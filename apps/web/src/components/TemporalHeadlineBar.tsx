@@ -191,7 +191,7 @@ export function TemporalHeadlineBar({
               onClick={() => shiftDays(-1)}
               aria-label="Mundur 1 hari"
             >
-              <ChevronLeft size={16} strokeWidth={2.4} />
+              <ChevronLeft size={17} strokeWidth={2.2} />
             </button>
 
             <button
@@ -212,7 +212,7 @@ export function TemporalHeadlineBar({
               disabled={isLive}
               aria-label="Maju 1 hari"
             >
-              <ChevronRight size={16} strokeWidth={2.4} />
+              <ChevronRight size={17} strokeWidth={2.2} />
             </button>
           </div>
 

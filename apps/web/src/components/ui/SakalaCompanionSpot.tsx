@@ -165,11 +165,11 @@ export function SakalaCompanionSpot({
     }
 
     if (variant === 'empty' || variant === 'recovery') {
-      aimMascotTemporarily({ x: -1.6, y: -4.8 }, 1350);
+      aimMascotTemporarily({ x: -5.8, y: -1.4 }, 1350);
     } else if (variant === 'strip' || variant === 'celebration') {
-      aimMascotTemporarily({ x: 5.8, y: action ? 1.8 : -1.0 }, 1400);
+      aimMascotTemporarily({ x: -5.6, y: -1.2 }, 1400);
     } else {
-      aimMascotTemporarily({ x: 5.4, y: -1.4 }, 1400);
+      aimMascotTemporarily({ x: -5.2, y: -1.4 }, 1400);
     }
 
     if (nextTap % 3 === 0 && mood !== 'calm') {
@@ -230,20 +230,22 @@ export function SakalaCompanionSpot({
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
       >
-        {activeTip && (
-          <div className="sakala-companion-bubble-slot" aria-live="polite">
-            <button
-              type="button"
-              className="sakala-companion-bubble"
-              aria-label="Lihat pesan SAKA berikutnya"
-              onClick={handleTap}
-            >
-              {renderAnimatedTipText(activeTip)}
-              <SakalaComicTail direction="down-left" className="sakala-companion-bubble-tail" />
-            </button>
-          </div>
-        )}
-        <div className="sakala-companion-mascot-anchor">{mascotEl}</div>
+        <div className="sakala-companion-hero-row">
+          {activeTip && (
+            <div className="sakala-companion-bubble-slot" aria-live="polite">
+              <button
+                type="button"
+                className="sakala-companion-bubble is-right-tail"
+                aria-label="Lihat pesan SAKA berikutnya"
+                onClick={handleTap}
+              >
+                {renderAnimatedTipText(activeTip)}
+                <SakalaComicTail direction="right-down" className="sakala-companion-bubble-tail-right" />
+              </button>
+            </div>
+          )}
+          <div className="sakala-companion-mascot-anchor">{mascotEl}</div>
+        </div>
         {title && <div className="sakala-companion-empty-title">{title}</div>}
         {description && <p className="sakala-companion-empty-desc">{description}</p>}
         {action && <div className="sakala-companion-empty-action">{action}</div>}
@@ -258,20 +260,22 @@ export function SakalaCompanionSpot({
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
       >
-        {activeTip && (
-          <div className="sakala-companion-bubble-slot" aria-live="polite">
-            <button
-              type="button"
-              className="sakala-companion-bubble is-soft"
-              aria-label="Lihat panduan SAKA berikutnya"
-              onClick={handleTap}
-            >
-              {renderAnimatedTipText(activeTip)}
-              <SakalaComicTail direction="down-left" className="sakala-companion-bubble-tail" />
-            </button>
-          </div>
-        )}
-        <div className="sakala-companion-mascot-anchor">{mascotEl}</div>
+        <div className="sakala-companion-hero-row">
+          {activeTip && (
+            <div className="sakala-companion-bubble-slot" aria-live="polite">
+              <button
+                type="button"
+                className="sakala-companion-bubble is-soft is-right-tail"
+                aria-label="Lihat panduan SAKA berikutnya"
+                onClick={handleTap}
+              >
+                {renderAnimatedTipText(activeTip)}
+                <SakalaComicTail direction="right-down" className="sakala-companion-bubble-tail-right" />
+              </button>
+            </div>
+          )}
+          <div className="sakala-companion-mascot-anchor">{mascotEl}</div>
+        </div>
       </div>
     );
   }
@@ -287,7 +291,6 @@ export function SakalaCompanionSpot({
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
       >
-        <div className="sakala-companion-mascot-anchor">{mascotEl}</div>
         <div className="sakala-companion-side-bubble-wrap" aria-live="polite">
           <button
             type="button"
@@ -295,13 +298,14 @@ export function SakalaCompanionSpot({
             onClick={handleTap}
             aria-label="Ketuk dialog SAKA untuk tips berikutnya"
           >
-            <SakalaComicTail direction="left" className="sakala-companion-bubble-tail-left" />
             <div className="sakala-companion-side-copy">
               {title && <strong className="sakala-companion-title">{title}</strong>}
               {activeTip && renderAnimatedTipText(activeTip, 'sakala-companion-desc')}
             </div>
+            <SakalaComicTail direction="right-down" className="sakala-companion-bubble-tail-right" />
           </button>
         </div>
+        <div className="sakala-companion-mascot-anchor">{mascotEl}</div>
         {action && <div className="sakala-companion-action">{action}</div>}
       </motion.div>
     );
@@ -315,18 +319,18 @@ export function SakalaCompanionSpot({
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
       >
-        <div className="sakala-companion-mascot-anchor">{mascotEl}</div>
         <button
           type="button"
           className={`sakala-companion-bubble is-side is-whisper is-${tone}`}
           onClick={handleTap}
           aria-label="Ketuk pesan SAKA"
         >
-          <SakalaComicTail direction="left" className="sakala-companion-bubble-tail-left is-whisper" />
           <span className="sakala-companion-whisper-text">
             {activeTip ? renderAnimatedTipText(activeTip, 'sakala-companion-desc') : null}
           </span>
+          <SakalaComicTail direction="right-down" className="sakala-companion-bubble-tail-right is-whisper" />
         </button>
+        <div className="sakala-companion-mascot-anchor">{mascotEl}</div>
         {action && <div className="sakala-companion-whisper-action">{action}</div>}
       </div>
     );
@@ -340,7 +344,6 @@ export function SakalaCompanionSpot({
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
     >
-      <div className="sakala-companion-mascot-anchor">{mascotEl}</div>
       <div className="sakala-companion-side-bubble-wrap" aria-live="polite">
         <button
           type="button"
@@ -348,7 +351,6 @@ export function SakalaCompanionSpot({
           onClick={handleTap}
           aria-label="Ketuk dialog SAKA untuk tips berikutnya"
         >
-          <SakalaComicTail direction="left" className="sakala-companion-bubble-tail-left" />
           <div className="sakala-companion-side-copy">
             {(kicker || (tips && tips.length > 1)) && (
               <div className="sakala-companion-head-row">
@@ -363,8 +365,10 @@ export function SakalaCompanionSpot({
             {title && <strong className="sakala-companion-title">{title}</strong>}
             {activeTip && renderAnimatedTipText(activeTip, 'sakala-companion-desc')}
           </div>
+          <SakalaComicTail direction="right-down" className="sakala-companion-bubble-tail-right" />
         </button>
       </div>
+      <div className="sakala-companion-mascot-anchor">{mascotEl}</div>
       {action && (
         <div
           className="sakala-companion-action"

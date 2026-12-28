@@ -30,10 +30,10 @@ const ROTATING_PHRASES = [
 ] as const;
 
 const MASCOT_BUBBLES = [
-  'Hai, aku SAKA! Yuk rapihin kasir & stok.',
-  'Cek sisa rak, omzet langsung ketahuan.',
-  'Setoran harian tinggal cocokin pelan-pelan.',
-  'Ketuk aku kapan aja kalau butuh info toko.',
+  'Hai, aku SAKA! Yuk rapihin stok.',
+  'Cek rak, omzet langsung kelihatan.',
+  'Setoran harian makin gampang.',
+  'Ketuk aku buat info toko.',
 ] as const;
 
 const PHRASE_INTERVAL_MS = 2800;
@@ -520,7 +520,7 @@ export function OwnerOnboardingBento({
                     onClick={handleMascotTap}
                   >
                     <span>{MASCOT_BUBBLES[bubbleIndex]}</span>
-                    <SakalaComicTail direction="down-left" className="sakala-mascot-bubble-tail" />
+                    <SakalaComicTail direction="down-right" className="sakala-mascot-bubble-tail" />
                   </button>
                 ) : (
                   <AnimatePresence mode="wait" initial={false}>
@@ -535,7 +535,7 @@ export function OwnerOnboardingBento({
                       transition={{ duration: 0.24, ease: SAKALA_EASE_OUT }}
                     >
                       <span>{currentBubble}</span>
-                      <SakalaComicTail direction="down-left" className="sakala-mascot-bubble-tail" />
+                      <SakalaComicTail direction="down-right" className="sakala-mascot-bubble-tail" />
                     </motion.button>
                   </AnimatePresence>
                 )}
