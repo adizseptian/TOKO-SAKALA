@@ -3097,5 +3097,195 @@ body {
   }
 }
 
+/* ============================================================================
+   iOS APP STORE ULTRA-MAX LAYER (v10.0 — Auth Shell & Sign-In Sheet)
+   Zero backdrop-blur | >= 12px floor | 6-theme safe | >= 44px touch targets
+   ============================================================================ */
 
+/* 18. Auth Overlay — Calm High-Contrast Scrim (Zero Backdrop Blur) */
+.auth-overlay {
+  background: rgba(15, 23, 42, 0.72);
+}
 
+/* 19. Auth Card — Plush 28px Squircle & Spring Arrival */
+.auth-card {
+  border-radius: 28px;
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    0 22px 48px -18px rgba(15, 23, 42, 0.36),
+    0 4px 12px rgba(15, 23, 42, 0.12);
+  animation: authCardEnter 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes authCardEnter {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+/* 20. Auth Icon Box — Passkey / Face ID Specular Halo */
+.auth-icon-box {
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    0 0 0 4px color-mix(in srgb, var(--cta-accent) 10%, transparent);
+}
+
+/* 21. Auth Input — Smooth Focus Halo & Brand Caret */
+.auth-input {
+  border-radius: 16px;
+  caret-color: var(--brand-primary);
+  box-shadow: inset 0 1px 2px color-mix(in srgb, var(--ink) 5%, transparent);
+  transition:
+    border-color 160ms var(--ease-out),
+    background-color 150ms var(--ease-out),
+    box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.auth-input:focus {
+  border-color: var(--brand-primary);
+  background: var(--paper);
+  box-shadow:
+    0 0 0 3.5px color-mix(in srgb, var(--brand-primary) 16%, transparent),
+    0 4px 12px -6px color-mix(in srgb, var(--brand-primary) 16%, transparent);
+}
+
+/* 22. Auth Submit Button — Satin Pill CTA & Tactile Detent */
+.auth-submit {
+  border-radius: 999px;
+  touch-action: manipulation;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--cta-accent) 88%, #ffffff) 0%,
+    var(--cta-accent) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 10px 24px -8px color-mix(in srgb, var(--cta-accent) 46%, transparent);
+  transition:
+    transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 150ms var(--ease-out),
+    box-shadow 160ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .auth-submit:hover:not(:disabled) {
+    filter: brightness(1.03);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.3),
+      0 12px 26px -8px color-mix(in srgb, var(--cta-accent) 52%, transparent);
+  }
+}
+
+.auth-submit:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* 23. Dark & Obsidian Optical Luminescence Parity (Auth Shell) */
+[data-theme="obsidian"] .auth-overlay,
+[data-theme="dark"] .auth-overlay {
+  background: rgba(0, 0, 0, 0.8);
+}
+
+[data-theme="obsidian"] .auth-card,
+[data-theme="dark"] .auth-card {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 24px 52px -18px rgba(0, 0, 0, 0.72);
+}
+
+/* 24. Strict Reduced-Motion Safety (Auth Shell) */
+@media (prefers-reduced-motion: reduce) {
+  .auth-card,
+  .auth-input,
+  .auth-submit {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .auth-submit:active:not(:disabled) {
+    transform: none !important;
+  }
+}
+
+/* ============================================================================
+   CRITICAL AUDIT & STRUCTURAL HARDENING LAYER (v12.0 — Auth Shell)
+   Fixes real vestibular leaks (mascot flipper/foot/string infinite loops),
+   keyboard/landscape overflow scroll safety, focus-visible clarity,
+   disabled contrast floor, and forced-colors accessibility.
+   ============================================================================ */
+
+/* 1. Critical Scroll & Keyboard Safety on Small / Landscape Viewports */
+.auth-overlay {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 24px;
+  padding: max(16px, env(safe-area-inset-top, 0px))
+    max(16px, env(safe-area-inset-right, 0px))
+    max(20px, env(safe-area-inset-bottom, 0px))
+    max(16px, env(safe-area-inset-left, 0px));
+}
+
+.auth-card {
+  margin: auto 0;
+}
+
+/* 2. High-Clarity Focus-Visible Indicators & Disabled Readability Floor */
+.auth-input:focus-visible {
+  outline: 2px solid transparent;
+  outline-offset: 0;
+  border-color: var(--focus-ring);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--focus-ring) 26%, transparent),
+    0 4px 12px -6px color-mix(in srgb, var(--focus-ring) 20%, transparent);
+}
+
+.auth-submit:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+.auth-submit:disabled {
+  opacity: 0.62;
+  cursor: not-allowed;
+}
+
+/* 3. CRITICAL VESTIBULAR FIX — Stop ALL Unpatched Mascot Limb/Foot/String Loops */
+@media (prefers-reduced-motion: reduce) {
+  .sakala-penguin-flipper,
+  .sakala-penguin-foot,
+  .sakala-penguin-string,
+  .sakala-penguin-tuft,
+  .sakala-clay-mascot-wrap .sakala-penguin-flipper.is-left,
+  .sakala-clay-mascot-wrap .sakala-penguin-flipper.is-right,
+  .sakala-clay-mascot-wrap .sakala-penguin-foot.is-left,
+  .sakala-clay-mascot-wrap .sakala-penguin-foot.is-right,
+  .sakala-clay-mascot-wrap .sakala-penguin-string.is-left,
+  .sakala-clay-mascot-wrap .sakala-penguin-string.is-right,
+  .sakala-clay-mascot-wrap.is-action-wave .sakala-clay-mascot-float {
+    animation: none !important;
+    transform: none !important;
+  }
+}
+
+/* 4. Full Windows High-Contrast / Forced-Colors Support (Login Screen) */
+@media (forced-colors: active) {
+  .auth-card {
+    border: 1px solid CanvasText !important;
+  }
+
+  .auth-input:focus-visible,
+  .auth-submit:focus-visible,
+  .sakala-onboarding-trigger:focus-visible {
+    outline: 2px solid Highlight !important;
+    outline-offset: 2px !important;
+  }
+
+  .auth-submit {
+    border: 1px solid ButtonText !important;
+  }
+}

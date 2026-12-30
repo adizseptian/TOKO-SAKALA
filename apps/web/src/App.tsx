@@ -34,6 +34,7 @@ import {
 } from '@/components/ui/animated-icons';
 import { SolarBagCheckBoldDuotone, SolarBillListBoldDuotone, SolarBillListLinear, SolarBoxBoldDuotone, SolarBoxLinear, SolarBoxMinimalisticLinear, SolarCenterPlusIcon, SolarChart2Linear, SolarClipboardCheckBoldDuotone, SolarClipboardCheckLinear, SolarClockCircleLinear, SolarDangerTriangleBoldDuotone, SolarDangerTriangleLinear, SolarDatabaseBoldDuotone, SolarDownloadMinimalisticLinear, SolarHistoryBoldDuotone, SolarHistoryLinear, SolarHome2Linear, SolarRestartLinear, SolarSettingsBoldDuotone, SolarShieldCheckBoldDuotone, SolarShieldCheckLinear, SolarWadOfMoneyBoldDuotone, SolarWalletMoneyBoldDuotone, SolarWalletMoneyLinear, SolarWidget5Linear } from './components/icons/SolarFocusIcons';
 import {
+  HeroBankCardShell,
   SakalaCardMark,
   SakalaCardWaves,
 } from '@/components/ui/PlatinumCardChrome';
@@ -5834,14 +5835,18 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                 });
 
                 return (
-              <motion.section
-                className={`home-priority-panel platinum-bank-card ${needsReview ? 'is-review' : hasOutstandingHandover ? 'is-pending' : 'is-clear'}`}
-                aria-labelledby="home-priority-title"
-                initial={prefersReduced ? { opacity: 0.72 } : { opacity: 0, y: 10, scale: 0.985 }}
+              <motion.div
+                className="home-hero-motion-wrap"
+                initial={prefersReduced ? { opacity: 0.72 } : { opacity: 0, y: 12, scale: 0.975 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 transition={getEnterTransition(prefersReduced, 0)}
               >
-                <SakalaCardWaves />
+                <HeroBankCardShell
+                  statusClass={needsReview ? 'is-review' : hasOutstandingHandover ? 'is-pending' : 'is-clear'}
+                  ariaLabelledBy="home-priority-title"
+                  prefersReduced={Boolean(prefersReduced)}
+                >
+                  <SakalaCardWaves />
 
                 {/* Band 1: Store Mark + Unified [Status | Eye] Capsule */}
                 <div className="platinum-card-header">
@@ -5964,7 +5969,8 @@ const correctionHistoryValue = formatCorrectionHistorySummary;
                     </strong>
                   </button>
                 </div>
-              </motion.section>
+                </HeroBankCardShell>
+              </motion.div>
                 );
               })()}
 

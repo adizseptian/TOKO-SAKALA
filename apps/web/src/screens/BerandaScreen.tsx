@@ -11,6 +11,7 @@ import {
 import { ScrollReveal } from '@/components/ui/ScrollMotion';
 import { SakalaCompanionSpot } from '@/components/ui/SakalaCompanionSpot';
 import {
+  HeroBankCardShell,
   SakalaCardMark,
   SakalaCardWaves,
 } from '@/components/ui/PlatinumCardChrome';
@@ -236,14 +237,18 @@ export function BerandaScreen({
         });
 
         return (
-          <motion.section
-            className={`home-priority-panel platinum-bank-card ${needsReview ? 'is-review' : hasOutstandingHandover ? 'is-pending' : 'is-clear'}`}
-            aria-labelledby="home-priority-title"
-            initial={prefersReduced ? { opacity: 0.72 } : { opacity: 0, y: 10, scale: 0.985 }}
+          <motion.div
+            className="home-hero-motion-wrap"
+            initial={prefersReduced ? { opacity: 0.72 } : { opacity: 0, y: 12, scale: 0.975 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={getEnterTransition(prefersReduced, 0)}
           >
-            <SakalaCardWaves />
+            <HeroBankCardShell
+              statusClass={needsReview ? 'is-review' : hasOutstandingHandover ? 'is-pending' : 'is-clear'}
+              ariaLabelledBy="home-priority-title"
+              prefersReduced={Boolean(prefersReduced)}
+            >
+              <SakalaCardWaves />
 
             {/* Band 1: Store Mark + Unified [Status | Eye] Capsule */}
             <div className="platinum-card-header">
@@ -360,7 +365,8 @@ export function BerandaScreen({
                 </strong>
               </button>
             </div>
-          </motion.section>
+            </HeroBankCardShell>
+          </motion.div>
         );
       })()}
 

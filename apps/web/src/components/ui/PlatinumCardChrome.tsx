@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { type PointerEvent as ReactPointerEvent, type ReactNode, useCallback, useEffect, useId, useRef } from 'react';
 import type { BentoThemeId } from './ThemeSelectorPanel';
 
 const CHIP_PALETTES: Record<
@@ -211,3 +211,173 @@ export function PlatinumContactlessMark({ className = '' }: { className?: string
     </svg>
   );
 }
+
+export function HeroCardSheenLayer() {
+  return (
+    <>
+      <span className="hero-card-sheen" aria-hidden="true" />
+      <span className="hero-card-sweep" aria-hidden="true" />
+    </>
+  );
+}
+
+export function HeroBankCardShell({
+  statusClass,
+  ariaLabelledBy,
+  prefersReduced,
+  children,
+}: {
+  statusClass: string;
+  ariaLabelledBy: string;
+  prefersReduced: boolean;
+  children: ReactNode;
+}) {
+  const cardRef = useRef<HTMLElement | null>(null);
+  const rafRef = useRef<number | null>(null);
+  const glintTimerRef = useRef<number | null>(null);
+  const pendingRef = useRef<{ rx: number; ry: number; px: number; py: number; mx: number; my: number; glare: number } | null>(null);
+
+  const flushFrame = useCallback(() => {
+    rafRef.current = null;
+    const el = cardRef.current;
+    const next = pendingRef.current;
+    if (!el || !next) return;
+    el.style.setProperty('--hero-rx', `${next.rx.toFixed(2)}deg`);
+    el.style.setProperty('--hero-ry', `${next.ry.toFixed(2)}deg`);
+    el.style.setProperty('--hero-px', `${next.px.toFixed(2)}px`);
+    el.style.setProperty('--hero-py', `${next.py.toFixed(2)}px`);
+    el.style.setProperty('--hero-mx', `${next.mx.toFixed(1)}%`);
+    el.style.setProperty('--hero-my', `${next.my.toFixed(1)}%`);
+    el.style.setProperty('--hero-glare', `${next.glare}`);
+  }, []);
+
+  const scheduleVars = useCallback(
+    (vars: { rx: number; ry: number; px: number; py: number; mx: number; my: number; glare: number }) => {
+      pendingRef.current = vars;
+      if (rafRef.current === null) {
+        rafRef.current = window.requestAnimationFrame(flushFrame);
+      }
+    },
+    [flushFrame],
+  );
+
+  const resetCard = useCallback(() => {
+    const el = cardRef.current;
+    if (el) {
+      delete el.dataset.tilting;
+      delete el.dataset.pressed;
+    }
+    scheduleVars({ rx: 0, ry: 0, px: 0, py: 0, mx: 50, my: 50, glare: 0 });
+  }, [scheduleVars]);
+
+  const updateFromClient = useCallback(
+    (clientX: number, clientY: number) => {
+      const el = cardRef.current;
+      if (!el || prefersReduced) return;
+      const rect = el.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const nx = Math.max(-1, Math.min(1, ((clientX - rect.left) / rect.width) * 2 - 1));
+      const ny = Math.max(-1, Math.min(1, ((clientY - rect.top) / rect.height) * 2 - 1));
+      el.dataset.tilting = 'true';
+      scheduleVars({
+        rx: -ny * 4.0,
+        ry: nx * 5.2,
+        px: nx * 6.0,
+        py: ny * 4.5,
+        mx: ((nx + 1) / 2) * 100,
+        my: ((ny + 1) / 2) * 100,
+        glare: 1,
+      });
+    },
+    [prefersReduced, scheduleVars],
+  );
+
+  const triggerGlint = useCallback(() => {
+    const el = cardRef.current;
+    if (!el || prefersReduced) return;
+    if (glintTimerRef.current !== null) {
+      window.clearTimeout(glintTimerRef.current);
+    }
+    delete el.dataset.glint;
+    // Force reflow so rapid taps replay the metallic sweep cleanly
+    void el.offsetWidth;
+    el.dataset.glint = 'true';
+    glintTimerRef.current = window.setTimeout(() => {
+      if (cardRef.current) {
+        delete cardRef.current.dataset.glint;
+      }
+      glintTimerRef.current = null;
+    }, 950);
+  }, [prefersReduced]);
+
+  const isInteractiveTarget = (target: EventTarget | null) =>
+    target instanceof Element && Boolean(target.closest('button, a, [role="button"], input, select, textarea'));
+
+  const handlePointerMove = useCallback(
+    (e: ReactPointerEvent<HTMLElement>) => {
+      if (prefersReduced) return;
+      // On touch screens, only tilt while finger is actively sliding across card
+      if (e.pointerType === 'touch' && e.buttons === 0) return;
+      updateFromClient(e.clientX, e.clientY);
+    },
+    [prefersReduced, updateFromClient],
+  );
+
+  const handlePointerDown = useCallback(
+    (e: ReactPointerEvent<HTMLElement>) => {
+      if (prefersReduced) return;
+      const el = cardRef.current;
+      if (!el || isInteractiveTarget(e.target)) return;
+      el.dataset.pressed = 'true';
+      updateFromClient(e.clientX, e.clientY);
+      triggerGlint();
+    },
+    [prefersReduced, triggerGlint, updateFromClient],
+  );
+
+  const handlePointerUp = useCallback(() => {
+    const el = cardRef.current;
+    if (el) delete el.dataset.pressed;
+    resetCard();
+  }, [resetCard]);
+
+  useEffect(() => {
+    if (prefersReduced && cardRef.current) {
+      const el = cardRef.current;
+      delete el.dataset.tilting;
+      delete el.dataset.pressed;
+      delete el.dataset.glint;
+      el.style.removeProperty('--hero-rx');
+      el.style.removeProperty('--hero-ry');
+      el.style.removeProperty('--hero-px');
+      el.style.removeProperty('--hero-py');
+      el.style.removeProperty('--hero-mx');
+      el.style.removeProperty('--hero-my');
+      el.style.removeProperty('--hero-glare');
+    }
+  }, [prefersReduced]);
+
+  useEffect(() => {
+    return () => {
+      if (rafRef.current !== null) window.cancelAnimationFrame(rafRef.current);
+      if (glintTimerRef.current !== null) window.clearTimeout(glintTimerRef.current);
+    };
+  }, []);
+
+  return (
+    <section
+      ref={cardRef}
+      className={`home-priority-panel platinum-bank-card hero-card-interactive ${statusClass}`}
+      aria-labelledby={ariaLabelledBy}
+      onPointerMove={handlePointerMove}
+      onPointerDown={handlePointerDown}
+      onPointerUp={handlePointerUp}
+      onPointerLeave={resetCard}
+      onPointerCancel={resetCard}
+    >
+      <HeroCardSheenLayer />
+      {children}
+    </section>
+  );
+}
+
