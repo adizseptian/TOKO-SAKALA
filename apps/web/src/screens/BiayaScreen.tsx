@@ -340,6 +340,7 @@ export function BiayaScreen({
               <input
                 id="b-name"
                 type="text"
+                enterKeyHint="next"
                 className="field-input"
                 placeholder={expenseCategory === 'DISKON' ? 'Contoh: Diskon pelanggan, promo harian, berkah jumat' : 'Contoh: Listrik, gas, kantong plastik'}
                 value={expenseName}
@@ -581,6 +582,7 @@ export function BiayaScreen({
               <input
                 id="inc-name"
                 type="text"
+                enterKeyHint="next"
                 className="field-input"
                 placeholder="Contoh: Jasa seduh mie"
                 value={otherIncomeName}
@@ -610,6 +612,8 @@ export function BiayaScreen({
                   min="1"
                   step="1"
                   inputMode="numeric"
+                  pattern="[0-9]*"
+                  enterKeyHint="done"
                   className="field-input"
                   value={otherIncomeQty}
                   onChange={(e) => setOtherIncomeQty(Math.max(1, parseInt(e.target.value, 10) || 1))}

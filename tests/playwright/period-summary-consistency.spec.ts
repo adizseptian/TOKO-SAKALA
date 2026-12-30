@@ -143,13 +143,14 @@ test.describe("Data Consistency & Responsive TemporalHeadlineBar", () => {
     await page.getByRole("button", { name: "Stok", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Katalog (1)" })).toBeVisible();
     await expect(page.getByRole("tab", { name: /Katalog \(1\)/ })).toBeVisible();
-    await expect(page.getByText("1 jenis")).toBeVisible();
+    await expect(page.getByRole("region", { name: "Ringkasan stok toko" })).toBeVisible();
 
     // Go to Laporan -> Penjualan Kotor must be removed, and Omzet Bersih breakdown must show no phantom Mie sales
     await page.getByRole("button", { name: "Laporan", exact: true }).click();
     await page.getByRole("button", { name: "Bulan", exact: true }).click();
     await expect(page.locator(".laporan-row-btn", { hasText: "Penjualan Kotor" })).toHaveCount(0);
 
+    await page.getByRole("button", { name: /1\. Omzet & Saldo/i }).click();
     const omzetRow = page.locator(".laporan-row-btn", { hasText: "Omzet Bersih" });
     await expect(omzetRow).toContainText(/Rp\s*0/);
     await omzetRow.click();

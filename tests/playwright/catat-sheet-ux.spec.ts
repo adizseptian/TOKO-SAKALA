@@ -127,16 +127,19 @@ test.describe("Catat Transaksi BottomSheet UX & Keyboard Readability", () => {
     await openSeededStore(page);
 
     // Open Catat Transaksi
-    await page.getByRole("button", { name: "Catat" }).click();
+    await page.getByRole("button", { name: "Catat", exact: true }).click();
     const sheet = page.locator(".vaul-sheet-content");
     await expect(sheet).toBeVisible();
 
-    // 1. Belanja: Top utility row (1. Produk Baru in Toko green, 2. Keranjang Banyak, 3. Baca Nota / Struk), compact uniform size, NO 20/50/100/200 rb chips
+    // 1. Belanja: Top utility row (1. Produk in Toko green, 2. Keranjang, 3. Baca Nota), compact uniform size, NO 20/50/100/200 rb chips
     const utilityButtons = sheet.locator(".catat-belanja-secondary-row .catat-belanja-secondary-btn");
     await expect(utilityButtons).toHaveCount(3);
-    await expect(utilityButtons.nth(0)).toContainText("Produk Baru");
-    await expect(utilityButtons.nth(1)).toContainText("Keranjang Banyak");
-    await expect(utilityButtons.nth(2)).toContainText("Baca Nota / Struk");
+    await expect(utilityButtons.nth(0)).toContainText("Produk");
+    await expect(utilityButtons.nth(0)).toHaveAttribute("aria-label", "Tambah produk baru");
+    await expect(utilityButtons.nth(1)).toContainText("Keranjang");
+    await expect(utilityButtons.nth(1)).toHaveAttribute("aria-label", "Buka keranjang belanja banyak barang");
+    await expect(utilityButtons.nth(2)).toContainText("Baca Nota");
+    await expect(utilityButtons.nth(2)).toHaveAttribute("aria-label", "Baca nota atau struk belanja");
     for (const removed of ["20 rb", "50 rb", "100 rb", "200 rb"]) {
       await expect(sheet.getByRole("button", { name: removed, exact: true })).toHaveCount(0);
     }
@@ -165,7 +168,10 @@ test.describe("Catat Transaksi BottomSheet UX & Keyboard Readability", () => {
         utilAboveProduct: utilRow.getBoundingClientRect().bottom <= prodCard.getBoundingClientRect().top + 2,
         sameBg: prodStyle.backgroundColor === uangStyle.backgroundColor,
         sameColor: prodStyle.color === uangStyle.color,
-        sameBorder: prodStyle.borderTopColor === uangStyle.borderTopColor,
+        hasAccentBorder:
+          prodStyle.borderTopColor !== "rgba(0, 0, 0, 0)" &&
+          prodStyle.borderTopColor !== "transparent" &&
+          parseFloat(prodStyle.borderTopWidth) >= 1,
         maxWidthDiff: Math.max(...rects.map((r) => r.width)) - Math.min(...rects.map((r) => r.width)),
         maxHeightDiff: Math.max(...rects.map((r) => r.height)) - Math.min(...rects.map((r) => r.height)),
         minHeight: Math.min(...rects.map((r) => r.height)),
@@ -176,7 +182,7 @@ test.describe("Catat Transaksi BottomSheet UX & Keyboard Readability", () => {
     expect(belanjaBtnAudit!.utilAboveProduct).toBe(true);
     expect(belanjaBtnAudit!.sameBg).toBe(true);
     expect(belanjaBtnAudit!.sameColor).toBe(true);
-    expect(belanjaBtnAudit!.sameBorder).toBe(true);
+    expect(belanjaBtnAudit!.hasAccentBorder).toBe(true);
     expect(belanjaBtnAudit!.maxWidthDiff).toBeLessThanOrEqual(1.5);
     expect(belanjaBtnAudit!.maxHeightDiff).toBeLessThanOrEqual(1.5);
     expect(belanjaBtnAudit!.minHeight).toBeGreaterThanOrEqual(44);
@@ -328,7 +334,7 @@ test.describe("Catat Transaksi BottomSheet UX & Keyboard Readability", () => {
     for (const vw of [390, 320]) {
       // Simulate mobile soft keyboard open (short viewport height 420px while typing)
       await page.setViewportSize({ width: vw, height: 420 });
-      await page.getByRole("button", { name: "Catat" }).click();
+      await page.getByRole("button", { name: "Catat", exact: true }).click();
       const sheet = page.locator(".vaul-sheet-content");
       await expect(sheet).toBeVisible();
 
@@ -380,7 +386,7 @@ test.describe("Catat Transaksi BottomSheet UX & Keyboard Readability", () => {
     for (const width of [320, 360, 390, 430, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 844 });
       if (width < 760) {
-        await page.getByRole("button", { name: "Catat" }).click();
+        await page.getByRole("button", { name: "Catat", exact: true }).click();
       } else {
         await page.getByRole("button", { name: "Biaya", exact: true }).click();
       }

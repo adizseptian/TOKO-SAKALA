@@ -326,6 +326,7 @@ test.describe("Onboarding & SAKA interactive companion", () => {
     await expect(celebrationSpot.locator(".sakala-companion-bubble.is-side")).toBeVisible();
     await expect(celebrationSpot).toContainText(/cocok/i);
 
+    await page.getByRole("button", { name: "Kembali ke Beranda" }).click();
     await page.getByRole("navigation", { name: "Navigasi Bawah" }).getByRole("button", { name: /Kelola/i }).click();
     await page.getByRole("button", { name: /Pengaturan/i }).click();
     await expect(page.getByText(/Kenalan dengan SAKA/i)).toHaveCount(0);

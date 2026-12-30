@@ -168,6 +168,10 @@ export function SearchableCombobox({
             <input
               ref={searchInputRef}
               type="text"
+              enterKeyHint="search"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               data-vaul-no-drag="true"
               className="searchable-combobox-search-input"
               placeholder={searchPlaceholder}

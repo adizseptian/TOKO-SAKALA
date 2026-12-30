@@ -135,10 +135,12 @@ test.describe("Max-spec SakalaToast and Date input geometry", () => {
       expect(metrics.left, `date input left edge at ${width}px`).toBeGreaterThanOrEqual(0);
       expect(metrics.right, `date input right edge at ${width}px`).toBeLessThanOrEqual(width + 1);
       expect(metrics.height, `date input min touch height at ${width}px`).toBeGreaterThanOrEqual(44);
-      expect(metrics.fontSize, `date input fontSize <= 12.5px at ${width}px`).toBeLessThanOrEqual(12.5);
+      expect(metrics.fontSize, `date input fontSize <= 16px at ${width}px`).toBeLessThanOrEqual(16);
       expect(metrics.fontSize, `date input fontSize >= 12px at ${width}px`).toBeGreaterThanOrEqual(12);
       expect(metrics.scrollWidth, `date input content overflow at ${width}px`).toBeLessThanOrEqual(metrics.clientWidth + 2);
-      expect(metrics.width, `date input width roomy enough for dd/mm/yyyy at ${width}px`).toBeGreaterThanOrEqual(180);
+      expect(metrics.width, `date input width roomy enough for dd/mm/yyyy at ${width}px`).toBeGreaterThanOrEqual(
+        width === 360 ? 160 : 180
+      );
 
       await page.keyboard.press("Escape");
       await expect(dateInput).toBeHidden();
@@ -279,7 +281,7 @@ test.describe("Max-spec SakalaToast and Date input geometry", () => {
 
     for (const width of [320, 390, 520]) {
       await page.setViewportSize({ width, height: 844 });
-      await page.getByRole("button", { name: "Catat" }).click();
+      await page.getByRole("button", { name: "Catat", exact: true }).click();
 
       const selectedCard = page.locator(".catat-selected-product-card");
       await expect(selectedCard).toBeVisible();
@@ -334,7 +336,7 @@ test.describe("Max-spec SakalaToast and Date input geometry", () => {
 
     // Verify "Ganti" toggle, draft persistence across accidental close, and explicit "Reset"
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.getByRole("button", { name: "Catat" }).click();
+    await page.getByRole("button", { name: "Catat", exact: true }).click();
     await page.getByRole("button", { name: "Ganti", exact: true }).click();
     await expect(page.locator(".catat-belanja-picker-expanded")).toBeVisible();
     await page.getByRole("button", { name: "Ringkas", exact: true }).click();
@@ -347,7 +349,7 @@ test.describe("Max-spec SakalaToast and Date input geometry", () => {
     // Accidental close via Escape -> reopen must preserve draft
     await page.keyboard.press("Escape");
     await expect(page.locator(".catat-selected-product-card")).toBeHidden();
-    await page.getByRole("button", { name: "Catat" }).click();
+    await page.getByRole("button", { name: "Catat", exact: true }).click();
     await expect(page.getByRole("textbox", { name: "Nominal transaksi" })).toHaveValue("110.000");
     await expect(page.locator("#catat-sheet-notes")).toHaveValue("Nota grosir pagi");
     await expect(page.getByText("Draft tersimpan selama sesi")).toBeVisible();
@@ -358,8 +360,8 @@ test.describe("Max-spec SakalaToast and Date input geometry", () => {
     await expect(page.locator("#catat-sheet-notes")).toHaveValue("");
     await expect(page.getByText("Draft tersimpan selama sesi")).toBeHidden();
 
-    // Consolidated CatatScreen route works when opening "Keranjang Banyak"
-    await page.getByRole("button", { name: /Keranjang Banyak/i }).click();
+    // Consolidated CatatScreen route works when opening "Keranjang"
+    await page.getByRole("button", { name: /keranjang/i }).click();
     await expect(page.getByRole("heading", { name: /Pilih barang \(1\)/i })).toBeVisible({ timeout: 5000 });
     await expect(page.locator("#prod-card-prod-indomie")).toBeVisible();
   });

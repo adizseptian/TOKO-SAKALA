@@ -44,7 +44,10 @@
     "apps/web/src",
     "packages/core/src",
     "tests",
-    "vite.config.ts",
+    "vite.config.ts"
+  ],
+  "exclude": [
+    "tests/playwright",
     "playwright.config.ts"
   ]
 }

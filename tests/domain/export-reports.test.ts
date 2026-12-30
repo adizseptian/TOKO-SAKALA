@@ -4,6 +4,8 @@ import { calculatePeriodSummary, runStoreFinancialEngine, type CatalogProduct } 
 import { migrateLegacyPayload, type TokoSakalaPayload } from '@/storage/types';
 import type { ProductItem, UnifiedHistoryItem } from '@/screens/appShared';
 import {
+  formatDateWib,
+  formatIdrText,
   sanitizeFilenamePart,
   sanitizeSpreadsheetText,
 } from '@/utils/exportReports';
@@ -164,6 +166,13 @@ describe('PDF & XLSX report export engine', () => {
     expect(sanitizeSpreadsheetText('  =1+1')).toBe("'  =1+1");
     expect(sanitizeSpreadsheetText('Mie Suksess 70g')).toBe('Mie Suksess 70g');
     expect(sanitizeFilenamePart('Desember 2026 / Minggu #1')).toBe('Desember-2026-Minggu-1');
+  });
+
+  it('formats IDR currency and WIB timestamps deterministically for reports', () => {
+    expect(formatIdrText(78000)).toBe('Rp 78.000');
+    expect(formatIdrText(-15000)).toBe('-Rp 15.000');
+    expect(formatDateWib('2026-12-02T14:00:00.000Z')).toMatch(/2026/);
+    expect(formatDateWib('2026-12-02T14:00:00.000Z')).toContain('21');
   });
 
   // Binary XLSX/PDF generation loads exceljs, jspdf, and jspdf-autotable dynamically from jsDelivr CDN ESM in the browser.

@@ -272,9 +272,9 @@ test.describe("TOKO SAKALA Baca Nota / Receipt OCR E2E", () => {
     await page.goto("/");
 
     // Open Catat sheet via dock center CTA
-    await page.getByRole("button", { name: "Catat" }).click();
-    await expect(page.getByRole("button", { name: /Baca Nota \/ Struk/ })).toBeVisible();
-    await page.getByRole("button", { name: /Baca Nota \/ Struk/ }).click();
+    await page.getByRole("button", { name: "Catat", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Baca nota atau struk belanja" })).toBeVisible();
+    await page.getByRole("button", { name: "Baca nota atau struk belanja" }).click();
 
     await expect(page.getByRole("heading", { name: "Baca Nota / Struk Belanja" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Foto Nota atau Struk Belanja" })).toBeVisible();
@@ -325,8 +325,8 @@ test.describe("TOKO SAKALA Baca Nota / Receipt OCR E2E", () => {
     await page.goto("/");
 
     // 1. Buka Baca Nota -> Pilih Galeri (1 item baru Chitato Keju)
-    await page.getByRole("button", { name: "Catat" }).click();
-    await page.getByRole("button", { name: /Baca Nota \/ Struk/ }).click();
+    await page.getByRole("button", { name: "Catat", exact: true }).click();
+    await page.getByRole("button", { name: "Baca nota atau struk belanja" }).click();
     const galleryInput = page.getByLabel("Pilih atau foto nota belanja");
     await galleryInput.setInputFiles({
       name: "nota-chitato.png",
@@ -362,8 +362,8 @@ test.describe("TOKO SAKALA Baca Nota / Receipt OCR E2E", () => {
 
     // 3. Buka Tambah Produk Baru -> Foto nota -> Verifikasi AI Gemini badge + Supplier & Tanggal Nota bisa diedit
     scenario = "single_teh";
-    await page.getByRole("button", { name: "Catat" }).click();
-    await page.getByRole("button", { name: "Produk Baru" }).click();
+    await page.getByRole("button", { name: "Catat", exact: true }).click();
+    await page.getByRole("button", { name: "Tambah produk baru" }).click();
     await expect(page.getByRole("heading", { name: "Tambah Produk Baru" })).toBeVisible();
 
     const cameraInput = page.getByLabel("Ambil foto nota langsung dari kamera");
@@ -399,8 +399,8 @@ test.describe("TOKO SAKALA Baca Nota / Receipt OCR E2E", () => {
     await page.goto("/");
 
     // Open Catat -> Produk Baru
-    await page.getByRole("button", { name: "Catat" }).click();
-    await page.getByRole("button", { name: "Produk Baru" }).click();
+    await page.getByRole("button", { name: "Catat", exact: true }).click();
+    await page.getByRole("button", { name: "Tambah produk baru" }).click();
 
     await expect(page.getByRole("heading", { name: "Tambah Produk Baru" })).toBeVisible();
     await expect(page.getByText("Isi dari Nota / Struk")).toBeVisible();
@@ -486,8 +486,8 @@ test.describe("TOKO SAKALA Baca Nota / Receipt OCR E2E", () => {
     await page.goto("/");
 
     // 1. Uji tombol Input Nota Manual Tanpa Scan dulu
-    await page.getByRole("button", { name: "Catat" }).click();
-    await page.getByRole("button", { name: /Baca Nota \/ Struk/ }).click();
+    await page.getByRole("button", { name: "Catat", exact: true }).click();
+    await page.getByRole("button", { name: "Baca nota atau struk belanja" }).click();
     await expect(page.getByRole("heading", { name: "Baca Nota / Struk Belanja" })).toBeVisible();
     await page.getByRole("button", { name: "Input Nota Manual Tanpa Scan" }).click();
     await expect(page.getByRole("heading", { name: "Tinjauan & Edit Nota Belanja" })).toBeVisible();

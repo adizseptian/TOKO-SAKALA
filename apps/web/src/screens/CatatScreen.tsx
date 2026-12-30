@@ -531,6 +531,8 @@ export function CatatScreen({
                           id={`isi-kemasan-${item.id}`}
                           type="text"
                           inputMode="numeric"
+                          pattern="[0-9]*"
+                          enterKeyHint="next"
                           className="field-input tabular-nums"
                           disabled={cardDraftUnit === 'pcs' || cardDraftPackType.toLowerCase() === 'pcs'}
                           value={cardDraftUnit === 'pcs' || cardDraftPackType.toLowerCase() === 'pcs' ? 1 : cardDraftUnitsPerPack === 0 ? '' : cardDraftUnitsPerPack}
@@ -568,6 +570,7 @@ export function CatatScreen({
                           type="text"
                           inputMode="numeric"
                           pattern="[0-9]*"
+                          enterKeyHint="done"
                           aria-label={`Jumlah ${cardDraftPackType} untuk ${item.name}`}
                           className="catat-screen-qty-input tabular-nums"
                           value={cardDraftQty === 0 ? '' : cardDraftQty}

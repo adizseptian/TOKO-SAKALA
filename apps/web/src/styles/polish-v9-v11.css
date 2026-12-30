@@ -1,0 +1,1677 @@
+/* ============================================================================
+   iOS APP STORE ULTRA-MAX LAYER (v9.0)
+   Targets untouched surfaces: Warning Callouts, Slide-to-Confirm Capsule,
+   Home Bento KPI Cards, Stock Disclosure Bar, Quick Icon Grid (token-clean),
+   Quick Pill Bar & Badges, LeafTabs Switcher, Odometer Numerals, Swipe Cards,
+   Info Buttons, Recorded Entries, Stok Audit Strip, Setoran Credit/Surplus,
+   Accordion Spring Glide, Empty State Box, and Sheet Footer Breathing.
+   Zero backdrop-blur | >= 12px floor | 6-theme safe | >= 44px touch targets
+   ============================================================================ */
+
+/* 1. Warning Callout — Theme-Aware Calm Alert Banner */
+.warning-callout {
+  border-radius: 18px;
+  border-color: color-mix(in srgb, var(--amber) 24%, transparent);
+  box-shadow: inset 0 1px 0 var(--specular-top);
+}
+
+.warning-callout-icon {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--amber) 20%, transparent);
+}
+
+/* 2. Slide-to-Confirm Track & Fill — Apple Capsule Slider Physics */
+.swipe-to-confirm-track {
+  border-radius: 999px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.16),
+    0 10px 24px -10px color-mix(in srgb, var(--cta-accent) 44%, transparent);
+}
+
+.swipe-to-confirm-fill {
+  border-radius: 999px;
+}
+
+.swipe-to-confirm-track:not(.is-dragging) .swipe-to-confirm-fill {
+  transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.swipe-to-confirm-label {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+/* 3. Slide-to-Confirm Thumb — Machined Circular Handle */
+.swipe-to-confirm-thumb {
+  border-radius: 999px;
+  touch-action: none;
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    0 3px 10px -1px color-mix(in srgb, var(--ink) 26%, transparent);
+  transition:
+    transform 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms var(--ease-out);
+}
+
+.swipe-to-confirm-track.is-dragging .swipe-to-confirm-thumb {
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    0 6px 16px -2px color-mix(in srgb, var(--ink) 32%, transparent);
+}
+
+.swipe-to-confirm-thumb:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+/* 4. Slide-to-Confirm Disabled — Recessed Calm Locked State */
+.swipe-to-confirm-track.is-disabled {
+  border-color: var(--border-hairline);
+  box-shadow: inset 0 1px 3px color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+.swipe-to-confirm-track.is-disabled .swipe-to-confirm-thumb {
+  border-color: var(--border-hairline);
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    0 1px 4px color-mix(in srgb, var(--ink) 8%, transparent);
+}
+
+/* 5. Home Bento KPI Cards — Apple Health Squircle Tiles & Lining Numerals */
+.home-bento-card {
+  border-radius: 20px;
+  touch-action: manipulation;
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    var(--shadow);
+  transition:
+    transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 160ms var(--ease-out),
+    box-shadow 180ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .home-bento-card:hover {
+    transform: translateY(-1.5px);
+    border-color: color-mix(in srgb, var(--soft-active-border) 68%, var(--border-hairline));
+    box-shadow:
+      inset 0 1px 0 var(--specular-top),
+      0 10px 22px -12px color-mix(in srgb, var(--ink) 14%, transparent);
+  }
+}
+
+.home-bento-card:active {
+  transform: scale(0.965);
+}
+
+.home-bento-icon {
+  border-radius: 12px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.home-bento-val {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* 6. Home Stock Bar — Tactile Disclosure Strip */
+.home-stock-bar {
+  border-radius: 20px;
+  touch-action: manipulation;
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    var(--shadow);
+  transition:
+    transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 160ms var(--ease-out),
+    box-shadow 180ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .home-stock-bar:hover {
+    transform: translateY(-1px);
+    border-color: color-mix(in srgb, var(--soft-active-border) 68%, var(--border-hairline));
+  }
+}
+
+.home-stock-bar:active {
+  transform: scale(0.975);
+}
+
+.home-stock-bar-right {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* 7. Home Quick Action Icon Grid — Token-Clean iOS Squircle Launchers */
+.home-quick-btn {
+  touch-action: manipulation;
+  border-radius: 16px;
+}
+
+.home-quick-icon-box {
+  border-radius: 18px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 4px 12px -6px color-mix(in srgb, var(--ink) 12%, transparent);
+  transition:
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms var(--ease-out);
+}
+
+.home-quick-icon-box.cobalt,
+.home-quick-icon-box.blue {
+  background: var(--blue-pale);
+  color: var(--blue);
+}
+
+.home-quick-icon-box.emerald {
+  background: var(--green-pale);
+  color: var(--green);
+}
+
+.home-quick-icon-box.amber {
+  background: var(--amber-pale);
+  color: var(--amber);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .home-quick-btn:hover .home-quick-icon-box {
+    transform: translateY(-2px);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.55),
+      0 8px 18px -8px color-mix(in srgb, var(--ink) 18%, transparent);
+  }
+}
+
+.home-quick-btn:active .home-quick-icon-box {
+  transform: scale(0.92);
+}
+
+/* 8. Operational Stadium-Pill Bar — Spring Lift & Theme-Safe Spotlights */
+.home-quick-pill-featured,
+.home-quick-pill-surface,
+.home-quick-pill-primary,
+.home-quick-pill-secondary,
+.home-quick-pill-icon {
+  touch-action: manipulation;
+}
+
+.home-quick-pill-featured.is-spotlight.is-warning,
+.home-quick-pill-surface.is-spotlight.is-warning {
+  border: 1.5px solid color-mix(in srgb, var(--amber) 62%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 6px 16px -6px color-mix(in srgb, var(--amber) 24%, transparent);
+}
+
+.home-quick-pill-featured.is-spotlight.is-primary,
+.home-quick-pill-surface.is-spotlight.is-primary {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 8px 20px -8px color-mix(in srgb, var(--quick-primary-bg) 42%, transparent);
+}
+
+.home-quick-pill-icon {
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    var(--shadow);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .home-quick-pill-primary:hover,
+  .home-quick-pill-secondary:hover,
+  .home-quick-pill-icon:hover {
+    transform: translateY(-1px);
+  }
+}
+
+.home-quick-pill-icon:active {
+  transform: scale(0.92);
+}
+
+/* 9. Home Quick Pill Counter Badge — Theme-Aware Dynamic Pop */
+.home-quick-pill-badge,
+.home-quick-pill-featured.is-spotlight.is-warning .home-quick-pill-badge {
+  background: color-mix(in srgb, var(--amber) 18%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* 10. LeafTabs Switcher — Inset Track & Specular Sliding Thumb */
+.leaf-tabs-time {
+  background: var(--surface-inset);
+  border-color: var(--border-hairline);
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.leaf-tab-btn {
+  touch-action: manipulation;
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms var(--ease-out);
+}
+
+.leaf-tab-btn:active {
+  transform: scale(0.95);
+}
+
+.leaf-tab-indicator {
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    0 2px 8px -2px color-mix(in srgb, var(--ink) 12%, transparent);
+}
+
+/* 11. Odometer Rolling Numerals — Zero Horizontal Jitter */
+.odometer-counter,
+.odometer-roll-overlay {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.odometer-stepper .stepper-capsule-input.has-odometer-overlay {
+  caret-color: var(--brand-primary);
+}
+
+/* 12. Swipeable Card Actions — Concentric Radius & Tactile Press */
+.swipe-card-shell,
+.swipe-foreground,
+.swipe-bg-right {
+  border-radius: 18px;
+}
+
+.swipe-action-btn {
+  touch-action: manipulation;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32);
+}
+
+.swipe-action-btn:active {
+  transform: scale(0.91);
+}
+
+/* 13. Info Help Button — Strict 44px Hitbox & Tactile Circle Detent */
+.info-btn {
+  min-width: 44px;
+  min-height: 44px;
+  touch-action: manipulation;
+  transition:
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 150ms var(--ease-out),
+    color 150ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .info-btn:hover {
+    background: var(--surface-subtle);
+  }
+}
+
+.info-btn:active {
+  transform: scale(0.9);
+}
+
+.setoran-target-row.chromatic-pocket-card .info-btn {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+/* 14. Recorded Entry Row & Cancel Button — Theme-Aware Safety Action */
+.recorded-entry-row {
+  border-radius: 16px;
+  box-shadow: inset 0 1px 0 var(--specular-top);
+  transition: background-color 140ms var(--ease-out), border-color 140ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .recorded-entry-row:hover {
+    border-color: color-mix(in srgb, var(--soft-active-border) 55%, var(--border-hairline));
+  }
+}
+
+.recorded-entry-cancel-btn {
+  border-radius: 999px;
+  border-color: color-mix(in srgb, var(--red) 24%, transparent);
+  touch-action: manipulation;
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms var(--ease-out);
+}
+
+.recorded-entry-cancel-btn:active {
+  transform: scale(0.95);
+}
+
+/* 15. Stok Last Check Strip & Inner Divider — Calm Audit Presentation */
+.stok-last-check-strip {
+  border-radius: 20px;
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    var(--shadow);
+}
+
+.stok-card-last-check {
+  border-top: 1px solid var(--border-hairline);
+}
+
+.stok-card-last-sale {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* 16. Stok Undo Check & Locked Badge — Theme-Aware Pill Craft */
+.stok-undo-check-btn {
+  border-radius: 999px;
+  border-color: color-mix(in srgb, var(--red) 24%, transparent);
+  touch-action: manipulation;
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms var(--ease-out);
+}
+
+.stok-undo-check-btn:active {
+  transform: scale(0.95);
+}
+
+.stok-card-locked-badge {
+  border-radius: 999px;
+  border-color: transparent;
+}
+
+/* 17. Setoran Cycle Credit Banner — Soft Semantic Notice */
+.setoran-cycle-credit-banner {
+  padding: 12px 14px;
+  border-radius: 16px;
+  border-color: color-mix(in srgb, var(--green) 22%, transparent);
+  box-shadow: inset 0 1px 0 var(--specular-top);
+}
+
+/* 18. Setoran Surplus Card — Theme-Aware Blue Notice & Tabular Rows */
+.setoran-surplus-card {
+  border-radius: 18px;
+  border-color: color-mix(in srgb, var(--blue) 22%, transparent);
+  box-shadow: inset 0 1px 0 var(--specular-top);
+}
+
+.setoran-surplus-row {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* 19. Accordion Spring Glide — Lockstep Disclosure Physics */
+.accordion-glide {
+  transition:
+    grid-template-rows 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.accordion-chevron {
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 20. Empty State Box — Welcoming Solid Card (No Wireframe Dashed Outline) */
+.empty-state-box {
+  padding: 24px 18px;
+  border-radius: 22px;
+  border: 1px solid var(--border-hairline);
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    var(--shadow);
+}
+
+/* 21. Sheet Footer Actions — Comfortable Thumb-Zone Separation */
+.sheet-footer-actions {
+  padding-top: 10px;
+}
+
+/* 22. Horizontal Scroll Containment (No Accidental Swipe-Back) */
+.home-quick-actions-row {
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* 23. Dark & Obsidian Optical Luminescence Parity (v9.0 Surfaces) */
+[data-theme="obsidian"] .home-bento-card,
+[data-theme="dark"] .home-bento-card,
+[data-theme="obsidian"] .home-stock-bar,
+[data-theme="dark"] .home-stock-bar,
+[data-theme="obsidian"] .stok-last-check-strip,
+[data-theme="dark"] .stok-last-check-strip,
+[data-theme="obsidian"] .empty-state-box,
+[data-theme="dark"] .empty-state-box,
+[data-theme="obsidian"] .setoran-surplus-card,
+[data-theme="dark"] .setoran-surplus-card,
+[data-theme="obsidian"] .home-quick-pill-surface,
+[data-theme="dark"] .home-quick-pill-surface {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 12px 26px -14px rgba(0, 0, 0, 0.54);
+}
+
+[data-theme="obsidian"] .home-quick-icon-box,
+[data-theme="dark"] .home-quick-icon-box {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 6px 14px -8px rgba(0, 0, 0, 0.55);
+}
+
+[data-theme="obsidian"] .home-bento-icon,
+[data-theme="dark"] .home-bento-icon {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+/* 24. Unified 3px Focus-Visible Rings & Complete Reduced-Motion Safety (v9.0) */
+.swipe-to-confirm-thumb:focus-visible,
+.home-bento-card:focus-visible,
+.home-stock-bar:focus-visible,
+.home-quick-btn:focus-visible,
+.home-quick-pill-icon:focus-visible,
+.leaf-tab-btn:focus-visible,
+.swipe-action-btn:focus-visible,
+.info-btn:focus-visible,
+.recorded-entry-cancel-btn:focus-visible,
+.stok-undo-check-btn:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .swipe-to-confirm-fill,
+  .swipe-to-confirm-thumb,
+  .home-bento-card,
+  .home-stock-bar,
+  .home-quick-icon-box,
+  .home-quick-pill-featured,
+  .home-quick-pill-surface,
+  .home-quick-pill-primary,
+  .home-quick-pill-secondary,
+  .home-quick-pill-icon,
+  .leaf-tab-btn,
+  .swipe-action-btn,
+  .info-btn,
+  .recorded-entry-row,
+  .recorded-entry-cancel-btn,
+  .stok-undo-check-btn,
+  .accordion-glide,
+  .accordion-chevron {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .swipe-to-confirm-thumb:active:not(:disabled),
+  .home-bento-card:hover,
+  .home-bento-card:active,
+  .home-stock-bar:hover,
+  .home-stock-bar:active,
+  .home-quick-btn:hover .home-quick-icon-box,
+  .home-quick-btn:active .home-quick-icon-box,
+  .home-quick-pill-primary:hover,
+  .home-quick-pill-secondary:hover,
+  .home-quick-pill-icon:hover,
+  .home-quick-pill-icon:active,
+  .leaf-tab-btn:active,
+  .swipe-action-btn:active,
+  .info-btn:active,
+  .recorded-entry-cancel-btn:active,
+  .stok-undo-check-btn:active {
+    transform: none !important;
+  }
+}
+
+/* ============================================================================
+   iOS APP STORE ULTRA-MAX LAYER (v10.0)
+   Targets untouched surfaces: Laporan Hero/Slabs/Rows/Badges, Pastel Bento
+   KPI Cards, Stock Corner FAB & Docked Pill, Setoran Nominal & Reconcile
+   Review, Quick Amount Chip (44px fix), Tide Progress, Catat Detail & Stepper.
+   Zero backdrop-blur | >= 12px floor | 6-theme safe | >= 44px touch targets
+   ============================================================================ */
+
+/* 1. Laporan Hero Card — Specular Rim, Tactile Lift & Lining Numerals */
+.laporan-hero-card {
+  touch-action: manipulation;
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    var(--bento-shadow);
+  transition:
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 160ms var(--ease-out),
+    box-shadow 180ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .laporan-hero-card:hover {
+    transform: translateY(-1.5px);
+    border-color: color-mix(in srgb, var(--soft-active-border) 68%, var(--border-hairline));
+  }
+}
+
+.laporan-hero-card:active {
+  transform: scale(0.98);
+}
+
+.laporan-hero-val,
+.laporan-hero-meta strong {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* 2. Laporan Hero Badges — Calm Borderless Tonal Capsules */
+.laporan-hero-badge,
+.laporan-hero-badge.success,
+.laporan-hero-badge.warning {
+  border-color: transparent;
+  box-shadow: inset 0 1px 0 var(--specular-top);
+}
+
+/* 3. Laporan Group Slab & Rows — Crisp Inset List & Numerals */
+.laporan-group-slab {
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    var(--bento-shadow);
+}
+
+.laporan-row-btn {
+  touch-action: manipulation;
+  transition: background-color 150ms var(--ease-out), transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.laporan-row-btn:active {
+  transform: scale(0.992);
+}
+
+.laporan-row-num {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* 4. Laporan Guide Chip — Tactile Pill Lift */
+.laporan-guide-chip {
+  touch-action: manipulation;
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    var(--shadow);
+  transition:
+    transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 150ms var(--ease-out),
+    border-color 150ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .laporan-guide-chip:hover {
+    transform: translateY(-1px);
+    border-color: color-mix(in srgb, var(--soft-active-border) 65%, var(--border-hairline));
+  }
+}
+
+.laporan-guide-chip:active {
+  transform: scale(0.95);
+}
+
+/* 5. Pastel Bento KPI Cards — Theme-Aware Elevation & Fine-Pointer Lift */
+.pastel-bento-card {
+  touch-action: manipulation;
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    0 2px 6px color-mix(in srgb, var(--ink) 3%, transparent),
+    0 12px 26px -12px color-mix(in srgb, var(--ink) 12%, transparent);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pastel-bento-card:hover {
+    transform: translateY(-2px);
+    box-shadow:
+      inset 0 1px 0 var(--specular-top),
+      0 6px 14px -4px color-mix(in srgb, var(--ink) 6%, transparent),
+      0 16px 30px -12px color-mix(in srgb, var(--ink) 16%, transparent);
+  }
+}
+
+.pastel-bento-card:active {
+  transform: scale(0.965);
+}
+
+/* 6. Pastel Bento Numerals — Zero Jitter Tabular Lining Figures */
+.pastel-bento-value,
+.pastel-bento-card .money-display--lg,
+.pastel-bento-count {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* 7. Stock Corner FAB — Floating Satin Capsule & Counter Pill */
+.stock-corner-fab {
+  border-radius: 999px;
+  touch-action: manipulation;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--cta-accent) 88%, #ffffff) 0%,
+    var(--cta-accent) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 12px 26px -6px color-mix(in srgb, var(--cta-accent) 42%, transparent),
+    0 4px 10px color-mix(in srgb, var(--ink) 14%, transparent);
+  transition:
+    opacity 160ms var(--ease-out),
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 160ms,
+    filter 150ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .stock-corner-fab:hover:not(:disabled) {
+    transform: translateY(-1.5px);
+    filter: brightness(1.03);
+  }
+}
+
+.stock-corner-fab:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.stock-corner-fab-count {
+  background: rgba(255, 255, 255, 0.22);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* 8. Stock Corner Docked Pill — Smooth Edge Capsule */
+.stock-corner-fab-docked {
+  border-radius: 999px 0 0 999px;
+  touch-action: manipulation;
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    -4px 8px 20px -4px color-mix(in srgb, var(--ink) 12%, transparent);
+}
+
+.stock-corner-fab-docked:active {
+  transform: scale(0.94);
+}
+
+/* 9. Setoran Nominal Entry Card — Concentric Stage & Focus Halo */
+.setoran-nominal-card {
+  border-radius: 20px;
+}
+
+.setoran-nominal-card .slip-inline-input-box {
+  border-radius: 16px;
+  transition:
+    border-color 160ms var(--ease-out),
+    box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 150ms var(--ease-out);
+}
+
+.setoran-nominal-card .slip-inline-input-box:focus-within {
+  border-color: var(--brand-primary);
+  box-shadow:
+    0 0 0 3.5px color-mix(in srgb, var(--brand-primary) 16%, transparent),
+    0 4px 12px -6px color-mix(in srgb, var(--brand-primary) 16%, transparent);
+}
+
+.setoran-nominal-card .slip-inline-input {
+  caret-color: var(--brand-primary);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* 10. Slip Reconcile Review Card — Theme-Aware Notice */
+.slip-reconcile-card.review {
+  border-radius: 16px;
+  border-color: color-mix(in srgb, var(--blue) 26%, transparent);
+  box-shadow: inset 0 1px 0 var(--specular-top);
+}
+
+/* 11. Quick Amount Chip — Strict >= 44px Apple Touch Target Fix & Capsule Craft */
+.quick-amount-chip {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  touch-action: manipulation;
+  box-shadow: inset 0 1px 0 var(--specular-top);
+  font-variant-numeric: tabular-nums lining-nums;
+  transition:
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 150ms var(--ease-out),
+    border-color 150ms var(--ease-out);
+}
+
+.quick-amount-chip:active {
+  transform: scale(0.94);
+}
+
+/* 12. Tide Progress Bar — Machined Track & Specular Fill */
+.tide-progress-track {
+  box-shadow: inset 0 1px 2px color-mix(in srgb, var(--ink) 8%, transparent);
+}
+
+.tide-progress-fill {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+/* 13. Catat Detail Strip — Defined Soft Inset Stage */
+.catat-detail-strip {
+  border-radius: 18px;
+  border-color: var(--border-hairline);
+  box-shadow: inset 0 1px 0 var(--specular-top);
+}
+
+/* 14. Catat Stepper Inline, Mini Buttons & Input — Tactile Detents */
+.form-row-pair .catat-stepper-inline:focus-within {
+  box-shadow: 0 0 0 3.5px color-mix(in srgb, var(--brand-primary) 16%, transparent);
+}
+
+.catat-mini-step {
+  touch-action: manipulation;
+  box-shadow: inset 0 1px 0 var(--specular-top);
+  transition:
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 140ms var(--ease-out),
+    border-color 140ms var(--ease-out);
+}
+
+.catat-mini-step:active {
+  transform: scale(0.9);
+}
+
+.catat-mini-val,
+.catat-stepper-input {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.catat-stepper-input {
+  caret-color: var(--brand-primary);
+}
+
+/* 15. Dark & Obsidian Optical Luminescence Parity (v10.0 Surfaces) */
+[data-theme="obsidian"] .laporan-hero-card,
+[data-theme="dark"] .laporan-hero-card,
+[data-theme="obsidian"] .laporan-group-slab,
+[data-theme="dark"] .laporan-group-slab,
+[data-theme="obsidian"] .setoran-nominal-card,
+[data-theme="dark"] .setoran-nominal-card,
+[data-theme="obsidian"] .pastel-bento-card,
+[data-theme="dark"] .pastel-bento-card,
+[data-theme="obsidian"] .stock-corner-fab-docked,
+[data-theme="dark"] .stock-corner-fab-docked {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 12px 28px -14px rgba(0, 0, 0, 0.56);
+}
+
+/* 16. Unified 3px Focus-Visible Rings (v10.0) */
+.laporan-row-btn:focus-visible,
+.laporan-guide-chip:focus-visible,
+.pastel-bento-card:focus-visible,
+.stock-corner-fab:focus-visible,
+.stock-corner-fab-docked:focus-visible,
+.quick-amount-chip:focus-visible,
+.catat-mini-step:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* 17. Complete Reduced-Motion Safety (v10.0) */
+@media (prefers-reduced-motion: reduce) {
+  .laporan-hero-card,
+  .laporan-row-btn,
+  .laporan-guide-chip,
+  .pastel-bento-card,
+  .stock-corner-fab,
+  .stock-corner-fab-docked,
+  .setoran-nominal-card .slip-inline-input-box,
+  .quick-amount-chip,
+  .catat-mini-step {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .laporan-hero-card:hover,
+  .laporan-hero-card:active,
+  .laporan-row-btn:active,
+  .laporan-guide-chip:hover,
+  .laporan-guide-chip:active,
+  .pastel-bento-card:hover,
+  .pastel-bento-card:active,
+  .stock-corner-fab:hover:not(:disabled),
+  .stock-corner-fab:active:not(:disabled),
+  .stock-corner-fab-docked:active,
+  .quick-amount-chip:active,
+  .catat-mini-step:active {
+    transform: none !important;
+  }
+}
+
+/* ============================================================================
+   iOS APP STORE ULTRA-MAX LAYER (v11.0)
+   24 verified upgrades on previously untouched surfaces:
+   Drawer Header & 44px Close Fix, Inset Grouped Menu, Date Preset & Selector,
+   Riwayat View Switch & Table Containment, Segmented Tabs, Sheet Grabber,
+   Avatar & Icon Button, Denomination Sorter, Balance Meter, Cash Strap,
+   Guilloche Seal, Pull-to-Refresh Pill, Helper Guide Strip & Semantic Chips.
+   Zero backdrop-blur | >= 12px floor | 6-theme safe | >= 44px touch targets
+   ============================================================================ */
+
+/* 1. Drawer Close Button — Strict >= 44px Apple Touch Target Fix */
+.drawer-btn-close {
+  min-height: 44px;
+  padding: 0 16px;
+  touch-action: manipulation;
+  box-shadow: inset 0 1px 0 var(--specular-top);
+  transition:
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 150ms var(--ease-out),
+    border-color 150ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .drawer-btn-close:hover {
+    background: var(--surface-inset);
+    border-color: color-mix(in srgb, var(--soft-active-border) 55%, var(--border-hairline));
+  }
+}
+
+.drawer-btn-close:active {
+  transform: scale(0.94);
+}
+
+/* 2. Drawer Live Count — Calm Borderless Tonal Capsule */
+.drawer-live-count {
+  border-color: transparent;
+  box-shadow: inset 0 1px 0 var(--specular-top);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* 3. Drawer Header Title — Balanced Optical Kerning */
+.drawer-header-title {
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+/* 4. Menu Inset Group — Plush 22px iOS Grouped Squircle */
+.menu-inset-group {
+  border-radius: 22px;
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    var(--shadow);
+}
+
+/* 5. Menu Inset Row — Theme-Safe Hairline Divider & Tactile Press */
+.menu-inset-row {
+  border-bottom: 1px solid var(--border-hairline);
+  touch-action: manipulation;
+  transition:
+    background-color 150ms var(--ease-out),
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.menu-inset-row:active {
+  transform: scale(0.992);
+}
+
+/* 6. Menu Inset Icon — Sculpted Specular Plate Ring */
+.menu-inset-icon {
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #ffffff 55%, transparent);
+}
+
+/* 7. Menu Inset Chevron — Smooth Disclosure Glide */
+.menu-inset-chevron {
+  transition:
+    transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 150ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .menu-inset-row:hover .menu-inset-chevron {
+    opacity: 1;
+    transform: translateX(2.5px);
+  }
+}
+
+.menu-inset-row:active .menu-inset-chevron {
+  transform: translateX(2px);
+}
+
+/* 8. Date Selector Row — Tactile Rounded Trigger */
+.date-selector-row {
+  border-radius: 20px;
+  touch-action: manipulation;
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    var(--shadow);
+  transition:
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 150ms var(--ease-out),
+    background-color 150ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .date-selector-row:hover {
+    border-color: color-mix(in srgb, var(--soft-active-border) 60%, var(--border-hairline));
+  }
+}
+
+.date-selector-row:active {
+  transform: scale(0.992);
+}
+
+/* 9. Date Preset Card — Concentric 16px, >= 44px Floor & Spring Detent */
+.date-preset-card {
+  min-height: 44px;
+  border-radius: 16px;
+  touch-action: manipulation;
+  box-shadow: inset 0 1px 0 var(--specular-top);
+  transition:
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 150ms var(--ease-out),
+    background-color 150ms var(--ease-out),
+    box-shadow 160ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .date-preset-card:hover {
+    transform: translateY(-1px);
+    border-color: color-mix(in srgb, var(--soft-active-border) 65%, var(--border-hairline));
+  }
+}
+
+.date-preset-card:active {
+  transform: scale(0.965);
+}
+
+.date-preset-card.active {
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    0 6px 16px -8px color-mix(in srgb, var(--soft-active-border) 42%, transparent);
+}
+
+/* 10. Riwayat View Switch — Theme-Safe Recessed Track (Removes Hardcoded Slate) */
+.riwayat-view-switch {
+  background: var(--surface-inset);
+  border: 1px solid var(--border-hairline);
+  border-radius: 14px;
+  box-shadow: inset 0 1px 2px color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+/* 11. Riwayat View Button — Theme-Aware Active Thumb & Spring Detent */
+.riwayat-view-btn {
+  border-radius: 10px;
+  touch-action: manipulation;
+  transition:
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 150ms var(--ease-out),
+    color 150ms var(--ease-out),
+    box-shadow 160ms var(--ease-out);
+}
+
+.riwayat-view-btn:active {
+  transform: scale(0.96);
+}
+
+.riwayat-view-btn.active {
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    0 2px 8px color-mix(in srgb, var(--ink) 9%, transparent);
+}
+
+/* 12. Riwayat Table Wrap — Plush Squircle & Scroll Containment */
+.riwayat-table-wrap {
+  border-radius: 18px;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  box-shadow: inset 0 1px 0 var(--specular-top);
+}
+
+/* 13. Segmented Tabs Bar & Button — Recessed Track & Specular Active Thumb */
+.segmented-tabs-bar {
+  box-shadow: inset 0 1px 2px color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+.segmented-tab-btn {
+  touch-action: manipulation;
+  transition:
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 160ms var(--ease-out),
+    color 150ms var(--ease-out),
+    box-shadow 160ms var(--ease-out);
+}
+
+.segmented-tab-btn:active {
+  transform: scale(0.96);
+}
+
+.segmented-tab-btn.active {
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    0 2px 8px color-mix(in srgb, var(--ink) 9%, transparent);
+}
+
+/* 14. Sheet Grabber Handle — Theme-Aware Affordance (Removes Hardcoded #cbd5e1) */
+.sheet-handle {
+  width: 40px;
+  height: 4.5px;
+  background: color-mix(in srgb, var(--ink) 22%, transparent);
+}
+
+/* 15. Avatar Badge — Theme-Aware Tinted Ring (Removes Hardcoded Green RGBA) */
+.avatar-badge {
+  border-color: color-mix(in srgb, var(--green) 22%, transparent);
+  touch-action: manipulation;
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #ffffff 55%, transparent),
+    0 2px 8px -2px color-mix(in srgb, var(--green) 16%, transparent);
+}
+
+/* 16. Header Icon Button — Fine-Pointer Lift & Tight Spring Detent */
+.iconbtn {
+  touch-action: manipulation;
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    var(--shadow);
+  transition:
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 150ms var(--ease-out),
+    border-color 150ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .iconbtn:hover {
+    transform: translateY(-1px);
+    border-color: color-mix(in srgb, var(--soft-active-border) 60%, var(--border-hairline));
+  }
+}
+
+.iconbtn:active {
+  transform: scale(0.93);
+}
+
+/* 17. Denomination Sorter & Banknote Emisi Cards — Concentric 16px & Lining Figures */
+.denom-row,
+.banknote-card-emisi {
+  border-radius: 16px;
+  box-shadow: inset 0 1px 0 var(--specular-top);
+}
+
+.denom-label,
+.denom-subtotal {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* 18. Denomination Color Spine — Crisp Machined Highlight */
+.denom-color-pill {
+  height: 26px;
+  border-radius: 999px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38);
+}
+
+/* 19. Balance Meter Wrap, Track & Pointer — Machined Instrument Precision */
+.slip-balance-meter-wrap {
+  border-radius: 16px;
+  box-shadow: inset 0 1px 0 var(--specular-top);
+}
+
+.balance-meter-track {
+  box-shadow: inset 0 1px 2px color-mix(in srgb, var(--ink) 10%, transparent);
+}
+
+.balance-meter-pointer {
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--ink) 26%, transparent);
+  transition:
+    left 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 180ms var(--ease-out);
+}
+
+.balance-meter-badge {
+  box-shadow: inset 0 1px 0 var(--specular-top);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* 20. Cash Strap Band — Concentric 16px Surface */
+.cash-strap-band {
+  border-radius: 16px;
+  box-shadow: inset 0 1px 0 var(--specular-top);
+}
+
+/* 21. Slip Guilloche Seal — Calm Borderless Tonal Capsule */
+.slip-guilloche-seal {
+  border-color: transparent;
+  box-shadow: inset 0 1px 0 var(--specular-top);
+}
+
+/* 22. Pull-to-Refresh Pill — Theme-Aware Elevation (Removes Hardcoded Shadow) */
+.ptr-pill {
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    0 10px 24px -8px color-mix(in srgb, var(--ink) 16%, transparent);
+}
+
+.ptr-pill.is-ready,
+.ptr-pill.is-refreshing,
+.ptr-pill.is-done {
+  border-color: transparent;
+}
+
+/* 23. Helper Guide Strip & Semantic Tag Chips — Soft Inset Craft & Tabular Figures */
+.helper-guide-strip {
+  border-radius: 16px;
+  border-color: var(--border-hairline);
+  box-shadow: inset 0 1px 0 var(--specular-top);
+}
+
+.tag-chip-belanja,
+.tag-chip-rusak,
+.tag-chip-stok,
+.tag-chip-setoran,
+.tag-chip-jasa,
+.tag-chip-koreksi,
+.tag-chip-prive,
+.tag-chip-contoh,
+.tag-chip-neutral {
+  box-shadow: inset 0 1px 0 var(--specular-top);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* 24. Dark/Obsidian Luminescence Parity, Unified 3px Focus Rings & Reduced Motion (v11.0) */
+[data-theme="obsidian"] .sheet-handle,
+[data-theme="dark"] .sheet-handle {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+[data-theme="obsidian"] .menu-inset-icon,
+[data-theme="dark"] .menu-inset-icon,
+[data-theme="obsidian"] .avatar-badge,
+[data-theme="dark"] .avatar-badge {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+[data-theme="obsidian"] .menu-inset-group,
+[data-theme="dark"] .menu-inset-group,
+[data-theme="obsidian"] .date-selector-row,
+[data-theme="dark"] .date-selector-row,
+[data-theme="obsidian"] .ptr-pill,
+[data-theme="dark"] .ptr-pill {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 12px 26px -12px rgba(0, 0, 0, 0.58);
+}
+
+[data-theme="obsidian"] .riwayat-view-btn.active,
+[data-theme="dark"] .riwayat-view-btn.active,
+[data-theme="obsidian"] .segmented-tab-btn.active,
+[data-theme="dark"] .segmented-tab-btn.active {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 2px 8px rgba(0, 0, 0, 0.42);
+}
+
+.drawer-btn-close:focus-visible,
+.menu-inset-row:focus-visible,
+.date-selector-row:focus-visible,
+.date-preset-card:focus-visible,
+.riwayat-view-btn:focus-visible,
+.segmented-tab-btn:focus-visible,
+.iconbtn:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drawer-btn-close,
+  .menu-inset-row,
+  .menu-inset-chevron,
+  .date-selector-row,
+  .date-preset-card,
+  .riwayat-view-btn,
+  .segmented-tab-btn,
+  .iconbtn,
+  .balance-meter-pointer {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .drawer-btn-close:active,
+  .menu-inset-row:active,
+  .menu-inset-row:hover .menu-inset-chevron,
+  .menu-inset-row:active .menu-inset-chevron,
+  .date-selector-row:active,
+  .date-preset-card:hover,
+  .date-preset-card:active,
+  .riwayat-view-btn:active,
+  .segmented-tab-btn:active,
+  .iconbtn:hover,
+  .iconbtn:active {
+    transform: none !important;
+  }
+}
+
+/* ============================================================================
+   v13 EDITORIAL CRAFT LAYER — Razor-Sharp Typography, Hierarchy & Restraint
+   Zero backdrop-blur | >= 12px floor | 6-theme safe | >= 44px touch targets
+   ============================================================================ */
+
+/* Razor-sharp hero balance (no fuzzy text glow) */
+.home-hero-amount .money-display--hero {
+  font-family: var(--font-display);
+  letter-spacing: -0.032em;
+  text-shadow: none;
+}
+
+/* Swiss private-banking Rupiah optical kerning */
+.money-rp {
+  font-weight: 600;
+  opacity: 0.8;
+  margin-right: 0.18em;
+}
+
+/* Clear 3-tier hierarchy inside Pastel Bento KPI cards (Label -> Value -> Sub) */
+.pastel-bento-label {
+  color: var(--ink);
+  opacity: 0.8;
+  font-weight: 700;
+  letter-spacing: -0.012em;
+}
+
+.pastel-bento-card .money-display--lg,
+.pastel-bento-count {
+  font-size: clamp(17.5px, 4.9vw, 23px);
+  letter-spacing: -0.036em;
+  line-height: 1.02;
+}
+
+.pastel-bento-sub {
+  font-weight: 500;
+  opacity: 0.9;
+}
+
+/* Calm, architectural tonal cards (no oversaturated jelly glows) */
+.pastel-bento-card {
+  border-color: var(--pastel-border, var(--rim-light));
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    0 2px 6px color-mix(in srgb, var(--ink) 3%, transparent),
+    0 10px 22px -14px color-mix(in srgb, var(--ink) 12%, transparent);
+}
+
+[data-theme="obsidian"] .pastel-bento-card,
+[data-theme="dark"] .pastel-bento-card {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 10px 24px -14px rgba(0, 0, 0, 0.58);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pastel-bento-card:hover {
+    border-color: color-mix(in srgb, var(--ink) 16%, transparent);
+    box-shadow:
+      inset 0 1px 0 var(--specular-top),
+      0 14px 26px -14px color-mix(in srgb, var(--ink) 18%, transparent);
+  }
+}
+
+/* Crisp icon squircle inside pastel bento cards (no fuzzy drop shadow) */
+.pastel-bento-icon-pill {
+  background: color-mix(in srgb, currentColor 13%, transparent);
+  border-color: color-mix(in srgb, currentColor 18%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42);
+}
+
+/* Crisp quick action pills & tactile date trigger */
+.home-date-pill {
+  font-variant-numeric: tabular-nums lining-nums;
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), border-color 140ms ease, background-color 140ms ease;
+}
+
+.home-date-pill:active {
+  transform: scale(0.96);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .home-date-pill:hover,
+  .home-quick-pill-surface:hover,
+  .home-quick-pill-featured:hover {
+    transform: translateY(-1px);
+    border-color: color-mix(in srgb, var(--brand-primary) 26%, var(--rim-light));
+  }
+}
+
+/* Architectural floating dock & crisp center CTA (no puffy halo ring) */
+.floating-dock {
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    0 8px 22px -10px color-mix(in srgb, var(--ink) 14%, transparent),
+    0 20px 38px -16px color-mix(in srgb, var(--ink) 24%, transparent);
+}
+
+.dock-center-action {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--cta-accent) 88%, #ffffff) 0%,
+    var(--cta-accent) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.30),
+    0 10px 22px -6px color-mix(in srgb, var(--cta-accent) 44%, transparent),
+    0 2px 6px rgba(15, 23, 42, 0.14);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dock-center-action:hover {
+    transform: translateY(-1.5px);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.36),
+      0 14px 26px -6px color-mix(in srgb, var(--cta-accent) 50%, transparent);
+  }
+}
+
+/* High-contrast scannability on Beranda Aktivitas rows */
+.home-today-header {
+  margin: 6px 0 13px;
+}
+
+.home-today-title {
+  font-family: var(--font-display);
+  font-size: 18px;
+  letter-spacing: -0.025em;
+}
+
+.home-activity-title {
+  font-family: var(--font-display);
+  letter-spacing: -0.024em;
+}
+
+.home-activity-row {
+  gap: 14px;
+}
+
+.home-activity-name {
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: -0.014em;
+}
+
+.home-activity-amount {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .home-activity-row:hover {
+    background: color-mix(in srgb, var(--surface-subtle) 58%, transparent);
+  }
+}
+
+/* Clear open state on Laporan collapsible accordions */
+.laporan-accordion-slab {
+  transition: border-color 160ms var(--ease-out), box-shadow 160ms var(--ease-out);
+}
+
+.laporan-accordion-slab.is-expanded {
+  border-color: color-mix(in srgb, var(--brand-primary) 26%, var(--rim-light));
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    0 10px 24px -16px color-mix(in srgb, var(--ink) 16%, transparent);
+}
+
+.laporan-accordion-slab.is-expanded .laporan-accordion-trigger {
+  background: color-mix(in srgb, var(--surface-subtle) 65%, var(--paper));
+}
+
+.laporan-accordion-chevron {
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.stok-bento-stat-card,
+.laporan-kpi-card {
+  transition:
+    transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 150ms var(--ease-out),
+    box-shadow 160ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .stok-bento-stat-card:hover,
+  .laporan-kpi-card:hover {
+    transform: translateY(-1px);
+    border-color: color-mix(in srgb, var(--ink) 16%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-date-pill:hover,
+  .home-date-pill:active,
+  .home-quick-pill-surface:hover,
+  .home-quick-pill-featured:hover,
+  .dock-center-action:hover,
+  .stok-bento-stat-card:hover,
+  .laporan-kpi-card:hover,
+  .pastel-bento-card:hover,
+  .laporan-accordion-chevron {
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+/* ============================================================================
+   v14 VISUAL HIERARCHY SYSTEM — Unmistakable Attention Order Across Screens
+   1. Single focal anchor per screen   2. Clear 3-level type & spacing rhythm
+   3. Unboxed inline metadata flags    4. Recessed controls vs elevated KPIs
+   Zero backdrop-blur | >= 12px floor | 6-theme safe | >= 44px touch targets
+   ============================================================================ */
+
+/* --- BERANDA: Focal Discipline, Section Rhythm & Anchor KPIs --- */
+.home-quick-actions-row .home-quick-pill-surface {
+  border-color: var(--border-hairline);
+  background: var(--paper);
+  font-weight: 700;
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    0 1px 3px color-mix(in srgb, var(--ink) 4%, transparent);
+}
+
+.sakala-companion-strip {
+  background: color-mix(in srgb, var(--surface-subtle) 78%, var(--paper));
+  border-color: var(--border-hairline);
+  box-shadow: none;
+}
+
+.sakala-companion-strip.is-warning {
+  background: color-mix(in srgb, var(--amber-pale) 65%, var(--paper));
+  border-color: color-mix(in srgb, var(--amber) 18%, transparent);
+}
+
+.sakala-companion-strip.is-ready {
+  background: color-mix(in srgb, var(--brand-tint) 60%, var(--paper));
+  border-color: color-mix(in srgb, var(--brand-primary) 16%, transparent);
+}
+
+.sakala-companion-strip-btn {
+  background: var(--paper);
+  border: 1px solid var(--border-soft);
+  color: var(--ink);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 5%, transparent);
+}
+
+/* Clear heading scale: H2 "Hari ini" > H3 "Aktivitas Terbaru" */
+.home-today-header {
+  margin: 18px 0 12px;
+}
+
+.home-today-title {
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.028em;
+  color: var(--ink);
+}
+
+.home-today-date {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* Primary anchor metrics subtly lead supporting metrics in the 2x2 grid */
+.pastel-bento-card.tone-1 .money-display--lg,
+.pastel-bento-card.tone-3 .money-display--lg {
+  font-size: clamp(18px, 5vw, 24px);
+  font-weight: 800;
+}
+
+.pastel-bento-card.tone-2 .money-display--lg,
+.pastel-bento-card.tone-4 .pastel-bento-count {
+  font-weight: 700;
+}
+
+.home-activity-head {
+  margin: 26px 0 10px;
+}
+
+.home-activity-title {
+  font-size: 15.5px;
+  font-weight: 700;
+  letter-spacing: -0.018em;
+  color: var(--ink);
+}
+
+.home-activity-count-meta {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.home-activity-name {
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--ink);
+}
+
+.home-activity-meta {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.home-activity-amount {
+  font-size: 14.5px;
+  font-weight: 800;
+}
+
+/* --- STOK: Unboxed Inline Status Metadata & Money Anchor --- */
+.stok-bento-stat-card.tone-potensi .stok-bento-stat-val {
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.028em;
+}
+
+.stock-product-name {
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: -0.016em;
+  color: var(--ink);
+}
+
+.stock-card-inline-sub {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+.stock-inline-flag {
+  font-weight: 700;
+}
+
+.stock-inline-flag.is-warning {
+  color: var(--amber);
+}
+
+.stock-inline-flag.is-info {
+  color: var(--brand-tint-text);
+}
+
+/* --- LAPORAN: Recessed Controls, Quiet Utilities & Distinct P&L Totals --- */
+.laporan-top-panel.is-compact {
+  background: var(--surface-subtle);
+  border-color: var(--border-hairline);
+  box-shadow: none;
+}
+
+.laporan-head-bar.is-compact {
+  margin-top: 2px;
+}
+
+.laporan-head-bar.is-compact .laporan-laba-title {
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.028em;
+  color: var(--ink);
+}
+
+.laporan-guide-inline-btn,
+.laporan-bagikan-compact-btn {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  padding: 0 10px;
+}
+
+.laporan-guide-inline-btn:hover,
+.laporan-bagikan-compact-btn:hover {
+  background: var(--surface-subtle);
+  border-color: var(--border-hairline);
+}
+
+.laporan-kpi-badge {
+  border-color: transparent;
+  font-weight: 600;
+}
+
+.laporan-kpi-badge.is-success,
+.laporan-kpi-badge.is-warning,
+.laporan-kpi-badge.is-danger,
+.laporan-kpi-badge.is-info {
+  border-color: transparent;
+}
+
+/* Stronger visual contrast between component rows and bottom-line totals */
+.laporan-accordion-body .laporan-row-btn:not(.highlight-row) {
+  padding-top: 11px;
+  padding-bottom: 11px;
+}
+
+.laporan-accordion-body .laporan-row-btn:not(.highlight-row) .laporan-row-name {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.laporan-accordion-body .laporan-row-btn:not(.highlight-row) .laporan-row-num {
+  font-weight: 600;
+}
+
+.laporan-accordion-body .laporan-row-btn.highlight-row {
+  border-top: 1px solid var(--border-hairline);
+  background: color-mix(in srgb, var(--surface-subtle) 85%, var(--paper));
+  padding-top: 14px;
+  padding-bottom: 14px;
+}
+
+.laporan-accordion-body .laporan-row-btn.highlight-row .laporan-row-name {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--ink);
+  letter-spacing: -0.015em;
+}
+
+.laporan-accordion-body .laporan-row-btn.highlight-row .laporan-row-num {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+
+/* Dark & Obsidian optical compensation */
+[data-theme="obsidian"] .home-quick-actions-row .home-quick-pill-surface,
+[data-theme="dark"] .home-quick-actions-row .home-quick-pill-surface,
+[data-theme="obsidian"] .sakala-companion-strip-btn,
+[data-theme="dark"] .sakala-companion-strip-btn {
+  background: var(--surface-subtle);
+  border-color: var(--border-hairline);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+[data-theme="obsidian"] .laporan-top-panel.is-compact,
+[data-theme="dark"] .laporan-top-panel.is-compact {
+  background: color-mix(in srgb, var(--surface-subtle) 72%, var(--canvas));
+}
+
+[data-theme="obsidian"] .laporan-accordion-body .laporan-row-btn.highlight-row,
+[data-theme="dark"] .laporan-accordion-body .laporan-row-btn.highlight-row {
+  background: color-mix(in srgb, var(--surface-subtle) 92%, #ffffff 3%);
+}
+
+
+

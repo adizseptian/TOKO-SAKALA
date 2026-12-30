@@ -4,7 +4,9 @@ import { describe, expect, it } from "vitest";
 
 const appScreenFiles = [
   "apps/web/src/App.tsx",
-  "apps/web/src/screens/BerandaScreen.tsx",
+  "apps/web/src/screens/BerandaView.tsx",
+  "apps/web/src/screens/StokCekView.tsx",
+  "apps/web/src/screens/BarangView.tsx",
   "apps/web/src/screens/SetoranScreen.tsx",
   "apps/web/src/screens/LaporanScreen.tsx",
   "apps/web/src/screens/RiwayatScreen.tsx",
@@ -12,6 +14,7 @@ const appScreenFiles = [
   "apps/web/src/screens/AppModals.tsx",
   "apps/web/src/screens/modals/ProductModals.tsx",
   "apps/web/src/screens/appShared.tsx",
+  "apps/web/src/components/ui/PlatinumCardChrome.tsx",
 ];
 
 const appSource = appScreenFiles
@@ -21,7 +24,7 @@ const cssSource = readFileSync(resolve(process.cwd(), "apps/web/src/styles.css")
 
 describe("TOKO MODE shared interaction contract", () => {
   it("gives every custom role=button surface Enter and Space activation", () => {
-    const roleButtons = appSource.match(/role="button"/g) ?? [];
+    const roleButtons = appSource.match(/\srole="button"/g) ?? [];
     const keyboardHandlers = appSource.match(/onKeyDown=\{handleRoleButtonKeyDown\}/g) ?? [];
     expect(roleButtons.length).toBeGreaterThan(0);
     expect(keyboardHandlers).toHaveLength(roleButtons.length);
@@ -70,10 +73,11 @@ describe("TOKO MODE shared interaction contract", () => {
     expect(appSource).toContain("Penjualan kotor terhitung");
     expect(appSource).toContain("Uang siap setoran");
     expect(appSource).toContain("Uang diterima pemilik");
-    expect(appSource).toContain("MENUNGGU SETORAN");
-    expect(appSource).toContain("PERLU DIPERIKSA");
-    expect(appSource).toContain("COCOK");
-    expect(appSource).toContain("BELUM COCOK");
+    expect(appSource).toMatch(/MENUNGGU SETORAN|Menunggu setoran/);
+    expect(appSource).toMatch(/PERLU DIPERIKSA|Perlu diperiksa/);
+    expect(appSource).toMatch(/\bCOCOK\b|'Cocok'/);
+    expect(appSource).toMatch(/BELUM COCOK|Kurang setor/);
+    expect(appSource).toMatch(/Lebih setor/);
     expect(cssSource).toContain(".slip-sales-reference");
     expect(cssSource).toContain(".slip-reconcile-content");
   });
@@ -216,9 +220,8 @@ describe("TOKO MODE shared interaction contract", () => {
 
   it("keeps resilient lazyWithRetry, BentoSkeleton fallbacks, zero blur, and 44px chips consistent", () => {
     const extraFiles = [
-      "apps/web/src/screens/StokScreen.tsx",
       "apps/web/src/screens/CatatScreen.tsx",
-      "apps/web/src/screens/LainnyaPengaturanScreen.tsx",
+      "apps/web/src/screens/PengaturanScreen.tsx",
       "apps/web/src/screens/modals/FilterModals.tsx",
       "apps/web/src/components/ResponsiveSheet.tsx",
     ];

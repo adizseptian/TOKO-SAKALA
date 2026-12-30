@@ -1,0 +1,219 @@
+/* ============================================================================
+   CRITICAL AUDIT & STRUCTURAL HARDENING LAYER (v12.0)
+   Fixes real WCAG 2.4.7 focus, forced-colors, reduced-motion leaks,
+   scroll-padding under sticky header/dock, disabled contrast floor,
+   low-opacity affordances, dark/obsidian overlay & brand-squircle visibility,
+   landscape safe-area clipping, and copy-safe user-select ergonomics.
+   Zero backdrop-blur | >= 12px floor | 6-theme safe | >= 44px touch targets
+   ============================================================================ */
+
+/* 1. Sticky Header & Floating Dock Scroll Padding (No Obscured Focus/Anchors) */
+html {
+  scroll-padding-top: 76px;
+  scroll-padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px));
+}
+
+input,
+select,
+textarea {
+  scroll-margin-top: 80px;
+  scroll-margin-bottom: calc(108px + env(safe-area-inset-bottom, 0px));
+}
+
+/* 2. Readable Link Underlines & Safe Indonesian Word Wrapping */
+a {
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1.5px;
+}
+
+.main-content,
+.laporan-row-title,
+.menu-inset-title,
+.helper-guide-strip {
+  overflow-wrap: break-word;
+}
+
+/* 3. Landscape Notch / Dynamic Island Safe-Area Horizontal Padding */
+@media (max-height: 520px) and (orientation: landscape) {
+  .main-content {
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+}
+
+/* 4. Selective User-Select: Prevent Chrome Highlight Noise, Keep Data Copyable */
+button,
+[role="tab"],
+[role="tablist"],
+.segmented-tab-btn,
+.riwayat-view-btn,
+.dock-item,
+.quick-amount-chip,
+.date-preset-card {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.money-display,
+.home-hero-balance,
+.laporan-hero-val,
+.laporan-row-num,
+.deposit-receipt-paper,
+.riwayat-table {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+/* 5. Lift Low-Opacity Chevrons & Separators for Outdoor/OLED Legibility */
+.laporan-row-chevron,
+.setoran-note-chevron,
+.temporal-date-sep {
+  opacity: 0.72;
+}
+
+.setoran-date-chevron {
+  opacity: 0.76;
+}
+
+/* 6. Disabled Control Readability Floor (Avoid Unreadable Washed-Out Fog) */
+.btn:disabled,
+.hold-confirm-btn:disabled,
+.receipt-pill-btn:disabled,
+.receipt-studio-primary-btn:disabled,
+.receipt-studio-secondary-btn:disabled,
+.setoran-sticky-confirm .btn-save-deposit:disabled,
+.laporan-period-arrow:disabled,
+.temporal-headline-bar.is-history .temporal-nav-btn:disabled {
+  opacity: 0.62;
+}
+
+/* 7. High-Clarity Focus Halos (Replaces Soft Invisible Tint on Inputs) */
+.field-input:focus-visible,
+.field-select:focus-visible,
+.field-textarea:focus-visible,
+.search-input-box input:focus-visible,
+.vaul-sheet-content input:not([type="checkbox"]):not([type="radio"]):not(.catat-nominal-input):not(.cmd-search-input):focus-visible,
+.vaul-sheet-content select:focus-visible,
+.vaul-sheet-content textarea:focus-visible {
+  outline: 2px solid transparent;
+  outline-offset: 0;
+  border-color: var(--focus-ring);
+  box-shadow:
+    inset 0 1px 2px color-mix(in srgb, var(--ink) 4%, transparent),
+    0 0 0 3px color-mix(in srgb, var(--focus-ring) 26%, transparent);
+}
+
+/* 8. Guaranteed Wrapper Focus Ring Where Inner Inputs Suppress Outline */
+.slip-inline-input-box:focus-within,
+.expandable-search-bar:focus-within,
+.cmd-search-bar:focus-within {
+  border-color: var(--focus-ring);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--focus-ring) 26%, transparent),
+    0 4px 14px -6px color-mix(in srgb, var(--focus-ring) 20%, transparent);
+}
+
+/* 9. Remaining Interactive Controls Unified 3px Keyboard Focus Outline */
+.laporan-period-arrow:focus-visible,
+.kelola-sync-btn:focus-visible,
+.receipt-pill-btn:focus-visible,
+.hold-confirm-btn:focus-visible,
+.temporal-nav-btn:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* 10. Dark & Obsidian Modal Scrim Calibration (Avoid Washed-Out Sheet Overlay) */
+[data-theme="obsidian"] .vaul-sheet-overlay,
+[data-theme="dark"] .vaul-sheet-overlay {
+  background: rgba(0, 0, 0, 0.72);
+}
+
+/* 11. Brand Squircle Visibility on Dark & Obsidian OLED Backgrounds */
+[data-theme="obsidian"] .brand-squircle,
+[data-theme="dark"] .brand-squircle {
+  background: var(--surface-subtle);
+  color: var(--ink);
+  border: 1px solid var(--border-hairline);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+/* 12. Goal-Gradient Progress Strip — Recessed Track & Lining Numerals */
+.ux-progress-strip {
+  border-radius: 16px;
+  box-shadow: inset 0 1px 0 var(--specular-top);
+}
+
+.ux-progress-head {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.ux-progress-track {
+  box-shadow: inset 0 1px 2px color-mix(in srgb, var(--ink) 10%, transparent);
+}
+
+.ux-progress-fill {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+/* 13. Full Reduced-Motion Safety for Infinite Spinners, Pulses & Shimmers */
+@media (prefers-reduced-motion: reduce) {
+  .is-spinning,
+  .receipt-spin-icon,
+  .ptr-svg-spinning,
+  .sakala-skeleton::after,
+  .bento-skeleton-bar::after,
+  .bento-skeleton-pill::after,
+  .bento-skeleton-avatar::after,
+  .bento-skeleton-bar-stick::after,
+  .pastel-bento-icon-pill.is-attention::after,
+  .bell-alert-dot,
+  .home-hero-pill-dot {
+    animation: none !important;
+  }
+
+  .sakala-skeleton::after,
+  .bento-skeleton-bar::after,
+  .bento-skeleton-pill::after,
+  .bento-skeleton-avatar::after,
+  .bento-skeleton-bar-stick::after {
+    opacity: 0 !important;
+    transform: none !important;
+  }
+
+  .ux-progress-fill {
+    transition: none !important;
+  }
+}
+
+/* 14. Full Windows High-Contrast / Forced-Colors Mode Accessibility */
+@media (forced-colors: active) {
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  .slip-inline-input-box:focus-within,
+  .expandable-search-bar:focus-within,
+  .cmd-search-bar:focus-within {
+    outline: 2px solid Highlight !important;
+    outline-offset: 2px !important;
+  }
+
+  .btn,
+  .segmented-tab-btn.active,
+  .riwayat-view-btn.active,
+  .date-preset-card.active,
+  .quick-amount-chip,
+  .drawer-btn-close,
+  .stock-corner-fab {
+    border: 1px solid ButtonText !important;
+  }
+
+  .ux-progress-fill,
+  .tide-progress-fill,
+  .balance-meter-pointer {
+    forced-color-adjust: none;
+    background: Highlight !important;
+  }
+}
