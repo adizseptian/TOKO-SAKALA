@@ -115,6 +115,10 @@ export function ExpandableSearch({
           <input
             ref={inputRef}
             type="text"
+            enterKeyHint="search"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
             className="expandable-search-input"
             placeholder={placeholder}
             value={localValue}

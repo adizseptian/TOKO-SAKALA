@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta name="theme-color" content="#064E3B" />
+    <meta name="color-scheme" content="light dark" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -29,9 +30,12 @@
         if (t === 'dark') t = 'obsidian';
         if (t === 'emerald' || t === 'gold' || t === 'amethyst' || t === 'obsidian') {
           document.documentElement.setAttribute('data-theme', t);
+          document.documentElement.style.colorScheme = t === 'obsidian' ? 'dark' : 'light';
           var mc = { emerald: '#064E3B', gold: '#8C5C0E', amethyst: '#5630F0', obsidian: '#0B0F17' };
           var tm = document.querySelector('meta[name="theme-color"]');
           if (tm && mc[t]) tm.setAttribute('content', mc[t]);
+          var sb = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+          if (sb) sb.setAttribute('content', t === 'obsidian' ? 'black-translucent' : 'default');
         }
       } catch (e) {}
     </script>
@@ -47,21 +51,31 @@
         min-height: 100%;
         background: #faf8f5;
         color: #111827;
+        color-scheme: light;
+      }
+      html[data-theme="emerald"],
+      html[data-theme="emerald"] body {
+        background: #faf8f5;
+        color: #111827;
+        color-scheme: light;
       }
       html[data-theme="gold"],
       html[data-theme="gold"] body {
         background: #fdf9f1;
         color: #241703;
+        color-scheme: light;
       }
       html[data-theme="amethyst"],
       html[data-theme="amethyst"] body {
         background: #f6f5fb;
         color: #18142b;
+        color-scheme: light;
       }
       html[data-theme="obsidian"],
       html[data-theme="obsidian"] body {
         background: #0b0e14;
         color: #f8fafc;
+        color-scheme: dark;
       }
     </style>
   </head>

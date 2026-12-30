@@ -299,6 +299,7 @@ function AppInner({
     }
     if (typeof document !== 'undefined') {
       document.documentElement.setAttribute('data-theme', theme);
+      document.documentElement.style.colorScheme = theme === 'obsidian' ? 'dark' : 'light';
       const themeMeta = document.querySelector('meta[name="theme-color"]');
       if (themeMeta) {
         const metaColors: Record<BentoThemeId, string> = {
@@ -308,6 +309,10 @@ function AppInner({
           obsidian: '#0B0F17',
         };
         themeMeta.setAttribute('content', metaColors[theme]);
+      }
+      const statusBarMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+      if (statusBarMeta) {
+        statusBarMeta.setAttribute('content', theme === 'obsidian' ? 'black-translucent' : 'default');
       }
     }
   }, [theme]);

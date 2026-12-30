@@ -538,11 +538,13 @@ export function ReceiptReviewSheet({
                     type="button"
                     className="receipt-thumb-btn"
                     onClick={() => setShowImagePreview((p) => !p)}
+                    aria-expanded={showImagePreview}
                     aria-label={showImagePreview ? 'Tutup pratinjau foto nota' : 'Lihat pratinjau foto nota sementara'}
                   >
                     <img
                       src={imageDraft.previewObjectUrl}
                       alt="Pratinjau nota sementara"
+                      decoding="async"
                       className="receipt-thumb-img"
                     />
                   </button>
@@ -619,6 +621,7 @@ export function ReceiptReviewSheet({
                 <img
                   src={imageDraft.previewObjectUrl}
                   alt="Pratinjau lengkap nota belanja sementara"
+                  decoding="async"
                 />
               </div>
             )}

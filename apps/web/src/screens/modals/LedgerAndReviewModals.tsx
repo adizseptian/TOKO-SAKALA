@@ -493,6 +493,7 @@ export function LedgerAndReviewModals({
                       min={directCorrectionTarget.type === 'STOCK_COUNT' || directCorrectionTarget.type === 'DEPOSIT' ? '0' : '1'}
                       step="1"
                       inputMode="numeric"
+                      enterKeyHint="next"
                       className="field-input tabular-nums"
                       value={directCorrectionValue}
                       onChange={(e) => {
@@ -521,6 +522,7 @@ export function LedgerAndReviewModals({
                         min="1"
                         step="1"
                         inputMode="numeric"
+                        enterKeyHint="next"
                         className="field-input tabular-nums"
                         value={directCorrectionSecondaryValue}
                         onChange={(e) => {
@@ -558,6 +560,7 @@ export function LedgerAndReviewModals({
                     <textarea
                       id="dc-reason"
                       rows={2}
+                      enterKeyHint="done"
                       className="field-input"
                       placeholder="Tulis alasan singkat perubahan..."
                       value={directCorrectionReason}
@@ -572,7 +575,11 @@ export function LedgerAndReviewModals({
                   </div>
 
                   {(directCorrectionError || !sourceEvent) && (
-                    <div style={{ padding: '8px 10px', borderRadius: '8px', background: 'var(--red-pale)', color: 'var(--red)', border: '1px solid var(--red)', fontSize: '12px', fontWeight: 700 }}>
+                    <div
+                      role="alert"
+                      aria-live="assertive"
+                      style={{ padding: '8px 10px', borderRadius: '8px', background: 'var(--red-pale)', color: 'var(--red)', border: '1px solid var(--red)', fontSize: '12px', fontWeight: 700 }}
+                    >
                       {directCorrectionError || 'Referensi catatan sumber belum ditemukan. Muat ulang data toko terlebih dahulu.'}
                     </div>
                   )}

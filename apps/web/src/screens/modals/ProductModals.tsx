@@ -428,6 +428,7 @@ export function ProductModals({
                     <img
                       src={receiptSingleImageDraft.previewObjectUrl}
                       alt="Pratinjau nota sementara"
+                      decoding="async"
                       className="receipt-thumb-img"
                     />
                     <div className="receipt-memory-meta">

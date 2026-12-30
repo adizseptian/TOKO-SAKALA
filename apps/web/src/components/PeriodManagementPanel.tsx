@@ -1183,6 +1183,10 @@ export function PeriodManagementPanel({
             <SolarMagnifierLinear size={16} strokeWidth={1.75} />
             <input
               type="search"
+              enterKeyHint="search"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               value={archiveSearch}
               onChange={(e) => setArchiveSearch(e.target.value)}
               placeholder="Cari nama barang atau alasan..."
@@ -1361,7 +1365,19 @@ export function PeriodManagementPanel({
                       {(isAllChecked || isPartialChecked) && <Check size={14} strokeWidth={2.2} aria-hidden="true" />}
                     </button>
 
-                    <div className="archive-group-body" onClick={() => toggleGroupSelection(group.deletionIds)}>
+                    <div
+                      className="archive-group-body"
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`Pilih atau batal pilih ${group.title}`}
+                      onClick={() => toggleGroupSelection(group.deletionIds)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          toggleGroupSelection(group.deletionIds);
+                        }
+                      }}
+                    >
                       <div className="archive-group-badges">
                         <span className={`archive-cat-badge ${group.primaryCategory === "barang_terjual" ? "sale" : isRestored ? "restored" : "deleted"}`}>
                           {group.primaryCategoryLabel}

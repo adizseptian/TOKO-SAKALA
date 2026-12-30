@@ -302,6 +302,10 @@ export function CommandPaletteSheet({
               ref={inputRef}
               id="command-palette-input"
               type="text"
+              enterKeyHint="search"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               role="combobox"
               aria-expanded="true"
               aria-controls="command-palette-results"

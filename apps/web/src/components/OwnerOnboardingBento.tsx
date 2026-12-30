@@ -683,6 +683,10 @@ export function OwnerOnboardingBento({
                     id={inputId}
                     type={showKey ? 'text' : 'password'}
                     autoComplete="current-password"
+                    enterKeyHint="go"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
                     className="auth-input sakala-sheet-input"
                     value={keyInput}
                     onFocus={onKeyInputFocus}
